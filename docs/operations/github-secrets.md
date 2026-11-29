@@ -38,7 +38,12 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
    - App setup: [ci-cd-setup.md](ci-cd-setup.md#release-github-app)
    - Used by: `release.yml` (release-please creates release PRs with an App token so CI runs on them)
 
-6. **`GITHUB_TOKEN`**
+6. **`CLOUDFLARE_API_TOKEN`** and **`CLOUDFLARE_ACCOUNT_ID`**
+   - Cloudflare Pages deploy credentials (token permission: Account → Cloudflare Pages → Edit)
+   - Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin)
+   - Used by: `deploy-admin.yml` (release deploys and PR previews)
+
+7. **`GITHUB_TOKEN`**
    - ✅ Automatically provided by GitHub Actions
    - No setup needed
 
@@ -48,7 +53,7 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
 
 Navigate to: `Settings` → `Environments`
 
-You need to create **two environments**: `dev` and `prod`
+You need **three environments**: `dev`, `staging` and `prod`. `staging` and the `GCP_*` / `CLOUD_RUN_SERVICE` variables below are used by the deploy workflows; cloud-side setup is in [deployment-setup.md](deployment-setup.md).
 
 ### Environment: `dev` (for PR snapshots)
 
@@ -65,6 +70,20 @@ Variables to add:
    - Format: `xxxxx-yyyyy.apps.googleusercontent.com`
    - Get from: Google Cloud Console → APIs & Services → Credentials
    - Used by: PR snapshot builds of Flutter client
+
+### Environment: `staging` (staging deploys, admin PR previews)
+
+No protection rules or branch restrictions: PR previews run in it.
+
+| Variable | Description |
+|---|---|
+| `GCP_PROJECT_ID`, `GCP_REGION` | Google Cloud project and Cloud Run / Artifact Registry region |
+| `GCP_ARTIFACT_REPOSITORY` | Artifact Registry Docker repo that receives the API image |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
+| `GCP_SERVICE_ACCOUNT` | Deployer service account (`alacarte-deployer-staging@<project>.iam.gserviceaccount.com`) |
+| `CLOUD_RUN_SERVICE` | Staging Cloud Run service (`alacarte-api-staging`) |
+| `ADMIN_VITE_API_URL` | Staging API URL (baked into staging and preview admin builds) |
+| `ADMIN_VITE_GOOGLE_CLIENT_ID` | Admin Google OAuth Web Client ID |
 
 ### Environment: `prod` (for production releases)
 
@@ -91,6 +110,8 @@ Variables to add:
    - Production Google OAuth Web Client ID for Admin SPA
    - Used by: Production release builds of Admin SPA (baked into the bundle as `VITE_GOOGLE_CLIENT_ID`)
 
+5. **Deploy variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` (`alacarte-deployer-prod@…`), `CLOUD_RUN_SERVICE` (`alacarte-api`): same meaning as in `staging`
+
 ---
 
 ## 📊 Summary Table
@@ -103,13 +124,15 @@ Variables to add:
 | `CLIENT_KEY_ALIAS` | String | Key alias in keystore |
 | `CLIENT_KEY_PASSWORD` | String | Key password |
 | `RELEASE_APP_PRIVATE_KEY` | String | Private key of the release GitHub App |
+| `CLOUDFLARE_API_TOKEN` | String | Cloudflare Pages deploy token |
+| `CLOUDFLARE_ACCOUNT_ID` | String | Cloudflare account ID |
 | `GITHUB_TOKEN` | Auto | Provided automatically by GitHub |
 
 ### Variables (Repository Level)
 | Variable Name | Description |
 |---------------|-------------|
 | `RELEASE_APP_ID` | ID of the release GitHub App |
-| `CLOUDFLARE_PAGES_PROJECT` | Cloudflare Pages project name (added by #97; the PR snapshot comment builds the admin preview link from it, so set it here, not only per environment) |
+| `CLOUDFLARE_PAGES_PROJECT` | Cloudflare Pages project name (used by the deploy workflows and by the PR snapshot comment, which builds the admin preview link from it; repository level only, not per environment) |
 
 ### Variables (Environment Level)
 
@@ -137,13 +160,17 @@ Variables to add:
   - [ ] `CLIENT_KEY_ALIAS` added
   - [ ] `CLIENT_KEY_PASSWORD` added
   - [ ] `RELEASE_APP_PRIVATE_KEY` added, `RELEASE_APP_ID` variable added (release GitHub App created and installed)
-  - [ ] `CLOUDFLARE_PAGES_PROJECT` repository variable added (after #97)
+  - [ ] `CLOUDFLARE_PAGES_PROJECT` repository variable added
+  - [ ] `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` added
+
+- [ ] **Staging Environment Created** (variables from the `staging` table above, no protection rules)
 
 - [ ] **Dev Environment Created**
   - [ ] `CLIENT_API_BASE_URL` added
   - [ ] `CLIENT_GOOGLE_CLIENT_ID` added
 
 - [ ] **Prod Environment Created**
+  - [ ] deploy variables added (same names as `staging`)
   - [ ] `CLIENT_API_BASE_URL` added
   - [ ] `CLIENT_GOOGLE_CLIENT_ID` added
   - [ ] `ADMIN_VITE_API_URL` added

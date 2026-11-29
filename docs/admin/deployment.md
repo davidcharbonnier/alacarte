@@ -9,7 +9,7 @@
 
 ### Prerequisites
 
-- [ ] Static hosting account (Netlify, Cloudflare Pages, Firebase Hosting, …) for the admin SPA
+- [ ] Cloudflare Pages project and the GitHub secrets/variables for it ([Deployment Setup](../operations/deployment-setup.md))
 - [ ] Backend API deployed and accessible
 - [ ] Google OAuth Web Client configured with the admin origin
 
@@ -46,23 +46,22 @@ In Google Cloud Console → APIs & Services → Credentials:
 
 ### Method 1: GitHub Actions (Recommended)
 
-The CI/CD pipeline builds a static `dist/` artifact (no Docker image):
+`deploy-admin.yml` builds the SPA with the target environment's `ADMIN_VITE_API_URL` / `ADMIN_VITE_GOOGLE_CLIENT_ID` variables and uploads `dist/` to Cloudflare Pages (`wrangler pages deploy`).
 
-**For production releases:**
+| Trigger | Pages branch | URL | API |
+|---|---|---|---|
+| PR touching `apps/admin/**` or `packages/**` (`admin-preview.yml`) | `pr-<number>` | `pr-<number>.<project>.pages.dev` (shown on the PR as a deployment) | staging, no sign-in |
+| Admin release PR merged (`release.yml`) | `staging`, then `master` | `staging.<project>.pages.dev`, then production | staging, then prod |
+
+Previews cannot sign in (Google OAuth origins are fixed): test auth on the `staging` alias. The release also attaches `admin-dist-{version}.zip` (prod build) to the GitHub Release. Rollback: run `release.yml` manually with an older `admin-v*` tag.
+
 ```bash
-# Create feature branch
 git checkout -b feat/admin-enhancements
 git commit -m "feat(admin): add user management"
 git push
-
-# Create PR → CI builds the dist/ artifact with VITE_* vars from GitHub vars
-# (ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID)
-# Merge to master → release-please opens an admin release PR; merge it →
-# release.yml tags admin-vX.Y.Z and attaches admin-dist-X.Y.Z.zip to the GitHub Release
+# PR → preview URL
+# Merge → release-please opens an admin release PR; merge it → tag admin-vX.Y.Z, staging then prod deploy
 ```
-
-**Artifacts created:**
-- `admin-dist-{version}.zip` (static bundle attached to the GitHub Release, e.g. `admin-dist-0.1.0.zip`)
 
 ### Method 2: Manual Static Build
 
@@ -76,7 +75,7 @@ export VITE_GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm turbo build --filter=@alacarte/admin   # output: apps/admin/dist/
 
-# Upload dist/ to any static host (Netlify, Cloudflare Pages, Firebase Hosting, …)
+# Upload dist/ to any static host (the workflow uses Cloudflare Pages)
 # The router uses browser history: rewrite all paths to /index.html on the host,
 # or refreshing /users/3 or /schemas/wine returns 404.
 ```

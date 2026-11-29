@@ -9,7 +9,8 @@ The API runs on Google Cloud Run backed by a serverless Postgres database (Neon)
 | Compute | Cloud Run | Scale-to-zero, `min-instances: 0`. Keep `max-instances: 1`: the schema registry cache is in-memory and only the instance that handled a schema write is invalidated |
 | Database | Neon | Serverless Postgres 16, free tier; ~1s cold-start on first request after idle (always-on is a paid toggle) |
 | Storage | MinIO / S3-compatible | Image uploads |
-| Registry | GitHub Container Registry (ghcr.io) | Docker images |
+| Registry | GitHub Container Registry (ghcr.io), copied to Artifact Registry at deploy time | Cloud Run cannot pull from ghcr.io |
+| Environments | Cloud Run `staging` (Neon `staging` branch) and `prod` | Deployed in that order by `release.yml` |
 
 ## Environment Variables
 
@@ -53,20 +54,15 @@ Neon provides this string directly from the dashboard. For local development, us
 
 ## Deploy
 
-### Prerequisites
+### Automated (release)
 
-- Docker image pushed to ghcr.io
-- Cloud Run service configured
-- Neon project and database created
-- `DATABASE_URL` set as Cloud Run environment variable
+Merging an API release PR runs `release.yml`: build image to GHCR, then `deploy-api.yml` for `staging` and, if its `/health` smoke test passes, `prod`. Authentication is Workload Identity Federation (no keys). The workflow only replaces the image: env vars, secrets and scaling live on the Cloud Run service. Rollback: run `release.yml` manually with an older `api-v*` tag, or shift traffic to a previous revision with `gcloud run services update-traffic`. See [CI/CD Setup](../operations/ci-cd-setup.md#3-deploys).
 
-### First Deploy
+### First Setup
 
-1. Push image: `docker push ghcr.io/org/alacarte-api:latest`
-2. Deploy to Cloud Run (Console or `gcloud run deploy`). Cloud Run does not pull from ghcr.io directly (verify against current Google docs): use an Artifact Registry remote repository for ghcr.io, or copy the image into Artifact Registry first
-3. Set `DATABASE_URL` to your Neon database connection string
-4. On startup, GORM `AutoMigrate` creates the full Postgres schema (runs before the server starts accepting requests)
-5. Verify: `curl https://api.example.com/health`
+Create the Neon `staging` branch, Artifact Registry repo, WIF pool, deployer service accounts and both Cloud Run services once: [Deployment Setup](../operations/deployment-setup.md).
+
+On startup, GORM `AutoMigrate` creates or updates the Postgres schema before the server accepts requests (staging gets each schema change before prod). Verify: `curl https://<service-url>/health`.
 
 ## Local Development
 

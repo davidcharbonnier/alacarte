@@ -1,0 +1,33 @@
+name: Admin Preview
+
+# Not a required check, so a workflow-level `paths:` filter is fine here (see AGENTS.md).
+# Fork PRs get no secrets: skipped. Previews have no sign-in (OAuth origins are fixed): test auth on `staging`.
+on:
+  pull_request:
+    branches:
+    - master
+    paths:
+    - apps/admin/**
+    - packages/**
+    - pnpm-lock.yaml
+    - .github/workflows/admin-preview.yml
+    - .github/workflows/deploy-admin.yml
+
+concurrency:
+  group: admin-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      environment: staging
+      branch: pr-${{ github.event.pull_request.number }}
+    secrets: inherit

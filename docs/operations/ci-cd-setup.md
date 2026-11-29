@@ -16,9 +16,17 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
    - Private key and ID of the release GitHub App (see [Release GitHub App](#release-github-app))
    - Used by: `release.yml` (release-please)
 
+3. **`CLOUDFLARE_API_TOKEN`** and **`CLOUDFLARE_ACCOUNT_ID`**
+   - Cloudflare Pages deploy credentials (token permission: Account → Cloudflare Pages → Edit)
+   - Used by: `deploy-admin.yml`. Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin)
+
 ### Environment Variables
 
 Navigate to: `Settings` → `Environments`
+
+#### Create `staging` Environment
+
+Used by `deploy-api.yml`, `deploy-admin.yml` and the admin PR previews. No protection rules or branch restrictions (PR previews run in it). Variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_API_URL` (staging API), `ADMIN_VITE_GOOGLE_CLIENT_ID`. Full table and cloud-side setup: [deployment-setup.md](deployment-setup.md).
 
 #### Create `dev` Environment
 
@@ -29,7 +37,7 @@ Variables:
 
 #### Create `prod` Environment
 
-Variables:
+Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deployment-setup.md](deployment-setup.md#5-github-secrets-variables-environments)). Optional required reviewers gate the prod deploy jobs. Other variables:
 - **`CLIENT_API_BASE_URL`**: Client production API URL
 - **`CLIENT_GOOGLE_CLIENT_ID`**: Client Google OAuth Client ID
 - **`ADMIN_VITE_API_URL`**: Admin production API URL
@@ -68,7 +76,7 @@ Variables:
 - Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
 - `comment`: always runs after `changes` (even when a build failed). It creates or updates **one** comment per PR, identified by the hidden marker `<!-- pr-snapshot -->`, with version, commit, run link and one entry per affected artifact (failed builds show a link to the logs). Nothing affected and no earlier comment: no comment. Nothing affected now but an earlier comment exists: it is rewritten to "No app affected by this PR".
 
-**Admin preview URL (depends on PR #97 / issue #64):** the Pages project, `CLOUDFLARE_*` secrets and `admin-preview.yml` come from #97. Until it merges and `CLOUDFLARE_PAGES_PROJECT` is set as a **repository** variable, the comment shows "Admin preview: unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT` is not set". #97 documents that variable per environment (`staging`, `prod`, same value): a repository-level variable serves both, and the `comment` job needs it because it runs without an environment. The alias is `pr-{number}` (the branch name `admin-preview.yml` passes to Pages), so the link is stable; it answers once `Admin Preview` has finished deploying (it runs in parallel and may take a minute longer).
+**Admin preview URL (depends on PR #97 / issue #64):** the Pages project, `CLOUDFLARE_*` secrets and `admin-preview.yml` come from #97. Until it merges and `CLOUDFLARE_PAGES_PROJECT` is set as a **repository** variable, the comment shows "Admin preview: unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT` is not set". It is a repository variable, not a per-environment one: the `comment` job runs without an environment, and the deploy jobs read it too. The alias is `pr-{number}` (the branch name `admin-preview.yml` passes to Pages), so the link is stable; it answers once `Admin Preview` has finished deploying (it runs in parallel and may take a minute longer).
 
 **Manual setup:** none beyond the above. `GITHUB_TOKEN` pushes to GHCR (`packages: write` on `build-api`) and comments (`pull-requests: write` on `comment`). After the first API snapshot, set the package visibility/access under github.com → Packages → `alacarte-api` if other people or Cloud Run need to pull it.
 
@@ -118,10 +126,22 @@ Needed once; `release.yml` fails at `Create App token` until it exists. Create u
 - Required status checks apply to the release PR: the App token starts the checks, a maintainer merges
 - Rulesets/branch protection that block direct pushes still allow release-please: it only pushes the release branch and tags, never `master`
 
+**Deploy jobs** (same run, each after its build job and skipped with it): `deploy-api-staging` → `deploy-api-prod`, `deploy-admin-staging` → `deploy-admin-prod`. Details in [Deploys](#3-deploys). A manual rebuild of a tag redeploys it (rollback).
+
 **Outputs:**
 - API Docker image: `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
 - GitHub Release per app (tag, changelog notes), with the client APK or the admin `dist/` zip attached
 - `CHANGELOG.md` per released app, committed by the release PR
+
+### 3. Deploys
+
+One-time cloud setup (Neon `staging` branch, WIF, Artifact Registry, Cloud Run, Cloudflare Pages, secrets and variables): [deployment-setup.md](deployment-setup.md).
+
+**`deploy-api.yml`** (reusable, inputs `environment` + `version`, runs in the GitHub environment of that name): authenticates to GCP with Workload Identity Federation (`google-github-actions/auth`, no keys), copies the GHCR image to Artifact Registry (`docker buildx imagetools create`, Cloud Run cannot pull from ghcr.io), deploys it with `google-github-actions/deploy-cloudrun` (image only: env vars and secrets stay as set on the service), then `curl /health`. `release.yml` calls it for `staging`, then `prod` (`needs`), so a failed staging deploy or smoke test stops the rollout. It is the only job that knows about GCP: moving the API elsewhere means replacing this file.
+
+**`deploy-admin.yml`** (reusable, inputs `environment`, `branch`, `ref`): builds the SPA with that environment's `ADMIN_VITE_*` variables and runs `wrangler pages deploy` (`cloudflare/wrangler-action`). Pages branch `master` = production, `staging` = stable alias for auth tests against the staging API, `pr-<number>` = PR preview. `release.yml` deploys `staging` then `prod` on an admin release.
+
+**`admin-preview.yml`**: PRs to `master` touching `apps/admin/**`, `packages/**`, `pnpm-lock.yaml` or the two admin workflows deploy a preview (`pr-<number>.<project>.pages.dev`, built with the `staging` variables). The URL shows as a GitHub deployment on the PR and in the job summary (the sticky comment is overhaul plan PR 1.4). Skipped for fork PRs (no secrets). Previews have no sign-in: Google OAuth origins are fixed, so test auth on the `staging` alias. Not a required check, hence the workflow-level `paths:` filter.
 
 ## 🚀 Developer Workflow
 
@@ -267,6 +287,8 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - `actions/setup-java@v3` in `release.yml`, `@v4` in `pr-snapshot.yml` (Java 17, Zulu)
 - `actions/upload-artifact@v4`
 - `actions/create-github-app-token@v2`
+- `google-github-actions/auth@v3`, `google-github-actions/deploy-cloudrun@v3`
+- `cloudflare/wrangler-action@v3`
 - `googleapis/release-please-action@v4`
 - `docker/setup-buildx-action@v3`
 - `docker/login-action@v3`
@@ -283,6 +305,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - **Gradle Cache:** Enabled for Flutter builds
 
 ### Environment Variables
+- **Staging / Prod:** `GCP_*`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_*` (see deployment-setup.md); repository variable `CLOUDFLARE_PAGES_PROJECT`
 - **Dev:** `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`
 - **Prod:** same plus `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID` (production values)
 
@@ -313,15 +336,17 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ## 🎯 Quick Reference
 
 **Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`) and `RELEASE_APP_PRIVATE_KEY` (see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
-**Repository Variables:** `RELEASE_APP_ID`, `CLOUDFLARE_PAGES_PROJECT` (the latter added by #97)  
-**Required Variables:** 6 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID in dev + prod; ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in prod)  
-**Workflows:** 4 (ci, pr-title, pr-snapshot, release)  
-**Environments:** 2 (dev, prod)
+**Repository Variables:** `RELEASE_APP_ID`, `CLOUDFLARE_PAGES_PROJECT`  
+**Required Variables:** 6 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID in dev + prod; ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in prod), plus the deploy variables in `staging` and `prod`  
+**Deploy secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GCP uses WIF: no secret)  
+**Workflows:** 7 (ci, pr-title, pr-snapshot, release, deploy-api, deploy-admin, admin-preview)  
+**Environments:** 3 (dev, staging, prod)
 
 **Workflow Triggers:**
 - PR → CI (affected-only lint/typecheck/test/build) + PR title lint
 - PR commit → Snapshot builds of the affected apps + one sticky comment with the links
-- Master push → release-please (release PRs; builds when a release PR was merged)
+- Master push → release-please (release PRs; builds and deploys staging → prod when a release PR was merged)
+- PR touching admin → Cloudflare Pages preview
 
 **Artifact Retention:**
 - Snapshot client APK artifact: 30 days
