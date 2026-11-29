@@ -11,6 +11,7 @@ Welcome to the centralized documentation for the À la carte platform.
 
 ### Architecture
 - ⭐ [Monorepo Strategy](architecture/monorepo-strategy.md) - semantic-release, conventional commits, and release management
+- [Overhaul Plan](architecture/overhaul-plan.md) - Rust API, Expo, web app, pnpm + turborepo, CI rebuild: decisions and PR roadmap
 
 ### Features (Cross-App)
 - [Authentication](features/authentication.md) - Google OAuth, JWT, and user management
