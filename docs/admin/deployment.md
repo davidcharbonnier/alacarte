@@ -57,12 +57,12 @@ git push
 
 # Create PR → CI builds the dist/ artifact with VITE_* vars from GitHub vars
 # (ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID)
-# Push an admin-vX.Y.Z tag → release workflow builds admin-dist-X.Y.Z
-# (admin has no semantic-release job; tags are pushed manually)
+# Merge to master → release-please opens an admin release PR; merge it →
+# release.yml tags admin-vX.Y.Z and attaches admin-dist-X.Y.Z.zip to the GitHub Release
 ```
 
 **Artifacts created:**
-- `admin-dist-{version}` (static bundle, e.g. `admin-dist-0.1.0`)
+- `admin-dist-{version}.zip` (static bundle attached to the GitHub Release, e.g. `admin-dist-0.1.0.zip`)
 
 ### Method 2: Manual Static Build
 

@@ -1,35 +1,75 @@
-name: Build and Release
+name: Release
 
+# release-please opens one release PR per app (api, client, admin). Merging it tags and
+# publishes the GitHub Release, and the matching build job runs in the same run.
+# workflow_dispatch rebuilds the code at an existing tag (only tags created after the
+# monorepo move: older tags have a different layout).
 on:
   push:
-    tags:
-    - 'api-v*'
-    - 'client-v*'
-    - 'admin-v*'
+    branches:
+    - master
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to release (e.g., api-v1.0.0)'
+        description: 'Tag to rebuild (e.g., api-v3.0.1)'
         required: true
         type: string
 
+concurrency:
+  group: release-${{ github.event_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.rp.outputs['legacy/api-go--release_created'] }}
+      api_tag: ${{ steps.rp.outputs['legacy/api-go--tag_name'] }}
+      client: ${{ steps.rp.outputs['legacy/client-flutter--release_created'] }}
+      client_tag: ${{ steps.rp.outputs['legacy/client-flutter--tag_name'] }}
+      admin: ${{ steps.rp.outputs['apps/admin--release_created'] }}
+      admin_tag: ${{ steps.rp.outputs['apps/admin--tag_name'] }}
+    steps:
+    # GITHUB_TOKEN events do not start workflows: an App token makes CI run on release PRs
+    - name: Create App token
+      if: github.event_name == 'push'
+      id: app-token
+      uses: actions/create-github-app-token@v2
+      with:
+        app-id: ${{ vars.RELEASE_APP_ID }}
+        private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+    - name: Run release-please
+      if: github.event_name == 'push'
+      id: rp
+      uses: googleapis/release-please-action@v4
+      with:
+        token: ${{ steps.app-token.outputs.token }}
+        config-file: release-please-config.json
+        manifest-file: .release-please-manifest.json
+
   build-api:
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/api-v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '' && startsWith(inputs.tag, 'api-v'))
+    needs: release-please
+    if: needs.release-please.outputs.api == 'true' || startsWith(inputs.tag, 'api-v')
     runs-on: ubuntu-latest
     environment: prod
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.api_tag }}
     steps:
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        ref: ${{ env.TAG }}
+        persist-credentials: false
 
     - name: Extract version
       id: version
-      run: |
-        TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}"
-        TAG="${TAG#refs/tags/}"
-        VERSION="${TAG#api-v}"
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "tag=$TAG" >> $GITHUB_OUTPUT
+      run: echo "version=${TAG#api-v}" >> "$GITHUB_OUTPUT"
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
@@ -54,29 +94,34 @@ jobs:
         cache-to: type=gha,mode=max
 
   build-client:
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/client-v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '' && startsWith(inputs.tag, 'client-v'))
+    needs: release-please
+    if: needs.release-please.outputs.client == 'true' || startsWith(inputs.tag, 'client-v')
     runs-on: ubuntu-latest
     environment: prod
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.client_tag }}
     steps:
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        ref: ${{ env.TAG }}
+        persist-credentials: false
 
     - name: Extract version
       id: version
-      run: |
-        TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}"
-        TAG="${TAG#refs/tags/}"
-        VERSION="${TAG#client-v}"
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "tag=$TAG" >> $GITHUB_OUTPUT
+      run: echo "version=${TAG#client-v}" >> "$GITHUB_OUTPUT"
 
     - name: Create .env file
       working-directory: ./legacy/client-flutter
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
       run: |
         cat << EOF > .env
         API_BASE_URL=${{ vars.CLIENT_API_BASE_URL }}
         GOOGLE_CLIENT_ID=${{ vars.CLIENT_GOOGLE_CLIENT_ID }}
-        APP_VERSION=${{ steps.version.outputs.version }}
+        APP_VERSION=$VERSION
         EOF
 
     - name: Set up Flutter
@@ -115,28 +160,33 @@ jobs:
       working-directory: ./legacy/client-flutter
       run: flutter build apk --release
 
-    - name: Upload APK artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: client-apk-${{ steps.version.outputs.version }}
-        path: legacy/client-flutter/build/app/outputs/flutter-apk/app-release.apk
+    - name: Attach APK to release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        cp legacy/client-flutter/build/app/outputs/flutter-apk/app-release.apk "alacarte-client-$VERSION.apk"
+        gh release upload "$TAG" "alacarte-client-$VERSION.apk" --clobber
 
   build-admin:
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/admin-v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '' && startsWith(inputs.tag, 'admin-v'))
+    needs: release-please
+    if: needs.release-please.outputs.admin == 'true' || startsWith(inputs.tag, 'admin-v')
     runs-on: ubuntu-latest
     environment: prod
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.admin_tag }}
     steps:
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        ref: ${{ env.TAG }}
+        persist-credentials: false
 
     - name: Extract version
       id: version
-      run: |
-        TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}"
-        TAG="${TAG#refs/tags/}"
-        VERSION="${TAG#admin-v}"
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "tag=$TAG" >> $GITHUB_OUTPUT
+      run: echo "version=${TAG#admin-v}" >> "$GITHUB_OUTPUT"
 
     - uses: pnpm/action-setup@v6
     - name: Setup Node.js
@@ -154,122 +204,10 @@ jobs:
         VITE_API_URL: ${{ vars.ADMIN_VITE_API_URL }}
         VITE_GOOGLE_CLIENT_ID: ${{ vars.ADMIN_VITE_GOOGLE_CLIENT_ID }}
 
-    - name: Upload dist artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: admin-dist-${{ steps.version.outputs.version }}
-        path: apps/admin/dist/
-
-  create-release:
-    needs: [build-api, build-client, build-admin]
-    if: always() && (needs.build-api.result == 'success' || needs.build-client.result == 'success' || needs.build-admin.result == 'success')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-
-    - name: Extract tag info
-      id: tag_info
+    - name: Attach dist to release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.version.outputs.version }}
       run: |
-        TAG="${GITHUB_REF#refs/tags/}"
-        echo "tag=$TAG" >> $GITHUB_OUTPUT
-
-        if [[ "$TAG" =~ ^api-v ]]; then
-          APP="api"
-          VERSION="${TAG#api-v}"
-          TITLE="API v$VERSION"
-        elif [[ "$TAG" =~ ^client-v ]]; then
-          APP="client"
-          VERSION="${TAG#client-v}"
-          TITLE="Client v$VERSION"
-        elif [[ "$TAG" =~ ^admin-v ]]; then
-          APP="admin"
-          VERSION="${TAG#admin-v}"
-          TITLE="Admin v$VERSION"
-        fi
-
-        echo "app=$APP" >> $GITHUB_OUTPUT
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "title=$TITLE" >> $GITHUB_OUTPUT
-
-    - name: Download Admin dist
-      if: steps.tag_info.outputs.app == 'admin'
-      uses: actions/download-artifact@v4
-      with:
-        name: admin-dist-${{ steps.tag_info.outputs.version }}
-        path: ./artifacts/admin-dist
-
-    - name: Download Client APK
-      if: steps.tag_info.outputs.app == 'client'
-      uses: actions/download-artifact@v4
-      with:
-        name: client-apk-${{ steps.tag_info.outputs.version }}
-        path: ./artifacts
-
-    - name: Generate release notes
-      id: release_notes
-      run: |
-        APP="${{ steps.tag_info.outputs.app }}"
-        VERSION="${{ steps.tag_info.outputs.version }}"
-        REPO="${{ github.repository }}"
-
-        # Generate changelog from conventional commits since last tag, filtered by app scope
-        if [ "$APP" = "api" ]; then
-          CHANGELOG=$(git log --pretty=format:"- %s (%h)" --since="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo '')" 2>/dev/null | grep -E "^(feat|fix|BREAKING).*\(api\)" || echo "No relevant feat/fix commits found for API")
-        elif [ "$APP" = "client" ]; then
-          CHANGELOG=$(git log --pretty=format:"- %s (%h)" --since="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo '')" 2>/dev/null | grep -E "^(feat|fix|BREAKING).*\(client\)" || echo "No relevant feat/fix commits found for Client")
-        elif [ "$APP" = "admin" ]; then
-          CHANGELOG=$(git log --pretty=format:"- %s (%h)" --since="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo '')" 2>/dev/null | grep -E "^(feat|fix|BREAKING).*\(admin\)" || echo "No relevant feat/fix commits found for Admin")
-        fi
-
-        echo "## 🚀 Deployment Information" > release_notes.md
-        echo "" >> release_notes.md
-
-        if [ "$APP" = "api" ]; then
-          echo "### 🐳 Docker Image" >> release_notes.md
-          echo "\`\`\`bash" >> release_notes.md
-          echo "docker pull ghcr.io/${REPO}-api:${VERSION}" >> release_notes.md
-          echo "\`\`\`" >> release_notes.md
-          echo "" >> release_notes.md
-          echo "### 📝 Changelog" >> release_notes.md
-          if [ -f "legacy/api-go/CHANGELOG.md" ]; then
-            echo "See [API Changelog](./legacy/api-go/CHANGELOG.md) for detailed changes." >> release_notes.md
-          else
-            echo "$CHANGELOG" >> release_notes.md
-          fi
-
-        elif [ "$APP" = "client" ]; then
-          echo "### 📱 Android APK" >> release_notes.md
-          echo "Download the APK from the assets below." >> release_notes.md
-          echo "" >> release_notes.md
-          echo "### 📝 Changelog" >> release_notes.md
-          if [ -f "legacy/client-flutter/CHANGELOG.md" ]; then
-            echo "See [Client Changelog](./legacy/client-flutter/CHANGELOG.md) for detailed changes." >> release_notes.md
-          else
-            echo "$CHANGELOG" >> release_notes.md
-          fi
-
-        elif [ "$APP" = "admin" ]; then
-          echo "### 🌐 Static SPA" >> release_notes.md
-          echo "Build artifact available below. Deploy \`dist/\` to any static host (Netlify, Cloudflare Pages, etc.)." >> release_notes.md
-          echo "" >> release_notes.md
-          echo "### 📝 Changelog" >> release_notes.md
-          if [ -f "apps/admin/CHANGELOG.md" ]; then
-            echo "See [Admin Changelog](./apps/admin/CHANGELOG.md) for detailed changes." >> release_notes.md
-          else
-            echo "$CHANGELOG" >> release_notes.md
-          fi
-        fi
-
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        name: ${{ steps.tag_info.outputs.title }}
-        body_path: release_notes.md
-        files: ${{ steps.tag_info.outputs.app == 'client' && './artifacts/app-release.apk' || '' }}
-        draft: false
-        prerelease: false
+        (cd apps/admin/dist && zip -qr "$GITHUB_WORKSPACE/admin-dist-$VERSION.zip" .)
+        gh release upload "$TAG" "admin-dist-$VERSION.zip" --clobber

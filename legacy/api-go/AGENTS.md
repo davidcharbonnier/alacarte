@@ -8,7 +8,7 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 
 - Code: `legacy/api-go/`
 - Docs: `docs/api/`
-- Release tag: `api-v*`
+- Release tag: `api-v*` (release-please, see root `AGENTS.md` Versioning)
 - Docker image: `ghcr.io/{repo}-api`
 - Module: `github.com/davidcharbonnier/alacarte-api`
 
