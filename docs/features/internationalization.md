@@ -1,9 +1,22 @@
 # Internationalization (i18n) Setup for À la carte
 
 ## Overview
-À la carte supports French (primary) and English (fallback) languages using Flutter's built-in internationalization system. The application is fully translated across all screens, widgets, and user interactions.
+À la carte supports French (primary) and English (fallback) languages through `packages/i18n` (i18next, web and mobile) and Flutter's built-in internationalization system (legacy client). The application is fully translated across all screens, widgets, and user interactions.
 
-## Current Status: 100% Translated
+## Shared Package (`packages/i18n`)
+
+`@alacarte/i18n` is the i18next-based message package for the web and mobile (Expo) clients. Its JSON catalogs were converted from the Flutter ARB files; the Flutter client (the sections below) keeps using the ARB files until it is deleted.
+
+- Catalogs: `packages/i18n/src/locales/{en,fr}.json`, flat keys with the same names as the ARB keys (ARB `@key` metadata dropped)
+- Interpolation: `{{name}}` (ARB `{name}`)
+- Plurals: ARB `{count, plural, =1{a} other{b}}` became `key_one` / `key_other`; call `t('key', { count })`; French treats 0 as singular (CLDR rules), unlike Flutter's `=1`, so 0 reads "0 évaluation"
+- Mobile: if Hermes lacks `Intl.PluralRules`, i18next falls back to `count === 1`; load the `intl-pluralrules` polyfill before `createI18n` (check in the mobile skeleton)
+- Usage: `createI18n('fr')` returns an i18next instance with all messages bundled and initialised synchronously (fallback `en`); bind it to the UI with `react-i18next` in the consumer
+- Language detection and persistence stay in each app
+- Adding a message: add the key to both `en.json` and `fr.json` (same placeholders); `pnpm turbo test --filter=@alacarte/i18n` fails on a missing key or placeholder mismatch
+- Until `legacy/client-flutter` is deleted, a message added to the ARB files must be mirrored by hand
+
+## Flutter Client (legacy): 100% Translated
 
 ### ✅ Complete Translation Coverage
 - **All Screens**: User management, item browsing, item details, settings

@@ -2,7 +2,7 @@
 
 À la carte — multi-platform rating and sharing system for consumables (cheese, gin, wine, coffee, chili sauce, and extensible dynamic types).
 
-Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
+Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `packages/i18n` (shared EN/FR i18next messages), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
 
 Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo lint typecheck test build`. Lint/format: `pnpm biome check`.
 
@@ -127,4 +127,5 @@ When the user requests a durable behavior change, record it here or in the relev
 - `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: MUI v6, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
 - `packages/ui/AGENTS.md` — shared shadcn/ui components, Tailwind v4 theme tokens (`@alacarte/ui`), consumed by web and admin
+- `packages/i18n/AGENTS.md` — shared EN/FR i18next messages (JSON converted from Flutter ARB) and `createI18n`
 - `docs/AGENTS.md` — Centralized documentation hub: purpose-organized, cross-app features, architecture, operations
