@@ -129,7 +129,7 @@ Each PR adds Rust endpoints, their spec, and contract tests passing on both Go a
 
 | PR | Scope | Depends on |
 |---|---|---|
-| 7.0 | Flutter feature inventory as acceptance checklist (screens, offline, sharing, filters, i18n, image upload) | — |
+| 7.0 | [Flutter feature inventory](flutter-feature-inventory.md) as acceptance checklist (screens, offline, sharing, filters, i18n, image upload) | — |
 | 7.1 | Skeleton: Expo Router, i18n, Query + MMKV, secure-store, Google sign-in, Gradle APK in CI with Flutter app ID + keystore | 3.1, 5.2, 1.4 |
 | 7.x | Feature PRs ticking the checklist | Matching phase 3 PR, 5.3 |
 | 7.n | First `mobile-v*` release, installs over Flutter | Checklist complete |

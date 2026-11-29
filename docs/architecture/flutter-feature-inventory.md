@@ -1,0 +1,410 @@
+# Flutter Feature Inventory — Acceptance Checklist
+
+Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of `legacy/client-flutter`. Delivered by PR 7.0 of the [overhaul plan](overhaul-plan.md). Feature PRs (7.x, 8.x) tick the items they implement; the first `mobile-v*` release (7.n) requires every mobile item ticked or covered by a decision in [section 22](#22-legacy-quirks-and-open-decisions).
+
+## How to use this checklist
+
+- Derived from the Flutter code under [`legacy/client-flutter/lib`](../../legacy/client-flutter/lib), not from the feature docs. Where code and docs disagree, the code won. Paths in backticks are relative to `legacy/client-flutter/lib` unless they start with another top-level directory.
+- Item IDs (`AUTH-03`) are stable. Cite them in PR descriptions and tick the box in the same PR that ships the item.
+- Platform tags: untagged = mobile and web. `[M]` = mobile (Expo) only. `[W]` = web only.
+- Values quoted in an item (thresholds, durations, endpoint paths, field names) are the Flutter behavior to match unless a decision in section 22 says otherwise.
+- Items marked **(decision D-nn)** cannot be copied blindly: Flutter has a defect or gap there, see section 22.
+- Flutter has no meaningful automated tests (`test/widget_test.dart` is a placeholder), so every item is verified by manual walkthrough or, where cheap, by a test in the new app. Do not assume Flutter behavior is covered by an existing test.
+- Parity target for platforms: Flutter ships on Android only (sign-in works on Android only; web and Linux are UI-only builds). Web sign-in is therefore new work in phase 8, not parity.
+
+## 1. App shell and build
+
+Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.dart`, [`android/app/build.gradle.kts`](../../legacy/client-flutter/android/app/build.gradle.kts), [`android/app/src/main/AndroidManifest.xml`](../../legacy/client-flutter/android/app/src/main/AndroidManifest.xml).
+
+- [ ] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access).
+- [ ] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
+- [ ] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
+- [ ] APP-04 Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16).
+- [ ] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`.
+- [ ] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
+- [ ] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
+- [ ] APP-08 [M] Release builds are minified and resource-shrunk.
+- [ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/client/setup/`](../client/setup/google-oauth-setup.md).
+- [ ] APP-10 Shared in-memory state (auth, ratings, item lists, schemas) is cleared on sign-out and account deletion (Flutter resets auth state; rating state resets when the user changes).
+
+## 2. Routing and navigation
+
+Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigation.dart`.
+
+- [ ] NAV-01 Route table. Keep these paths so web URLs and any stored links stay stable:
+
+| Path | Screen | Section |
+|---|---|---|
+| `/initialization` (initial) | Startup loading | 3 |
+| `/auth` | Sign-in | 4 |
+| `/setup` | Display-name setup | 5 |
+| `/home` | Item type hub | 6 |
+| `/items/:itemType` | Item list (All / My list tabs) | 8 |
+| `/items/:itemType/create` | Create item | 11 |
+| `/items/:itemType/edit/:itemId` | Edit item | 11 |
+| `/items/:itemType/:itemId` | Item detail | 10 |
+| `/rating/create/:itemType/:itemId` | Create rating | 13 |
+| `/rating/edit/:ratingId` | Edit rating | 13 |
+| `/settings` | Settings | 15 |
+| `/privacy` | Privacy settings | 14 |
+| `/404` | Not found | NAV-05 |
+
+- [ ] NAV-02 Redirect rules, evaluated on every navigation except `/initialization`: not authenticated → `/auth`; authenticated with incomplete profile → `/setup`; authenticated and complete but on `/auth` or `/setup` → `/home`.
+- [ ] NAV-03 `create` and `edit` routes are matched before the item detail route so `create` is never read as an item ID.
+- [ ] NAV-04 Non-numeric `itemId` or `ratingId` shows an error screen, not a crash.
+- [ ] NAV-05 Unknown routes show an error screen with the error text. Flutter shows a developer placeholder here; the rewrite needs a real user-facing not-found screen (**decision D-12**).
+- [ ] NAV-06 Back behavior: pop when the stack allows, otherwise go to a fixed parent. Parents: item list → hub; item detail → item list; create/edit item → pop; rating create/edit/delete → item detail (fallback item list); settings → hub; privacy → hub (Settings opens it with `go`, so there is nothing to pop; the rewrite may choose Settings).
+- [ ] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces.
+- [ ] NAV-08 Tab choice on the item list (All / My list) is remembered per item type for the session.
+
+## 3. Startup
+
+Source: `screens/initialization/app_initialization_screen.dart`, `screens/common/loading_screen.dart`.
+
+- [ ] START-01 Startup screen shows a loading indicator and a status line. Default message, then `settingUpPreferenceHub` after 2 s, `verifyingAccount` after 4 s.
+- [ ] START-02 Polls every 500 ms for auth to finish loading, up to 20 attempts (10 s), then proceeds with whatever auth state exists.
+- [ ] START-03 While offline the startup screen is covered by the offline panel (OFF-05), so `checkingConnection` is never visible; the 10 s attempt counter keeps running, so after 10 s Flutter decides with whatever auth state exists.
+- [ ] START-04 Outcome after a 300 ms confirmation message: authenticated + profile incomplete → `/setup` (`profileSetupRequired`); authenticated → `/home` (`readyWelcomeBack`); otherwise → `/auth` (`signInRequired`).
+- [ ] START-05 Messages are localized (EN/FR).
+
+## 4. Authentication
+
+Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/token_storage.dart`, `screens/auth/auth_screen.dart`, `utils/appbar_helper.dart`, `models/user.dart`. Cross-app behavior: [`docs/features/authentication.md`](../features/authentication.md).
+
+- [ ] AUTH-01 Sign-in screen: restaurant icon, `Welcome to À la carte`, tagline, one `Continue with Google` button, and a `Privacy First` note (`Your ratings are private by default…`). All copy localized (**D-08**). The Google logo asset never loads in Flutter (**D-14**).
+- [ ] AUTH-02 Button shows a spinner and `Signing in...` while busy and is disabled.
+- [ ] AUTH-03 Google flow requests an ID token and an access token (scopes `email`, `profile`, server client ID = web client ID) and exchanges both: `POST /auth/google {id_token, access_token}` → `{user, token}`.
+- [ ] AUTH-04 User cancelling the Google dialog is not an error (no banner).
+- [ ] AUTH-05 Errors show in a banner above the button: missing ID token (`Failed to get Google ID token`), missing authorization, backend error message (see D-19), generic failure. Banner clears when sign-in is retried.
+- [ ] AUTH-06 The JWT is stored in platform secure storage (encrypted preferences on Android, Keychain with first-unlock accessibility on iOS); never in plain preferences. Flutter also purges a legacy plain-preferences copy once (`secure_storage_cleanup_done`); not needed in a fresh app. [W] web storage choice is a decision (**D-06**).
+- [ ] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
+- [ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)**
+- [ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.
+- [ ] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way.
+- [ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
+- [ ] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
+- [ ] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
+- [ ] AUTH-14 A 401/expired-token response from the API forces sign-out and a return to `/auth` **(decision D-02: Flutter has the handler but never calls it)**.
+- [ ] AUTH-15 [M] Google sign-in works on Android. [W] Web Google sign-in is new work (Flutter does not support it).
+
+## 5. Profile setup (display name)
+
+Source: `screens/auth/display_name_setup_screen.dart`.
+
+- [ ] PROF-01 Shown to authenticated users with `profile_completed = false`; cannot be left (no back button); other routes redirect here (NAV-02).
+- [ ] PROF-02 Header `completeYourProfile`, welcome text, greeting with the user's first name (`hiUserSetupProfile`).
+- [ ] PROF-03 Display name is prefilled from the Google full name: `First L.` (first name + last initial) when there are two or more words, else the single word. The prefill is availability-checked immediately.
+- [ ] PROF-04 Validation: required, minimum 2, maximum 50 characters (trimmed), localized messages.
+- [ ] PROF-05 Availability check: `GET /profile/check-display-name?display_name=…` → `{available}`, 1 s after the last keystroke, only when the trimmed value has 2+ characters. Typing clears the previous result. Stale responses (value changed meanwhile) are ignored.
+- [ ] PROF-06 Field suffix shows spinner while checking, green check when available, red error icon when taken; text below says available / taken / `couldNotCheckAvailability` (request failed). Flutter's provider returns `false` on any request error, so a failed check shows as taken and `couldNotCheckAvailability` is effectively unreachable **(decision D-16)**.
+- [ ] PROF-07 The submit button (`completeProfile`, `settingUpProfile` while busy) is enabled only when the name is 2+ characters, confirmed available, and no check is pending.
+- [ ] PROF-08 `Discoverable by others` switch, default on, with helper text, inside a privacy card.
+- [ ] PROF-09 Submit: `POST /profile/complete {display_name, discoverable}`; success marks the profile complete and navigates to `/home`; errors show in a banner.
+- [ ] PROF-10 `yourPrivacyMatters` explanation card at the bottom.
+
+## 6. Home hub
+
+Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `utils/schema_icon_utils.dart`.
+
+- [ ] HOME-01 App bar title is the hard-coded `À la carte`; body heading `yourPreferenceLists`; one card per **active** schema (`is_active`), in API order.
+- [ ] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` exactly as the API sends it (not localized, **D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`.
+- [ ] HOME-03 Counts come from `GET /api/stats/type/:type` (`total_items`, `user_rated_count`), loaded per schema after schemas load on every hub visit (the hub is entered with `go`) and again on pull-to-refresh; missing stats show 0.
+- [ ] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
+- [ ] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
+- [ ] HOME-06 No active schemas (and not loading): disabled `moreCategoriesTitle` / `moreCategoriesSubtitle` card with a lock icon.
+- [ ] HOME-07 Pull-to-refresh: force-refresh schemas, reload type stats, refresh ratings.
+- [ ] HOME-08 App bar with title and the avatar menu (section 7).
+- [ ] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
+
+## 7. App bar and user menu
+
+Source: `utils/appbar_helper.dart`.
+
+- [ ] BAR-01 Authenticated screens show a circular avatar: the Google picture, falling back to initials (first letter of first and last word of display name, else full name). A broken picture leaves an empty tinted circle (no initials).
+- [ ] BAR-02 Tapping the avatar opens a 280 px popover aligned under the button, clamped to the screen edges, dismissed by tapping outside or the avatar again.
+- [ ] BAR-03 Popover content: avatar, display name (email if empty), email (when a display name exists), divider, `Settings` (→ `/settings`), `Sign out` (destructive style, AUTH-12).
+- [ ] BAR-04 Avatar hidden on: sign-in, profile setup, item create/edit, rating create/edit, settings, privacy, item detail while loading.
+- [ ] BAR-05 Avatar shown on: home, item list, item detail.
+
+## 8. Item list
+
+Source: `screens/items/item_type_screen.dart`, `widgets/items/item_image.dart`, `models/dynamic_item.dart`, `providers/dynamic_item_provider.dart`.
+
+- [ ] LIST-01 App bar: back arrow (`backToHub`) to `/home`; title is a type switcher with the type icon, localized name and a dropdown arrow; avatar menu; two tabs `allItemsTab` (list icon) and `myItemsTab` (bookmark icon).
+- [ ] LIST-02 Type switcher offers cheese, gin, wine, coffee, chili-sauce with per-type icon, highlighting the current one; selecting another replaces the route. **(decision D-04: hard-coded list; the rewrite should derive it from schemas.)**
+- [ ] LIST-03 Inactive or unknown schema shows a `comingSoon` panel instead of the list. Adding an item for an unsupported schema returns to the hub.
+- [ ] LIST-04 Search and filter card above both tabs (section 9).
+- [ ] LIST-05 Floating add button on the All tab only, tooltip `addItem(<type>)`, pushes the create form (section 11).
+- [ ] LIST-06 **All tab.** Items from `GET /api/items/:type`, 20 per page, in server order. Infinite scroll: load the next page when within 200 px of the end; spinner row while loading; `All items loaded` footer at the end (localize, D-08). Bottom padding of 96 px so the add button never covers the last card.
+- [ ] LIST-07 **My list tab.** Items from `GET /api/items/:type?rated=true`, 20 per page, same infinite scroll. Loaded on first switch to the tab, and again when the tab is revisited while the list is empty or has more pages. Shows items the user rated first, then items only shared with the user (ordered personal first, then shared-only). It does not reload after a new rating once loaded with no more pages (the item shows after pull-to-refresh), and opening the screen with My list as the remembered tab loads nothing until the tab is changed.
+- [ ] LIST-08 Item card: image (60 px) or type icon placeholder; bold title; optional badge (the schema field flagged `display.badge`); subtitle (field flagged `display.secondary`, else `display.primary` when it is not `name`). Tap → item detail.
+- [ ] LIST-09 All-tab card right side: community badge `avg (count)` in orange (one decimal), `0` in grey when nobody rated, loading or failed (Flutter never shows `--` here). Stats are fetched for the visible item IDs only (see CACHE-03).
+- [ ] LIST-10 My-list card right side: personal rating badge (person icon, grade to one decimal, deep purple) when the user rated; recommendation badge (count of ratings from others visible to the user, green) when applicable. In the "My ratings" filter only the personal badge shows.
+- [ ] LIST-11 Empty All tab: `noItemsAvailable(type)`, `addFirstItem`, button `addFirstItemButton(type)` → create form.
+- [ ] LIST-12 Empty My list: `yourListEmpty(type)`, `rateItemsToBuild`, button `exploreItems(type)` → switches to the All tab.
+- [ ] LIST-13 Pull-to-refresh on the All tab clears the stats and ratings caches, refreshes the schema, reloads page 1, refreshes ratings. On My list it refreshes the schema, resets and reloads the rated list, refreshes ratings.
+- [ ] LIST-14 Ratings are refreshed when the screen opens (served from the 5-minute cache when fresh, D-28).
+- [ ] LIST-15 No sorting controls: order is whatever the API returns. (If the new API changes default order, record it as a change.)
+- [ ] LIST-16 The ratings used to build the badges come from the signed-in user's viewer ratings; since ratings carry only an item ID, the list must only match ratings to items of the current type **(decision D-05)**.
+
+## 9. Search and filters
+
+Source: `widgets/common/item_search_filter.dart`, `utils/item_filter_helper.dart`, `services/dynamic_item_service.dart`, `providers/dynamic_item_provider.dart`, [`docs/features/filtering-system.md`](../features/filtering-system.md).
+
+- [ ] FIL-01 Search box with search icon, hint `searchItemsByName(<type>)`, clear button. Typing is debounced by 300 ms and triggers a server-side search: query param `search` on page 1; results replace the list.
+- [ ] FIL-02 Filter toggle button (filter icon, tooltip `showFilters` / `hideFilters`) collapses and expands the chip row. The row starts expanded when any filter is active. A badge on the toggle shows the active filter count.
+- [ ] FIL-03 Clear-all button (`clearAllFilters`) appears when search or filters are active and resets search plus every filter.
+- [ ] FIL-04 Category chips are generated from the schema: one chip per field of type `select` or `enum` with non-empty options. Options are sorted ignoring case and diacritics. Chip label via the category-label map (DSN-04), falling back to the field key.
+- [ ] FIL-05 Tapping a category chip opens a single-choice dialog (`filterBy(<category>)`) with an `allFilterOption` row to clear that category. The chip shows as selected while a value is set.
+- [ ] FIL-06 Category filters are sent to the API as `filter[<key>]=<value>`; changing one reloads page 1.
+- [ ] FIL-07 `withPictureFilter` chip on both tabs. Sent as `filter[has_image]=true` (client key `has_picture`).
+- [ ] FIL-08 All tab extra chips: `ratedFilter` (`rating_status=has_ratings`) and `unratedFilter` (`rating_status=no_ratings`). The status is evaluated client-side over the user's loaded ratings, but the key also travels through the category-filter path, so it is sent as `filter[rating_status]` and reloads page 1 (the Go API ignores unknown filter keys). The client check only sees already-loaded pages, so results are incomplete beyond the first 20 items **(decision D-17)**.
+- [ ] FIL-09 My list extra chips: `myRatingsFilter` (`rating_source=personal`: only items the user rated) and `recommendationsFilter` (`rating_source=recommendations`: only items others rated and shared with the user). Same mechanics and limitation as FIL-08 (**D-17**).
+- [ ] FIL-10 Switching tabs clears the tab-specific filters (`rating_status`, `rating_source`) and keeps search, category and picture filters.
+- [ ] FIL-11 Results summary `showingResults(filtered, total)` shown while any search/filter is active; the totals reflect the active tab.
+- [ ] FIL-12 No-results state when filters hide everything: search-off icon, `noResultsFound`, `adjustSearchFilters`, `clearAllFilters` button. In Flutter this shows on the All tab only when the client-side rating chips hide the loaded items; when server-side search or filters return nothing, the empty-type screen (LIST-11) shows instead **(decision D-29)**. On My list it shows for category or rating-source filters.
+- [ ] FIL-13 Search text and filters persist per item type while the app runs (kept when leaving and returning to a type).
+- [ ] FIL-14 On My list, search and category/picture filters apply to the visible list **(decision D-01: Flutter ignores them unless a rating-source chip is active.)**
+- [ ] FIL-15 Search is server-side (query param `search`). Intended scope: name, description and text field values, case-insensitive. The Go query builder does not implement this reliably (it matches any item with a value in a searchable field regardless of the text, and searches raw JSON so field names match) **(decision D-18)**.
+
+## 10. Item detail
+
+Source: `screens/items/item_detail_screen.dart`, `widgets/items/*`, `models/dynamic_item.dart`.
+
+- [ ] DET-01 Loads the item from `GET /api/items/:type/:id` and the user's viewer ratings filtered to this item. Spinner while loading (app bar title `loading`). Not found → `itemNotFound` with `goBack`.
+- [ ] DET-02 Pull-to-refresh: evict the cached image, invalidate and reload the item and ratings.
+- [ ] DET-03 Header card: item name, optional badge, edit button (pencil, tooltip `editItemTooltip`) → edit form (button shown to every signed-in user; the Go API rejects non-owners with 403 and the form then shows the generic error; **decision D-09**).
+- [ ] DET-04 Field rows follow schema order, skip empty values, `name`, `description` and the badge field. Each row has a label, value and an icon by field type (text, number, list, checkbox). Checkbox values are stored as booleans but render as raw `true`/`false` text; the check/empty-circle icon only appears when the text is literally `Yes`/`No`/`Oui`/`Non` (**decision D-25**).
+- [ ] DET-05 Description renders last, under its own labeled divider.
+- [ ] DET-06 Image (when present) below the fields, max height 250 px, contained. Tap opens a full-screen black viewer with pinch-zoom (0.5×–4×) and an animated transition; no image → the detail view shows nothing (the typed placeholder appears only in lists and on the form).
+- [ ] DET-07 Community ratings card: average (one decimal) with stars, `ratingsCount(n)`, `averageRating(x)`; no ratings → `noRatingsYet` / `beFirstToRate(name)`; loading spinner. A failed stats request is dropped and shows `noRatingsYet`; the `Unable to load community statistics` text is unreachable in practice (D-08).
+- [ ] DET-08 My rating card: stars and grade chip, edit / share / delete icon buttons (tooltips `editRating`, `shareRating`, `deleteRating`), the note or `noNotesAdded` in italics. Not rated → `haventRatedYet(name)`, `addRatingToBuild`, button `rateThisItem(<type>)` → rating create.
+- [ ] DET-09 Recommendations card (`recommendations`): ratings by other users that are visible to the user, each with avatar initial, author display name (`anonymousUser` when unknown), stars, grade, note. Empty → `noSharedRatings` / `noSharedRatingsMessage(name)`.
+- [ ] DET-10 After sharing changes the screen reloads its data (see D-24: Flutter often skips it).
+- [ ] DET-11 Item detail for an inactive or unsupported schema never leaves the loading spinner (Flutter returns before clearing the loading flag). The rewrite shows `comingSoon` or not-found instead **(decision D-05, D-24)**.
+
+## 11. Item create and edit
+
+Source: `screens/items/dynamic_item_form_screen.dart`, `widgets/forms/dynamic_form.dart`, `models/schema_field.dart`, `models/validation_rule.dart`.
+
+- [ ] FORM-01 One screen for create and edit, driven by the schema. Title `Create <type>` / `Edit <type>` with the schema icon and color and a subtitle (`Fill in the details below` / `Update information below`). Localize (**D-08**).
+- [ ] FORM-02 Edit mode loads the item first (spinner, then error state with `Go Back` on failure).
+- [ ] FORM-03 Fields render in `order`. Field types: `text` (single line), `textarea` (4 lines), `number` (decimal keyboard, stored as a number, `Please enter a valid number` on bad input), `select` and `enum` (dropdown of `options`; value outside the options shows empty), `checkbox` (defaults to false). Unknown types fall back to text.
+- [ ] FORM-04 Options can arrive as strings or as objects with `value`/`label` (value preferred); both must parse.
+- [ ] FORM-05 Validation: required fields (`<label> is required`), then the field's rule: `minLength`, `maxLength`, `min`, `max`, `pattern` (regex, `Invalid format`), `options` membership. Errors show inline as the user edits. Submit only runs each field's own validator: number `min`/`max` and a required checkbox are not enforced on submit, so such values save and the API then rejects them with the generic error **(decision D-26)**. `pattern` is an unanchored partial match.
+- [ ] FORM-06 `name` and `description` are handled as ordinary schema fields; on save `name` is sent as the item name and every other field goes into `field_values`.
+- [ ] FORM-07 If the schema is unavailable the form degrades to Name (required) and Description (3 lines).
+- [ ] FORM-08 Image section under the fields (section 12).
+- [ ] FORM-09 Footer bar with `Cancel` (→ item list) and `create` / `saveChanges`. While saving, Flutter replaces the whole screen with a spinner page (the in-form overlay never shows).
+- [ ] FORM-10 Create: `POST /api/items/:type`; edit: `PUT /api/items/:type/:id`. On error a banner shows the message and the user stays on the screen, but the form is rebuilt from the original item (empty on create), so typed input is lost **(decision D-21)**. Success: green `Item created successfully!` / `Item updated successfully!` snackbar and pop.
+- [ ] FORM-11 Update replaces the item in the cached list in place. Create only resets the page counters and does not reload the list, so the new item shows after pull-to-refresh and hub counts stay stale **(decision D-27)**.
+- [ ] FORM-12 Schema `unique_fields` and other cross-field rules are enforced by the API; the client only surfaces the returned message (see D-19 for which message reaches the user).
+- [ ] FORM-13 There is no UI to delete an item (the Flutter service method exists but nothing calls it).
+- [ ] FORM-14 Schema groups (`group`) are parsed by Flutter but not rendered; fields appear in a single flat list.
+
+## 12. Images
+
+Source: `widgets/items/item_image_picker.dart`, `widgets/items/item_image.dart`, `services/image_service.dart`, [`docs/features/image-upload.md`](../features/image-upload.md).
+
+- [ ] IMG-01 Image field on the item form labeled `imageLabel` with an `optional` tag and a 200 px square preview (existing image, newly chosen image, or typed placeholder tinted with the type color).
+- [ ] IMG-02 `addImage` / `changeImage` button opens a source dialog (`selectImageSource`): `gallery` or `camera`. [M] both. [W] file picker, camera optional.
+- [ ] IMG-03 Picked images are downscaled to at most 1920×1920 with JPEG quality 85 before upload.
+- [ ] IMG-04 `removeImage` (only when an image exists) asks `removeImageConfirmation`; confirming clears the preview. The deletion is applied on save, not immediately.
+- [ ] IMG-05 Save order in Flutter: (1) edit mode with the image removed → `DELETE /api/items/:type/:id/image` before the item is saved (result ignored, success is status 200 exactly); (2) create or update the item; (3) upload a chosen image via `POST /api/items/:type/:id/image` as multipart field `image` (success is status 200 exactly), response `{image_url}`. If the item save then fails, the old image is already gone **(decision D-22)**.
+- [ ] IMG-06 Upload failure after a successful item save keeps the item and shows an orange `Item saved, but image upload failed` snackbar (the user is not blocked).
+- [ ] IMG-07 After a successful upload or removal the local image cache entry for the old URL is evicted and the item is reloaded.
+- [ ] IMG-08 List images use a disk-cached network image with a loading placeholder and fall back to the typed icon on error. Detail view caches up to 1200 px high.
+- [ ] IMG-09 Images are served from `image_url` on the item; the new API/storage (S3-compatible) can change the URL shape, but the client must treat the URL as opaque.
+- [ ] IMG-10 [W] The Flutter picker uses a file path API that does not work on web **(decision D-07)**.
+- [ ] IMG-11 EXIF orientation handling and server-side resize are API responsibilities in the new stack (plan 3.5); the client must display uploaded images upright.
+
+## 13. Ratings
+
+Source: `screens/rating/*`, `widgets/forms/star_rating_input.dart`, `widgets/common/star_rating_display.dart`, `providers/rating_provider.dart`, `services/rating_service.dart`, `models/rating.dart`, [`docs/features/rating-system.md`](../features/rating-system.md).
+
+- [ ] RATE-01 Grade scale 0–5 in 0.5 steps; rendering shows full, half and empty stars in deep purple; input shows `x.x/5`.
+- [ ] RATE-02 Star input: tap or drag across the star row; position maps to the nearest 0.5.
+- [ ] RATE-03 Create (`/rating/create/:itemType/:itemId`): title `rateItemName(name)`, context card (type icon, item name, subtitle), star input labeled `yourRating` with helper `selectRating`, optional notes (`addNotes`, 4 lines, `notesHelper`), buttons `Cancel` and `saveRating`.
+- [ ] RATE-04 Create is enabled only when the grade is above 0 and the item loaded. Client-side validation also requires a valid author and item ID and a note of at most 1000 characters; all errors are shown joined by commas.
+- [ ] RATE-05 Create: `POST /api/rating/new {grade, note, item_id}` (note trimmed). Success: green `ratingCreated`, 500 ms pause, back to the item detail. Failure: orange error with the server message (see D-19) or `couldNotSaveRating`.
+- [ ] RATE-06 Item load failure on create shows `itemNotFound` and `goBack`.
+- [ ] RATE-07 Edit (`/rating/edit/:ratingId`): loads the rating from the user's ratings; missing → `ratingNotFoundOrNoPermission`; author mismatch → `noPermissionToEdit`.
+- [ ] RATE-08 Edit shows `editingRatingFor` with the item name (or `Item #id` fallback), the original grade (`originalRating`), prefilled stars and note. Save (`saveChanges`) is enabled only when the grade or trimmed note changed; an `unsavedChanges` banner shows while there are changes.
+- [ ] RATE-09 Edit: `PUT /api/rating/:id {grade, note, item_id}`. Success: green `ratingUpdated`, 500 ms pause, back to the item detail. Failure: orange `couldNotUpdateRating` or server message. The route has no item type, so the screen must resolve it **(decision D-05)**.
+- [ ] RATE-10 Delete: from the item detail; dialog with `deleteRatingConfirmation`, `deleteRatingWarning` and a sharing notice (`deleteRatingGenericSharing`), buttons `cancel` / `delete`. `DELETE /api/rating/:id`; success green `ratingDeleted`, 500 ms pause, back to item detail; failure orange provider error or `couldNotDeleteRating`. In Flutter the toast, list refresh and navigation after delete are usually skipped (**decision D-24**).
+- [ ] RATE-11 Only the author may edit, delete or share a rating (UI checks `author == current user`; API must enforce).
+- [ ] RATE-12 A user has at most one rating per item in the UI (the first rating authored by the user is "my rating"). Re-rating goes through edit.
+- [ ] RATE-13 The user's rating list (`GET /api/rating/viewer/:userId`) returns own ratings and ratings shared with the user; it loads after sign-in (once the profile is complete), on item list open, and is patched locally after create, update and delete (cache cleared); the unshare and bulk-privacy paths ask for a refetch but get the 5-minute cache back, so they often show stale data **(decision D-28)**. It is not loaded offline.
+- [ ] RATE-14 Rating objects expose `grade`, `note`, `user_id` (author), `item_id`, the author object (`display_name`) and `viewers` (users it is shared with, each with `ID`/`id`, `display_name`, `avatar`). Unknown author → `anonymousUser`.
+- [ ] RATE-15 Community stats: `GET /api/stats/community/:itemId` → `{item_id, total_ratings, average_rating}`, anonymous aggregate. Cache cleared for an item after the user creates, edits or deletes a rating on it.
+
+## 14. Sharing and privacy
+
+Source: `widgets/rating/share_rating_dialog.dart`, `widgets/items/my_rating_section.dart`, `screens/settings/privacy_settings_screen.dart`, `widgets/settings/*`, [`docs/features/sharing-system.md`](../features/sharing-system.md), [`docs/features/privacy-model.md`](../features/privacy-model.md).
+
+- [ ] SHARE-01 Ratings are private by default; only the author, and the users listed in `viewers`, can see a rating.
+- [ ] SHARE-02 Share dialog (500×600 max): title `shareRatingWith`, helper `selectUsersToShare`, user list, footer buttons.
+- [ ] SHARE-03 Users load from `GET /api/users/shareable` → `{previous_connections, discoverable}`; both lists merge (previous connections first, then discoverable), then sort by display name (full name fallback) case-insensitively.
+- [ ] SHARE-04 Each user row is a checkbox card with avatar (picture or initial) and display name; users without an ID are skipped. Currently shared users (excluding the author) are pre-selected.
+- [ ] SHARE-05 `makePrivate` button (visible only when the rating is currently shared) deselects everyone.
+- [ ] SHARE-06 Footer: `cancel`; `saveChanges` enabled only when the selection differs from the original, otherwise labeled `noChanges`.
+- [ ] SHARE-07 States: `loadingUsers` spinner, error message with `tryAgain`, `noUsersAvailable`.
+- [ ] SHARE-08 Saving computes a diff: users added → `PUT /api/rating/:id/share {user_ids}`; users removed → `PUT /api/rating/:id/hide {user_ids}`. The share call is made first. The privacy screen aborts on a share failure; the item-detail dialog still runs the hide call after a failed share and a partial failure can show a success toast **(decision D-23)**.
+- [ ] SHARE-09 Result toasts: shared only → `shareRatingSuccess`; removed only → `ratingUnsharedFromUsers(n)`; both → `sharingPreferencesUpdated`; failure → `shareRatingError`. The rating list is refreshed afterward. From the item detail Flutter usually skips the toast and refresh because the dialog's context is unmounted before the call returns (**decision D-24**).
+- [ ] SHARE-10 Sharing is allowed only for the user's own ratings and requires at least one recipient.
+- [ ] PRIV-01 Privacy screen (`/privacy`, reached from Settings): back arrow, no avatar menu, `privacyOverview` card.
+- [ ] PRIV-02 Sharing summary tile: `sharedRatingsCount(n)` and `recipientsCount(unique recipients)`, computed over the user's own ratings that have viewers other than the author. Flutter counts unique recipients by display name, so two users with the same name count once.
+- [ ] PRIV-03 Discovery section: `discoverableForSharing` switch bound to the user's `discoverable`; `PATCH /api/user/me {discoverable}`; success toast `discoverabilityEnabled` or `discoverabilityDisabledWithExplanation`; failure `errorUpdatingSettings`.
+- [ ] PRIV-04 Bulk actions appear only when at least one rating is shared.
+- [ ] PRIV-05 `makeAllRatingsPrivate`: confirmation (`makeAllPrivateWarning(n)`, `makeAllPrivateConsequences`) → `PUT /api/rating/bulk/private`; shows a loading toast (`makingRatingsPrivate`), then `allRatingsMadePrivate`; failure `errorMakingRatingsPrivate`.
+- [ ] PRIV-06 `removePersonFromAllShares`: lists unique recipients (name, avatar, `sharedRatingsWithUser(n)`), sorted by name; empty → `noRecipientsToRemove` (intended; unreachable in Flutter because the bulk section only shows when shares exist). Choosing one asks `removeUserWarning(name)`, then `PUT /api/rating/bulk/unshare/:userId` with a loading toast (`removingUserFromShares`) and a result toast `userRemovedFromShares(name, ratings_affected)`; failure `errorRemovingUserFromShares`.
+- [ ] PRIV-07 `manageIndividualShares`: filter chips: intended `allFilterOption (n)` plus one per item type with counts; Flutter only ever shows `allFilterOption (n)`; list sorted by item title. Card shows grade chip, item title (intended: item name; Flutter always shows `Item #id`, see D-05), type badge, `sharedWithCount(n)`, manage button → share dialog (SHARE-02…09).
+- [ ] PRIV-08 Intended: item titles and types for shared ratings are resolved and shown (loading banner `loadingItemDetails` while loading). Flutter's lazy loader needs a known type, which is never discovered on this screen, so titles never load and the banner never shows **(decision D-05)**.
+- [ ] PRIV-09 Empty state `noSharedRatingsYet` / `noSharedRatingsExplanation` (intended; never shown in Flutter: with no shares the screen shows only the summary and discovery sections).
+- [ ] PRIV-10 After every privacy mutation Flutter asks for a ratings refresh, which is served from the cache and can leave old shares on screen for up to 5 minutes (**D-28**).
+
+## 15. Settings and account
+
+Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `providers/app_provider.dart`, `providers/locale_provider.dart`, [`docs/client/features/settings-system.md`](../client/features/settings-system.md).
+
+- [ ] SET-01 Settings screen: back arrow to hub, no avatar menu. Sections: App preferences, Profile and account, About.
+- [ ] SET-02 Dark mode switch (`darkMode`, `darkModeDescription`); persisted (`dark_mode`) and restored at launch; defaults to light (it does not follow the OS).
+- [ ] SET-03 Language row opens a radio dialog: automatic (shows detected language: `automaticLanguage(<lang>)`, helper `followsDeviceLanguage`), `french`, `english`; persisted (`user_locale_preference`: `auto|french|english`); applied immediately.
+- [ ] SET-04 Profile row (signed-in): avatar or initials, display name (email prefix if empty), email, pencil to edit.
+- [ ] SET-05 Inline display-name edit: text field (max 50, autofocus), save (disabled while empty or busy) and cancel; no change → silently closes; success `displayNameUpdated`; errors map to `invalidDisplayName`, `featureNotImplementedOnServer` or else `errorUpdatingDisplayName`; the mapping searches the error text for "400"/"404", not the status code, so the generic message usually shows. `PATCH /api/user/me {display_name}`. Flutter does not run the availability check here (**D-13**).
+- [ ] SET-06 `privacySettings` row → `/privacy`.
+- [ ] SET-07 `deleteAccount` row (destructive) opens a non-dismissible dialog: warning, consequences box, `typeDisplayNameToConfirm(name)`, text field; the confirm button enables only when the typed text equals the display name exactly (after trim); `thisActionCannotBeUndone`.
+- [ ] SET-08 Deletion: blocking progress dialog (`deletingAccount`, `deletionMayTakeTime`), `DELETE /api/user/me`, then sign-out cleanup (AUTH-13) and green `accountDeleted`. Failure closes the progress dialog and shows a 5 s snackbar `errorDeletingAccount: <error>` with a `retry` action.
+- [ ] SET-09 About: `appVersion` (from `APP_VERSION`), `privacyPolicy` row opening a scrollable dialog with the localized `privacyPolicyContent`.
+- [ ] SET-10 Sign out is only in the avatar menu, not on this screen.
+
+## 16. Connectivity and offline
+
+Source: `services/api_service.dart` (connectivity section), `providers/connectivity_provider.dart`, `screens/common/fullscreen_offline_screen.dart`, `main.dart`, [`docs/features/offline-handling.md`](../features/offline-handling.md).
+
+- [ ] OFF-01 Three states: `online`, `networkOffline` (no network interface), `serverOffline` (network present, API unreachable).
+- [ ] OFF-02 Detection: network changes are debounced 500 ms; when a network exists, the API is probed with `GET <API_BASE_URL>/health` (3 s timeout); HTTP 200 → online, anything else or error → serverOffline; no network → networkOffline.
+- [ ] OFF-03 While server-offline the probe repeats every 30 s until online; it stops when online or network-offline.
+- [ ] OFF-04 Any API timeout or connection error triggers an immediate re-check.
+- [ ] OFF-05 When not online, a full-screen blocking panel replaces the whole app (every route): icon and color per state (wifi-off/red, cloud-off/orange), title and description (`noInternetConnectionTitle/Description`, `serverUnavailableTitle/Description`), and a `retry` button that re-runs the check. A restored connection brings the app back where it was.
+- [ ] OFF-06 Offline there is no cached content and no read or write capability (parity). Persisted query caching (plan 7.1: Query + MMKV) is an enhancement and, if shipped, must not break OFF-05 for writes **(decision D-03)**.
+- [ ] OFF-07 While offline the rating list is cleared and not requested; auth restore uses the token without validation (AUTH-08).
+
+## 17. Caching and data freshness
+
+Source: `services/schema_service.dart`, `services/rating_service.dart`, `services/api_service.dart`, `providers/dynamic_item_provider.dart`, [`docs/client/cache-management.md`](../client/cache-management.md).
+
+- [ ] CACHE-01 Schemas: in-memory 5-minute cache; pull-to-refresh and item-list refresh bypass it.
+- [ ] CACHE-02 User ratings (viewer list): in-memory 5-minute cache, cleared after create, update and delete.
+- [ ] CACHE-03 Community stats: one request per item ID, issued in parallel for the visible items, cached 5 minutes per item, cleared per item on rating mutation and fully on list pull-to-refresh. A failed request leaves that item without stats. (The new API may offer a batch endpoint; the visible behavior stays the same.)
+- [ ] CACHE-04 Item lists, pagination state, search and filters are kept per type in memory for the session; the load-once flag is a single boolean for all types, so after the first type loads, opening another type loads nothing until pull-to-refresh **(decision D-27)**.
+- [ ] CACHE-05 Request timeout 30 s (connect, send, receive). Default page size 20.
+- [ ] CACHE-06 Error mapping to user messages: timeouts → timeout message, connection errors and unknown transport errors → network message, HTTP errors → the response `message` field or `Server error occurred`; the Go API mostly answers with `error`, so the generic text usually shows **(decision D-19)**.
+- [ ] CACHE-07 The ETag from the schema list is stored but never sent back (no conditional requests). Not required for parity.
+
+## 18. Internationalization
+
+Source: `l10n/app_en.arb`, `l10n/app_fr.arb`, `providers/locale_provider.dart`, `utils/localization_utils.dart`, [`docs/features/internationalization.md`](../features/internationalization.md). Migration to `packages/i18n` is plan 5.2.
+
+- [ ] I18N-01 Two locales, English and French, with identical key sets (513 keys in each ARB at the time of writing, including 10 ICU plural keys such as `ratingsCount` and `sharedWithCount`). No key may exist in one language only.
+- [ ] I18N-02 Plural messages keep correct singular/plural forms in both languages.
+- [ ] I18N-03 Locale resolution: saved preference, else device language when French or English, else English. The initial locale before preferences load is French. [W] Flutter web always starts in English; the rewrite should follow the browser language **(decision D-10)**.
+- [ ] I18N-04 Switching the language updates all visible text immediately and persists (SET-03).
+- [ ] I18N-05 Item type names are localized for cheese, gin, wine, coffee, chili-sauce; the localized name is used in the item list title, add-button tooltip, empty states, search hint, the detail `rateThisItem` button, the rating-edit fallback title and the privacy screen; the home hub shows the raw API `display_name`. Other types fall back to the capitalized key **(D-20)**.
+- [ ] I18N-06 Category filter labels are localized for these keys: `type`, `origin`, `producer`, `profile`, `color`, `country`, `region`, `roaster`, `processing_method`, `roast_level`; any other key is shown as-is (**decision D-11**).
+- [ ] I18N-07 Schema-provided strings (display names, field labels, option values) come from the API untranslated.
+- [ ] I18N-08 Hard-coded English strings in Flutter (inventory in D-08) are localized.
+- [ ] I18N-09 Numbers use `.` as the decimal separator in Flutter even in French (grades, averages); keep or localize deliberately.
+
+## 19. Notifications and feedback
+
+Source: `utils/notification_helper.dart`, [`docs/client/features/notification-system.md`](../client/features/notification-system.md).
+
+- [ ] FEED-01 Success toast: green, check icon, 2 s, floating.
+- [ ] FEED-02 Error toast: orange, 3 s, `Dismiss` action.
+- [ ] FEED-03 Loading toast: blue with spinner, stays until replaced or cleared (30 s cap).
+- [ ] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image).
+- [ ] FEED-05 Every failing network action shows a user-readable message; none fail silently except where noted (Google sign-out, community stats, avatar images, image delete, item-detail share/delete (D-24), token validation errors at startup that sign the user out, D-15).
+
+## 20. Design tokens and presentation
+
+Source: `utils/constants.dart`, `utils/schema_icon_utils.dart`, `models/rateable_item.dart`.
+
+- [ ] DSN-01 Semantic colors: personal rating = deep purple, recommendation = green, community = orange, error = red, success = green, warning = orange.
+- [ ] DSN-02 Spacing scale 4 / 8 / 16 / 24 / 32 / 48, radii 2 / 4 / 8 / 12 / 16, content max width 600. (Visual values may be translated to the shared `packages/ui` tokens; the hierarchy must stay.)
+- [ ] DSN-03 Schema icon and color: `icon` is a Material-style name from the API (about 60 supported names, e.g. `LocalPizza`, `LocalBar`, `WineBar`, `LocalCafe`, `Whatshot`; unknown → default help icon); `color` is a hex string, falling back to grey when unparsable. Per-type icons/colors from the type helper are used (not the schema's) on the item list title and switcher, list empty state, rating-create context card, image placeholders and the image picker; only home cards and the form header use the schema's icon and color, so a new schema looks like the default in lists (D-04, HOME-09). Per-type values: cheese pizza/orange, gin bar/teal, wine wine-bar/purple, beer/amber, coffee/brown, chili-sauce fire/red, default category/grey. The Expo and web apps need an icon-name mapping table covering at least the names used by the seeded schemas.
+- [ ] DSN-04 Category label map: see I18N-06.
+- [ ] DSN-05 Light and dark variants for every screen.
+- [ ] DSN-06 Responsive: single-column phone layout; wide screens center the 600 px column; dialogs cap at 500 px.
+- [ ] DSN-07 Pull-to-refresh on home, item list tabs and item detail.
+- [ ] DSN-08 Accessibility is not specified by Flutter beyond tooltips on icon buttons (`backToHub`, `editItemTooltip`, `showFilters`, …); keep those as accessible labels.
+
+## 21. API calls the client makes
+
+For the contract tests and the new `packages/api-client`. Paths below are the Go API shape the Flutter app calls today; the Rust API may change shapes via the contract (plan phases 1 and 3), but each capability must remain.
+
+| Capability | Call |
+|---|---|
+| Health probe (no auth) | `GET /health` |
+| Google sign-in | `POST /auth/google {id_token, access_token}` |
+| Profile completion | `POST /profile/complete`, `GET /profile/check-display-name?display_name=` |
+| Current user | `GET /api/user/me`, `PATCH /api/user/me`, `DELETE /api/user/me` |
+| Shareable users | `GET /api/users/shareable` |
+| Schemas | `GET /api/schemas`, `GET /api/schemas/:type` |
+| Items | `GET /api/items/:type` (`page`, `per_page`, `rated`, `search`, `filter[key]`), `GET/PUT /api/items/:type/:id`, `POST /api/items/:type` |
+| Item images | `POST /api/items/:type/:id/image` (multipart `image`), `DELETE /api/items/:type/:id/image` |
+| Type counters | `GET /api/stats/type/:type` |
+| Community stats | `GET /api/stats/community/:itemId` |
+| Ratings | `POST /api/rating/new`, `PUT /api/rating/:id`, `DELETE /api/rating/:id`, `GET /api/rating/viewer/:userId` |
+| Sharing | `PUT /api/rating/:id/share`, `PUT /api/rating/:id/hide` |
+| Bulk privacy | `PUT /api/rating/bulk/private`, `PUT /api/rating/bulk/unshare/:userId` |
+
+- [ ] API-01 Every capability above has a working equivalent in the new app.
+- [ ] API-02 Not used by any Flutter screen and therefore not required: `/api/cheese/*`, `/user/*` (legacy user selection), `GET /api/rating/author/:id`, `GET /api/rating/:itemId`, `DELETE /api/items/:type/:id` (no UI). They were reachable from provider code with no UI caller.
+
+## 22. Legacy quirks and open decisions
+
+Defects and gaps found in the Flutter code. For each, the rewrite must pick a behavior and record the choice in the PR that implements the related item. The recommended default is the safer behavior.
+
+- **D-01 My list filters.** Search, category and picture filters are ignored on the My list tab unless a rating-source chip is active. Default: apply them (FIL-14).
+- **D-02 Token expiry and 401s.** Flutter never reads the real JWT `exp` (only a mock-token format and a 3-part shape check) and never reacts to a 401 (`handleAuthError` has no caller). A server-expired session keeps failing until the app is restarted and revalidated. Default: decode `exp` on restore and sign out on any 401.
+- **D-03 Offline.** Flutter blocks the whole app when offline and keeps no data. Plan 7.1 introduces MMKV-backed query persistence. Default: parity first (OFF-05); add read-only cached content only as a separate, explicit feature.
+- **D-04 Hard-coded type switcher.** The item list type dropdown lists five fixed types; other active schemas are reachable only from the hub. Default: build it from active schemas.
+- **D-05 Ratings have no item type.** `GET /api/rating/viewer/:id` returns `item_id` only, so Flutter guesses the type by scanning loaded item lists (a hard-coded list of five types in rating edit, loaded lists in privacy) and falls back to `unknown` or `Item #id`. The privacy screen never discovers any type (so shared-rating titles and type chips never work), and rating edit sends unresolved types to `/items/unknown/<id>`, where the item detail spins forever (DET-11). Default: include the item type (or item summary) in the rating payload in the new API, and add the type to the edit-rating route or resolve it server-side.
+- **D-06 Web token storage.** Secure storage has no web equivalent. Default: in-memory token plus short-lived refresh strategy decided in phase 8.1 (sessionStorage like the admin app is the minimum).
+- **D-07 Web image upload.** The picker uses file paths. Default: use the browser `File`/`Blob` API and keep the 1920 px / quality 85 downscale.
+- **D-08 Hard-coded English strings.** Not localized in Flutter: sign-in screen copy; `Failed to load item types`, `Retry`; `All items loaded`; item form titles, subtitles, fallback labels, snackbars and `Name is required`; `Item saved, but image upload failed`; `Edit not yet supported for this item type`; `No authenticated user`; `Unable to load community statistics`; `Dismiss`; dynamic form messages (`… is required`, `Please enter a valid number`) and `ValidationRule` messages (`Minimum length is …`, `Invalid format`, …); `Anonymous User`/`No viewers`/`Unknown Item`/`Item` model fallbacks; form app-bar titles `Loading...`, `Create Item`, `Error`; rating validation messages and sharing error strings such as `Sharing failed: … (Status: …)`. Default: localize all (I18N-08).
+- **D-09 Item edit permissions.** Every signed-in user sees the edit button, but the Go API allows only the item owner to update it, delete it, or manage its image (403 otherwise). Non-owners see a generic error, lose their input, and the image delete fails silently. Item deletion has no UI. Default: keep owner-only enforcement in the API and hide edit for non-owners.
+- **D-10 Web default language.** Flutter web always defaults to English. Default: use the browser language.
+- **D-11 Category labels.** Ten category keys are mapped to localized labels in code; schemas added later show the raw key. Default: take labels from the schema (`label`) and localize through the schema payload.
+- **D-12 Not-found screen.** Flutter shows a developer placeholder with route chips. Default: a real not-found screen.
+- **D-13 Profile edit availability.** Changing the display name in Settings skips the availability check used on setup. Default: apply the same check.
+- **D-14 Google logo asset.** The sign-in button references `assets/images/google_logo.png`, which is not declared in `pubspec.yaml`, so Flutter always shows the fallback login icon. Default: ship a real Google mark per Google branding guidelines.
+- **D-15 Startup validation on network errors.** A timeout or connection error during `GET /api/user/me` signs the user out (AUTH-09, AUTH-10). Default: keep the session on network errors and clear it only on a 401.
+- **D-16 Display-name availability errors.** A failed availability request shows as "taken". Default: show `couldNotCheckAvailability`, keep the submit button disabled, and let the user retry.
+- **D-17 Rating chips and pagination.** `rating_status` / `rating_source` filters are applied client-side to loaded pages only, and the key is also sent to the API, which ignores it. Default: implement the filters server-side (or load all pages) and do not send unknown keys.
+- **D-18 Search scope.** The Go query builder does not search item fields reliably. Default: the new API searches name, description and text fields, case-insensitive; cover it in the contract tests.
+- **D-19 Error message format.** The client reads `message`; the Go API mostly returns `error`, so users see `Server error occurred`. Default: the contract defines one error shape and the client surfaces its message.
+- **D-20 Hub names.** The home hub shows the raw schema `display_name`; the list screen localizes five known types. Default: localize consistently from one source (schema labels).
+- **D-21 Form input on error.** A failed create or update clears what the user typed. Default: keep the input and show the error inline.
+- **D-22 Image save order.** The old image is deleted before the item save succeeds and delete failures are silent. Default: save the item first, then change the image, and report image failures. The save button also stays active during the image-delete request, allowing a double submit.
+- **D-23 Sharing from the item detail.** The hide call can run after a failed share and partial failures can show success while the dialog is still open; in practice the dialog is usually gone (D-24), so failures are silent. Default: abort on the first failure and show the error, as the privacy screen does.
+- **D-24 Item-detail share/delete feedback.** The share and delete dialogs pass their own context to the handlers; if the dialog closes before the request returns, the toast, rating reload and post-delete navigation are skipped, so a deleted rating stays visible until pull-to-refresh. Default: always show the result, reload the ratings and navigate.
+- **D-25 Checkbox display.** Checkbox values show as `true`/`false` instead of localized Yes/No with icons. Default: render localized Yes/No with the icon.
+- **D-26 Form validation on submit.** Number `min`/`max` and required checkboxes are not checked before submit. Default: block submit on every inline error and run the same rules the API enforces.
+- **D-27 Item list loading.** Lists load once per session for the first type only, and a created item is not added to the list. Default: load each type on first visit, and reload page 1 and the type stats after create.
+- **D-28 Stale ratings after sharing changes.** `refreshRatings()` returns the 5-minute cached list, so unshare, bulk make-private and remove-person (and list-open or pull-to-refresh on most screens) can show outdated shares; a share made on the privacy screen can be overwritten by the cached pre-share list. Default: invalidate the ratings cache on every sharing or privacy change, or apply the server response directly.
+- **D-29 Empty results with filters.** Server-side search or filters that match nothing show the empty-type screen with the add button instead of `noResultsFound`. Default: show no-results whenever search or filters are active.
+
+## 23. Flutter code with no UI caller (do not port)
+
+Present in the Flutter code but never reached from a screen; they are not acceptance items.
+
+- Rating min/max/text filter state and helpers (`setRatingFilter`, `RatingState.filteredRatings`, `searchRatingsByComment`, `filterRatingsByRange`, `getVisibleRatings`), `loadRatingsByAuthor`.
+- `DynamicFormState.validate()`, and `DynamicItemService.uploadImage`/`deleteImage` (the form uses `ImageService`).
+- `ItemFilterHelper.getSearchHint` and `getLocalizedItemTypePlural` (the real search hint is the localized `searchItemsByName`).
+- Per-item rating stats computed client-side (`getItemRatingStats`, `loadCheeseRatingStats`) and the `mostCommonRating` string.
+- `unshareRating` (hide from everyone) in the rating provider; the UI always uses user-id based unsharing.
+- `checkLocalAuthState`, `refreshAuthState`, global error state in `AppState`, `setApiKey`/`clearApiKey` stubs.
+- Item delete (`deleteItem` in provider and service), `userSelection`/`userCreate`/`userEdit` legacy routes, `/api/cheese/*` endpoints.
+- Platform folders for iOS, macOS, Windows and Linux builds (iOS release is out of scope per the overhaul plan).
