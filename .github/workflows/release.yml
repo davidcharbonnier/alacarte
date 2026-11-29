@@ -54,10 +54,11 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.api == 'true' || startsWith(inputs.tag, 'api-v')
     runs-on: ubuntu-latest
-    environment: prod
     permissions:
       contents: read
       packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       TAG: ${{ inputs.tag || needs.release-please.outputs.api_tag }}
     steps:
@@ -211,3 +212,52 @@ jobs:
       run: |
         (cd apps/admin/dist && zip -qr "$GITHUB_WORKSPACE/admin-dist-$VERSION.zip" .)
         gh release upload "$TAG" "admin-dist-$VERSION.zip" --clobber
+
+  # Deploys follow their build job (skipped with it). Staging first; prod only if staging is healthy.
+  # Required reviewers on `prod` gate the prod deploy (build-api has no environment; build-admin does).
+  deploy-api-staging:
+    needs: build-api
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/deploy-api.yml
+    with:
+      environment: staging
+      version: ${{ needs.build-api.outputs.version }}
+
+  deploy-api-prod:
+    needs: [build-api, deploy-api-staging]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/deploy-api.yml
+    with:
+      environment: prod
+      version: ${{ needs.build-api.outputs.version }}
+
+  # `staging` is a stable Pages alias (preview deployment of branch `staging`); `master` is the production branch
+  deploy-admin-staging:
+    needs: [release-please, build-admin]
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      environment: staging
+      branch: staging
+      ref: ${{ inputs.tag || needs.release-please.outputs.admin_tag }}
+    secrets: inherit
+
+  deploy-admin-prod:
+    needs: [release-please, deploy-admin-staging]
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      environment: prod
+      branch: master
+      ref: ${{ inputs.tag || needs.release-please.outputs.admin_tag }}
+    secrets: inherit

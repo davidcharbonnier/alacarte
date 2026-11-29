@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Dev stage: Vite dev server with HMR (docker-compose only).
-# Production deploys to a static host (Netlify, etc.) — no Docker image needed.
+# Production deploys to Cloudflare Pages (`.github/workflows/deploy-admin.yml`) — no Docker image needed.
 # Build context is the repo root (pnpm workspace).
 FROM node:24-alpine
 WORKDIR /app

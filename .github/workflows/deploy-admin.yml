@@ -1,0 +1,60 @@
+name: Deploy Admin
+
+# Reusable. The only job that knows about Cloudflare Pages. VITE_* are baked in at build time,
+# so each environment (`staging`, `prod`) builds its own bundle from that environment's variables.
+# Secrets (CLOUDFLARE_*) are repository secrets: callers pass `secrets: inherit`.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      branch:
+        description: Pages branch (the production branch deploys to production, others to a preview alias)
+        required: true
+        type: string
+      ref:
+        description: Git ref to build (empty = the caller's ref)
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-admin-${{ inputs.branch }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.ref }}
+        persist-credentials: false
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Build SPA
+      run: pnpm turbo build --filter=@alacarte/admin
+      env:
+        VITE_API_URL: ${{ vars.ADMIN_VITE_API_URL }}
+        VITE_GOOGLE_CLIENT_ID: ${{ vars.ADMIN_VITE_GOOGLE_CLIENT_ID }}
+    # The build is done; npm cannot install into pnpm's node_modules (npm error: Cannot read properties of null)
+    - name: Clear node_modules for wrangler install
+      run: rm -rf node_modules
+    - name: Deploy to Cloudflare Pages
+      uses: cloudflare/wrangler-action@v3
+      with:
+        apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+        # npm: the action's pnpm install would run `pnpm add` in the workspace root and fail
+        packageManager: npm
+        command: pages deploy apps/admin/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ inputs.branch }}
