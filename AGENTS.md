@@ -124,7 +124,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `legacy/api-go/AGENTS.md` — Legacy Go REST API: Gin + GORM + Postgres, Google OAuth/JWT, dynamic schema system, item/rating/user endpoints
 - `legacy/client-flutter/AGENTS.md` — Legacy Flutter client: Riverpod + GoRouter, cross-platform (Android/Web/Linux), offline support, i18n (EN/FR)
-- `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: MUI v6, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
+- `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
 - `packages/ui/AGENTS.md` — shared shadcn/ui components, Tailwind v4 theme tokens (`@alacarte/ui`), consumed by web and admin
 - `packages/i18n/AGENTS.md` — shared EN/FR i18next messages (JSON converted from Flutter ARB) and `createI18n`

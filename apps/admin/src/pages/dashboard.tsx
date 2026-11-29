@@ -1,4 +1,3 @@
-import { Box, Stack, Typography } from '@mui/material';
 import { DashboardStats } from '../components/dashboard/dashboard-stats';
 import { useAuth } from '../lib/auth/auth-context';
 
@@ -6,16 +5,14 @@ export function DashboardPage() {
   const { user } = useAuth();
 
   return (
-    <Stack spacing={4}>
-      <Box>
-        <Typography variant="headlineMedium" component="h1" sx={{ mb: 0.5 }}>
+    <div className="flex flex-col gap-8">
+      <div>
+        <h1 className="mb-1 text-3xl">
           {user?.display_name ? `Welcome back, ${user.display_name}` : 'Dashboard'}
-        </Typography>
-        <Typography variant="bodyLarge" color="onSurfaceVariant">
-          Manage items, users, and schemas
-        </Typography>
-      </Box>
+        </h1>
+        <p className="text-muted-foreground">Manage items, users, and schemas</p>
+      </div>
       <DashboardStats />
-    </Stack>
+    </div>
   );
 }

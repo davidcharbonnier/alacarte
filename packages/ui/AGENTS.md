@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`@alacarte/ui`: shadcn/ui components and Tailwind v4 theme tokens shared by `apps/web` and `apps/admin` (admin adopts it in plan PR 6.1; it stays on MUI until then).
+`@alacarte/ui`: shadcn/ui components and Tailwind v4 theme tokens shared by `apps/web` and `apps/admin`.
 
 ## Ownership
 
@@ -13,8 +13,9 @@
 
 - Source-only: no build step, exports point at `.ts`/`.tsx`/`.css`; the consumer's bundler compiles them
 - Exports: `@alacarte/ui/styles.css`, `@alacarte/ui/lib/utils` (`cn`), `@alacarte/ui/components/<name>` (one file per shadcn component in `src/components/`)
-- `src/styles.css` is the Tailwind "preset" (v4 is CSS-first): `@import 'tailwindcss'`, `@source` for this package, shadcn semantic tokens (`--background`, `--primary`, …) on `:root` and `.dark`, mapped by `@theme inline`. Palette = M3 tokens from the deep purple seed (`apps/admin/src/theme.ts` primary/surface/outline, plus M3 container roles). Dark mode = `.dark` class on `<html>`
+- `src/styles.css` is the Tailwind "preset" (v4 is CSS-first): `@import 'tailwindcss'`, `@source` for this package, shadcn semantic tokens (`--background`, `--primary`, …) on `:root` and `.dark`, mapped by `@theme inline`. Palette = M3 tokens from the deep purple seed (primary/surface/outline, plus M3 container roles). Dark mode = `.dark` class on `<html>`
 - Consumer setup: depend on `tailwindcss` and `@tailwindcss/vite` (plugin in `vite.config.ts`), then `import '@alacarte/ui/styles.css'` once in the entry. Tailwind is a peer dependency, never bundled here
+- Icons: components use `lucide-react` (a dependency here); consumers add it too when they render icons
 - Components import `cn` by relative path (`../lib/utils`), never `@/…`: consumers map `@` to their own `src`
 
 ## Work Guidance

@@ -1,34 +1,43 @@
-import Delete from '@mui/icons-material/Delete';
-import Image from '@mui/icons-material/Image';
-import Inventory2 from '@mui/icons-material/Inventory2';
-import Search from '@mui/icons-material/Search';
-import Visibility from '@mui/icons-material/Visibility';
+import { Badge } from '@alacarte/ui/components/badge';
+import { Button } from '@alacarte/ui/components/button';
+import { Input } from '@alacarte/ui/components/input';
 import {
-  Box,
-  Chip,
-  IconButton,
-  InputAdornment,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@alacarte/ui/components/select';
 import {
-  DataGrid,
-  type GridColDef,
-  type GridPaginationModel,
-  type GridSortModel,
-} from '@mui/x-data-grid';
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@alacarte/ui/components/table';
+import { cn } from '@alacarte/ui/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Image,
+  Package,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { dynamicItemApi } from '../../lib/api/schema-api';
 import { useSchema } from '../../lib/context/schema-context';
 import { resolveIcon } from '../../lib/icons/icon-registry';
 import type { SchemaField } from '../../lib/types/schema';
-import { getAccentColor } from '../../theme';
+import { Spinner } from './spinner';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZES = [10, 20, 50];
 
 function getFieldValue(item: any, fieldKey: string): any {
   if (fieldKey === 'image_url') return item.image_url;
@@ -38,10 +47,7 @@ function getFieldValue(item: any, fieldKey: string): any {
 }
 
 function formatCellValue(field: SchemaField | undefined, value: any) {
-  if (value === null || value === undefined || value === '') {
-    if (field?.field_type === 'checkbox') return '—';
-    return '—';
-  }
+  if (value === null || value === undefined || value === '') return '—';
   if (field?.field_type === 'checkbox') return value ? 'Yes' : 'No';
   if (field?.field_type === 'select' || field?.field_type === 'enum') {
     const option = field.options?.find((o) => o.value === value);
@@ -54,231 +60,259 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
   const { schema, fields, isLoading: schemaLoading } = useSchema(itemType);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [pagination, setPagination] = useState<GridPaginationModel>({
-    page: 0,
-    pageSize: PAGE_SIZE,
-  });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[1]);
   const [hasImageFilter, setHasImageFilter] = useState<boolean | undefined>(undefined);
-  const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'name', sort: 'asc' }]);
+  const [sort, setSort] = useState({ field: 'name', desc: false });
 
-  // Debounce search → reset to page 0 when the debounced value changes.
+  // Debounce search → reset to first page when the debounced value changes.
   useEffect(() => {
     const id = setTimeout(() => {
       setDebouncedSearch(search);
-      setPagination((p) => ({ ...p, page: 0 }));
+      setPage(1);
     }, 300);
     return () => clearTimeout(id);
   }, [search]);
 
-  const sortParam = sortModel[0]
-    ? `${sortModel[0].sort === 'desc' ? '-' : ''}${sortModel[0].field}`
-    : 'name';
+  const sortParam = `${sort.desc ? '-' : ''}${sort.field}`;
 
   const { data, isLoading: itemsLoading } = useQuery({
     queryKey: [
       'items',
       itemType,
       'list',
-      pagination.page + 1,
+      page,
+      pageSize,
       debouncedSearch,
       hasImageFilter,
       sortParam,
     ],
     queryFn: () =>
       dynamicItemApi.list(itemType, {
-        page: pagination.page + 1,
-        page_size: pagination.pageSize,
+        page,
+        page_size: pageSize,
         search: debouncedSearch || undefined,
         has_image: hasImageFilter,
         sort: sortParam,
       }),
-    // ponytail: keep the previous page's data visible while the new page loads
-    // so the DataGrid doesn't see rowCount=0 and reset pagination to page 0.
+    // ponytail: keep the previous page's data visible while the next page loads.
     placeholderData: (prev) => prev,
   });
 
   const items = data?.items || [];
-  const accent = getAccentColor(schema?.color);
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const isLoading = schemaLoading || itemsLoading;
+  const Icon = resolveIcon(schema?.icon);
 
   const tableColumns = useMemo<SchemaField[]>(() => {
     const uniqueFields = schema?.unique_fields || [];
+    // The fixed Name column already shows `name`.
+    const columns = fields.filter((f) => f.key !== 'name');
     if (uniqueFields.length > 0) {
-      return fields
+      return columns
         .filter((f) => uniqueFields.includes(f.key))
         .sort((a, b) => uniqueFields.indexOf(a.key) - uniqueFields.indexOf(b.key))
         .slice(0, 5);
     }
-    return [...fields].sort((a, b) => a.order - b.order).slice(0, 5);
+    return columns.sort((a, b) => a.order - b.order).slice(0, 5);
   }, [schema, fields]);
 
-  const columns: GridColDef[] = useMemo(() => {
-    const fieldByKey = new Map(fields.map((f) => [f.key, f]));
+  const toggleSort = (field: string) => {
+    setSort((s) => ({ field, desc: s.field === field && !s.desc }));
+    setPage(1);
+  };
 
-    const cols: GridColDef[] = [
-      {
-        field: 'name',
-        headerName: 'Name',
-        flex: 1.2,
-        minWidth: 220,
-        sortable: true,
-        renderCell: (params) => {
-          const item = params.row;
-          const itemName = getFieldValue(item, 'name') || `Item #${item.id}`;
-          const Icon = resolveIcon(schema?.icon);
-          return (
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ height: '100%' }}>
-              {item.image_url ? (
-                <Box
-                  component="img"
-                  src={item.image_url}
-                  alt={itemName}
-                  sx={{ width: 40, height: 40, borderRadius: '8px', objectFit: 'cover' }}
-                />
-              ) : (
-                <Box
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: '8px',
-                    bgcolor: 'surfaceContainerHighest',
-                    color: 'onSurfaceVariant',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon sx={{ fontSize: 20 }} />
-                </Box>
-              )}
-              <Typography variant="bodyMedium" fontWeight={500}>
-                {itemName}
-              </Typography>
-            </Stack>
-          );
-        },
-      },
-      ...tableColumns.map<GridColDef>((field) => ({
-        field: field.key,
-        headerName: field.label,
-        flex: 1,
-        minWidth: 120,
-        sortable: true,
-        valueGetter: (_value, row) => getFieldValue(row, field.key),
-        renderCell: (params) => {
-          const f = fieldByKey.get(params.field as string);
-          return <Typography variant="bodyMedium">{formatCellValue(f, params.value)}</Typography>;
-        },
-      })),
-      {
-        field: 'actions',
-        headerName: '',
-        sortable: false,
-        filterable: false,
-        align: 'right',
-        headerAlign: 'right',
-        width: 100,
-        renderCell: (params) => {
-          const item = params.row;
-          return (
-            <Stack direction="row" spacing={0.5} alignItems="center" sx={{ height: '100%' }}>
-              <Tooltip title="View">
-                <IconButton component={Link} to={`/items/${itemType}/${item.id}`} size="small">
-                  <Visibility fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Delete">
-                <IconButton
-                  component={Link}
-                  to={`/items/${itemType}/${item.id}/delete`}
-                  size="small"
-                  color="error"
-                >
-                  <Delete fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            </Stack>
-          );
-        },
-      },
-    ];
+  const toggleImageFilter = (value: boolean) => {
+    setHasImageFilter(hasImageFilter === value ? undefined : value);
+    setPage(1);
+  };
 
-    return cols;
-  }, [tableColumns, fields, itemType, accent, schema]);
+  const sortableHead = (field: string, label: string) => (
+    <TableHead
+      key={field}
+      aria-sort={sort.field === field ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+    >
+      <button
+        type="button"
+        onClick={() => toggleSort(field)}
+        className="inline-flex items-center gap-1 uppercase outline-none hover:text-foreground focus-visible:text-foreground"
+      >
+        {label}
+        {sort.field === field &&
+          (sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />)}
+      </button>
+    </TableHead>
+  );
 
   return (
-    <Stack spacing={2.5}>
-      <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
-        <TextField
-          size="small"
-          placeholder={`Search ${schema?.plural_name?.toLowerCase() || 'items'}`}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ minWidth: 280, flexGrow: 1, maxWidth: 480 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search fontSize="small" />
-              </InputAdornment>
-            ),
-          }}
-        />
-        <Chip
-          label="Has image"
-          icon={<Image />}
-          onClick={() => {
-            setHasImageFilter(hasImageFilter === true ? undefined : true);
-            setPagination((p) => ({ ...p, page: 0 }));
-          }}
-          color={hasImageFilter === true ? 'primary' : 'default'}
-          variant={hasImageFilter === true ? 'filled' : 'outlined'}
-        />
-        <Chip
-          label="No image"
-          icon={<Inventory2 />}
-          onClick={() => {
-            setHasImageFilter(hasImageFilter === false ? undefined : false);
-            setPagination((p) => ({ ...p, page: 0 }));
-          }}
-          color={hasImageFilter === false ? 'primary' : 'default'}
-          variant={hasImageFilter === false ? 'filled' : 'outlined'}
-        />
-      </Stack>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative max-w-[480px] min-w-[280px] flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            aria-label="Search"
+            placeholder={`Search ${schema?.plural_name?.toLowerCase() || 'items'}`}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        {(
+          [
+            [true, 'Has image', Image],
+            [false, 'No image', Package],
+          ] as const
+        ).map(([value, label, FilterIcon]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={hasImageFilter === value}
+            onClick={() => toggleImageFilter(value)}
+            className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Badge
+              variant={hasImageFilter === value ? 'default' : 'outline'}
+              className="h-8 gap-1.5 px-3 text-sm font-medium"
+            >
+              <FilterIcon className="size-4" />
+              {label}
+            </Badge>
+          </button>
+        ))}
+      </div>
 
-      <Box sx={{ height: 600, width: '100%' }}>
-        <DataGrid
-          rows={items}
-          columns={columns}
-          loading={isLoading}
-          rowCount={data?.total ?? 0}
-          paginationMode="server"
-          sortingMode="server"
-          paginationModel={pagination}
-          onPaginationModelChange={setPagination}
-          sortModel={sortModel}
-          onSortModelChange={(m) => {
-            setSortModel(m);
-            setPagination((p) => ({ ...p, page: 0 }));
-          }}
-          pageSizeOptions={[10, 20, 50]}
-          disableRowSelectionOnClick
-          getRowId={(row) => row.id}
-          sx={{
-            border: 'none',
-            bgcolor: 'transparent',
-            '& .MuiDataGrid-columnHeaders': {
-              bgcolor: 'surfaceContainerLow',
-              borderRadius: '12px 12px 0 0',
-            },
-            '& .MuiDataGrid-cell': { borderColor: 'outlineVariant' },
-            '& .MuiDataGrid-row:hover': { bgcolor: 'surfaceContainerLow' },
-          }}
-        />
-      </Box>
+      <div className={cn('relative rounded-lg border', isLoading && 'opacity-70')}>
+        <Table>
+          <TableHeader className="bg-card">
+            <TableRow>
+              {sortableHead('name', 'Name')}
+              {tableColumns.map((f) => sortableHead(f.key, f.label))}
+              <TableHead className="w-24" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.length === 0 && !isLoading && (
+              <TableRow>
+                <TableCell
+                  colSpan={tableColumns.length + 2}
+                  className="py-10 text-center text-muted-foreground"
+                >
+                  No items found
+                </TableCell>
+              </TableRow>
+            )}
+            {items.map((item: any) => {
+              const itemName = getFieldValue(item, 'name') || `Item #${item.id}`;
+              return (
+                <TableRow key={item.id}>
+                  <TableCell className="min-w-[220px]">
+                    <div className="flex items-center gap-3">
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={itemName}
+                          className="size-10 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          <Icon className="size-5" />
+                        </div>
+                      )}
+                      <span className="font-medium">{itemName}</span>
+                    </div>
+                  </TableCell>
+                  {tableColumns.map((f) => (
+                    <TableCell key={f.key}>
+                      {formatCellValue(f, getFieldValue(item, f.key))}
+                    </TableCell>
+                  ))}
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon" className="size-8" asChild>
+                        <Link
+                          to="/items/$itemType/$id"
+                          params={{ itemType, id: String(item.id) }}
+                          aria-label={`View ${itemName}`}
+                          title="View"
+                        >
+                          <Eye />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-destructive"
+                        asChild
+                      >
+                        <Link
+                          to="/items/$itemType/$id/delete"
+                          params={{ itemType, id: String(item.id) }}
+                          aria-label={`Delete ${itemName}`}
+                          title="Delete"
+                        >
+                          <Trash2 />
+                        </Link>
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {isLoading && <Spinner className="absolute top-3 right-3" />}
+      </div>
 
-      <Typography variant="bodySmall" color="onSurfaceVariant">
-        Showing {items.length} of {data?.total ?? 0} {schema?.plural_name?.toLowerCase()}
-      </Typography>
-    </Stack>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          Showing {items.length} of {total} {schema?.plural_name?.toLowerCase()}
+        </p>
+        <div className="flex items-center gap-3 text-sm">
+          <span className="text-muted-foreground">Rows per page</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(v) => {
+              setPageSize(Number(v));
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-9 w-20" aria-label="Rows per page">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZES.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-muted-foreground">
+            Page {page} of {pageCount}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-9"
+            aria-label="Previous page"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-9"
+            aria-label="Next page"
+            disabled={page >= pageCount}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

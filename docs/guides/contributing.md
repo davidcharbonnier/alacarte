@@ -247,7 +247,7 @@ For non-urgent bugs, follow normal workflow:
 - Follow [React best practices](https://react.dev/learn)
 - Use TypeScript strictly (no `any`)
 - Lint/format with Biome: `pnpm biome check` (`--write` to fix)
-- Use MUI v6 components and theme tokens from `src/theme.ts` (no Tailwind)
+- Use shadcn components from `@alacarte/ui` and Tailwind token classes (see `docs/admin/design-system.md`)
 - Follow existing route/page patterns (TanStack Router file-based routes)
 
 ## 📚 Documentation

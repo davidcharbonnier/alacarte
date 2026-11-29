@@ -1,26 +1,11 @@
-import ArrowForward from '@mui/icons-material/ArrowForward';
-import CalendarToday from '@mui/icons-material/CalendarToday';
-import Email from '@mui/icons-material/Email';
-import Person from '@mui/icons-material/Person';
-import Shield from '@mui/icons-material/Shield';
-import {
-  Avatar,
-  Box,
-  Card,
-  Chip,
-  CircularProgress,
-  IconButton,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemButton,
-  ListItemText,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
+import { Badge } from '@alacarte/ui/components/badge';
+import { Card } from '@alacarte/ui/components/card';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatDistanceToNow } from 'date-fns';
+import { ArrowRight, CalendarDays, Mail, ShieldCheck, User } from 'lucide-react';
+import { PageSpinner } from '../components/shared/spinner';
 import { userApi } from '../lib/api/users';
 
 export function UserListPage() {
@@ -33,101 +18,73 @@ export function UserListPage() {
     queryFn: userApi.getAll,
   });
 
-  if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
+  if (isLoading) return <PageSpinner />;
   if (error) {
-    return <Typography color="error">Failed to load users: {(error as Error).message}</Typography>;
+    return <p className="text-destructive">Failed to load users: {(error as Error).message}</p>;
   }
 
   const adminCount = users?.filter((u) => u.is_admin).length || 0;
   const regularCount = (users?.length || 0) - adminCount;
 
   return (
-    <Stack spacing={3}>
-      <Box>
-        <Typography variant="headlineSmall" component="h1" sx={{ mb: 0.5 }}>
-          Users
-        </Typography>
-        <Typography variant="bodyMedium" color="onSurfaceVariant">
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="mb-1 text-2xl">Users</h1>
+        <p className="text-sm text-muted-foreground">
           {users?.length || 0} total ({adminCount} admins · {regularCount} regular)
-        </Typography>
-      </Box>
+        </p>
+      </div>
 
-      <Card>
-        <List disablePadding>
-          {users && users.length > 0 ? (
-            users.map((user, index) => (
-              <Box key={user.id}>
-                {index > 0 && <Box sx={{ borderTop: 1, borderColor: 'outlineVariant' }} />}
-                <ListItem disablePadding>
-                  <ListItemButton component={Link} to={`/users/${user.id}`} sx={{ py: 2, px: 3 }}>
-                    <ListItemAvatar>
-                      <Avatar
-                        src={user.avatar}
-                        sx={{ bgcolor: 'primaryContainer', color: 'onPrimaryContainer' }}
-                      >
-                        <Person />
-                      </Avatar>
-                    </ListItemAvatar>
-                    <ListItemText
-                      primary={
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Typography variant="bodyLarge" fontWeight={500}>
-                            {user.display_name || user.full_name}
-                          </Typography>
-                          {user.is_admin && (
-                            <Chip
-                              size="small"
-                              label="Admin"
-                              icon={<Shield />}
-                              color="primary"
-                              variant="filled"
-                            />
-                          )}
-                        </Stack>
-                      }
-                      secondary={
-                        <Stack spacing={0.25} sx={{ mt: 0.5 }}>
-                          <Stack direction="row" spacing={0.75} alignItems="center">
-                            <Email sx={{ fontSize: 14, color: 'onSurfaceVariant' }} />
-                            <Typography variant="bodySmall" color="onSurfaceVariant">
-                              {user.email}
-                            </Typography>
-                          </Stack>
-                          <Stack direction="row" spacing={0.75} alignItems="center">
-                            <CalendarToday sx={{ fontSize: 14, color: 'onSurfaceVariant' }} />
-                            <Typography variant="bodySmall" color="onSurfaceVariant">
-                              Last login{' '}
-                              {formatDistanceToNow(new Date(user.last_login_at), {
-                                addSuffix: true,
-                              })}
-                            </Typography>
-                          </Stack>
-                        </Stack>
-                      }
-                    />
-                    <IconButton edge="end" size="small">
-                      <ArrowForward fontSize="small" />
-                    </IconButton>
-                  </ListItemButton>
-                </ListItem>
-              </Box>
-            ))
-          ) : (
-            <ListItem sx={{ py: 6, justifyContent: 'center' }}>
-              <Stack alignItems="center" spacing={1}>
-                <Person sx={{ fontSize: 48, color: 'onSurfaceVariant' }} />
-                <Typography color="onSurfaceVariant">No users found</Typography>
-              </Stack>
-            </ListItem>
-          )}
-        </List>
+      <Card className="overflow-hidden">
+        {users && users.length > 0 ? (
+          <ul className="divide-y">
+            {users.map((user) => (
+              <li key={user.id}>
+                <Link
+                  to="/users/$id"
+                  params={{ id: String(user.id) }}
+                  className="flex items-center gap-4 px-6 py-4 outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
+                >
+                  <Avatar>
+                    <AvatarImage src={user.avatar} alt="" />
+                    <AvatarFallback>
+                      <User className="size-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{user.display_name || user.full_name}</span>
+                      {user.is_admin && (
+                        <Badge className="gap-1">
+                          <ShieldCheck className="size-3.5" />
+                          Admin
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <Mail className="size-3.5" />
+                        {user.email}
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <CalendarDays className="size-3.5" />
+                        Last login{' '}
+                        {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight className="size-4 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
+            <User className="size-12" />
+            <p>No users found</p>
+          </div>
+        )}
       </Card>
-    </Stack>
+    </div>
   );
 }

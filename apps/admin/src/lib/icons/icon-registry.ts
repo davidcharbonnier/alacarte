@@ -1,53 +1,54 @@
-// ponytail: curated registry keeps bundle small (no namespace import of ~2k icons).
+// ponytail: curated registry keeps bundle small (no namespace import of every icon).
+// Stored schema icon names are the legacy Material names; map each to a lucide icon.
 // Expand ICON_OPTIONS / ICON_MAP together when adding a new consumables type.
 
-import type { SvgIconComponent } from '@mui/icons-material';
-import Agriculture from '@mui/icons-material/Agriculture';
-import BakeryDining from '@mui/icons-material/BakeryDining';
-import Bookmark from '@mui/icons-material/Bookmark';
-import BreakfastDining from '@mui/icons-material/BreakfastDining';
-import Cake from '@mui/icons-material/Cake';
-import Category from '@mui/icons-material/Category';
-import Cookie from '@mui/icons-material/Cookie';
-import DinnerDining from '@mui/icons-material/DinnerDining';
-import Egg from '@mui/icons-material/Egg';
-import EmojiFoodBeverage from '@mui/icons-material/EmojiFoodBeverage';
-import EnergySavingsLeaf from '@mui/icons-material/EnergySavingsLeaf';
-import Fastfood from '@mui/icons-material/Fastfood';
-import Favorite from '@mui/icons-material/Favorite';
-import FoodBank from '@mui/icons-material/FoodBank';
-import HelpOutline from '@mui/icons-material/HelpOutline';
-import Home from '@mui/icons-material/Home';
-import Icecream from '@mui/icons-material/Icecream';
-import Inventory2 from '@mui/icons-material/Inventory2';
-import KebabDining from '@mui/icons-material/KebabDining';
-import Liquor from '@mui/icons-material/Liquor';
-import LocalBar from '@mui/icons-material/LocalBar';
-import LocalCafe from '@mui/icons-material/LocalCafe';
-import LocalDining from '@mui/icons-material/LocalDining';
-import LocalDrink from '@mui/icons-material/LocalDrink';
-import LocalFireDepartment from '@mui/icons-material/LocalFireDepartment';
-import LocalFlorist from '@mui/icons-material/LocalFlorist';
-import LocalGroceryStore from '@mui/icons-material/LocalGroceryStore';
-import LocalPizza from '@mui/icons-material/LocalPizza';
-import LunchDining from '@mui/icons-material/LunchDining';
-import OutdoorGrill from '@mui/icons-material/OutdoorGrill';
-import Park from '@mui/icons-material/Park';
-import RamenDining from '@mui/icons-material/RamenDining';
-import Restaurant from '@mui/icons-material/Restaurant';
-import RiceBowl from '@mui/icons-material/RiceBowl';
-import Scale from '@mui/icons-material/Scale';
-import SetMeal from '@mui/icons-material/SetMeal';
-import ShoppingBasket from '@mui/icons-material/ShoppingBasket';
-import SoupKitchen from '@mui/icons-material/SoupKitchen';
-import Spa from '@mui/icons-material/Spa';
-import SportsBar from '@mui/icons-material/SportsBar';
-import Star from '@mui/icons-material/Star';
-import Storefront from '@mui/icons-material/Storefront';
-import Style from '@mui/icons-material/Style';
-import WaterDrop from '@mui/icons-material/WaterDrop';
-import Whatshot from '@mui/icons-material/Whatshot';
-import WineBar from '@mui/icons-material/WineBar';
+import {
+  Apple,
+  Beer,
+  Bookmark,
+  Cake,
+  ChefHat,
+  CircleHelp,
+  Coffee,
+  Cookie,
+  CookingPot,
+  Croissant,
+  CupSoda,
+  Droplet,
+  Drumstick,
+  Egg,
+  EggFried,
+  Fish,
+  Flame,
+  Flower2,
+  GlassWater,
+  Hamburger,
+  Heart,
+  House,
+  IceCreamCone,
+  Leaf,
+  type LucideIcon,
+  Martini,
+  Package,
+  Pizza,
+  Salad,
+  Sandwich,
+  Scale,
+  Shapes,
+  ShoppingBasket,
+  ShoppingCart,
+  Soup,
+  Star,
+  Store,
+  Tag,
+  Tractor,
+  TreePine,
+  Utensils,
+  UtensilsCrossed,
+  Warehouse,
+  Wheat,
+  Wine,
+} from 'lucide-react';
 
 export interface IconOption {
   name: string;
@@ -102,58 +103,65 @@ export const ICON_OPTIONS: IconOption[] = [
   { name: 'Home', label: 'Home' },
 ];
 
-const ICON_MAP: Record<string, SvgIconComponent> = {
-  HelpOutline,
-  Restaurant,
-  LocalPizza,
-  Cake,
-  Cookie,
-  Icecream,
-  BakeryDining,
-  SetMeal,
-  LunchDining,
-  DinnerDining,
-  BreakfastDining,
-  LocalDining,
-  EmojiFoodBeverage,
-  LocalCafe,
-  LocalBar,
-  WineBar,
-  SportsBar,
-  Liquor,
-  LocalDrink,
-  LocalFireDepartment,
-  Whatshot,
-  SoupKitchen,
-  RamenDining,
-  RiceBowl,
-  KebabDining,
-  Fastfood,
-  Egg,
-  Scale,
-  Park,
-  Spa,
-  EnergySavingsLeaf,
-  Star,
-  Favorite,
-  Bookmark,
-  Home,
-  Inventory2,
-  Category,
-  Style,
-  LocalGroceryStore,
-  ShoppingBasket,
-  Storefront,
-  Agriculture,
-  LocalFlorist,
-  FoodBank,
-  OutdoorGrill,
-  WaterDrop,
+const ICON_MAP: Record<string, LucideIcon> = {
+  HelpOutline: CircleHelp,
+  Restaurant: Salad,
+  LocalPizza: Pizza,
+  Cake: Cake,
+  Cookie: Cookie,
+  Icecream: IceCreamCone,
+  BakeryDining: Croissant,
+  SetMeal: Fish,
+  LunchDining: Sandwich,
+  DinnerDining: UtensilsCrossed,
+  BreakfastDining: EggFried,
+  LocalDining: Utensils,
+  EmojiFoodBeverage: Coffee,
+  LocalCafe: Coffee,
+  LocalBar: Martini,
+  WineBar: Wine,
+  SportsBar: Beer,
+  Liquor: GlassWater,
+  LocalDrink: CupSoda,
+  LocalFireDepartment: Flame,
+  Whatshot: Flame,
+  SoupKitchen: CookingPot,
+  RamenDining: Soup,
+  RiceBowl: Wheat,
+  KebabDining: Drumstick,
+  Fastfood: Hamburger,
+  Egg: Egg,
+  Scale: Scale,
+  Park: TreePine,
+  Spa: Flower2,
+  EnergySavingsLeaf: Leaf,
+  Star: Star,
+  Favorite: Heart,
+  Bookmark: Bookmark,
+  Home: House,
+  Inventory2: Package,
+  Category: Shapes,
+  Style: Tag,
+  LocalGroceryStore: ShoppingCart,
+  ShoppingBasket: ShoppingBasket,
+  Storefront: Store,
+  Agriculture: Tractor,
+  LocalFlorist: Apple,
+  FoodBank: Warehouse,
+  OutdoorGrill: ChefHat,
+  WaterDrop: Droplet,
 };
 
-export const FALLBACK_ICON: SvgIconComponent = HelpOutline;
+export const FALLBACK_ICON: LucideIcon = CircleHelp;
 
-export function resolveIcon(name?: string | null): SvgIconComponent {
+export function resolveIcon(name?: string | null): LucideIcon {
   if (!name) return FALLBACK_ICON;
   return ICON_MAP[name] ?? FALLBACK_ICON;
+}
+
+// Grey fallback for schemas without a color; schema.color tints icons only, never backgrounds.
+export const FALLBACK_ACCENT = '#79747E';
+
+export function getAccentColor(hex?: string | null): string {
+  return hex || FALLBACK_ACCENT;
 }

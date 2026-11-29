@@ -1,8 +1,8 @@
-import ArrowForward from '@mui/icons-material/ArrowForward';
-import { Box, Card, CardActionArea, CardContent, Skeleton, Typography } from '@mui/material';
+import { Card } from '@alacarte/ui/components/card';
+import { Skeleton } from '@alacarte/ui/components/skeleton';
 import { Link } from '@tanstack/react-router';
-import { resolveIcon } from '../../lib/icons/icon-registry';
-import { getAccentColor } from '../../theme';
+import { ArrowRight } from 'lucide-react';
+import { getAccentColor, resolveIcon } from '../../lib/icons/icon-registry';
 
 interface Props {
   itemType: string;
@@ -15,50 +15,34 @@ interface Props {
 
 export function ItemTypeCard({ itemType, displayName, icon, color, totalItems, isLoading }: Props) {
   const Icon = resolveIcon(icon);
-  // ponytail: schema.color drives the icon tint via M3 "tonal" container
-  // (alpha-blended onto surfaceContainerHighest), not a custom hex background.
   const accent = getAccentColor(color);
 
   return (
-    <Card>
-      <CardActionArea component={Link} to={`/items/${itemType}`}>
-        <CardContent sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-            <Box
-              sx={{
-                width: 56,
-                height: 56,
-                borderRadius: '16px',
-                bgcolor: 'surfaceContainerHighest',
-                color: accent,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon sx={{ fontSize: 28 }} />
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="titleMedium" sx={{ mb: 0.5 }}>
-                {displayName}
-              </Typography>
-              {isLoading ? (
-                <Skeleton width={140} />
-              ) : (
-                <>
-                  <Typography variant="body2" color="onSurfaceVariant">
-                    {totalItems} {totalItems === 1 ? 'item' : 'items'} available
-                  </Typography>
-                  <Typography variant="labelLarge" sx={{ color: accent, mt: 0.5 }}>
-                    View all {displayName.toLowerCase()}
-                  </Typography>
-                </>
-              )}
-            </Box>
-            <ArrowForward sx={{ color: 'onSurfaceVariant' }} />
-          </Box>
-        </CardContent>
-      </CardActionArea>
+    <Card className="transition-colors hover:bg-muted">
+      <Link to="/items/$itemType" params={{ itemType }} className="flex items-center gap-5 p-6">
+        <div
+          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-muted"
+          style={{ color: accent }}
+        >
+          <Icon className="size-7" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="mb-1 text-base font-medium">{displayName}</h2>
+          {isLoading ? (
+            <Skeleton className="h-4 w-36" />
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {totalItems} {totalItems === 1 ? 'item' : 'items'} available
+              </p>
+              <p className="mt-1 text-sm font-medium" style={{ color: accent }}>
+                View all {displayName.toLowerCase()}
+              </p>
+            </>
+          )}
+        </div>
+        <ArrowRight className="size-5 text-muted-foreground" />
+      </Link>
     </Card>
   );
 }

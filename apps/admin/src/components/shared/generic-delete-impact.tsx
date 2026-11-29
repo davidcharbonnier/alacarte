@@ -1,25 +1,16 @@
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import ChatBubble from '@mui/icons-material/ChatBubble';
-import Delete from '@mui/icons-material/Delete';
-import Group from '@mui/icons-material/Group';
-import Share from '@mui/icons-material/Share';
-import Warning from '@mui/icons-material/Warning';
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CircularProgress,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
+import { Button } from '@alacarte/ui/components/button';
+import { Card, CardContent } from '@alacarte/ui/components/card';
+import { Input } from '@alacarte/ui/components/input';
+import { cn } from '@alacarte/ui/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { ArrowLeft, MessageSquare, Share2, Trash2, TriangleAlert, Users } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { dynamicItemApi } from '../../lib/api/schema-api';
 import { useSchema } from '../../lib/context/schema-context';
 import type { DeleteImpact } from '../../lib/types/api';
+import { Spinner } from './spinner';
 
 export function GenericDeleteImpact({
   itemType,
@@ -50,163 +41,132 @@ export function GenericDeleteImpact({
   });
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 800 }}>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Button component={Link} to={`/items/${itemType}/${item.id}`} startIcon={<ArrowBack />}>
-          Back to details
+    <div className="flex max-w-[800px] flex-col gap-6">
+      <div>
+        <Button variant="ghost" asChild>
+          <Link to="/items/$itemType/$id" params={{ itemType, id: String(item.id) }}>
+            <ArrowLeft />
+            Back to details
+          </Link>
         </Button>
-      </Stack>
+      </div>
 
-      <Box>
-        <Typography variant="headlineSmall" component="h1" sx={{ mb: 0.5 }}>
-          Delete {displayName}
-        </Typography>
-        <Typography variant="bodyLarge" color="onSurfaceVariant">
-          {itemName}
-        </Typography>
-      </Box>
+      <div>
+        <h1 className="mb-1 text-2xl">Delete {displayName}</h1>
+        <p className="text-muted-foreground">{itemName}</p>
+      </div>
 
-      <Alert severity="error" icon={<Warning />}>
-        <Typography fontWeight={500}>This action is permanent</Typography>
-        <Typography variant="body2">
+      <Alert variant="destructive">
+        <TriangleAlert />
+        <AlertTitle>This action is permanent</AlertTitle>
+        <AlertDescription>
           Deleting this {displayName.toLowerCase()} will cascade and remove all associated data.
           Cannot be undone.
-        </Typography>
+        </AlertDescription>
       </Alert>
 
       <Card>
-        <CardContent sx={{ p: 3 }}>
-          <Typography variant="titleMedium" sx={{ mb: 2 }}>
-            Impact assessment
-          </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-              gap: 2,
-              mb: 3,
-            }}
-          >
+        <CardContent className="p-6">
+          <h2 className="mb-4 text-base font-medium">Impact assessment</h2>
+          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <ImpactBox
               tone="error"
               label="Ratings"
               value={impact.impact.ratings_count}
-              icon={<ChatBubble />}
+              icon={<MessageSquare />}
             />
             <ImpactBox
               tone="warning"
               label="Users affected"
               value={impact.impact.users_affected}
-              icon={<Group />}
+              icon={<Users />}
             />
             <ImpactBox
-              tone="tertiary"
+              tone="neutral"
               label="Sharings"
               value={impact.impact.sharings_count}
-              icon={<Share />}
+              icon={<Share2 />}
             />
-          </Box>
+          </div>
 
           {impact.warnings.length > 0 && (
-            <Box sx={{ mb: 2 }}>
-              <Typography variant="titleSmall" sx={{ mb: 1 }}>
-                Important warnings
-              </Typography>
-              <Stack spacing={0.5}>
-                {impact.warnings.map((w, i) => (
-                  <Typography key={i} variant="bodyMedium">
-                    • {w}
-                  </Typography>
+            <div className="mb-4">
+              <h3 className="mb-2 text-sm font-medium">Important warnings</h3>
+              <ul className="flex flex-col gap-1 text-sm">
+                {impact.warnings.map((w) => (
+                  <li key={w}>• {w}</li>
                 ))}
-              </Stack>
-            </Box>
+              </ul>
+            </div>
           )}
 
           {impact.impact.affected_users.length > 0 && (
-            <Box>
-              <Typography variant="titleSmall" sx={{ mb: 1 }}>
-                Affected users
-              </Typography>
-              <Stack spacing={1}>
+            <div>
+              <h3 className="mb-2 text-sm font-medium">Affected users</h3>
+              <div className="flex flex-col gap-2">
                 {impact.impact.affected_users.map((u) => (
-                  <Stack
+                  <div
                     key={u.id}
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                    sx={{ p: 1.5, bgcolor: 'surfaceContainerLow', borderRadius: '12px' }}
+                    className="flex items-center justify-between rounded-xl bg-muted p-3"
                   >
-                    <Typography variant="bodyMedium" fontWeight={500}>
-                      {u.display_name}
-                    </Typography>
-                    <Typography variant="bodySmall" color="onSurfaceVariant">
+                    <span className="text-sm font-medium">{u.display_name}</span>
+                    <span className="text-xs text-muted-foreground">
                       {u.ratings_count} rating{u.ratings_count !== 1 ? 's' : ''} lost
-                    </Typography>
-                  </Stack>
+                    </span>
+                  </div>
                 ))}
-              </Stack>
-            </Box>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
 
-      <Card sx={{ borderColor: 'error.main', borderWidth: 1, borderStyle: 'solid' }}>
-        <CardContent sx={{ p: 3 }}>
-          <Typography variant="titleMedium" color="error" sx={{ mb: 1 }}>
-            Confirm deletion
-          </Typography>
-          <Typography variant="bodyMedium" color="onSurfaceVariant" sx={{ mb: 2 }}>
+      <Card className="border-destructive">
+        <CardContent className="p-6">
+          <h2 className="mb-2 text-base font-medium text-destructive">Confirm deletion</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
             Type <strong>{itemName}</strong> to confirm
-          </Typography>
-          <Box
-            component="input"
+          </p>
+          <Input
+            className="mb-4"
             value={confirmText}
-            onChange={(e: any) => setConfirmText(e.target.value)}
+            onChange={(e) => setConfirmText(e.target.value)}
             placeholder={`Type "${itemName}" to confirm`}
             disabled={deleteMutation.isPending}
-            sx={{
-              width: '100%',
-              p: 1.5,
-              border: 1,
-              borderColor: 'outline',
-              borderRadius: '8px',
-              fontSize: 14,
-              fontFamily: 'inherit',
-              mb: 2,
-              bgcolor: 'background',
-              '&:focus': { outline: 'none', borderColor: 'primary' },
-            }}
           />
           {showError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {(deleteMutation.error as Error).message || 'Failed to delete'}
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>
+                {(deleteMutation.error as Error).message || 'Failed to delete'}
+              </AlertDescription>
             </Alert>
           )}
-          <Stack direction="row" spacing={1.5} justifyContent="flex-end">
-            <Button variant="text" component={Link} to={`/items/${itemType}/${item.id}`}>
-              Cancel
+          <div className="flex justify-end gap-3">
+            <Button variant="ghost" asChild>
+              <Link to="/items/$itemType/$id" params={{ itemType, id: String(item.id) }}>
+                Cancel
+              </Link>
             </Button>
             <Button
-              variant="contained"
-              color="error"
+              variant="destructive"
               onClick={() => deleteMutation.mutate()}
               disabled={!canDelete || !impact.can_delete || deleteMutation.isPending}
-              startIcon={
-                deleteMutation.isPending ? (
-                  <CircularProgress size={16} color="inherit" />
-                ) : (
-                  <Delete />
-                )
-              }
             >
+              {deleteMutation.isPending ? <Spinner /> : <Trash2 />}
               Delete permanently
             </Button>
-          </Stack>
+          </div>
         </CardContent>
       </Card>
-    </Stack>
+    </div>
   );
 }
+
+const TONES = {
+  error: 'bg-destructive/10 text-destructive',
+  warning: 'bg-accent text-accent-foreground',
+  neutral: 'bg-secondary text-secondary-foreground',
+};
 
 function ImpactBox({
   tone,
@@ -214,30 +174,18 @@ function ImpactBox({
   value,
   icon,
 }: {
-  tone: 'error' | 'warning' | 'tertiary';
+  tone: keyof typeof TONES;
   label: string;
   value: number;
-  icon: React.ReactNode;
+  icon: ReactNode;
 }) {
-  const bg =
-    tone === 'error'
-      ? 'errorContainer'
-      : tone === 'warning'
-        ? 'tertiaryContainer'
-        : 'secondaryContainer';
-  const fg =
-    tone === 'error'
-      ? 'onErrorContainer'
-      : tone === 'warning'
-        ? 'onTertiaryContainer'
-        : 'onSecondaryContainer';
   return (
-    <Box sx={{ p: 2, bgcolor: bg, color: fg, borderRadius: '12px' }}>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+    <div className={cn('rounded-xl p-4', TONES[tone])}>
+      <div className="mb-2 flex items-center gap-2 text-xs font-medium [&_svg]:size-5">
         {icon}
-        <Typography variant="labelMedium">{label}</Typography>
-      </Stack>
-      <Typography variant="headlineMedium">{value}</Typography>
-    </Box>
+        {label}
+      </div>
+      <div className="text-3xl">{value}</div>
+    </div>
   );
 }

@@ -1,7 +1,4 @@
-import { CssBaseline, ThemeProvider as MuiThemeProvider } from '@mui/material';
-import { useColorScheme } from '@mui/material/styles';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { theme } from './theme';
 
 type Mode = 'light' | 'dark';
 
@@ -13,54 +10,28 @@ interface ThemeCtx {
 
 const ThemeCtx = createContext<ThemeCtx | null>(null);
 
+// index.html sets the .light/.dark class on <html> before React mounts.
 function readInitialMode(): Mode {
-  if (typeof document === 'undefined') return 'light';
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
-// ponytail: useColorScheme() must run inside MuiThemeProvider (it's a hook
-// that reads from CssVarsProvider context). Outer component only sets up the
-// provider; inner component consumes the hook and exposes the toggle.
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
-  const initialMode = readInitialMode();
+  const [mode, setModeState] = useState<Mode>(readInitialMode);
 
-  return (
-    <MuiThemeProvider theme={theme} defaultMode={initialMode}>
-      <CssBaseline />
-      <ThemeController>{children}</ThemeController>
-    </MuiThemeProvider>
-  );
-}
-
-function ThemeController({ children }: { children: ReactNode }) {
-  const { mode, setMode: muiSetMode } = useColorScheme();
-  const [localMode, setLocalMode] = useState<Mode>(() => readInitialMode());
-
-  const apply = useCallback(
-    (next: Mode) => {
-      setLocalMode(next);
-      muiSetMode(next);
-      if (typeof document !== 'undefined') {
-        document.documentElement.classList.toggle('dark', next === 'dark');
-        document.documentElement.classList.toggle('light', next === 'light');
-        try {
-          localStorage.setItem('theme', next);
-        } catch {
-          // ignore
-        }
-      }
-    },
-    [muiSetMode],
-  );
+  const setMode = useCallback((next: Mode) => {
+    setModeState(next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const ctx = useMemo<ThemeCtx>(
-    () => ({
-      // muiSetMode may not have applied yet; fall back to localMode.
-      mode: (mode as Mode) || localMode,
-      toggle: () => apply((mode as Mode) === 'dark' ? 'light' : 'dark'),
-      setMode: apply,
-    }),
-    [mode, localMode, apply],
+    () => ({ mode, setMode, toggle: () => setMode(mode === 'dark' ? 'light' : 'dark') }),
+    [mode, setMode],
   );
 
   return <ThemeCtx.Provider value={ctx}>{children}</ThemeCtx.Provider>;

@@ -20,8 +20,8 @@ import { Route as DashboardUsersIdRouteImport } from './routes/_dashboard.users.
 import { Route as DashboardItemsItemTypeIndexRouteImport } from './routes/_dashboard.items.$itemType.index'
 import { Route as DashboardItemsItemTypeIdRouteImport } from './routes/_dashboard.items.$itemType.$id'
 import { Route as DashboardItemsItemTypeSeedRouteImport } from './routes/_dashboard.items.$itemType.seed'
-import { Route as DashboardUsersIdDeleteRouteImport } from './routes/_dashboard.users.$id.delete'
-import { Route as DashboardItemsItemTypeIdDeleteRouteImport } from './routes/_dashboard.items.$itemType.$id.delete'
+import { Route as DashboardUsersIdDeleteRouteImport } from './routes/_dashboard.users.$id_.delete'
+import { Route as DashboardItemsItemTypeIdDeleteRouteImport } from './routes/_dashboard.items.$itemType.$id_.delete'
 
 const DashboardRoute = DashboardRouteImport.update({
   id: '/_dashboard',
@@ -81,15 +81,15 @@ const DashboardItemsItemTypeSeedRoute =
     getParentRoute: () => DashboardRoute,
   } as any)
 const DashboardUsersIdDeleteRoute = DashboardUsersIdDeleteRouteImport.update({
-  id: '/delete',
-  path: '/delete',
-  getParentRoute: () => DashboardUsersIdRoute,
+  id: '/users/$id_/delete',
+  path: '/users/$id/delete',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardItemsItemTypeIdDeleteRoute =
   DashboardItemsItemTypeIdDeleteRouteImport.update({
-    id: '/delete',
-    path: '/delete',
-    getParentRoute: () => DashboardItemsItemTypeIdRoute,
+    id: '/items/$itemType/$id_/delete',
+    path: '/items/$itemType/$id/delete',
+    getParentRoute: () => DashboardRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -97,10 +97,10 @@ export interface FileRoutesByFullPath {
   '/access-denied': typeof AccessDeniedRoute
   '/login': typeof LoginRoute
   '/schemas/$type': typeof DashboardSchemasTypeRoute
-  '/users/$id': typeof DashboardUsersIdRouteWithChildren
+  '/users/$id': typeof DashboardUsersIdRoute
   '/schemas/': typeof DashboardSchemasIndexRoute
   '/users/': typeof DashboardUsersIndexRoute
-  '/items/$itemType/$id': typeof DashboardItemsItemTypeIdRouteWithChildren
+  '/items/$itemType/$id': typeof DashboardItemsItemTypeIdRoute
   '/items/$itemType/seed': typeof DashboardItemsItemTypeSeedRoute
   '/users/$id/delete': typeof DashboardUsersIdDeleteRoute
   '/items/$itemType/': typeof DashboardItemsItemTypeIndexRoute
@@ -111,10 +111,10 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof DashboardIndexRoute
   '/schemas/$type': typeof DashboardSchemasTypeRoute
-  '/users/$id': typeof DashboardUsersIdRouteWithChildren
+  '/users/$id': typeof DashboardUsersIdRoute
   '/schemas': typeof DashboardSchemasIndexRoute
   '/users': typeof DashboardUsersIndexRoute
-  '/items/$itemType/$id': typeof DashboardItemsItemTypeIdRouteWithChildren
+  '/items/$itemType/$id': typeof DashboardItemsItemTypeIdRoute
   '/items/$itemType/seed': typeof DashboardItemsItemTypeSeedRoute
   '/users/$id/delete': typeof DashboardUsersIdDeleteRoute
   '/items/$itemType': typeof DashboardItemsItemTypeIndexRoute
@@ -127,14 +127,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_dashboard/': typeof DashboardIndexRoute
   '/_dashboard/schemas/$type': typeof DashboardSchemasTypeRoute
-  '/_dashboard/users/$id': typeof DashboardUsersIdRouteWithChildren
+  '/_dashboard/users/$id': typeof DashboardUsersIdRoute
   '/_dashboard/schemas/': typeof DashboardSchemasIndexRoute
   '/_dashboard/users/': typeof DashboardUsersIndexRoute
-  '/_dashboard/items/$itemType/$id': typeof DashboardItemsItemTypeIdRouteWithChildren
+  '/_dashboard/items/$itemType/$id': typeof DashboardItemsItemTypeIdRoute
   '/_dashboard/items/$itemType/seed': typeof DashboardItemsItemTypeSeedRoute
-  '/_dashboard/users/$id/delete': typeof DashboardUsersIdDeleteRoute
+  '/_dashboard/users/$id_/delete': typeof DashboardUsersIdDeleteRoute
   '/_dashboard/items/$itemType/': typeof DashboardItemsItemTypeIndexRoute
-  '/_dashboard/items/$itemType/$id/delete': typeof DashboardItemsItemTypeIdDeleteRoute
+  '/_dashboard/items/$itemType/$id_/delete': typeof DashboardItemsItemTypeIdDeleteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,9 +177,9 @@ export interface FileRouteTypes {
     | '/_dashboard/users/'
     | '/_dashboard/items/$itemType/$id'
     | '/_dashboard/items/$itemType/seed'
-    | '/_dashboard/users/$id/delete'
+    | '/_dashboard/users/$id_/delete'
     | '/_dashboard/items/$itemType/'
-    | '/_dashboard/items/$itemType/$id/delete'
+    | '/_dashboard/items/$itemType/$id_/delete'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -267,68 +267,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardItemsItemTypeSeedRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/users/$id/delete': {
-      id: '/_dashboard/users/$id/delete'
-      path: '/delete'
+    '/_dashboard/users/$id_/delete': {
+      id: '/_dashboard/users/$id_/delete'
+      path: '/users/$id/delete'
       fullPath: '/users/$id/delete'
       preLoaderRoute: typeof DashboardUsersIdDeleteRouteImport
-      parentRoute: typeof DashboardUsersIdRoute
+      parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/items/$itemType/$id/delete': {
-      id: '/_dashboard/items/$itemType/$id/delete'
-      path: '/delete'
+    '/_dashboard/items/$itemType/$id_/delete': {
+      id: '/_dashboard/items/$itemType/$id_/delete'
+      path: '/items/$itemType/$id/delete'
       fullPath: '/items/$itemType/$id/delete'
       preLoaderRoute: typeof DashboardItemsItemTypeIdDeleteRouteImport
-      parentRoute: typeof DashboardItemsItemTypeIdRoute
+      parentRoute: typeof DashboardRoute
     }
   }
 }
-
-interface DashboardUsersIdRouteChildren {
-  DashboardUsersIdDeleteRoute: typeof DashboardUsersIdDeleteRoute
-}
-
-const DashboardUsersIdRouteChildren: DashboardUsersIdRouteChildren = {
-  DashboardUsersIdDeleteRoute: DashboardUsersIdDeleteRoute,
-}
-
-const DashboardUsersIdRouteWithChildren =
-  DashboardUsersIdRoute._addFileChildren(DashboardUsersIdRouteChildren)
-
-interface DashboardItemsItemTypeIdRouteChildren {
-  DashboardItemsItemTypeIdDeleteRoute: typeof DashboardItemsItemTypeIdDeleteRoute
-}
-
-const DashboardItemsItemTypeIdRouteChildren: DashboardItemsItemTypeIdRouteChildren =
-  {
-    DashboardItemsItemTypeIdDeleteRoute: DashboardItemsItemTypeIdDeleteRoute,
-  }
-
-const DashboardItemsItemTypeIdRouteWithChildren =
-  DashboardItemsItemTypeIdRoute._addFileChildren(
-    DashboardItemsItemTypeIdRouteChildren,
-  )
 
 interface DashboardRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardSchemasTypeRoute: typeof DashboardSchemasTypeRoute
-  DashboardUsersIdRoute: typeof DashboardUsersIdRouteWithChildren
+  DashboardUsersIdRoute: typeof DashboardUsersIdRoute
   DashboardSchemasIndexRoute: typeof DashboardSchemasIndexRoute
   DashboardUsersIndexRoute: typeof DashboardUsersIndexRoute
-  DashboardItemsItemTypeIdRoute: typeof DashboardItemsItemTypeIdRouteWithChildren
+  DashboardItemsItemTypeIdRoute: typeof DashboardItemsItemTypeIdRoute
   DashboardItemsItemTypeSeedRoute: typeof DashboardItemsItemTypeSeedRoute
+  DashboardUsersIdDeleteRoute: typeof DashboardUsersIdDeleteRoute
   DashboardItemsItemTypeIndexRoute: typeof DashboardItemsItemTypeIndexRoute
+  DashboardItemsItemTypeIdDeleteRoute: typeof DashboardItemsItemTypeIdDeleteRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardSchemasTypeRoute: DashboardSchemasTypeRoute,
-  DashboardUsersIdRoute: DashboardUsersIdRouteWithChildren,
+  DashboardUsersIdRoute: DashboardUsersIdRoute,
   DashboardSchemasIndexRoute: DashboardSchemasIndexRoute,
   DashboardUsersIndexRoute: DashboardUsersIndexRoute,
-  DashboardItemsItemTypeIdRoute: DashboardItemsItemTypeIdRouteWithChildren,
+  DashboardItemsItemTypeIdRoute: DashboardItemsItemTypeIdRoute,
   DashboardItemsItemTypeSeedRoute: DashboardItemsItemTypeSeedRoute,
+  DashboardUsersIdDeleteRoute: DashboardUsersIdDeleteRoute,
   DashboardItemsItemTypeIndexRoute: DashboardItemsItemTypeIndexRoute,
+  DashboardItemsItemTypeIdDeleteRoute: DashboardItemsItemTypeIdDeleteRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
