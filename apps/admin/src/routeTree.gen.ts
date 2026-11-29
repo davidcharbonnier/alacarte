@@ -9,23 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AccessDeniedRouteImport } from './routes/access-denied'
 import { Route as DashboardRouteImport } from './routes/_dashboard'
+import { Route as AccessDeniedRouteImport } from './routes/access-denied'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardIndexRouteImport } from './routes/_dashboard.index'
-import { Route as DashboardUsersIndexRouteImport } from './routes/_dashboard.users.index'
 import { Route as DashboardSchemasIndexRouteImport } from './routes/_dashboard.schemas.index'
-import { Route as DashboardUsersIdRouteImport } from './routes/_dashboard.users.$id'
 import { Route as DashboardSchemasTypeRouteImport } from './routes/_dashboard.schemas.$type'
+import { Route as DashboardUsersIndexRouteImport } from './routes/_dashboard.users.index'
+import { Route as DashboardUsersIdRouteImport } from './routes/_dashboard.users.$id'
 import { Route as DashboardItemsItemTypeIndexRouteImport } from './routes/_dashboard.items.$itemType.index'
-import { Route as DashboardUsersIdDeleteRouteImport } from './routes/_dashboard.users.$id.delete'
-import { Route as DashboardItemsItemTypeSeedRouteImport } from './routes/_dashboard.items.$itemType.seed'
 import { Route as DashboardItemsItemTypeIdRouteImport } from './routes/_dashboard.items.$itemType.$id'
+import { Route as DashboardItemsItemTypeSeedRouteImport } from './routes/_dashboard.items.$itemType.seed'
+import { Route as DashboardUsersIdDeleteRouteImport } from './routes/_dashboard.users.$id.delete'
 import { Route as DashboardItemsItemTypeIdDeleteRouteImport } from './routes/_dashboard.items.$itemType.$id.delete'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/_dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccessDeniedRoute = AccessDeniedRouteImport.update({
@@ -33,8 +32,9 @@ const AccessDeniedRoute = AccessDeniedRouteImport.update({
   path: '/access-denied',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/_dashboard',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -42,24 +42,24 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardUsersIndexRoute = DashboardUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardSchemasIndexRoute = DashboardSchemasIndexRouteImport.update({
   id: '/schemas/',
   path: '/schemas/',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardUsersIdRoute = DashboardUsersIdRouteImport.update({
-  id: '/users/$id',
-  path: '/users/$id',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardSchemasTypeRoute = DashboardSchemasTypeRouteImport.update({
   id: '/schemas/$type',
   path: '/schemas/$type',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardUsersIndexRoute = DashboardUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardUsersIdRoute = DashboardUsersIdRouteImport.update({
+  id: '/users/$id',
+  path: '/users/$id',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardItemsItemTypeIndexRoute =
@@ -68,23 +68,23 @@ const DashboardItemsItemTypeIndexRoute =
     path: '/items/$itemType/',
     getParentRoute: () => DashboardRoute,
   } as any)
-const DashboardUsersIdDeleteRoute = DashboardUsersIdDeleteRouteImport.update({
-  id: '/delete',
-  path: '/delete',
-  getParentRoute: () => DashboardUsersIdRoute,
-} as any)
-const DashboardItemsItemTypeSeedRoute =
-  DashboardItemsItemTypeSeedRouteImport.update({
-    id: '/items/$itemType/seed',
-    path: '/items/$itemType/seed',
-    getParentRoute: () => DashboardRoute,
-  } as any)
 const DashboardItemsItemTypeIdRoute =
   DashboardItemsItemTypeIdRouteImport.update({
     id: '/items/$itemType/$id',
     path: '/items/$itemType/$id',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardItemsItemTypeSeedRoute =
+  DashboardItemsItemTypeSeedRouteImport.update({
+    id: '/items/$itemType/seed',
+    path: '/items/$itemType/seed',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardUsersIdDeleteRoute = DashboardUsersIdDeleteRouteImport.update({
+  id: '/delete',
+  path: '/delete',
+  getParentRoute: () => DashboardUsersIdRoute,
+} as any)
 const DashboardItemsItemTypeIdDeleteRoute =
   DashboardItemsItemTypeIdDeleteRouteImport.update({
     id: '/delete',
@@ -190,11 +190,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/_dashboard': {
+      id: '/_dashboard'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/access-denied': {
@@ -204,11 +204,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccessDeniedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_dashboard': {
-      id: '/_dashboard'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof DashboardRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/': {
@@ -218,25 +218,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/users/': {
-      id: '/_dashboard/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof DashboardUsersIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/_dashboard/schemas/': {
       id: '/_dashboard/schemas/'
       path: '/schemas'
       fullPath: '/schemas/'
       preLoaderRoute: typeof DashboardSchemasIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/users/$id': {
-      id: '/_dashboard/users/$id'
-      path: '/users/$id'
-      fullPath: '/users/$id'
-      preLoaderRoute: typeof DashboardUsersIdRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/schemas/$type': {
@@ -246,25 +232,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSchemasTypeRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/users/': {
+      id: '/_dashboard/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof DashboardUsersIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/users/$id': {
+      id: '/_dashboard/users/$id'
+      path: '/users/$id'
+      fullPath: '/users/$id'
+      preLoaderRoute: typeof DashboardUsersIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_dashboard/items/$itemType/': {
       id: '/_dashboard/items/$itemType/'
       path: '/items/$itemType'
       fullPath: '/items/$itemType/'
       preLoaderRoute: typeof DashboardItemsItemTypeIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/users/$id/delete': {
-      id: '/_dashboard/users/$id/delete'
-      path: '/delete'
-      fullPath: '/users/$id/delete'
-      preLoaderRoute: typeof DashboardUsersIdDeleteRouteImport
-      parentRoute: typeof DashboardUsersIdRoute
-    }
-    '/_dashboard/items/$itemType/seed': {
-      id: '/_dashboard/items/$itemType/seed'
-      path: '/items/$itemType/seed'
-      fullPath: '/items/$itemType/seed'
-      preLoaderRoute: typeof DashboardItemsItemTypeSeedRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/items/$itemType/$id': {
@@ -273,6 +259,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/items/$itemType/$id'
       preLoaderRoute: typeof DashboardItemsItemTypeIdRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/items/$itemType/seed': {
+      id: '/_dashboard/items/$itemType/seed'
+      path: '/items/$itemType/seed'
+      fullPath: '/items/$itemType/seed'
+      preLoaderRoute: typeof DashboardItemsItemTypeSeedRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/users/$id/delete': {
+      id: '/_dashboard/users/$id/delete'
+      path: '/delete'
+      fullPath: '/users/$id/delete'
+      preLoaderRoute: typeof DashboardUsersIdDeleteRouteImport
+      parentRoute: typeof DashboardUsersIdRoute
     }
     '/_dashboard/items/$itemType/$id/delete': {
       id: '/_dashboard/items/$itemType/$id/delete'
