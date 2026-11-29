@@ -1,155 +1,67 @@
-name: PR Snapshot Build
+name: PR Snapshot
 
+# Builds only the apps the PR affects and keeps one sticky comment with every artifact link.
+# Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped.
+# Admin has no build here: its Pages preview comes from admin-preview.yml (see docs/operations/ci-cd-setup.md).
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
     - master
 
+concurrency:
+  group: pr-snapshot-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  GITHUB_USER: ${{ github.actor }}
+  # explicit base for turbo --affected and the git diff below (same as ci.yml)
+  TURBO_SCM_BASE: origin/${{ github.base_ref }}
 
 jobs:
-  detect-changes:
+  changes:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
-      has_code_changes: ${{ steps.changes.outputs.has_code_changes }}
+      api: ${{ steps.diff.outputs.api }}
+      client: ${{ steps.diff.outputs.client }}
+      admin: ${{ steps.diff.outputs.admin }}
+      version: pr-${{ github.event.pull_request.number }}.${{ github.event.pull_request.commits }}
     steps:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
-
-    - name: Detect code changes (exclude .md files)
-      id: changes
-      run: |
-        # Fetch the base branch
-        git fetch origin ${{ github.event.pull_request.base.ref }}:${{ github.event.pull_request.base.ref }}
-
-        # Get list of changed files compared to base branch, excluding .md files
-        CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.ref }}...HEAD | grep -v '\.md$' || true)
-
-        echo "Changed files (excluding .md):"
-        echo "$CHANGED_FILES"
-
-        # Check if any code files changed
-        if [ -n "$CHANGED_FILES" ]; then
-          echo "has_code_changes=true" >> $GITHUB_OUTPUT
-          echo "✅ Code changes detected"
-        else
-          echo "has_code_changes=false" >> $GITHUB_OUTPUT
-          echo "❌ Only documentation changes, skipping build"
-        fi
-
-  skip-workflow:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.has_code_changes == 'false'
-    runs-on: ubuntu-latest
-    steps:
-    - name: No code changes
-      run: echo "Only .md files changed, skipping workflow"
-
-  generate-version:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      snapshot_version: ${{ steps.version.outputs.snapshot }}
-    steps:
-    - uses: actions/checkout@v4
-    - name: Fetch history
-      run: git fetch --unshallow
-    - name: Generate snapshot version
-      id: version
-      run: |
-        PR_NUMBER=${{ github.event.pull_request.number }}
-        
-        # Calculate increment based on commits in this PR
-        INCREMENT=$(git rev-list --count origin/${{ github.event.pull_request.base.ref }}...HEAD)
-        
-        # Use a base version that will work for all apps (use the latest tag as reference)
-        # For snapshot builds, we use a simple format: pr-{number}.{increment}
-        SNAPSHOT="pr-${PR_NUMBER}.${INCREMENT}"
-        
-        echo "snapshot=${SNAPSHOT}" >> $GITHUB_OUTPUT
-        echo "Generated version: ${SNAPSHOT} (PR #${PR_NUMBER}, increment ${INCREMENT})"
-
-  test-api:
-    needs: [detect-changes, generate-version]
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - name: Set up Go
-      uses: actions/setup-go@v5
-      with:
-        go-version: '1.21'
-        cache: true
-        cache-dependency-path: legacy/api-go/go.sum
-    - name: Ensure Docker is available
-      run: |
-        docker --version
-        docker info
-    - name: Run tests
-      working-directory: ./legacy/api-go
-      run: go test ./...
-
-  test-client:
-    needs: [detect-changes, generate-version]
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - name: Set up Flutter
-      uses: subosito/flutter-action@v2
-      with:
-        flutter-version: "3.35.4"
-        channel: "stable"
-    - name: Create .env file
-      working-directory: ./legacy/client-flutter
-      run: |
-        cat << EOF > .env
-        API_BASE_URL=http://localhost:8080
-        GOOGLE_CLIENT_ID=mock-client-id
-        APP_VERSION=${{ needs.generate-version.outputs.snapshot_version }}
-        EOF
-    - name: Install dependencies
-      working-directory: ./legacy/client-flutter
-      run: flutter pub get
-    - name: Generate localizations
-      working-directory: ./legacy/client-flutter
-      run: flutter gen-l10n
-    - name: Run tests
-      working-directory: ./legacy/client-flutter
-      run: flutter test
-
-  test-admin:
-    needs: [detect-changes, generate-version]
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
     - uses: pnpm/action-setup@v6
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
+    - uses: actions/setup-node@v4
       with:
         node-version-file: .node-version
         cache: pnpm
-    - name: Install dependencies
-      run: pnpm install --frozen-lockfile --ignore-scripts
-    - name: Typecheck and test
-      run: pnpm turbo typecheck test --filter=@alacarte/admin
+    - run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Detect affected apps
+      id: diff
+      run: |
+        # legacy dirs are outside the pnpm workspace: turbo cannot see them, diff paths instead
+        files=$(git diff --name-only "$TURBO_SCM_BASE...HEAD")
+        grep -qE '^(legacy/api-go/|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "api=true" >> "$GITHUB_OUTPUT" || true
+        grep -qE '^(legacy/client-flutter/|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "client=true" >> "$GITHUB_OUTPUT" || true
+        # dry run lists tasks of affected packages and their dependents (a shared package affects admin)
+        plan=$(pnpm turbo run build --affected --dry=json)
+        # jq -e exits 1 for "false"; any other code (bad JSON) fails the step
+        jq -e 'any(.tasks[]; .package == "@alacarte/admin")' <<< "$plan" > /dev/null && echo "admin=true" >> "$GITHUB_OUTPUT" || [ $? -eq 1 ]
 
   build-api:
-    needs: [detect-changes, generate-version, test-api]
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
     - uses: actions/checkout@v4
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3
-    - name: Login to GitHub Container Registry
-      uses: docker/login-action@v3
+    - uses: docker/setup-buildx-action@v3
+    - uses: docker/login-action@v3
       with:
         registry: ghcr.io
         username: ${{ github.actor }}
@@ -161,16 +73,18 @@ jobs:
         file: ./legacy/api-go/Dockerfile
         push: true
         tags: |
-          ghcr.io/${{ github.repository }}-api:${{ needs.generate-version.outputs.snapshot_version }}
+          ghcr.io/${{ github.repository }}-api:${{ needs.changes.outputs.version }}
           ghcr.io/${{ github.repository }}-api:pr-${{ github.event.pull_request.number }}-latest
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
   build-client:
-    needs: [detect-changes, generate-version, test-client]
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
     environment: dev
+    outputs:
+      apk-url: ${{ steps.apk.outputs.artifact-url }}
     steps:
     - uses: actions/checkout@v4
     - name: Create .env file
@@ -179,146 +93,86 @@ jobs:
         cat << EOF > .env
         API_BASE_URL=${{ vars.CLIENT_API_BASE_URL }}
         GOOGLE_CLIENT_ID=${{ vars.CLIENT_GOOGLE_CLIENT_ID }}
-        APP_VERSION=${{ needs.generate-version.outputs.snapshot_version }}
+        APP_VERSION=${{ needs.changes.outputs.version }}
         EOF
-        echo "✅ Created .env file for development build"
-    - name: Set up Flutter
-      uses: subosito/flutter-action@v2
+    - uses: subosito/flutter-action@v2
       with:
         flutter-version: "3.35.4"
         channel: "stable"
-    - name: Setup Java 17
-      uses: actions/setup-java@v3
+    - uses: actions/setup-java@v4
       with:
         distribution: "zulu"
         java-version: "17"
         cache: "gradle"
-    - name: Install dependencies
-      working-directory: ./legacy/client-flutter
-      run: flutter pub get
-    - name: Generate localizations
-      working-directory: ./legacy/client-flutter
-      run: flutter gen-l10n
     - name: Build APK
       working-directory: ./legacy/client-flutter
-      run: flutter build apk --debug
+      run: |
+        flutter pub get
+        flutter gen-l10n
+        flutter build apk --debug
     - name: Upload APK artifact
+      id: apk
       uses: actions/upload-artifact@v4
       with:
-        name: alacarte-client-${{ needs.generate-version.outputs.snapshot_version }}
+        name: alacarte-client-${{ needs.changes.outputs.version }}
         path: legacy/client-flutter/build/app/outputs/flutter-apk/app-debug.apk
         retention-days: 30
 
-  build-admin:
-    needs: [detect-changes, generate-version, test-admin]
-    if: needs.detect-changes.outputs.has_code_changes == 'true'
+  comment:
+    needs: [changes, build-api, build-client]
+    if: ${{ !cancelled() && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
-    environment: dev
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-    - uses: actions/checkout@v4
-    - uses: pnpm/action-setup@v6
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version-file: .node-version
-        cache: pnpm
-    - name: Install dependencies
-      run: pnpm install --frozen-lockfile --ignore-scripts
-    - name: Build SPA
-      run: pnpm turbo build --filter=@alacarte/admin
+    - uses: actions/github-script@v7
       env:
-        VITE_API_URL: ${{ vars.ADMIN_VITE_API_URL }}
-        VITE_GOOGLE_CLIENT_ID: ${{ vars.ADMIN_VITE_GOOGLE_CLIENT_ID }}
-    - name: Upload dist artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: admin-dist-${{ needs.generate-version.outputs.snapshot_version }}
-        path: apps/admin/dist/
-        retention-days: 30
-
-  comment-pr:
-    needs: [detect-changes, generate-version, build-api, build-client, build-admin]
-    if: |
-      needs.detect-changes.outputs.has_code_changes == 'true' &&
-      needs.generate-version.result == 'success' &&
-      needs.build-api.result == 'success' &&
-      needs.build-client.result == 'success' &&
-      needs.build-admin.result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-    - name: Find and update existing comment
-      uses: actions/github-script@v7
+        NEEDS: ${{ toJSON(needs) }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
       with:
         script: |
-          const version = '${{ needs.generate-version.outputs.snapshot_version }}';
-          const prNumber = ${{ github.event.pull_request.number }};
-          const sha = '${{ github.sha }}'.substring(0, 7);
-          const runId = '${{ github.run_id }}';
-          const repo = '${{ github.repository }}';
+          const needs = JSON.parse(process.env.NEEDS);
+          const { owner, repo } = context.repo;
+          const pr = context.issue.number;
+          const version = needs.changes.outputs.version;
+          const run = `${process.env.GITHUB_SERVER_URL}/${owner}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+          const marker = '<!-- pr-snapshot -->';
+          const failed = `❌ build failed ([logs](${run}))`;
 
-          let comment = `## 📦 Snapshot Build Available\n\n`;
-          comment += `**Version:** \`${version}\`\n`;
-          comment += `**Commit:** ${sha}\n`;
-          comment += `**Build:** [View Details](https://github.com/${repo}/actions/runs/${runId})\n\n`;
-          comment += `### Build Status\n\n`;
-
-          // API build status
-          if ('${{ needs.build-api.result }}' === 'success') {
-            comment += `✅ **API:** \`ghcr.io/${repo}-api:${version}\`\n`;
-            comment += `   - Convenience: \`ghcr.io/${repo}-api:pr-${prNumber}-latest\`\n\n`;
-          } else if ('${{ needs.build-api.result }}' === 'failure') {
-            comment += `❌ **API:** Build failed\n\n`;
+          const rows = [];
+          if (needs['build-api'].result !== 'skipped') {
+            const image = `ghcr.io/${owner}/${repo}-api`;
+            rows.push(needs['build-api'].result === 'success'
+              ? `**API image:** \`${image}:${version}\` (latest of this PR: \`${image}:pr-${pr}-latest\`)\n\`\`\`bash\ndocker pull ${image}:${version}\n\`\`\``
+              : `**API image:** ${failed}`);
+          }
+          if (needs['build-client'].result !== 'skipped') {
+            rows.push(needs['build-client'].result === 'success'
+              ? `**Client APK:** [alacarte-client-${version}](${needs['build-client'].outputs['apk-url']}) (debug build, 30 days)`
+              : `**Client APK:** ${failed}`);
+          }
+          if (needs.changes.outputs.admin === 'true') {
+            const project = process.env.PAGES_PROJECT;
+            rows.push(project
+              ? `**Admin preview:** https://pr-${pr}.${project}.pages.dev (deployed by the Admin Preview workflow, no sign-in)`
+              : '**Admin preview:** unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT` is not set');
           }
 
-          // Client build status
-          if ('${{ needs.build-client.result }}' === 'success') {
-            comment += `✅ **Client APK:** [Download from artifacts](https://github.com/${repo}/actions/runs/${runId})\n\n`;
-          } else if ('${{ needs.build-client.result }}' === 'failure') {
-            comment += `❌ **Client:** Build failed\n\n`;
-          }
+          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr });
+          const existing = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+          if (!rows.length && !existing) return;
 
-          // Admin build status
-          if ('${{ needs.build-admin.result }}' === 'success') {
-            comment += `✅ **Admin SPA:** [Download from artifacts](https://github.com/${repo}/actions/runs/${runId})\n\n`;
-          } else if ('${{ needs.build-admin.result }}' === 'failure') {
-            comment += `❌ **Admin:** Build failed\n\n`;
-          }
+          const body = [
+            marker,
+            '## 📦 PR snapshot',
+            `**Version:** \`${version}\` · **Commit:** \`${process.env.HEAD_SHA.slice(0, 7)}\` · [Run](${run})`,
+            ...(rows.length ? rows : ['No app affected by this PR.']),
+          ].join('\n\n');
 
-          // Pull commands
-          comment += `### Pull Commands\n\n`;
-          comment += '```bash\n';
-          comment += `# API\n`;
-          comment += `docker pull ghcr.io/${repo}-api:${version}\n`;
-          comment += '```\n';
-
-          // Find existing comment
-          const comments = await github.rest.issues.listComments({
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            issue_number: prNumber
-          });
-
-          const existingComment = comments.data.find(c =>
-            c.body.includes('## 📦 Snapshot Build Available') &&
-            c.user.login === 'github-actions[bot]'
-          );
-
-          if (existingComment) {
-            // Update existing comment
-            await github.rest.issues.updateComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              comment_id: existingComment.id,
-              body: comment
-            });
-            console.log('Updated existing snapshot comment');
+          if (existing) {
+            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
           } else {
-            // Create new comment
-            await github.rest.issues.createComment({
-              issue_number: prNumber,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: comment
-            });
-            console.log('Created new snapshot comment');
+            await github.rest.issues.createComment({ owner, repo, issue_number: pr, body });
           }

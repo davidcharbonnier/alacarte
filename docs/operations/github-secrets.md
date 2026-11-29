@@ -66,15 +66,6 @@ Variables to add:
    - Get from: Google Cloud Console → APIs & Services → Credentials
    - Used by: PR snapshot builds of Flutter client
 
-3. **`ADMIN_VITE_API_URL`**
-   - Development API URL for Admin SPA
-   - Example: `https://alacarte-api-dev-123456.run.app`
-   - Used by: PR snapshot builds of Admin SPA (baked into the bundle as `VITE_API_URL`)
-
-4. **`ADMIN_VITE_GOOGLE_CLIENT_ID`**
-   - Development Google OAuth Web Client ID for Admin SPA
-   - Used by: PR snapshot builds of Admin SPA (baked into the bundle as `VITE_GOOGLE_CLIENT_ID`)
-
 ### Environment: `prod` (for production releases)
 
 Variables to add:
@@ -118,6 +109,7 @@ Variables to add:
 | Variable Name | Description |
 |---------------|-------------|
 | `RELEASE_APP_ID` | ID of the release GitHub App |
+| `CLOUDFLARE_PAGES_PROJECT` | Cloudflare Pages project name (added by #97; the PR snapshot comment builds the admin preview link from it, so set it here, not only per environment) |
 
 ### Variables (Environment Level)
 
@@ -126,8 +118,6 @@ Variables to add:
 |---------------|-------------|---------|
 | `CLIENT_API_BASE_URL` | Dev API URL for client | `https://api-dev.example.com` |
 | `CLIENT_GOOGLE_CLIENT_ID` | Dev Google OAuth client ID | `123-abc.apps.googleusercontent.com` |
-| `ADMIN_VITE_API_URL` | Dev API URL for admin | `https://api-dev.example.com` |
-| `ADMIN_VITE_GOOGLE_CLIENT_ID` | Dev Google OAuth web client ID for admin | `123-abc.apps.googleusercontent.com` |
 
 #### Prod Environment
 | Variable Name | Description | Example |
@@ -147,12 +137,11 @@ Variables to add:
   - [ ] `CLIENT_KEY_ALIAS` added
   - [ ] `CLIENT_KEY_PASSWORD` added
   - [ ] `RELEASE_APP_PRIVATE_KEY` added, `RELEASE_APP_ID` variable added (release GitHub App created and installed)
+  - [ ] `CLOUDFLARE_PAGES_PROJECT` repository variable added (after #97)
 
 - [ ] **Dev Environment Created**
   - [ ] `CLIENT_API_BASE_URL` added
   - [ ] `CLIENT_GOOGLE_CLIENT_ID` added
-  - [ ] `ADMIN_VITE_API_URL` added
-  - [ ] `ADMIN_VITE_GOOGLE_CLIENT_ID` added
 
 - [ ] **Prod Environment Created**
   - [ ] `CLIENT_API_BASE_URL` added
@@ -172,7 +161,7 @@ After setting up all secrets and variables, verify by:
 
 2. **Check Dev Environment:**
    - Settings → Environments → dev → Environment variables
-   - Should see: `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`, `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID`
+   - Should see: `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`
 
 3. **Check Prod Environment:**
    - Settings → Environments → prod → Environment variables

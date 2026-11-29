@@ -98,7 +98,7 @@ See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for complete details (
 
 ## 🎭 Prerelease (Snapshot) Versions
 
-Every PR commit generates snapshot versions for manual QA:
+Every PR commit builds the affected apps only (docs-only changes build nothing) for manual QA:
 
 ```
 Format: pr-{number}.{increment}
@@ -108,9 +108,7 @@ Example: pr-123.5
 The API Docker image is published automatically to GHCR:
 - `ghcr.io/{owner}/alacarte-api:pr-123.5`
 
-The client APK and admin `dist/` are uploaded as GitHub Actions artifacts (`alacarte-client-pr-123.5`, `admin-dist-pr-123.5`).
-
-**Note:** Documentation-only changes (.md files) are excluded from builds.
+The client APK is uploaded as a GitHub Actions artifact (`alacarte-client-pr-123.5`); admin PRs get a Cloudflare Pages preview. One sticky PR comment links every affected artifact.
 
 ## 🏗️ Technology Stack
 
@@ -183,7 +181,7 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 1. Create a feature branch
 2. Make changes with **conventional commits** (format rules in `commitlint.config.js`; lefthook hook installed by `pnpm install`)
 3. Push and open PR
-4. Snapshot versions are published by `pr-snapshot.yml`
+4. `pr-snapshot.yml` builds the affected apps and posts one comment with the links
 5. After merge, release-please opens a release PR per app; merging it builds and publishes the release
 
 **Important:**

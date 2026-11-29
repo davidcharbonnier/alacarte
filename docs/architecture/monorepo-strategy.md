@@ -14,7 +14,7 @@ This document defines the versioning strategy, tooling, and release management a
 alacarte/
 ├── .github/
 │   └── workflows/
-│       ├── pr-snapshot.yml       # PR snapshot builds (tests + QA artifacts)
+│       ├── pr-snapshot.yml       # affected-only PR snapshot builds + sticky comment
 │       └── release.yml           # release-please on master push + build/publish of the released app
 ├── apps/
 │   └── admin/                    # Vite + React 19 SPA
@@ -125,7 +125,7 @@ pnpm commitlint --edit {1}
 **Workflows (all of them — there is no cleanup workflow):**
 
 - `ci.yml`, `pr-title.yml` - CI and PR title lint
-- `pr-snapshot.yml` - Tests + snapshot builds for PRs
+- `pr-snapshot.yml` - Affected-only snapshot builds for PRs + sticky comment
 - `release.yml` - release-please on master push; builds and publishes the app whose release PR was merged
 
 ## 📌 Versioning Strategy
@@ -197,7 +197,7 @@ git commit -m "feat(api): add wine filtering endpoint"
 git push origin feat/add-wine-filtering
 ```
 
-**2. PR → snapshot build** (`pr-snapshot.yml`): skips docs-only PRs; runs per-app tests; builds snapshot `pr-{number}.{increment}`; updates a single bot comment on the PR (details in [Snapshot Builds](#-snapshot-builds-for-qa)).
+**2. PR → snapshot build** (`pr-snapshot.yml`): builds only affected apps (`turbo --affected` for JS, path diff for legacy) as `pr-{number}.{increment}`; updates a single bot comment on the PR (details in [Snapshot Builds](#-snapshot-builds-for-qa)).
 
 **3. Merge → release PR → release** (`release.yml`):
 
@@ -209,7 +209,7 @@ git push origin feat/add-wine-filtering
 
 ### **Snapshot Versions**
 
-**Purpose:** Build and publish every PR commit for manual QA.
+**Purpose:** Build and publish every PR commit's affected apps for manual QA.
 
 **Version format** (`pr-snapshot.yml`):
 
@@ -217,7 +217,7 @@ git push origin feat/add-wine-filtering
 pr-{pr_number}.{increment}
 ```
 
-- `increment` = number of commits in the PR (`git rev-list --count base...HEAD`), bumped on each new push
+- `increment` = number of commits in the PR (`github.event.pull_request.commits`), bumped when the PR's commit count grows (an amend or force-push with the same count reuses the tag)
 - **One snapshot version is shared by all apps in a PR** (it is not derived from app versions)
 - Examples: `pr-123.1`, `pr-123.5`
 
@@ -227,9 +227,9 @@ pr-{pr_number}.{increment}
 |---|---|---|
 | API | Docker image `ghcr.io/{owner}/{repo}-api:pr-{n}.{i}` + convenience tag `:pr-{n}-latest` | ghcr.io |
 | Client | Debug APK artifact `alacarte-client-pr-{n}.{i}` (30-day retention) | Workflow artifacts |
-| Admin | Static `dist/` artifact `admin-dist-pr-{n}.{i}` (30-day retention) | Workflow artifacts |
+| Admin | Cloudflare Pages preview `pr-{n}.{project}.pages.dev`, deployed by `admin-preview.yml` (needs PR #97) | Cloudflare Pages |
 
-**PR comment:** A single `github-actions[bot]` comment on the PR lists the snapshot version, commit, build status, and links plus one `docker pull` line for the API image. It is updated in place on each push.
+**PR comment:** A single `github-actions[bot]` comment on the PR lists the snapshot version, commit, run link and one entry per affected artifact, plus one `docker pull` line for the API image. It is updated in place on each push; unaffected apps are not listed.
 
 **No automated cleanup:** Snapshot Docker tags on ghcr.io are not pruned by any workflow. Remove stale `pr-*` tags manually via the ghcr.io package page if they accumulate.
 
@@ -240,7 +240,7 @@ pr-{pr_number}.{increment}
 | Trigger | PR opened/synchronized | Merge of a release-please release PR on master |
 | Version | `pr-{n}.{increment}` | Semver from conventional commits |
 | Client build | Debug APK artifact | Signed release APK on GitHub Release |
-| Admin build | `dist/` artifact | `dist/` zip on GitHub Release |
+| Admin build | Pages preview URL | `dist/` zip on GitHub Release |
 | API build | Docker image on ghcr.io | Docker image `{version}` + `latest` on ghcr.io |
 | Changelog | None | App CHANGELOG.md + GitHub Release notes (from the release PR) |
 
@@ -268,7 +268,7 @@ Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (
 
 ## 🏗️ CI/CD Pipeline
 
-Two stages: **PR snapshots** for QA (tests + `pr-{n}.{increment}` builds, no version bump) and **releases** on master push (release-please release PR → merge → tag + GitHub Release → build, in one `release.yml` run).
+Two stages: **PR snapshots** for QA (affected-only `pr-{n}.{increment}` builds, no version bump) and **releases** on master push (release-please release PR → merge → tag + GitHub Release → build, in one `release.yml` run).
 
 `.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-client` / `build-admin` gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
 
