@@ -1,229 +1,135 @@
-import AdminPanelSettings from '@mui/icons-material/AdminPanelSettings';
-import DarkMode from '@mui/icons-material/DarkMode';
-import Home from '@mui/icons-material/Home';
-import LightMode from '@mui/icons-material/LightMode';
-import Logout from '@mui/icons-material/Logout';
-import People from '@mui/icons-material/People';
-import Shield from '@mui/icons-material/Shield';
+import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
+import { Button } from '@alacarte/ui/components/button';
 import {
-  AppBar,
-  Avatar,
-  Box,
-  Divider,
-  Drawer,
-  IconButton,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Stack,
-  Toolbar,
-  Tooltip,
-  Typography,
-  useTheme,
-} from '@mui/material';
-import { Link, useRouterState } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@alacarte/ui/components/dropdown-menu';
+import { cn } from '@alacarte/ui/lib/utils';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Home, LogOut, Moon, ShieldCheck, Sun, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useSchemaContext } from '../../lib/context/schema-context';
 import { resolveIcon } from '../../lib/icons/icon-registry';
 import { useThemeMode } from '../../theme-context';
 
-// M3 NavigationDrawer width: 240px for compact, 360px for medium. Use 240.
-const DRAWER_WIDTH = 240;
-
 export function AppShell({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   const { user, signOut } = useAuth();
   const { mode, toggle } = useThemeMode();
   const { schemas } = useSchemaContext();
   const { location } = useRouterState();
-  const [userAnchor, setUserAnchor] = useState<HTMLElement | null>(null);
+  const navigate = useNavigate();
 
   const isActive = (href: string) =>
     location.pathname === href || (href !== '/' && location.pathname.startsWith(href));
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      {/* M3 TopAppBar (Medium) */}
-      <AppBar
-        position="fixed"
-        sx={{
-          zIndex: theme.zIndex.drawer + 1,
-          bgcolor: 'surfaceContainer',
-          color: 'onSurface',
-        }}
-      >
-        <Toolbar sx={{ minHeight: 64 }}>
-          <Stack
-            direction="row"
-            alignItems="center"
-            spacing={1.5}
-            sx={{ minWidth: DRAWER_WIDTH - 24, pr: 3 }}
+    <div className="flex min-h-screen">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center border-b bg-popover px-4">
+        <div className="flex min-w-[216px] items-center gap-3 pr-6">
+          <div className="flex size-8 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+            <ShieldCheck className="size-4" />
+          </div>
+          <span className="text-base font-medium">À la carte Admin</span>
+        </div>
+
+        <div className="flex-1" />
+
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggle}
+            aria-label={`Switch to ${mode === 'light' ? 'dark' : 'light'} mode`}
+            title={`Switch to ${mode === 'light' ? 'dark' : 'light'} mode`}
           >
-            <Box
-              sx={{
-                width: 32,
-                height: 32,
-                borderRadius: '12px',
-                bgcolor: 'primaryContainer',
-                color: 'onPrimaryContainer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Shield fontSize="small" />
-            </Box>
-            <Typography variant="titleMedium" fontWeight={500}>
-              À la carte Admin
-            </Typography>
-          </Stack>
-
-          <Box sx={{ flexGrow: 1 }} />
-
-          <Stack direction="row" spacing={1}>
-            <Tooltip title={`Switch to ${mode === 'light' ? 'dark' : 'light'} mode`}>
-              <IconButton onClick={toggle} color="inherit">
-                {mode === 'light' ? <DarkMode /> : <LightMode />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={user?.email || 'Account'}>
-              <IconButton onClick={(e) => setUserAnchor(e.currentTarget)} sx={{ p: 0.5 }}>
-                <Avatar
-                  src={user?.avatar || undefined}
-                  sx={{
-                    width: 36,
-                    height: 36,
-                    bgcolor: 'primaryContainer',
-                    color: 'onPrimaryContainer',
-                  }}
-                >
-                  {user?.display_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'A'}
-                </Avatar>
-              </IconButton>
-            </Tooltip>
-          </Stack>
-
-          <Menu
-            anchorEl={userAnchor}
-            open={Boolean(userAnchor)}
-            onClose={() => setUserAnchor(null)}
-          >
-            <MenuItem disabled>
-              <Stack>
-                <Typography variant="body2">
-                  {user?.display_name || user?.email || 'Admin'}
-                </Typography>
-                {user?.email && (
-                  <Typography variant="caption" color="text.secondary">
-                    {user.email}
-                  </Typography>
-                )}
-              </Stack>
-            </MenuItem>
-            {user?.is_admin && (
-              <MenuItem disabled>
-                <AdminPanelSettings fontSize="small" sx={{ mr: 1, color: 'primary' }} />
-                <Typography variant="body2">Administrator</Typography>
-              </MenuItem>
-            )}
-            <Divider />
-            {user?.id && (
-              <MenuItem
-                onClick={() => {
-                  setUserAnchor(null);
-                  window.location.href = `/users/${user.id}`;
-                }}
+            {mode === 'light' ? <Moon /> : <Sun />}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Account"
+                title={user?.email || 'Account'}
               >
-                My Account
-              </MenuItem>
-            )}
-            <MenuItem
-              onClick={() => {
-                setUserAnchor(null);
-                signOut();
-              }}
-            >
-              <Logout fontSize="small" sx={{ mr: 1 }} />
-              Sign out
-            </MenuItem>
-          </Menu>
-        </Toolbar>
-      </AppBar>
+                <Avatar className="size-9">
+                  <AvatarImage src={user?.avatar || undefined} alt="" />
+                  <AvatarFallback>
+                    {user?.display_name?.[0]?.toUpperCase() ||
+                      user?.email?.[0]?.toUpperCase() ||
+                      'A'}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel className="flex flex-col">
+                <span>{user?.display_name || user?.email || 'Admin'}</span>
+                {user?.email && (
+                  <span className="text-xs font-normal text-muted-foreground">{user.email}</span>
+                )}
+              </DropdownMenuLabel>
+              {user?.is_admin && (
+                <DropdownMenuLabel className="flex items-center gap-2 font-normal text-muted-foreground">
+                  <ShieldCheck className="size-4 text-primary" />
+                  Administrator
+                </DropdownMenuLabel>
+              )}
+              <DropdownMenuSeparator />
+              {user?.id && (
+                <DropdownMenuItem
+                  onSelect={() => navigate({ to: '/users/$id', params: { id: String(user.id) } })}
+                >
+                  My Account
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => signOut()}>
+                <LogOut />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
 
-      {/* M3 Permanent NavigationDrawer */}
-      <Drawer
-        variant="permanent"
-        sx={{
-          width: DRAWER_WIDTH,
-          flexShrink: 0,
-          '& .MuiDrawer-paper': {
-            width: DRAWER_WIDTH,
-            boxSizing: 'border-box',
-            bgcolor: 'surfaceContainerLow',
-            borderRight: 1,
-            borderColor: 'outlineVariant',
-          },
-        }}
-      >
-        <Toolbar sx={{ minHeight: 64 }} />
+      <nav className="fixed top-16 bottom-0 left-0 flex w-60 flex-col overflow-y-auto border-r bg-card px-3 pt-2">
+        <DrawerItem href="/" icon={<Home />} label="Dashboard" active={isActive('/')} />
 
-        <List sx={{ pt: 1, px: 1.5 }} disablePadding>
-          <DrawerItem href="/" icon={<Home />} label="Dashboard" active={isActive('/')} />
-        </List>
+        <span className="px-3 pt-8 pb-2 text-xs font-medium text-muted-foreground">Item types</span>
+        {schemas.map((schema) => {
+          const Icon = resolveIcon(schema.icon);
+          const href = `/items/${schema.name}`;
+          return (
+            <DrawerItem
+              key={schema.name}
+              href={href}
+              icon={<Icon />}
+              label={schema.plural_name}
+              active={isActive(href)}
+            />
+          );
+        })}
 
-        <Typography
-          variant="labelSmall"
-          sx={{ px: 3, pt: 4, pb: 1, color: 'onSurfaceVariant', display: 'block' }}
-        >
-          Item types
-        </Typography>
-        <List sx={{ px: 1.5 }} disablePadding>
-          {schemas.map((schema) => {
-            const Icon = resolveIcon(schema.icon);
-            const href = `/items/${schema.name}`;
-            return (
-              <DrawerItem
-                key={schema.name}
-                href={href}
-                icon={<Icon />}
-                label={schema.plural_name}
-                active={isActive(href)}
-              />
-            );
-          })}
-        </List>
+        <div className="flex-1" />
 
-        <Box sx={{ flexGrow: 1 }} />
-
-        <List sx={{ p: 1.5 }} disablePadding>
-          <DrawerItem href="/users" icon={<People />} label="Users" active={isActive('/users')} />
+        <div className="py-3">
+          <DrawerItem href="/users" icon={<Users />} label="Users" active={isActive('/users')} />
           <DrawerItem
             href="/schemas"
-            icon={<Shield />}
+            icon={<ShieldCheck />}
             label="Schemas"
             active={isActive('/schemas')}
           />
-        </List>
-      </Drawer>
+        </div>
+      </nav>
 
-      {/* Main content */}
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          minHeight: '100vh',
-          bgcolor: 'background',
-        }}
-      >
-        <Toolbar sx={{ minHeight: 64 }} />
-        {children}
-      </Box>
-    </Box>
+      <main className="ml-60 min-h-screen flex-1 bg-background pt-16">{children}</main>
+    </div>
   );
 }
 
@@ -239,39 +145,15 @@ function DrawerItem({
   active: boolean;
 }) {
   return (
-    <ListItem disablePadding sx={{ mb: 0.25 }}>
-      <ListItemButton
-        component={Link}
-        to={href}
-        selected={active}
-        sx={{
-          borderRadius: 28,
-          minHeight: 48,
-          px: 2,
-          '&.Mui-selected': {
-            bgcolor: 'secondaryContainer',
-            color: 'onSecondaryContainer',
-            '& .MuiListItemIcon-root': { color: 'onSecondaryContainer' },
-            '&:hover': { bgcolor: 'secondaryContainer' },
-          },
-        }}
-      >
-        <ListItemIcon
-          sx={{
-            minWidth: 40,
-            color: active ? 'onSecondaryContainer' : 'onSurfaceVariant',
-          }}
-        >
-          {icon}
-        </ListItemIcon>
-        <ListItemText
-          primary={label}
-          primaryTypographyProps={{
-            fontWeight: active ? 600 : 500,
-            fontSize: '0.875rem',
-          }}
-        />
-      </ListItemButton>
-    </ListItem>
+    <Link
+      to={href}
+      className={cn(
+        'mb-0.5 flex min-h-12 items-center gap-3 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5',
+        active && 'bg-secondary font-semibold text-secondary-foreground hover:bg-secondary',
+      )}
+    >
+      {icon}
+      {label}
+    </Link>
   );
 }

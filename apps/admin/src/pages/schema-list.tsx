@@ -1,34 +1,36 @@
-import Add from '@mui/icons-material/Add';
-import Delete from '@mui/icons-material/Delete';
-import Edit from '@mui/icons-material/Edit';
-import Shield from '@mui/icons-material/Shield';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
+import { Badge } from '@alacarte/ui/components/badge';
+import { Button } from '@alacarte/ui/components/button';
+import { Card } from '@alacarte/ui/components/card';
 import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
   Dialog,
-  DialogActions,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
-  IconButton,
-  MenuItem,
-  Stack,
+} from '@alacarte/ui/components/dialog';
+import { Input } from '@alacarte/ui/components/input';
+import { Label } from '@alacarte/ui/components/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@alacarte/ui/components/select';
+import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
+  TableHeader,
   TableRow,
-  TextField,
-  Typography,
-} from '@mui/material';
+} from '@alacarte/ui/components/table';
+import { cn } from '@alacarte/ui/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { schemaApi } from '../lib/api/schema-api';
 import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
@@ -115,158 +117,134 @@ export function SchemaListPage() {
   });
 
   return (
-    <Stack spacing={3}>
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        flexWrap="wrap"
-        useFlexGap
-      >
-        <Box>
-          <Typography variant="headlineSmall" component="h1" sx={{ mb: 0.5 }}>
-            Schemas
-          </Typography>
-          <Typography variant="bodyMedium" color="onSurfaceVariant">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="mb-1 text-2xl">Schemas</h1>
+          <p className="text-sm text-muted-foreground">
             {schemas.length} schema{schemas.length !== 1 ? 's' : ''} defined
-          </Typography>
-        </Box>
-        <Button variant="contained" startIcon={<Add />} onClick={() => setIsCreateOpen(true)}>
+          </p>
+        </div>
+        <Button onClick={() => setIsCreateOpen(true)}>
+          <Plus />
           Create schema
         </Button>
-      </Stack>
+      </div>
 
-      <Card>
-        <CardContent sx={{ p: 0 }}>
-          {isLoading && (
-            <Box sx={{ p: 4, textAlign: 'center' }}>
-              <Typography color="onSurfaceVariant">Loading schemas…</Typography>
-            </Box>
-          )}
-          {error && (
-            <Box sx={{ p: 3 }}>
-              <Alert severity="error">{(error as Error).message}</Alert>
-            </Box>
-          )}
-          {schemas.length === 0 && !isLoading ? (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <Shield sx={{ fontSize: 48, color: 'onSurfaceVariant', mb: 1 }} />
-              <Typography color="onSurfaceVariant">No schemas found</Typography>
-            </Box>
-          ) : (
-            <TableContainer>
-              <Table sx={{ tableLayout: 'fixed' }}>
-                <colgroup>
-                  <col style={{ width: '32%' }} />
-                  <col style={{ width: '24%' }} />
-                  <col style={{ width: '12%' }} />
-                  <col style={{ width: '16%' }} />
-                  <col style={{ width: '16%' }} />
-                </colgroup>
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={headerCellSx}>Name</TableCell>
-                    <TableCell sx={headerCellSx}>Display</TableCell>
-                    <TableCell sx={headerCellSx}>Fields</TableCell>
-                    <TableCell sx={headerCellSx}>Status</TableCell>
-                    <TableCell sx={{ ...headerCellSx, textAlign: 'right' }}>Actions</TableCell>
+      <Card className="overflow-hidden">
+        {isLoading && <p className="p-8 text-center text-muted-foreground">Loading schemas…</p>}
+        {error && (
+          <div className="p-6">
+            <Alert variant="destructive">
+              <AlertDescription>{(error as Error).message}</AlertDescription>
+            </Alert>
+          </div>
+        )}
+        {schemas.length === 0 && !isLoading ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
+            <ShieldCheck className="size-12" />
+            <p>No schemas found</p>
+          </div>
+        ) : (
+          <Table className="table-fixed">
+            <colgroup>
+              <col className="w-[32%]" />
+              <col className="w-[24%]" />
+              <col className="w-[12%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
+            </colgroup>
+            <TableHeader className="bg-card">
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Display</TableHead>
+                <TableHead>Fields</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {schemas.map((schema) => {
+                const Icon = resolveIcon(schema.icon);
+                return (
+                  <TableRow key={schema.id}>
+                    <TableCell className="py-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-muted"
+                          style={{ color: schema.color }}
+                        >
+                          <Icon className="size-[18px]" />
+                        </div>
+                        <span className="truncate font-medium">{schema.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <span className="block truncate text-muted-foreground">
+                        {schema.display_name}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <Badge variant="outline">{schema.fields?.length || 0}</Badge>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <button
+                        type="button"
+                        aria-label={`${schema.is_active ? 'Deactivate' : 'Activate'} ${schema.name}`}
+                        className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() =>
+                          toggleMutation.mutate({ type: schema.name, isActive: !schema.is_active })
+                        }
+                      >
+                        <Badge
+                          variant={schema.is_active ? 'default' : 'outline'}
+                          className="gap-1 text-sm"
+                        >
+                          {schema.is_active ? (
+                            <Eye className="size-4" />
+                          ) : (
+                            <EyeOff className="size-4" />
+                          )}
+                          {schema.is_active ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </button>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="icon" className="size-8" asChild>
+                          <Link
+                            to="/schemas/$type"
+                            params={{ type: schema.name }}
+                            aria-label={`Edit ${schema.name}`}
+                          >
+                            <Pencil />
+                          </Link>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-destructive"
+                          onClick={() => setDeleteTarget(schema)}
+                          aria-label={`Delete ${schema.name}`}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
-                </TableHead>
-                <TableBody>
-                  {schemas.map((schema) => {
-                    const Icon = resolveIcon(schema.icon);
-                    return (
-                      <TableRow key={schema.id} hover>
-                        <TableCell sx={{ py: 1.5, verticalAlign: 'middle' }}>
-                          <Stack direction="row" spacing={1.5} alignItems="center">
-                            <Box
-                              sx={{
-                                width: 36,
-                                height: 36,
-                                borderRadius: '10px',
-                                bgcolor: 'surfaceContainerHighest',
-                                color: schema.color,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0,
-                              }}
-                            >
-                              <Icon sx={{ fontSize: 18 }} />
-                            </Box>
-                            <Typography variant="bodyMedium" fontWeight={500} noWrap>
-                              {schema.name}
-                            </Typography>
-                          </Stack>
-                        </TableCell>
-                        <TableCell sx={{ py: 1.5, verticalAlign: 'middle' }}>
-                          <Typography variant="bodyMedium" color="onSurfaceVariant" noWrap>
-                            {schema.display_name}
-                          </Typography>
-                        </TableCell>
-                        <TableCell sx={{ py: 1.5, verticalAlign: 'middle' }}>
-                          <Chip
-                            size="small"
-                            label={schema.fields?.length || 0}
-                            variant="outlined"
-                            sx={{ height: 24 }}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ py: 1.5, verticalAlign: 'middle' }}>
-                          <Chip
-                            size="small"
-                            label={schema.is_active ? 'Active' : 'Inactive'}
-                            icon={
-                              schema.is_active ? (
-                                <Visibility sx={{ fontSize: 16 }} />
-                              ) : (
-                                <VisibilityOff sx={{ fontSize: 16 }} />
-                              )
-                            }
-                            color={schema.is_active ? 'success' : 'default'}
-                            variant={schema.is_active ? 'filled' : 'outlined'}
-                            onClick={() =>
-                              toggleMutation.mutate({
-                                type: schema.name,
-                                isActive: !schema.is_active,
-                              })
-                            }
-                            sx={{ cursor: 'pointer' }}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ py: 1.5, verticalAlign: 'middle' }}>
-                          <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-                            <IconButton
-                              component={Link}
-                              to={`/schemas/${schema.name}`}
-                              size="small"
-                              aria-label={`Edit ${schema.name}`}
-                            >
-                              <Edit fontSize="small" />
-                            </IconButton>
-                            <IconButton
-                              color="error"
-                              onClick={() => setDeleteTarget(schema)}
-                              size="small"
-                              aria-label={`Delete ${schema.name}`}
-                            >
-                              <Delete fontSize="small" />
-                            </IconButton>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </CardContent>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </Card>
 
-      <Dialog open={isCreateOpen} onClose={() => setIsCreateOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Create schema</DialogTitle>
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create schema</DialogTitle>
+            <DialogDescription className="sr-only">Define a new item type</DialogDescription>
+          </DialogHeader>
           <CreateSchemaForm
             onSubmit={(data) => createMutation.mutate(data)}
             isLoading={createMutation.isPending}
@@ -274,41 +252,32 @@ export function SchemaListPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
-        <DialogTitle>Delete schema?</DialogTitle>
+      <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent>
-          <Typography>
-            Delete &quot;{deleteTarget?.display_name}&quot; and all its items? This cannot be
-            undone.
-          </Typography>
+          <DialogHeader>
+            <DialogTitle>Delete schema?</DialogTitle>
+            <DialogDescription>
+              Delete &quot;{deleteTarget?.display_name}&quot; and all its items? This cannot be
+              undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.name)}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={deleteMutation.isPending}
-            onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.name)}
-          >
-            Delete
-          </Button>
-        </DialogActions>
       </Dialog>
-    </Stack>
+    </div>
   );
 }
-
-const headerCellSx = {
-  fontWeight: 500,
-  color: 'onSurfaceVariant',
-  fontSize: '0.75rem',
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase' as const,
-  borderBottom: 1,
-  borderColor: 'outlineVariant',
-  py: 1.5,
-  bgcolor: 'surfaceContainerLow',
-};
 
 function CreateSchemaForm({
   onSubmit,
@@ -330,84 +299,85 @@ function CreateSchemaForm({
   const [color, setColor] = useState(COLOR_OPTIONS[0]);
 
   return (
-    <Stack
-      spacing={2.5}
-      sx={{ pt: 1 }}
-      component="form"
+    <form
+      className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({ name, display_name: displayName, plural_name: pluralName, icon, color });
       }}
     >
-      <Stack direction="row" spacing={2}>
-        <TextField
-          fullWidth
-          required
-          label="Name"
-          placeholder="cheese"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          helperText="lowercase-kebab, unique"
-        />
-        <TextField
-          select
-          fullWidth
-          label="Icon"
-          value={icon}
-          onChange={(e) => setIcon(e.target.value)}
-        >
-          {ICON_OPTIONS.map((opt) => (
-            <MenuItem key={opt.name} value={opt.name}>
-              {opt.label}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
-      <Stack direction="row" spacing={2}>
-        <TextField
-          fullWidth
-          required
-          label="Display name"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-        />
-        <TextField
-          fullWidth
-          required
-          label="Plural name"
-          value={pluralName}
-          onChange={(e) => setPluralName(e.target.value)}
-        />
-      </Stack>
-      <Box>
-        <Typography variant="labelMedium" color="onSurfaceVariant" sx={{ mb: 1, display: 'block' }}>
-          Color
-        </Typography>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="schema-name">Name</Label>
+          <Input
+            id="schema-name"
+            required
+            placeholder="cheese"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">lowercase-kebab, unique</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="schema-icon">Icon</Label>
+          <Select value={icon} onValueChange={setIcon}>
+            <SelectTrigger id="schema-icon">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ICON_OPTIONS.map((opt) => (
+                <SelectItem key={opt.name} value={opt.name}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="schema-display-name">Display name</Label>
+          <Input
+            id="schema-display-name"
+            required
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="schema-plural-name">Plural name</Label>
+          <Input
+            id="schema-plural-name"
+            required
+            value={pluralName}
+            onChange={(e) => setPluralName(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label>Color</Label>
+        <div className="flex flex-wrap gap-2">
           {COLOR_OPTIONS.map((c) => (
-            <Box
+            <button
               key={c}
+              type="button"
+              aria-label={c}
+              aria-pressed={color === c}
               onClick={() => setColor(c)}
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: '12px',
-                bgcolor: c,
-                cursor: 'pointer',
-                border: 2,
-                borderColor: color === c ? 'onSurface' : 'transparent',
-                transition: 'transform 0.15s',
-                '&:hover': { transform: 'scale(1.1)' },
-              }}
+              style={{ backgroundColor: c }}
+              className={cn(
+                'size-9 rounded-xl border-2 border-transparent transition-transform outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring',
+                color === c && 'border-foreground',
+              )}
             />
           ))}
-        </Stack>
-      </Box>
-      <DialogActions sx={{ px: 0 }}>
-        <Button type="submit" variant="contained" disabled={isLoading}>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button type="submit" disabled={isLoading}>
           Create
         </Button>
-      </DialogActions>
-    </Stack>
+      </DialogFooter>
+    </form>
   );
 }

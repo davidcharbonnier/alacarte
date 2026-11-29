@@ -1,8 +1,8 @@
-import ArrowForward from '@mui/icons-material/ArrowForward';
-import People from '@mui/icons-material/People';
-import { Box, Card, CardActionArea, CardContent, Skeleton, Typography } from '@mui/material';
+import { Card } from '@alacarte/ui/components/card';
+import { Skeleton } from '@alacarte/ui/components/skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { ArrowRight, Users } from 'lucide-react';
 import { dynamicItemApi } from '../../lib/api/schema-api';
 import { userApi } from '../../lib/api/users';
 import { useSchemaContext } from '../../lib/context/schema-context';
@@ -12,20 +12,14 @@ export function DashboardStats() {
   const { schemas } = useSchemaContext();
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
-          gap: 2.5,
-        }}
-      >
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {schemas.map((schema) => (
           <ItemTypeStatCard key={schema.name} schema={schema} />
         ))}
-      </Box>
+      </div>
       <UserStatCard />
-    </Box>
+    </div>
   );
 }
 
@@ -54,45 +48,26 @@ function UserStatCard() {
   });
 
   return (
-    <Card>
-      <CardActionArea component={Link} to="/users">
-        <CardContent sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-            <Box
-              sx={{
-                width: 56,
-                height: 56,
-                borderRadius: '16px',
-                bgcolor: 'primaryContainer',
-                color: 'onPrimaryContainer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <People sx={{ fontSize: 28 }} />
-            </Box>
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="titleMedium" sx={{ mb: 0.5 }}>
-                Users
-              </Typography>
-              {isLoading ? (
-                <Skeleton width={120} />
-              ) : (
-                <>
-                  <Typography variant="body2" color="onSurfaceVariant">
-                    {users?.length || 0} {users?.length === 1 ? 'user' : 'users'} in database
-                  </Typography>
-                  <Typography variant="labelLarge" color="primary" sx={{ mt: 0.5 }}>
-                    View all users
-                  </Typography>
-                </>
-              )}
-            </Box>
-            <ArrowForward sx={{ color: 'onSurfaceVariant' }} />
-          </Box>
-        </CardContent>
-      </CardActionArea>
+    <Card className="transition-colors hover:bg-muted">
+      <Link to="/users" className="flex items-center gap-5 p-6">
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+          <Users className="size-7" />
+        </div>
+        <div className="flex-1">
+          <h2 className="mb-1 text-base font-medium">Users</h2>
+          {isLoading ? (
+            <Skeleton className="h-4 w-30" />
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {users?.length || 0} {users?.length === 1 ? 'user' : 'users'} in database
+              </p>
+              <p className="mt-1 text-sm font-medium text-primary">View all users</p>
+            </>
+          )}
+        </div>
+        <ArrowRight className="size-5 text-muted-foreground" />
+      </Link>
     </Card>
   );
 }

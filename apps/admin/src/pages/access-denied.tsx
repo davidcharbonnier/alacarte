@@ -1,6 +1,7 @@
-import Block from '@mui/icons-material/Block';
-import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Button } from '@alacarte/ui/components/button';
+import { Card, CardContent } from '@alacarte/ui/components/card';
 import { useNavigate } from '@tanstack/react-router';
+import { Ban } from 'lucide-react';
 import { useAuth } from '../lib/auth/auth-context';
 
 export function AccessDeniedPage() {
@@ -8,52 +9,29 @@ export function AccessDeniedPage() {
   const { signOut } = useAuth();
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        bgcolor: 'background',
-      }}
-    >
-      <Card sx={{ maxWidth: 460, width: '100%' }}>
-        <CardContent sx={{ p: 4 }}>
-          <Stack spacing={3} alignItems="center" textAlign="center">
-            <Box
-              sx={{
-                width: 72,
-                height: 72,
-                borderRadius: '20px',
-                bgcolor: 'errorContainer',
-                color: 'onErrorContainer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Block sx={{ fontSize: 36 }} />
-            </Box>
-            <Box>
-              <Typography variant="headlineSmall" component="h1" sx={{ mb: 1 }}>
-                Access denied
-              </Typography>
-              <Typography variant="bodyMedium" color="onSurfaceVariant">
-                Your account does not have administrator privileges. Contact an administrator if you
-                believe this is an error.
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={1.5} sx={{ width: '100%' }}>
-              <Button variant="outlined" onClick={() => signOut()} fullWidth>
-                Sign out
-              </Button>
-              <Button variant="contained" onClick={() => navigate({ to: '/login' })} fullWidth>
-                Back to sign in
-              </Button>
-            </Stack>
-          </Stack>
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-[460px]">
+        <CardContent className="flex flex-col items-center gap-6 p-8 text-center">
+          <div className="flex size-[72px] items-center justify-center rounded-[20px] bg-destructive/10 text-destructive">
+            <Ban className="size-9" />
+          </div>
+          <div>
+            <h1 className="mb-2 text-2xl">Access denied</h1>
+            <p className="text-sm text-muted-foreground">
+              Your account does not have administrator privileges. Contact an administrator if you
+              believe this is an error.
+            </p>
+          </div>
+          <div className="flex w-full gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => signOut()}>
+              Sign out
+            </Button>
+            <Button className="flex-1" onClick={() => navigate({ to: '/login' })}>
+              Back to sign in
+            </Button>
+          </div>
         </CardContent>
       </Card>
-    </Box>
+    </div>
   );
 }

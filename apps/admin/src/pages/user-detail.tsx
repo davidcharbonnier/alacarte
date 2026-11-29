@@ -1,32 +1,31 @@
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import CalendarToday from '@mui/icons-material/CalendarToday';
-import Delete from '@mui/icons-material/Delete';
-import Email from '@mui/icons-material/Email';
-import Gavel from '@mui/icons-material/Gavel';
-import Person from '@mui/icons-material/Person';
-import Shield from '@mui/icons-material/Shield';
-import Visibility from '@mui/icons-material/Visibility';
-import Warning from '@mui/icons-material/Warning';
+import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
+import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
+import { Badge } from '@alacarte/ui/components/badge';
+import { Button } from '@alacarte/ui/components/button';
+import { Card, CardContent } from '@alacarte/ui/components/card';
 import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  CircularProgress,
   Dialog,
-  DialogActions,
   DialogContent,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material';
+} from '@alacarte/ui/components/dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatDistanceToNow } from 'date-fns';
-import { useState } from 'react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  Eye,
+  Gavel,
+  Mail,
+  ShieldCheck,
+  Trash2,
+  TriangleAlert,
+  User,
+} from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { PageSpinner } from '../components/shared/spinner';
 import { userApi } from '../lib/api/users';
 
 export function UserDetailPage({ id }: { id: string }) {
@@ -58,150 +57,103 @@ export function UserDetailPage({ id }: { id: string }) {
     },
   });
 
-  if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-  if (!user) return <Typography color="error">User not found</Typography>;
+  if (isLoading) return <PageSpinner />;
+  if (!user) return <p className="text-destructive">User not found</p>;
 
   return (
-    <Stack spacing={3}>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Button component={Link} to="/users" startIcon={<ArrowBack />}>
-          Back to Users
+    <div className="flex flex-col gap-6">
+      <div>
+        <Button variant="ghost" asChild>
+          <Link to="/users">
+            <ArrowLeft />
+            Back to Users
+          </Link>
         </Button>
-      </Stack>
+      </div>
 
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-        <Card variant="outlined" sx={{ flex: 1 }}>
-          <CardContent>
-            <Stack
-              direction="row"
-              justifyContent="space-between"
-              alignItems="center"
-              sx={{ mb: 3 }}
-            >
-              <Typography variant="h6">User Information</Typography>
+      <div className="flex flex-col gap-6 md:flex-row">
+        <Card className="flex-1">
+          <CardContent className="p-6">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-lg font-medium">User Information</h2>
               {user.is_admin && (
-                <Chip size="small" color="primary" icon={<Shield />} label="Admin" />
+                <Badge className="gap-1">
+                  <ShieldCheck className="size-3.5" />
+                  Admin
+                </Badge>
               )}
-            </Stack>
-            <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-              <Avatar src={user.avatar} sx={{ width: 64, height: 64 }}>
-                <Person />
+            </div>
+            <div className="mb-6 flex items-center gap-4">
+              <Avatar className="size-16">
+                <AvatarImage src={user.avatar} alt="" />
+                <AvatarFallback>
+                  <User />
+                </AvatarFallback>
               </Avatar>
-              <Box>
-                <Typography variant="h6">{user.display_name}</Typography>
-                <Typography color="text.secondary">{user.full_name}</Typography>
-              </Box>
-            </Stack>
-            <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <Email fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  Email:
-                </Typography>
-                <Typography variant="body2">{user.email}</Typography>
-              </Stack>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <Person fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  Google ID:
-                </Typography>
-                <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                  {user.google_id}
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <Visibility fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  Discoverable:
-                </Typography>
-                <Typography variant="body2">{user.discoverable ? 'Yes' : 'No'}</Typography>
-              </Stack>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <CalendarToday fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  Joined:
-                </Typography>
-                <Typography variant="body2">
-                  {new Date(user.created_at).toLocaleDateString()}
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <CalendarToday fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  Last login:
-                </Typography>
-                <Typography variant="body2">
-                  {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
-                </Typography>
-              </Stack>
-            </Stack>
+              <div>
+                <p className="text-lg font-medium">{user.display_name}</p>
+                <p className="text-muted-foreground">{user.full_name}</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3">
+              <InfoRow icon={<Mail />} label="Email:">
+                {user.email}
+              </InfoRow>
+              <InfoRow icon={<User />} label="Google ID:">
+                <span className="font-mono">{user.google_id}</span>
+              </InfoRow>
+              <InfoRow icon={<Eye />} label="Discoverable:">
+                {user.discoverable ? 'Yes' : 'No'}
+              </InfoRow>
+              <InfoRow icon={<CalendarDays />} label="Joined:">
+                {new Date(user.created_at).toLocaleDateString()}
+              </InfoRow>
+              <InfoRow icon={<CalendarDays />} label="Last login:">
+                {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
+              </InfoRow>
+            </div>
           </CardContent>
         </Card>
 
-        <Card variant="outlined" sx={{ flex: 1 }}>
-          <CardContent>
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              Admin Actions
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Card className="flex-1">
+          <CardContent className="p-6">
+            <h2 className="mb-1 text-lg font-medium">Admin Actions</h2>
+            <p className="mb-4 text-sm text-muted-foreground">
               Manage user permissions and account
-            </Typography>
-            <Stack spacing={2}>
-              <Box>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                  Admin Privileges
-                </Typography>
+            </p>
+            <div className="flex flex-col gap-4">
+              <div>
+                <h3 className="mb-2 text-sm font-medium">Admin Privileges</h3>
                 {user.is_admin ? (
-                  <Button
-                    fullWidth
-                    variant="outlined"
-                    startIcon={<Gavel />}
-                    onClick={() => setDemoteOpen(true)}
-                  >
+                  <Button variant="outline" className="w-full" onClick={() => setDemoteOpen(true)}>
+                    <Gavel />
                     Revoke Admin Privileges
                   </Button>
                 ) : (
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    startIcon={<Shield />}
-                    onClick={() => setPromoteOpen(true)}
-                  >
+                  <Button className="w-full" onClick={() => setPromoteOpen(true)}>
+                    <ShieldCheck />
                     Grant Admin Privileges
                   </Button>
                 )}
-              </Box>
-              <Box>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                  Danger Zone
-                </Typography>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  color="error"
-                  component={Link}
-                  to={`/users/${user.id}/delete`}
-                  startIcon={<Delete />}
-                >
-                  Delete User Account
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-medium">Danger Zone</h3>
+                <Button variant="destructive" className="w-full" asChild>
+                  <Link to="/users/$id/delete" params={{ id: String(user.id) }}>
+                    <Trash2 />
+                    Delete User Account
+                  </Link>
                 </Button>
-              </Box>
-            </Stack>
+              </div>
+            </div>
           </CardContent>
         </Card>
-      </Stack>
+      </div>
 
       <ConfirmDialog
         open={promoteOpen}
         onClose={() => setPromoteOpen(false)}
         title="Grant Admin Privileges"
-        color="primary"
         message={`You are about to promote ${user.display_name} (${user.email}) to admin. Admins have full access to all data and operations. Only grant admin access to trusted individuals.`}
         onConfirm={() => promoteMutation.mutate()}
         isLoading={promoteMutation.isPending}
@@ -211,13 +163,31 @@ export function UserDetailPage({ id }: { id: string }) {
         open={demoteOpen}
         onClose={() => setDemoteOpen(false)}
         title="Revoke Admin Privileges"
-        color="warning"
+        destructive
         message={`You are about to demote ${user.display_name} (${user.email}). They will lose all admin capabilities but remain a regular user.`}
         onConfirm={() => demoteMutation.mutate()}
         isLoading={demoteMutation.isPending}
         confirmText="Confirm Demotion"
       />
-    </Stack>
+    </div>
+  );
+}
+
+function InfoRow({
+  icon,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 text-sm [&>svg]:size-4 [&>svg]:text-muted-foreground">
+      {icon}
+      <span className="text-muted-foreground">{label}</span>
+      <span>{children}</span>
+    </div>
   );
 }
 
@@ -228,7 +198,7 @@ function ConfirmDialog({
   message,
   onConfirm,
   isLoading,
-  color,
+  destructive,
   confirmText,
 }: {
   open: boolean;
@@ -237,29 +207,32 @@ function ConfirmDialog({
   message: string;
   onConfirm: () => void;
   isLoading: boolean;
-  color: 'primary' | 'warning' | 'error';
+  destructive?: boolean;
   confirmText: string;
 }) {
   return (
-    <Dialog open={open} onClose={onClose}>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        <Alert
-          severity={color === 'warning' ? 'warning' : color === 'error' ? 'error' : 'info'}
-          icon={<Warning />}
-          sx={{ mb: 2 }}
-        >
-          {message}
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <Alert variant={destructive ? 'warning' : 'default'}>
+          <TriangleAlert />
+          <AlertDescription>{message}</AlertDescription>
         </Alert>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button
+            variant={destructive ? 'destructive' : 'default'}
+            onClick={onConfirm}
+            disabled={isLoading}
+          >
+            {confirmText}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="contained" color={color} onClick={onConfirm} disabled={isLoading}>
-          {confirmText}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

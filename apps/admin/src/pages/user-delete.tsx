@@ -1,26 +1,14 @@
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import ChatBubble from '@mui/icons-material/ChatBubble';
-import Delete from '@mui/icons-material/Delete';
-import Group from '@mui/icons-material/Group';
-import Person from '@mui/icons-material/Person';
-import Share from '@mui/icons-material/Share';
-import Warning from '@mui/icons-material/Warning';
-import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  CircularProgress,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
+import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
+import { Badge } from '@alacarte/ui/components/badge';
+import { Button } from '@alacarte/ui/components/button';
+import { Card, CardContent } from '@alacarte/ui/components/card';
+import { Input } from '@alacarte/ui/components/input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { ArrowLeft, MessageSquare, Share2, Trash2, TriangleAlert, User, Users } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { PageSpinner, Spinner } from '../components/shared/spinner';
 import { userApi } from '../lib/api/users';
 
 export function UserDeletePage({ id }: { id: string }) {
@@ -48,192 +36,168 @@ export function UserDeletePage({ id }: { id: string }) {
     },
   });
 
-  if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
+  if (isLoading) return <PageSpinner />;
   if (!impact || !user) {
-    return <Typography color="error">Failed to load delete impact data</Typography>;
+    return <p className="text-destructive">Failed to load delete impact data</p>;
   }
 
   const canDelete = confirmText === user.display_name;
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 800 }}>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Button component={Link} to={`/users/${id}`} startIcon={<ArrowBack />}>
-          Back to User
+    <div className="flex max-w-[800px] flex-col gap-6">
+      <div>
+        <Button variant="ghost" asChild>
+          <Link to="/users/$id" params={{ id: String(id) }}>
+            <ArrowLeft />
+            Back to User
+          </Link>
         </Button>
-      </Stack>
+      </div>
 
-      <Alert severity="error" icon={<Warning />}>
-        <Typography variant="h6">Delete User Account</Typography>
-        <Typography variant="body2">
+      <Alert variant="destructive">
+        <TriangleAlert />
+        <AlertTitle>Delete User Account</AlertTitle>
+        <AlertDescription>
           This action will permanently delete all user data and cannot be undone
-        </Typography>
+        </AlertDescription>
       </Alert>
 
-      <Card variant="outlined">
-        <CardContent>
-          <Typography variant="h6" sx={{ mb: 2 }}>
-            User to be deleted
-          </Typography>
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Avatar src={user.avatar} sx={{ width: 48, height: 48 }}>
-              <Person />
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="mb-4 text-lg font-medium">User to be deleted</h2>
+          <div className="flex items-center gap-4">
+            <Avatar className="size-12">
+              <AvatarImage src={user.avatar} alt="" />
+              <AvatarFallback>
+                <User />
+              </AvatarFallback>
             </Avatar>
-            <Box>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <Typography variant="h6">{user.display_name}</Typography>
-                {user.is_admin && (
-                  <Chip size="small" color="primary" icon={<Person />} label="Admin" />
-                )}
-              </Stack>
-              <Typography variant="body2" color="text.secondary">
-                {user.email}
-              </Typography>
-            </Box>
-          </Stack>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-medium">{user.display_name}</span>
+                {user.is_admin && <Badge>Admin</Badge>}
+              </div>
+              <p className="text-sm text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
       {impact.warnings.length > 0 && (
-        <Card variant="outlined" sx={{ borderColor: 'warning.main' }}>
-          <CardContent>
-            <Typography variant="h6" color="warning.main" sx={{ mb: 1 }}>
-              Warnings
-            </Typography>
-            <Stack spacing={1}>
-              {impact.warnings.map((w, i) => (
-                <Alert key={i} severity="warning" icon={<Warning />}>
-                  {w}
+        <Card className="border-accent-foreground/40">
+          <CardContent className="p-6">
+            <h2 className="mb-2 text-lg font-medium">Warnings</h2>
+            <div className="flex flex-col gap-2">
+              {impact.warnings.map((w) => (
+                <Alert key={w} variant="warning">
+                  <TriangleAlert />
+                  <AlertDescription>{w}</AlertDescription>
                 </Alert>
               ))}
-            </Stack>
+            </div>
           </CardContent>
         </Card>
       )}
 
-      <Card variant="outlined">
-        <CardContent>
-          <Typography variant="h6" sx={{ mb: 1 }}>
-            Deletion Impact
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="mb-1 text-lg font-medium">Deletion Impact</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
             Overview of what will be permanently deleted
-          </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
-            <ImpactCard icon={<ChatBubble />} label="Ratings" value={impact.impact.ratings_count} />
+          </p>
+          <div className="grid grid-cols-3 gap-4">
             <ImpactCard
-              icon={<Group />}
+              icon={<MessageSquare />}
+              label="Ratings"
+              value={impact.impact.ratings_count}
+            />
+            <ImpactCard
+              icon={<Users />}
               label="Users Affected"
               value={impact.impact.users_affected}
             />
             <ImpactCard
-              icon={<Share />}
+              icon={<Share2 />}
               label="Sharing Links"
               value={impact.impact.sharings_count}
             />
-          </Box>
+          </div>
         </CardContent>
       </Card>
 
       {impact.impact.affected_users && impact.impact.affected_users.length > 0 && (
-        <Card variant="outlined">
-          <CardContent>
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              Users Who Will Lose Shared Ratings
-            </Typography>
-            <Stack spacing={1}>
+        <Card>
+          <CardContent className="p-6">
+            <h2 className="mb-2 text-lg font-medium">Users Who Will Lose Shared Ratings</h2>
+            <div className="flex flex-col gap-2">
               {impact.impact.affected_users.map((au) => (
-                <Stack
+                <div
                   key={au.id}
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}
+                  className="flex items-center justify-between rounded-lg bg-muted p-3"
                 >
-                  <Typography>{au.display_name}</Typography>
-                  <Chip
-                    size="small"
-                    label={`${au.ratings_count} rating${au.ratings_count !== 1 ? 's' : ''}`}
-                  />
-                </Stack>
+                  <span>{au.display_name}</span>
+                  <Badge variant="secondary">
+                    {au.ratings_count} rating{au.ratings_count !== 1 ? 's' : ''}
+                  </Badge>
+                </div>
               ))}
-            </Stack>
+            </div>
           </CardContent>
         </Card>
       )}
 
-      <Card variant="outlined" sx={{ borderColor: 'error.main' }}>
-        <CardContent>
-          <Typography variant="h6" color="error.main" sx={{ mb: 1 }}>
-            Confirm Deletion
-          </Typography>
-          <Typography variant="body2" sx={{ mb: 2 }}>
+      <Card className="border-destructive">
+        <CardContent className="p-6">
+          <h2 className="mb-2 text-lg font-medium text-destructive">Confirm Deletion</h2>
+          <p className="mb-4 text-sm">
             Type the user&apos;s display name <strong>{user.display_name}</strong> to confirm
-          </Typography>
-          <TextField
-            fullWidth
+          </p>
+          <Input
+            className="mb-4"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
             placeholder={`Type "${user.display_name}" to confirm`}
             disabled={deleteMutation.isPending}
-            sx={{ mb: 2 }}
           />
           {deleteMutation.isError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {(deleteMutation.error as Error).message}
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>{(deleteMutation.error as Error).message}</AlertDescription>
             </Alert>
           )}
-          <Stack direction="row" spacing={2}>
-            <Button
-              variant="outlined"
-              fullWidth
-              component={Link}
-              to={`/users/${id}`}
-              disabled={deleteMutation.isPending}
-            >
-              Cancel
+          <div className="flex gap-4">
+            <Button variant="outline" className="flex-1" asChild>
+              <Link
+                to="/users/$id"
+                params={{ id: String(id) }}
+                aria-disabled={deleteMutation.isPending}
+                tabIndex={deleteMutation.isPending ? -1 : undefined}
+                className={deleteMutation.isPending ? 'pointer-events-none opacity-50' : undefined}
+              >
+                Cancel
+              </Link>
             </Button>
             <Button
-              variant="contained"
-              color="error"
-              fullWidth
+              variant="destructive"
+              className="flex-1"
               disabled={!canDelete || deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
-              startIcon={<Delete />}
             >
+              {deleteMutation.isPending ? <Spinner /> : <Trash2 />}
               Delete User Permanently
             </Button>
-          </Stack>
+          </div>
         </CardContent>
       </Card>
-    </Stack>
+    </div>
   );
 }
 
-function ImpactCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-}) {
+function ImpactCard({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
   return (
-    <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
-      <Box sx={{ color: 'text.secondary', mb: 1, display: 'flex', justifyContent: 'center' }}>
-        {icon}
-      </Box>
-      <Typography variant="h5">{value}</Typography>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-    </Box>
+    <div className="rounded-lg bg-muted p-4 text-center">
+      <div className="mb-2 flex justify-center text-muted-foreground">{icon}</div>
+      <div className="text-2xl">{value}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+    </div>
   );
 }

@@ -1,18 +1,20 @@
-import { Alert, Box, CircularProgress } from '@mui/material';
+import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { GenericSeedForm } from '../components/shared/generic-seed-form';
+import { PageSpinner } from '../components/shared/spinner';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemSeedPage({ itemType }: { itemType: string }) {
   const { schema, isLoading } = useSchema(itemType);
 
   if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <PageSpinner />;
   }
-  if (!schema) return <Alert severity="warning">Schema not found for type: {itemType}</Alert>;
+  if (!schema)
+    return (
+      <Alert variant="warning">
+        <AlertDescription>Schema not found for type: {itemType}</AlertDescription>
+      </Alert>
+    );
 
   return <GenericSeedForm itemType={itemType} />;
 }

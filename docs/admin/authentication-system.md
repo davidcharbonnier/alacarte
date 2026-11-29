@@ -131,4 +131,4 @@ Add the admin origin (`https://admin.example.com`, `http://localhost:3000` for d
 
 ### Profile Pictures Not Loading
 
-Google avatar images use a plain MUI `Avatar` (no special referrer handling); if avatars fail to load, the initials fallback shows.
+Google avatar images use the shared shadcn `Avatar` (no special referrer handling); if avatars fail to load, the initials fallback shows.

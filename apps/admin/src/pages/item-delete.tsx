@@ -1,6 +1,7 @@
-import { Alert, Box, CircularProgress } from '@mui/material';
+import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { useQuery } from '@tanstack/react-query';
 import { GenericDeleteImpact } from '../components/shared/generic-delete-impact';
+import { PageSpinner } from '../components/shared/spinner';
 import { dynamicItemApi } from '../lib/api/schema-api';
 import { useSchema } from '../lib/context/schema-context';
 
@@ -25,15 +26,26 @@ export function ItemDeletePage({ itemType, id }: { itemType: string; id: string 
   });
 
   if (schemaLoading || isLoading) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <PageSpinner />;
   }
-  if (!schema) return <Alert severity="warning">Schema not found for type: {itemType}</Alert>;
-  if (error) return <Alert severity="error">{(error as Error).message}</Alert>;
-  if (!impact || !item) return <Alert severity="warning">Unable to load delete impact</Alert>;
+  if (!schema)
+    return (
+      <Alert variant="warning">
+        <AlertDescription>Schema not found for type: {itemType}</AlertDescription>
+      </Alert>
+    );
+  if (error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{(error as Error).message}</AlertDescription>
+      </Alert>
+    );
+  if (!impact || !item)
+    return (
+      <Alert variant="warning">
+        <AlertDescription>Unable to load delete impact</AlertDescription>
+      </Alert>
+    );
 
   return <GenericDeleteImpact itemType={itemType} item={item} impact={impact} />;
 }

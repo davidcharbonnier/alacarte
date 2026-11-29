@@ -1,28 +1,24 @@
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import CheckCircle from '@mui/icons-material/CheckCircle';
-import FileUpload from '@mui/icons-material/FileUpload';
-import LinkIcon from '@mui/icons-material/Link';
-import FileSearch from '@mui/icons-material/Search';
-import Upload from '@mui/icons-material/Upload';
-import Warning from '@mui/icons-material/Warning';
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CircularProgress,
-  Stack,
-  Tab,
-  Tabs,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
+import { Button } from '@alacarte/ui/components/button';
+import { Card, CardContent } from '@alacarte/ui/components/card';
+import { Input } from '@alacarte/ui/components/input';
+import { Label } from '@alacarte/ui/components/label';
+import { Tabs, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
+import {
+  ArrowLeft,
+  CircleCheck,
+  FileSearch,
+  FileUp,
+  Link as LinkIcon,
+  TriangleAlert,
+  Upload,
+} from 'lucide-react';
 import { useState } from 'react';
 import { apiClient } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
+import { Spinner } from './spinner';
 
 type Source = 'file' | 'url';
 
@@ -70,7 +66,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
     },
   });
 
-  if (!schema) return <Typography color="text.secondary">Schema not found</Typography>;
+  if (!schema) return <p className="text-muted-foreground">Schema not found</p>;
 
   const requiredFields = fields.filter((f) => f.required);
   const exampleJson = {
@@ -122,206 +118,174 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
     seedMutation.mutate(tab === 'url' ? { url } : { data: fileData });
   };
 
+  const validateButton = (
+    <Button
+      type="submit"
+      variant="outline"
+      size="lg"
+      disabled={(tab === 'url' ? !url : !fileData) || validateMutation.isPending}
+      onClick={tab === 'file' ? () => validateMutation.mutate({ data: fileData }) : undefined}
+    >
+      {validateMutation.isPending ? <Spinner /> : <FileSearch />}
+      Validate
+    </Button>
+  );
+  const importButton = (
+    <Button type="button" size="lg" onClick={handleSeed} disabled={seedMutation.isPending}>
+      {seedMutation.isPending ? <Spinner /> : <Upload />}
+      Import data
+    </Button>
+  );
+
   return (
-    <Stack spacing={3}>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Button component={Link} to={`/items/${itemType}`} startIcon={<ArrowBack />}>
-          Back to {schema.plural_name}
+    <div className="flex flex-col gap-6">
+      <div>
+        <Button variant="ghost" asChild>
+          <Link to="/items/$itemType" params={{ itemType }}>
+            <ArrowLeft />
+            Back to {schema.plural_name}
+          </Link>
         </Button>
-      </Stack>
-      <Box>
-        <Typography variant="headlineSmall" component="h1" sx={{ mb: 0.5 }}>
-          Seed {schema.plural_name} data
-        </Typography>
-        <Typography variant="bodyMedium" color="onSurfaceVariant">
-          Bulk import from a JSON file or remote URL
-        </Typography>
-      </Box>
+      </div>
+      <div>
+        <h1 className="mb-1 text-2xl">Seed {schema.plural_name} data</h1>
+        <p className="text-sm text-muted-foreground">Bulk import from a JSON file or remote URL</p>
+      </div>
 
-      <Box sx={{ maxWidth: 720 }}>
+      <div className="max-w-[720px]">
         <Card>
-          <CardContent sx={{ p: 3 }}>
-            <Typography variant="titleMedium" sx={{ mb: 2 }}>
-              Bulk import
-            </Typography>
+          <CardContent className="p-6">
+            <h2 className="mb-4 text-base font-medium">Bulk import</h2>
 
-            <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3 }}>
-              <Tab
-                value="file"
-                label="Upload file"
-                icon={<FileUpload fontSize="small" />}
-                iconPosition="start"
-              />
-              <Tab
-                value="url"
-                label="From URL"
-                icon={<LinkIcon fontSize="small" />}
-                iconPosition="start"
-              />
+            <Tabs value={tab} onValueChange={(v) => setTab(v as Source)} className="mb-6">
+              <TabsList>
+                <TabsTrigger value="file">
+                  <FileUp />
+                  Upload file
+                </TabsTrigger>
+                <TabsTrigger value="url">
+                  <LinkIcon />
+                  From URL
+                </TabsTrigger>
+              </TabsList>
             </Tabs>
 
             {tab === 'file' ? (
-              <Stack spacing={2}>
-                <Box>
-                  <Button variant="outlined" component="label" fullWidth size="large">
-                    {file ? `Selected: ${file.name}` : 'Choose JSON file'}
-                    <input type="file" accept=".json" hidden onChange={handleFileChange} />
-                  </Button>
-                  {fileError && (
-                    <Typography variant="bodySmall" color="error" sx={{ mt: 1 }}>
-                      {fileError}
-                    </Typography>
-                  )}
-                </Box>
-                {!validated ? (
+              <div className="flex flex-col gap-4">
+                <div>
                   <Button
-                    variant="outlined"
-                    onClick={() => validateMutation.mutate({ data: fileData })}
-                    disabled={!fileData || validateMutation.isPending}
-                    startIcon={
-                      validateMutation.isPending ? <CircularProgress size={16} /> : <FileSearch />
-                    }
-                    size="large"
+                    variant="outline"
+                    size="lg"
+                    className="w-full has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                    asChild
                   >
-                    Validate
+                    <label>
+                      {file ? `Selected: ${file.name}` : 'Choose JSON file'}
+                      <input
+                        type="file"
+                        accept=".json"
+                        className="sr-only"
+                        onChange={handleFileChange}
+                      />
+                    </label>
                   </Button>
-                ) : (
-                  <Button
-                    variant="contained"
-                    onClick={handleSeed}
-                    disabled={seedMutation.isPending}
-                    startIcon={
-                      seedMutation.isPending ? (
-                        <CircularProgress size={16} color="inherit" />
-                      ) : (
-                        <Upload />
-                      )
-                    }
-                    size="large"
-                  >
-                    Import data
-                  </Button>
-                )}
-              </Stack>
+                  {fileError && <p className="mt-2 text-xs text-destructive">{fileError}</p>}
+                </div>
+                {validated ? importButton : validateButton}
+              </div>
             ) : (
-              <Stack spacing={2} component="form" onSubmit={handleValidateUrl}>
-                <TextField
-                  fullWidth
-                  label="JSON file URL"
-                  placeholder={`https://example.com/${schema.plural_name.toLowerCase()}.json`}
-                  value={url}
-                  onChange={(e) => {
-                    setUrl(e.target.value);
-                    setValidated(false);
-                    setUrlError('');
-                  }}
-                  error={!!urlError}
-                  helperText={urlError}
-                />
-                {!validated ? (
-                  <Button
-                    type="submit"
-                    variant="outlined"
-                    disabled={!url || validateMutation.isPending}
-                    startIcon={
-                      validateMutation.isPending ? <CircularProgress size={16} /> : <FileSearch />
-                    }
-                    size="large"
-                  >
-                    Validate
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="contained"
-                    onClick={handleSeed}
-                    disabled={seedMutation.isPending}
-                    startIcon={
-                      seedMutation.isPending ? (
-                        <CircularProgress size={16} color="inherit" />
-                      ) : (
-                        <Upload />
-                      )
-                    }
-                    size="large"
-                  >
-                    Import data
-                  </Button>
-                )}
-              </Stack>
+              <form className="flex flex-col gap-4" onSubmit={handleValidateUrl}>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="seed-url">JSON file URL</Label>
+                  <Input
+                    id="seed-url"
+                    placeholder={`https://example.com/${schema.plural_name.toLowerCase()}.json`}
+                    value={url}
+                    onChange={(e) => {
+                      setUrl(e.target.value);
+                      setValidated(false);
+                      setUrlError('');
+                    }}
+                    aria-invalid={!!urlError}
+                  />
+                  {urlError && <p className="text-xs text-destructive">{urlError}</p>}
+                </div>
+                {validated ? importButton : validateButton}
+              </form>
             )}
 
-            <Alert severity="info" icon={<Warning />} sx={{ mt: 3 }}>
-              <Typography fontWeight={500}>Expected JSON format</Typography>
-              <Box
-                component="pre"
-                sx={{
-                  mt: 1,
-                  fontSize: 12,
-                  bgcolor: 'surfaceContainer',
-                  color: 'onSurface',
-                  p: 1.5,
-                  borderRadius: '8px',
-                  overflow: 'auto',
-                  fontFamily: 'monospace',
-                }}
-              >
-                {JSON.stringify(exampleJson, null, 2)}
-              </Box>
+            <Alert className="mt-6">
+              <TriangleAlert />
+              <AlertTitle>Expected JSON format</AlertTitle>
+              <AlertDescription>
+                <pre className="mt-2 w-full overflow-auto rounded-lg bg-muted p-3 font-mono text-xs text-foreground">
+                  {JSON.stringify(exampleJson, null, 2)}
+                </pre>
+              </AlertDescription>
             </Alert>
 
             {validateMutation.isSuccess && !validateMutation.data?.valid && (
-              <Alert severity="error" sx={{ mt: 2 }}>
-                <Typography fontWeight={500}>Validation failed</Typography>
-                <Box component="ul" sx={{ mt: 1, pl: 2 }}>
-                  {validateMutation.data.errors.map((e, i) => (
-                    <li key={i}>{e}</li>
-                  ))}
-                </Box>
+              <Alert variant="destructive" className="mt-4">
+                <AlertTitle>Validation failed</AlertTitle>
+                <AlertDescription>
+                  <ul className="mt-2 list-disc pl-4">
+                    {validateMutation.data.errors.map((e) => (
+                      <li key={e}>{e}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
               </Alert>
             )}
 
             {validated && !seedMutation.isSuccess && (
-              <Alert severity="success" icon={<CheckCircle />} sx={{ mt: 2 }}>
-                Validation successful. Click Import to proceed.
+              <Alert className="mt-4">
+                <CircleCheck />
+                <AlertDescription>Validation successful. Click Import to proceed.</AlertDescription>
               </Alert>
             )}
 
             {seedMutation.isSuccess && seedMutation.data && (
-              <Alert severity="success" icon={<CheckCircle />} sx={{ mt: 2 }}>
-                <Typography fontWeight={500}>Import successful</Typography>
-                <Box component="ul" sx={{ mt: 1, pl: 2 }}>
-                  <li>Added: {seedMutation.data.added}</li>
-                  <li>Skipped: {seedMutation.data.skipped}</li>
-                  {seedMutation.data.errors.length > 0 && (
-                    <li>Errors: {seedMutation.data.errors.length}</li>
-                  )}
-                </Box>
-                <Button
-                  size="small"
-                  variant="text"
-                  onClick={() => navigate({ to: '/items/$itemType', params: { itemType } })}
-                  sx={{ mt: 1 }}
-                >
-                  View {schema.plural_name}
-                </Button>
+              <Alert className="mt-4">
+                <CircleCheck />
+                <AlertTitle>Import successful</AlertTitle>
+                <AlertDescription>
+                  <ul className="mt-2 list-disc pl-4">
+                    <li>Added: {seedMutation.data.added}</li>
+                    <li>Skipped: {seedMutation.data.skipped}</li>
+                    {seedMutation.data.errors.length > 0 && (
+                      <li>Errors: {seedMutation.data.errors.length}</li>
+                    )}
+                  </ul>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="mt-2 -ml-3"
+                    onClick={() => navigate({ to: '/items/$itemType', params: { itemType } })}
+                  >
+                    View {schema.plural_name}
+                  </Button>
+                </AlertDescription>
               </Alert>
             )}
 
             {validateMutation.isError && (
-              <Alert severity="error" sx={{ mt: 2 }}>
-                {(validateMutation.error as Error).message || 'Validation failed'}
+              <Alert variant="destructive" className="mt-4">
+                <AlertDescription>
+                  {(validateMutation.error as Error).message || 'Validation failed'}
+                </AlertDescription>
               </Alert>
             )}
 
             {seedMutation.isError && (
-              <Alert severity="error" sx={{ mt: 2 }}>
-                {(seedMutation.error as Error).message || 'Import failed'}
+              <Alert variant="destructive" className="mt-4">
+                <AlertDescription>
+                  {(seedMutation.error as Error).message || 'Import failed'}
+                </AlertDescription>
               </Alert>
             )}
           </CardContent>
         </Card>
-      </Box>
-    </Stack>
+      </div>
+    </div>
   );
 }
