@@ -165,9 +165,9 @@ Every PR commit automatically creates snapshot versions for testing:
 
 **What Gets Built:**
 
-- ✅ All apps are built whenever any non-`.md` file changes (docs-only PRs skip the build)
+- ✅ Only affected apps are built (docs-only PRs build nothing)
 - ✅ Docker image for API
-- ✅ Static `dist/` bundle for Admin
+- ✅ Cloudflare Pages preview link for Admin (needs #97)
 - ✅ APK artifact for Client
 
 **How to Use:**

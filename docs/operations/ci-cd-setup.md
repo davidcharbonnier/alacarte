@@ -26,9 +26,6 @@ Variables:
 - **`CLIENT_API_BASE_URL`**: Client development API URL
   - Example: `https://alacarte-api-dev-123456.run.app`
 - **`CLIENT_GOOGLE_CLIENT_ID`**: Client Google OAuth Client ID
-- **`ADMIN_VITE_API_URL`**: Admin development API URL (baked into the bundle as `VITE_API_URL`)
-  - Example: `https://alacarte-api-dev-123456.run.app`
-- **`ADMIN_VITE_GOOGLE_CLIENT_ID`**: Admin Google OAuth Web Client ID (baked in as `VITE_GOOGLE_CLIENT_ID`)
 
 #### Create `prod` Environment
 
@@ -56,42 +53,28 @@ Variables:
 
 **Renovate (`renovate.json`):** weekly (Monday before 6am UTC), 3-day minimum release age, `chore(deps)` titles (`fix(deps)` for production npm/cargo dependencies, per `config:recommended`; security PRs get a lowercase `[security]` suffix so they pass the title lint). One PR per ecosystem (npm, cargo, github actions, docker) for minor updates, plus a separate PR for major updates; all patch updates share one PR that automerges when required checks pass. `legacy/**` is ignored. Automerge relies on the required checks above; without them Renovate merges as soon as it sees no failing status.
 
-`pr-snapshot.yml` still runs its own tests and builds on every non-docs PR change until it is rewritten (overhaul plan PR 1.4).
-
 ### 1. PR Snapshot (`pr-snapshot.yml`)
 
-**Trigger:** Every commit on a pull request to `master`
+**Trigger:** Pull request to `master` opened, updated or reopened. Fork PRs are skipped (read-only token, no variables). Not a required check, so unaffected apps and docs-only PRs simply build nothing.
 
-**Environment:** Uses the `dev` environment for Client and Admin builds
+**Jobs:**
+- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin`. Legacy apps (outside the pnpm workspace): `git diff` on `legacy/api-go/` and `legacy/client-flutter/`; editing `pr-snapshot.yml` itself affects both. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
+- `build-api` (API affected): Docker image to GHCR as `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` and `:pr-{number}-latest`. Docker layer cache in GHA.
+- `build-client` (Flutter client affected, environment `dev`): debug APK with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID`, uploaded as artifact `alacarte-client-pr-{number}.{increment}` (30 days); the comment links the artifact directly.
+- Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
+- `comment`: always runs after `changes` (even when a build failed). It creates or updates **one** comment per PR, identified by the hidden marker `<!-- pr-snapshot -->`, with version, commit, run link and one entry per affected artifact (failed builds show a link to the logs). Nothing affected and no earlier comment: no comment. Nothing affected now but an earlier comment exists: it is rewritten to "No app affected by this PR".
 
-**What it does:**
-- Detects code changes excluding `.md` files (documentation-only changes skip build)
-- Generates snapshot version: `pr-{number}.{increment}` (e.g., `pr-123.5`)
-- Runs tests in parallel for all apps:
-  - **API:** `go test ./...`
-  - **Client:** `flutter gen-l10n && flutter test`
-  - **Admin:** `pnpm turbo typecheck test --filter=@alacarte/admin` (the admin `test` script is a stub)
-- Builds all apps in parallel (when any app has code changes):
-  - **API:** Docker image with linux/amd64 (GHCR)
-  - **Admin:** static `dist/` bundle (Vite build, uploaded as an artifact — no Docker image)
-  - **Client:** Flutter APK (debug build with dev configuration)
-- Pushes the API Docker image to GHCR:
-  - Unique: `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}`
-  - Convenience: `ghcr.io/{owner}/{repo}-api:pr-{number}-latest`
-- Uploads Client APK (`alacarte-client-*`) and Admin `dist/` (`admin-dist-pr-{number}.{increment}`) as GitHub Actions artifacts
-- Comments on PR with links and an API `docker pull` line
+**Admin preview URL (depends on PR #97 / issue #64):** the Pages project, `CLOUDFLARE_*` secrets and `admin-preview.yml` come from #97. Until it merges and `CLOUDFLARE_PAGES_PROJECT` is set as a **repository** variable, the comment shows "Admin preview: unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT` is not set". #97 documents that variable per environment (`staging`, `prod`, same value): a repository-level variable serves both, and the `comment` job needs it because it runs without an environment. The alias is `pr-{number}` (the branch name `admin-preview.yml` passes to Pages), so the link is stable; it answers once `Admin Preview` has finished deploying (it runs in parallel and may take a minute longer).
 
-**Key Features:**
-- Change detection: Excludes .md files, builds all apps when any app changes
-- Tests run before builds (fails fast on test failures)
-- Flutter 3.35.4 with Java 17 for Android builds
-- Docker BuildKit caching for faster builds
-- Parallel execution for speed
+**Manual setup:** none beyond the above. `GITHUB_TOKEN` pushes to GHCR (`packages: write` on `build-api`) and comments (`pull-requests: write` on `comment`). After the first API snapshot, set the package visibility/access under github.com → Packages → `alacarte-api` if other people or Cloud Run need to pull it.
 
 **Outputs:**
-- API Docker image: `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}`
-- Convenience tag: `ghcr.io/{owner}/{repo}-api:pr-{number}-latest`
-- Client APK and Admin `dist/` artifacts (30-day retention)
+- API Docker image `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` + `:pr-{number}-latest` (never pruned automatically)
+- Client APK artifact (30 days)
+- Admin Pages preview link
+- The sticky PR comment with all of the above
+
+**Adding an app later** (Rust API in `apps/api`, Expo in `apps/mobile`, web in `apps/web`): add its build job gated on a `changes` output (turbo for workspace packages: `any(.tasks[]; .package == "@alacarte/<name>")`) and one row in the `comment` script; keep the single comment.
 
 ### 2. Release (`release.yml`)
 
@@ -152,9 +135,9 @@ git commit -m "feat(api): add wine support"
 git push origin feat/add-wine-support
 
 # 4. Open PR with conventional commit messages
-# → Snapshot builds automatically trigger
-# → Tests run in parallel
-# → Wait for comment with image tags
+# → Affected apps build automatically (pr-snapshot.yml)
+# → CI runs affected-only checks (ci.yml)
+# → Wait for the sticky comment with the artifact links
 
 # Example commits:
 git commit -m "feat(api): add wine item type support"
@@ -190,12 +173,9 @@ gcloud run deploy alacarte-api-qa \
   --image=ghcr.io/owner/repo-api:pr-123.5 \
   --region=northamerica-northeast1
 
-# Admin snapshot: download the admin-dist-pr-123.5 artifact and upload it to your static host
-gh run download <run-id> -n admin-dist-pr-123.5
+# Admin snapshot: open the preview link from the PR comment (no sign-in on previews)
 
-# Download Client APK
-# Go to PR → Checks → build-client → Artifacts
-# Or use GitHub CLI:
+# Client APK: open the link from the PR comment, or:
 gh run download <run-id> -n alacarte-client-pr-123.5
 ```
 
@@ -231,9 +211,12 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - Ensure localization files are valid
 - Review Java 17 setup logs
 
-**Issue:** Admin build fails
-- Verify `ADMIN_VITE_API_URL` and `ADMIN_VITE_GOOGLE_CLIENT_ID` are set in the dev environment
-- Check Vite build errors in logs
+**Issue:** No admin preview link, or the link does not load
+- The comment says `CLOUDFLARE_PAGES_PROJECT` is not set: add it as a repository variable (see [PR Snapshot](#1-pr-snapshot-pr-snapshotyml))
+- The link answers only after the `Admin Preview` workflow run succeeded for that commit
+
+**Issue:** App missing from the snapshot comment
+- Only affected apps are listed. Check the `Detect affected apps` step of the `changes` job
 
 ### Test Failures
 
@@ -271,9 +254,9 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - `actions/checkout@v4`
 - `actions/setup-node@v4` (admin jobs: `.node-version`)
 - `pnpm/action-setup@v6` (version from `packageManager`)
-- `actions/setup-go@v5` (Go 1.21 in `pr-snapshot.yml`; `ci.yml` reads `legacy/api-go/go.mod`)
+- `actions/setup-go@v5` (`ci.yml` reads `legacy/api-go/go.mod`)
 - `actions/cache@v4` (`.turbo/cache` in `ci.yml`)
-- `actions/setup-java@v3` (Java 17, Zulu)
+- `actions/setup-java@v3` in `release.yml`, `@v4` in `pr-snapshot.yml` (Java 17, Zulu)
 - `actions/upload-artifact@v4`
 - `actions/create-github-app-token@v2`
 - `googleapis/release-please-action@v4`
@@ -281,7 +264,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - `docker/login-action@v3`
 - `docker/build-push-action@v5`
 - `subosito/flutter-action@v2` (Flutter 3.35.4)
-- `actions/github-script@v7`
+- `actions/github-script@v7` (sticky comment in `pr-snapshot.yml`)
 
 ### Build Specifications
 - **Flutter:** 3.35.4 (stable channel)
@@ -292,8 +275,8 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - **Gradle Cache:** Enabled for Flutter builds
 
 ### Environment Variables
-- **Dev:** `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`, `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID`
-- **Prod:** Same as dev (production values)
+- **Dev:** `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`
+- **Prod:** same plus `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID` (production values)
 
 ## 📝 Best Practices
 
@@ -312,7 +295,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - Test snapshot builds before requesting review
 - Deploy to QA manually if needed
 - Ensure all checks pass before merge
-- Documentation-only changes (`.md` files) will skip builds
+- Only affected apps build; documentation-only changes build nothing
 
 ### Release Management
 - release-please runs on every master push and keeps one release PR per app up to date
@@ -322,18 +305,18 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ## 🎯 Quick Reference
 
 **Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`) and `RELEASE_APP_PRIVATE_KEY` (see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
-**Repository Variable:** `RELEASE_APP_ID`  
-**Required Variables:** 8 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID, ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in dev + prod)  
+**Repository Variables:** `RELEASE_APP_ID`, `CLOUDFLARE_PAGES_PROJECT` (the latter added by #97)  
+**Required Variables:** 6 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID in dev + prod; ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in prod)  
 **Workflows:** 4 (ci, pr-title, pr-snapshot, release)  
 **Environments:** 2 (dev, prod)
 
 **Workflow Triggers:**
 - PR → CI (affected-only lint/typecheck/test/build) + PR title lint
-- PR commit → Snapshot build (excludes .md files)
+- PR commit → Snapshot builds of the affected apps + one sticky comment with the links
 - Master push → release-please (release PRs; builds when a release PR was merged)
 
 **Artifact Retention:**
-- Snapshot artifacts (client APK, admin `dist/`): 30 days
+- Snapshot client APK artifact: 30 days
 - Snapshot GHCR tags: never pruned automatically
 - Release client APK and admin `dist/` zip: attached to the GitHub Release (no expiry)
 
