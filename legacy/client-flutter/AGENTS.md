@@ -16,7 +16,7 @@ Flutter application for the À la carte rating platform. Cross-platform client t
 - Framework: Flutter 3.32+, Riverpod (state management), GoRouter (routing)
 - Auth: Google Sign-In → JWT stored in `flutter_secure_storage`; sign-in works on Android only (web and desktop are a known gap)
 - HTTP: Dio (default adapter); parallel requests via `Future.wait()`
-- i18n: Flutter built-in l10n with `.arb` files (English, French)
+- i18n: Flutter built-in l10n with `.arb` files (English, French); the JSON copies in `packages/i18n` serve the new clients, so mirror message changes there until this client is deleted
 - Caching: Service-level singleton caching, 5-minute expiry
 - Offline: connectivity-aware providers; fullscreen offline screen blocks the app (no offline data)
 - Platform targets: Android, Web, Linux (UI work only, no sign-in); iOS/macOS/Windows (future)
