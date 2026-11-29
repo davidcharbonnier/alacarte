@@ -1,0 +1,28 @@
+name: PR Title
+
+# Squash merge makes the PR title the commit on master (read by release tooling)
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+    branches:
+    - master
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - name: Install commitlint
+      run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+    - name: Lint title
+      env:
+        TITLE: ${{ github.event.pull_request.title }}
+      run: printf '%s\n' "$TITLE" | pnpm commitlint

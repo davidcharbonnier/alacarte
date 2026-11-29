@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+    - master
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # explicit base for turbo --affected and the `changes` job
+  TURBO_SCM_BASE: origin/${{ github.base_ref }}
+
+jobs:
+  # Skipped jobs (job-level `if`) count as passing for required checks; workflow-level
+  # `paths:` filters would leave them pending forever.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api-go: ${{ steps.diff.outputs.api-go }}
+      client-flutter: ${{ steps.diff.outputs.client-flutter }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Detect affected legacy apps
+      id: diff
+      run: |
+        files=$(git diff --name-only "$TURBO_SCM_BASE...HEAD")
+        for app in api-go client-flutter; do
+          if grep -qE "^(legacy/$app/|\.github/workflows/ci\.yml$)" <<< "$files"; then
+            echo "$app=true" >> "$GITHUB_OUTPUT"
+          fi
+        done
+
+  js:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Restore turbo cache
+      uses: actions/cache@v4
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ github.sha }}
+        restore-keys: turbo-${{ runner.os }}-
+    - name: Lint, typecheck, test, build (affected)
+      run: pnpm turbo run lint typecheck test build --affected
+
+  legacy-api-go:
+    needs: changes
+    if: needs.changes.outputs.api-go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: legacy/api-go/go.mod
+        cache-dependency-path: legacy/api-go/go.sum
+    - name: Test
+      working-directory: legacy/api-go
+      run: go test ./...
+
+  legacy-client-flutter:
+    needs: changes
+    if: needs.changes.outputs.client-flutter == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: legacy/client-flutter
+    steps:
+    - uses: actions/checkout@v4
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: "3.35.4"
+        channel: "stable"
+    - name: Create .env file
+      run: |
+        cat << EOF > .env
+        API_BASE_URL=http://localhost:8080
+        GOOGLE_CLIENT_ID=mock-client-id
+        APP_VERSION=ci
+        EOF
+    - run: flutter pub get
+    - run: flutter gen-l10n
+    - run: flutter test

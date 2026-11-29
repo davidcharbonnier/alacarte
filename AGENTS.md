@@ -4,15 +4,17 @@
 
 Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
 
-Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo build typecheck test`. Lint/format: `pnpm biome check`.
+Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo lint typecheck test build`. Lint/format: `pnpm biome check`.
 
 Infrastructure: Google Cloud Run + Neon Postgres, Docker, GitHub Actions CI/CD.
+
+CI (`.github/workflows/ci.yml`, PRs to `master`): job `js` runs `pnpm turbo run lint typecheck test build --affected`; jobs `legacy-api-go` and `legacy-client-flutter` run only when their `legacy/` dir or `ci.yml` changes (job-level `if`, so skipped jobs still satisfy required checks — never use workflow-level `paths:` filters). `pr-title.yml` lints the PR title. `renovate.json` configures dependency updates (weekly, grouped, patch automerge). Any new workspace package must expose `lint`/`typecheck`/`test`/`build` scripts as relevant so `js` picks it up. Required checks on `master`: `js`, `pr-title`, and while legacy exists `changes`, `legacy-api-go`, `legacy-client-flutter`. Details: `docs/operations/ci-cd-setup.md`.
 
 ## Global Rules
 
 ### Commit Convention (mandatory)
 
-Format: `<type>(<scope>): <subject>` — rules in `commitlint.config.js`, checked by the lefthook `commit-msg` hook (installed on `pnpm install`; CI does not re-check).
+Format: `<type>(<scope>): <subject>` — rules in `commitlint.config.js`, checked by the lefthook `commit-msg` hook (installed on `pnpm install`). CI (`.github/workflows/pr-title.yml`) lints the PR title with the same rules; squash merge makes it the commit on `master`.
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - Scopes (required): `api`, `mobile`, `web`, `admin`, `ui`, `api-client`, `domain`, `i18n`, `contract-tests`, `ci`, `deps`, `docs`, `release`, `repo`

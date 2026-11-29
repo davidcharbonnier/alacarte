@@ -74,7 +74,7 @@ git commit -m "docs(admin): update deployment guide"
 **Valid types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`  
 **Valid scopes:** `api`, `mobile`, `web`, `admin`, `ui`, `api-client`, `domain`, `i18n`, `contract-tests`, `ci`, `deps`, `docs`, `release`, `repo`
 
-The rules live in `commitlint.config.js` and are checked by a lefthook `commit-msg` hook (`lefthook.yml`), which `pnpm install` installs automatically. **CI does not check commit messages.** If `core.hooksPath` is set, unset it so lefthook can install. Always use a scope (commitlint requires one).
+The rules live in `commitlint.config.js` and are checked by a lefthook `commit-msg` hook (`lefthook.yml`), which `pnpm install` installs automatically. CI lints the PR title with the same rules (squash merge makes it the commit on `master`), not individual commit messages. If `core.hooksPath` is set, unset it so lefthook can install. Always use a scope (commitlint requires one).
 
 ### Release Process
 
@@ -178,7 +178,7 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 ## 🔧 Monorepo Tools
 
 - **semantic-release:** Automated versioning and changelogs
-- **commitlint:** Conventional commit rules (`commitlint.config.js`; lefthook `commit-msg` hook, not run in CI)
+- **commitlint:** Conventional commit rules (`commitlint.config.js`; lefthook `commit-msg` hook; CI lints the PR title)
 - **Docker Compose:** Local development orchestration
 - **GitHub Actions:** CI/CD (release automation has known caveats; see the CI/CD Setup Guide)
 
@@ -193,7 +193,7 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 6. `version.yml` dispatches the production build (admin: push an `admin-v*` tag)
 
 **Important:**
-- Commit messages must follow conventional format (lefthook hook; not checked in CI)
+- Commit messages must follow conventional format (lefthook hook; CI lints the PR title)
 - Choose correct scope: `api`, `mobile`, `admin`, etc.
 - Use correct type: `feat` for features, `fix` for bugs, etc.
 - See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for details
