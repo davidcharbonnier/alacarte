@@ -1,0 +1,42 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "src/**",
+        "migrations/**",
+        "Cargo.toml",
+        "../../Cargo.toml",
+        "../../Cargo.lock",
+        "../../rust-toolchain.toml"
+      ],
+      "outputs": [],
+      "passThroughEnv": ["SQLX_OFFLINE", "DATABASE_URL", "CARGO_*", "RUSTFLAGS"]
+    },
+    "lint": {
+      "inputs": [
+        "src/**",
+        "tests/**",
+        "migrations/**",
+        "Cargo.toml",
+        "../../Cargo.toml",
+        "../../Cargo.lock",
+        "../../rust-toolchain.toml"
+      ],
+      "passThroughEnv": ["SQLX_OFFLINE", "DATABASE_URL", "CARGO_*", "RUSTFLAGS"]
+    },
+    "test": {
+      "inputs": [
+        "src/**",
+        "tests/**",
+        "migrations/**",
+        "Cargo.toml",
+        "../../Cargo.toml",
+        "../../Cargo.lock",
+        "../../rust-toolchain.toml"
+      ],
+      "passThroughEnv": ["SQLX_OFFLINE", "DATABASE_URL", "CARGO_*", "RUSTFLAGS"]
+    }
+  }
+}

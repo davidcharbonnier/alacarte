@@ -24,6 +24,7 @@ jobs:
     outputs:
       api-go: ${{ steps.diff.outputs.api-go }}
       client-flutter: ${{ steps.diff.outputs.client-flutter }}
+      api: ${{ steps.diff.outputs.api }}
     steps:
     - uses: actions/checkout@v4
       with:
@@ -37,6 +38,9 @@ jobs:
             echo "$app=true" >> "$GITHUB_OUTPUT"
           fi
         done
+        if grep -qE '^(apps/api/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          echo "api=true" >> "$GITHUB_OUTPUT"
+        fi
 
   js:
     runs-on: ubuntu-latest
@@ -58,7 +62,49 @@ jobs:
         key: turbo-${{ runner.os }}-${{ github.sha }}
         restore-keys: turbo-${{ runner.os }}-
     - name: Lint, typecheck, test, build (affected)
-      run: pnpm turbo run lint typecheck test build --affected
+      # the Rust api package runs in its own job (needs a toolchain and Postgres)
+      run: pnpm turbo run lint typecheck test build --affected --filter='!@alacarte/api'
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+        - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+    - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile --ignore-scripts
+    # reads rust-toolchain.toml, caches cargo (Swatinem/rust-cache)
+    - uses: actions-rust-lang/setup-rust-toolchain@v2
+    - run: cargo fmt --check
+    - name: Clippy, test
+      env:
+        SQLX_OFFLINE: "true"
+      run: pnpm turbo run lint test --filter=@alacarte/api
+    - name: sqlx offline check
+      env:
+        DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      run: |
+        sqlx --version 2>/dev/null | grep -q ' 0.9.1$' || cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features rustls,postgres
+        sqlx migrate run --source apps/api/migrations
+        cargo sqlx prepare --workspace --check
+    - name: Docker image builds
+      run: docker build -f apps/api/Dockerfile -t alacarte-api:ci .
 
   legacy-api-go:
     needs: changes

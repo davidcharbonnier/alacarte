@@ -11,6 +11,7 @@ This documentation serves as the **primary reference for API developers** workin
 ### Quick Start & Reference
 - **[API Quick Start](/legacy/api-go/README.md)** - Getting started with the API
 - **[API Endpoints Reference](endpoints.md)** - Complete endpoint documentation
+- **[Rust API](rust-api.md)** - Rust replacement skeleton (`apps/api`): config, Docker, baseline migration
 
 ### Deployment & Operations
 - **[Deployment](deployment.md)** - Docker, Cloud Run, env vars

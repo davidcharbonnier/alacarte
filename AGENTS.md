@@ -2,13 +2,13 @@
 
 À la carte — multi-platform rating and sharing system for consumables (cheese, gin, wine, coffee, chili sauce, and extensible dynamic types).
 
-Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `packages/i18n` (shared EN/FR i18next messages), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
+Monorepo (pnpm workspace + turbo): `apps/api` (Rust API, skeleton), `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `packages/i18n` (shared EN/FR i18next messages), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
 
-Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo lint typecheck test build`. Lint/format: `pnpm biome check`.
+Rust: Cargo workspace at the repo root (`Cargo.toml`, member `apps/api`); turbo wraps cargo via `apps/api/package.json`. Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo lint typecheck test build`. Lint/format: `pnpm biome check`.
 
 Infrastructure: Google Cloud Run + Neon Postgres, Docker, GitHub Actions CI/CD.
 
-CI (`.github/workflows/ci.yml`, PRs to `master`): job `js` runs `pnpm turbo run lint typecheck test build --affected`; jobs `legacy-api-go` and `legacy-client-flutter` run only when their `legacy/` dir or `ci.yml` changes (job-level `if`, so skipped jobs still satisfy required checks — never use workflow-level `paths:` filters). `pr-snapshot.yml` (PRs to `master`, not a required check) builds only affected apps (`turbo run build --affected --dry=json` for workspace packages, path diff for `legacy/`): API image `pr-N.M` to GHCR, client APK artifact, link to the admin Pages preview; one sticky PR comment (marker `<!-- pr-snapshot -->`) lists every artifact — a new app adds a `changes` output, a build job and a row in the `comment` script. `pr-title.yml` lints the PR title (release PR titles must pass it too: see `pull-request-title-pattern` in `release-please-config.json`). `release.yml` (push to `master`) runs release-please and the release builds. `renovate.json` configures dependency updates (weekly, grouped, patch automerge). Any new workspace package must expose `lint`/`typecheck`/`test`/`build` scripts as relevant so `js` picks it up. Required checks on `master`: `js`, `pr-title`, and while legacy exists `changes`, `legacy-api-go`, `legacy-client-flutter`. Details: `docs/operations/ci-cd-setup.md`.
+CI (`.github/workflows/ci.yml`, PRs to `master`): job `js` runs `pnpm turbo run lint typecheck test build --affected --filter='!@alacarte/api'`; job `api` (Rust: fmt, clippy, test, sqlx offline check, Docker build; needs a toolchain and Postgres) runs only when `apps/api/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changes; jobs `legacy-api-go` and `legacy-client-flutter` run only when their `legacy/` dir or `ci.yml` changes (job-level `if`, so skipped jobs still satisfy required checks — never use workflow-level `paths:` filters). `pr-snapshot.yml` (PRs to `master`, not a required check) builds only affected apps (`turbo run build --affected --dry=json` for workspace packages, path diff for `legacy/`): API image `pr-N.M` to GHCR, client APK artifact, link to the admin Pages preview; one sticky PR comment (marker `<!-- pr-snapshot -->`) lists every artifact — a new app adds a `changes` output, a build job and a row in the `comment` script. `pr-title.yml` lints the PR title (release PR titles must pass it too: see `pull-request-title-pattern` in `release-please-config.json`). `release.yml` (push to `master`) runs release-please and the release builds. `renovate.json` configures dependency updates (weekly, grouped, patch automerge). Any new JS workspace package must expose `lint`/`typecheck`/`test`/`build` scripts as relevant so `js` picks it up. Required checks on `master`: `js`, `pr-title`, `changes`, `api`, and while legacy exists `legacy-api-go`, `legacy-client-flutter`. Details: `docs/operations/ci-cd-setup.md`.
 
 ## Global Rules
 
@@ -34,6 +34,7 @@ release-please, manifest mode (`release-please-config.json`, `.release-please-ma
 ### Code Style
 
 - Go: `gofmt`, Effective Go
+- Rust: `cargo fmt`, `cargo clippy -- -D warnings`
 - Dart: `dart format`, Effective Dart
 - TypeScript: strict mode, no `any`; Biome (`biome.json`) lints and formats JS/TS/JSON/CSS (single quotes, width 100), `legacy/` excluded. Run `pnpm biome check` (add `--write` to fix); `noExplicitAny` is a warning until existing `any` is removed; the CSS parser has `tailwindDirectives` on
 - Git hooks: lefthook (`lefthook.yml`), installed by `pnpm install` — pre-commit runs `biome check --staged` and `cargo fmt --check` (only when `*.rs` files are staged); commit-msg runs commitlint
@@ -124,6 +125,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `legacy/api-go/AGENTS.md` — Legacy Go REST API: Gin + GORM + Postgres, Google OAuth/JWT, dynamic schema system, item/rating/user endpoints
 - `legacy/client-flutter/AGENTS.md` — Legacy Flutter client: Riverpod + GoRouter, cross-platform (Android/Web/Linux), offline support, i18n (EN/FR)
+- `apps/api/AGENTS.md` — Rust REST API (axum + sqlx), skeleton: env config, tracing, `/health`, baseline migration, Dockerfile, turbo cargo wrapper
 - `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
 - `packages/ui/AGENTS.md` — shared shadcn/ui components, Tailwind v4 theme tokens (`@alacarte/ui`), consumed by web and admin
