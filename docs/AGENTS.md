@@ -18,6 +18,7 @@ Central documentation hub for the À la carte monorepo. Organized by purpose rat
 - Per-app quick-starts live in each app's own README (`legacy/api-go`, `legacy/client-flutter`; admin has none — see `docs/admin/deployment.md`); `getting-started/` holds the cross-app setup
 - Guides (`guides/`) are task-oriented walkthroughs
 - Operations (`operations/`) cover CI/CD, deployment, secrets
+- `architecture/flutter-feature-inventory.md` is the acceptance checklist for the Expo/web rewrites: derived from `legacy/client-flutter` code, tick items (stable IDs) in the PR that ships them, and keep it until `legacy/client-flutter` is deleted (plan 9.1)
 
 ## Work Guidance
 
