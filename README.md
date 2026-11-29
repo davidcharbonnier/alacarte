@@ -67,14 +67,14 @@ All commits must follow the conventional format:
 
 # Examples:
 git commit -m "feat(api): add wine filtering endpoint"
-git commit -m "fix(client): resolve cache invalidation"
+git commit -m "fix(mobile): resolve cache invalidation"
 git commit -m "docs(admin): update deployment guide"
 ```
 
 **Valid types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`  
-**Valid scopes:** `api`, `client`, `admin`, `deps`, `ci`, `docs`, `release`
+**Valid scopes:** `api`, `mobile`, `web`, `admin`, `ui`, `api-client`, `domain`, `i18n`, `contract-tests`, `ci`, `deps`, `docs`, `release`, `repo`
 
-The rules live in `commitlint.config.js` and are checked by `.husky/commit-msg`, but **hooks are not installed automatically** (there is no root `package.json`) and **CI does not check commit messages**. To check locally, run `git config core.hooksPath .husky` (the hook file is committed as executable) and make `commitlint` + `@commitlint/config-conventional` available to `npx`. Always use a scope (commitlint requires one).
+The rules live in `commitlint.config.js` and are checked by a lefthook `commit-msg` hook (`lefthook.yml`), which `pnpm install` installs automatically. **CI does not check commit messages.** If `core.hooksPath` is set, unset it so lefthook can install. Always use a scope (commitlint requires one).
 
 ### Release Process
 
@@ -92,7 +92,7 @@ Releases are **meant to be automated** (see the known caveats in the [CI/CD Setu
 - `feat:` → minor bump (0.3.1 → 0.4.0)
 - `fix:` → patch bump (0.3.1 → 0.3.2)
 - `BREAKING CHANGE:` → major bump (0.3.1 → 1.0.0)
-- `docs`, `chore`, `test`, `build`, `ci`, `refactor` → **patch** bump when the scope is `api` or `client` (per `.releaserc`); with another scope these types do not release, and `style` never does. But `feat`, `fix`, `perf` and breaking changes release **both api and client whatever the scope** (commits that match none of the `.releaserc` rules fall back to the default rules of `@semantic-release/commit-analyzer`)
+- `docs`, `chore`, `test`, `build`, `ci`, `refactor` → **patch** bump when the scope is `api` (per `.releaserc`; the `client` scope is retired, so commitlint rejects it); with another scope these types do not release, and `style` never does. But `feat`, `fix`, `perf` and breaking changes release **both api and client whatever the scope** (commits that match none of the `.releaserc` rules fall back to the default rules of `@semantic-release/commit-analyzer`)
 
 Each app (api, client, admin) is versioned independently with tags:
 - `api-v1.2.3` - API releases
@@ -178,7 +178,7 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 ## 🔧 Monorepo Tools
 
 - **semantic-release:** Automated versioning and changelogs
-- **commitlint:** Conventional commit rules (`commitlint.config.js`; opt-in local hook, not run in CI)
+- **commitlint:** Conventional commit rules (`commitlint.config.js`; lefthook `commit-msg` hook, not run in CI)
 - **Docker Compose:** Local development orchestration
 - **GitHub Actions:** CI/CD (release automation has known caveats; see the CI/CD Setup Guide)
 
@@ -186,15 +186,15 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 
 **Quick workflow:**
 1. Create a feature branch
-2. Make changes with **conventional commits** (format rules in `commitlint.config.js`; hook is opt-in)
+2. Make changes with **conventional commits** (format rules in `commitlint.config.js`; lefthook hook installed by `pnpm install`)
 3. Push and open PR
 4. Snapshot versions are published by `pr-snapshot.yml`
 5. After merge, semantic-release is meant to handle versioning (see the [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) caveats)
 6. `version.yml` dispatches the production build (admin: push an `admin-v*` tag)
 
 **Important:**
-- Commit messages must follow conventional format (opt-in local hook; not checked in CI)
-- Choose correct scope: `api`, `client`, `admin`, etc.
+- Commit messages must follow conventional format (lefthook hook; not checked in CI)
+- Choose correct scope: `api`, `mobile`, `admin`, etc.
 - Use correct type: `feat` for features, `fix` for bugs, etc.
 - See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for details
 

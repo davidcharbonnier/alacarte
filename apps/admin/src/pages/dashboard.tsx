@@ -1,6 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material';
-import { useAuth } from '../lib/auth/auth-context';
 import { DashboardStats } from '../components/dashboard/dashboard-stats';
+import { useAuth } from '../lib/auth/auth-context';
 
 export function DashboardPage() {
   const { user } = useAuth();

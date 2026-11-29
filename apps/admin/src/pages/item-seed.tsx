@@ -1,6 +1,6 @@
 import { Alert, Box, CircularProgress } from '@mui/material';
-import { useSchema } from '../lib/context/schema-context';
 import { GenericSeedForm } from '../components/shared/generic-seed-form';
+import { useSchema } from '../lib/context/schema-context';
 
 export function ItemSeedPage({ itemType }: { itemType: string }) {
   const { schema, isLoading } = useSchema(itemType);

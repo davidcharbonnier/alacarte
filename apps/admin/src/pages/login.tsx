@@ -1,8 +1,8 @@
-import { Alert, Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
-import { useState } from 'react';
+import { Alert, Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { type CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useAuth } from '../lib/auth/auth-context';
 
 // ponytail: GoogleLogin gives us the JWT id_token directly via `credential`,
@@ -17,7 +17,15 @@ export function LoginPage() {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   if (!clientId || clientId === 'your_google_web_client_id_here') {
     return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background' }}>
+      <Box
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          bgcolor: 'background',
+        }}
+      >
         <Card sx={{ maxWidth: 520, width: '100%' }}>
           <CardContent sx={{ p: 4 }}>
             <Stack spacing={2}>
@@ -32,7 +40,8 @@ export function LoginPage() {
                 <br />
                 2. Add <code>http://localhost:3000</code> to <em>Authorized JavaScript origins</em>.
                 <br />
-                3. Put the client ID in <code>apps/admin/.env</code> as <code>VITE_GOOGLE_CLIENT_ID=...</code>.
+                3. Put the client ID in <code>apps/admin/.env</code> as{' '}
+                <code>VITE_GOOGLE_CLIENT_ID=...</code>.
                 <br />
                 4. Restart <code>pnpm dev</code> (Vite loads env at startup).
               </Typography>
@@ -63,7 +72,15 @@ export function LoginPage() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background' }}>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        bgcolor: 'background',
+      }}
+    >
       <Card sx={{ maxWidth: 420, width: '100%' }}>
         <CardContent sx={{ p: 4 }}>
           <Stack spacing={3} alignItems="center" textAlign="center">

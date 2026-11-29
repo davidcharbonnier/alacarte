@@ -1,4 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import AdminPanelSettings from '@mui/icons-material/AdminPanelSettings';
+import DarkMode from '@mui/icons-material/DarkMode';
+import Home from '@mui/icons-material/Home';
+import LightMode from '@mui/icons-material/LightMode';
+import Logout from '@mui/icons-material/Logout';
+import People from '@mui/icons-material/People';
+import Shield from '@mui/icons-material/Shield';
 import {
   AppBar,
   Avatar,
@@ -19,18 +25,12 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
-import DarkMode from '@mui/icons-material/DarkMode';
-import LightMode from '@mui/icons-material/LightMode';
-import Shield from '@mui/icons-material/Shield';
-import People from '@mui/icons-material/People';
-import Home from '@mui/icons-material/Home';
-import Logout from '@mui/icons-material/Logout';
-import AdminPanelSettings from '@mui/icons-material/AdminPanelSettings';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { useSchemaContext } from '../../lib/context/schema-context';
+import { type ReactNode, useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
-import { useThemeMode } from '../../theme-context';
+import { useSchemaContext } from '../../lib/context/schema-context';
 import { resolveIcon } from '../../lib/icons/icon-registry';
+import { useThemeMode } from '../../theme-context';
 
 // M3 NavigationDrawer width: 240px for compact, 360px for medium. Use 240.
 const DRAWER_WIDTH = 240;
@@ -58,7 +58,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         }}
       >
         <Toolbar sx={{ minHeight: 64 }}>
-          <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: DRAWER_WIDTH - 24, pr: 3 }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1.5}
+            sx={{ minWidth: DRAWER_WIDTH - 24, pr: 3 }}
+          >
             <Box
               sx={{
                 width: 32,
@@ -90,7 +95,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <IconButton onClick={(e) => setUserAnchor(e.currentTarget)} sx={{ p: 0.5 }}>
                 <Avatar
                   src={user?.avatar || undefined}
-                  sx={{ width: 36, height: 36, bgcolor: 'primaryContainer', color: 'onPrimaryContainer' }}
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    bgcolor: 'primaryContainer',
+                    color: 'onPrimaryContainer',
+                  }}
                 >
                   {user?.display_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'A'}
                 </Avatar>
@@ -98,10 +108,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Tooltip>
           </Stack>
 
-          <Menu anchorEl={userAnchor} open={Boolean(userAnchor)} onClose={() => setUserAnchor(null)}>
+          <Menu
+            anchorEl={userAnchor}
+            open={Boolean(userAnchor)}
+            onClose={() => setUserAnchor(null)}
+          >
             <MenuItem disabled>
               <Stack>
-                <Typography variant="body2">{user?.display_name || user?.email || 'Admin'}</Typography>
+                <Typography variant="body2">
+                  {user?.display_name || user?.email || 'Admin'}
+                </Typography>
                 {user?.email && (
                   <Typography variant="caption" color="text.secondary">
                     {user.email}
@@ -157,12 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Toolbar sx={{ minHeight: 64 }} />
 
         <List sx={{ pt: 1, px: 1.5 }} disablePadding>
-          <DrawerItem
-            href="/"
-            icon={<Home />}
-            label="Dashboard"
-            active={isActive('/')}
-          />
+          <DrawerItem href="/" icon={<Home />} label="Dashboard" active={isActive('/')} />
         </List>
 
         <Typography
@@ -190,12 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Box sx={{ flexGrow: 1 }} />
 
         <List sx={{ p: 1.5 }} disablePadding>
-          <DrawerItem
-            href="/users"
-            icon={<People />}
-            label="Users"
-            active={isActive('/users')}
-          />
+          <DrawerItem href="/users" icon={<People />} label="Users" active={isActive('/users')} />
           <DrawerItem
             href="/schemas"
             icon={<Shield />}

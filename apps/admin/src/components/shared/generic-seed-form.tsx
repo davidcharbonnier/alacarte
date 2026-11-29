@@ -1,28 +1,28 @@
-import { useState } from 'react';
+import ArrowBack from '@mui/icons-material/ArrowBack';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import FileUpload from '@mui/icons-material/FileUpload';
+import LinkIcon from '@mui/icons-material/Link';
+import FileSearch from '@mui/icons-material/Search';
+import Upload from '@mui/icons-material/Upload';
+import Warning from '@mui/icons-material/Warning';
 import {
   Alert,
   Box,
   Button,
   Card,
   CardContent,
+  CircularProgress,
   Stack,
   Tab,
   Tabs,
   TextField,
   Typography,
-  CircularProgress,
 } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import Upload from '@mui/icons-material/Upload';
-import CheckCircle from '@mui/icons-material/CheckCircle';
-import Warning from '@mui/icons-material/Warning';
-import FileSearch from '@mui/icons-material/Search';
-import FileUpload from '@mui/icons-material/FileUpload';
-import LinkIcon from '@mui/icons-material/Link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, Link } from '@tanstack/react-router';
-import { useSchema } from '../../lib/context/schema-context';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { apiClient } from '../../lib/api/client';
+import { useSchema } from '../../lib/context/schema-context';
 
 type Source = 'file' | 'url';
 
@@ -141,11 +141,23 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
       <Box sx={{ maxWidth: 720 }}>
         <Card>
           <CardContent sx={{ p: 3 }}>
-            <Typography variant="titleMedium" sx={{ mb: 2 }}>Bulk import</Typography>
+            <Typography variant="titleMedium" sx={{ mb: 2 }}>
+              Bulk import
+            </Typography>
 
             <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3 }}>
-              <Tab value="file" label="Upload file" icon={<FileUpload fontSize="small" />} iconPosition="start" />
-              <Tab value="url" label="From URL" icon={<LinkIcon fontSize="small" />} iconPosition="start" />
+              <Tab
+                value="file"
+                label="Upload file"
+                icon={<FileUpload fontSize="small" />}
+                iconPosition="start"
+              />
+              <Tab
+                value="url"
+                label="From URL"
+                icon={<LinkIcon fontSize="small" />}
+                iconPosition="start"
+              />
             </Tabs>
 
             {tab === 'file' ? (
@@ -155,14 +167,20 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     {file ? `Selected: ${file.name}` : 'Choose JSON file'}
                     <input type="file" accept=".json" hidden onChange={handleFileChange} />
                   </Button>
-                  {fileError && <Typography variant="bodySmall" color="error" sx={{ mt: 1 }}>{fileError}</Typography>}
+                  {fileError && (
+                    <Typography variant="bodySmall" color="error" sx={{ mt: 1 }}>
+                      {fileError}
+                    </Typography>
+                  )}
                 </Box>
                 {!validated ? (
                   <Button
                     variant="outlined"
                     onClick={() => validateMutation.mutate({ data: fileData })}
                     disabled={!fileData || validateMutation.isPending}
-                    startIcon={validateMutation.isPending ? <CircularProgress size={16} /> : <FileSearch />}
+                    startIcon={
+                      validateMutation.isPending ? <CircularProgress size={16} /> : <FileSearch />
+                    }
                     size="large"
                   >
                     Validate
@@ -172,7 +190,13 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     variant="contained"
                     onClick={handleSeed}
                     disabled={seedMutation.isPending}
-                    startIcon={seedMutation.isPending ? <CircularProgress size={16} color="inherit" /> : <Upload />}
+                    startIcon={
+                      seedMutation.isPending ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : (
+                        <Upload />
+                      )
+                    }
                     size="large"
                   >
                     Import data
@@ -199,7 +223,9 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     type="submit"
                     variant="outlined"
                     disabled={!url || validateMutation.isPending}
-                    startIcon={validateMutation.isPending ? <CircularProgress size={16} /> : <FileSearch />}
+                    startIcon={
+                      validateMutation.isPending ? <CircularProgress size={16} /> : <FileSearch />
+                    }
                     size="large"
                   >
                     Validate
@@ -210,7 +236,13 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     variant="contained"
                     onClick={handleSeed}
                     disabled={seedMutation.isPending}
-                    startIcon={seedMutation.isPending ? <CircularProgress size={16} color="inherit" /> : <Upload />}
+                    startIcon={
+                      seedMutation.isPending ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : (
+                        <Upload />
+                      )
+                    }
                     size="large"
                   >
                     Import data
@@ -265,7 +297,12 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     <li>Errors: {seedMutation.data.errors.length}</li>
                   )}
                 </Box>
-                <Button size="small" variant="text" onClick={() => navigate({ to: '/items/$itemType', params: { itemType } })} sx={{ mt: 1 }}>
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={() => navigate({ to: '/items/$itemType', params: { itemType } })}
+                  sx={{ mt: 1 }}
+                >
                   View {schema.plural_name}
                 </Button>
               </Alert>

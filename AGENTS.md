@@ -4,7 +4,7 @@
 
 Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
 
-Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo build typecheck test`.
+Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo build typecheck test`. Lint/format: `pnpm biome check`.
 
 Infrastructure: Google Cloud Run + Neon Postgres, Docker, GitHub Actions CI/CD.
 
@@ -12,10 +12,10 @@ Infrastructure: Google Cloud Run + Neon Postgres, Docker, GitHub Actions CI/CD.
 
 ### Commit Convention (mandatory)
 
-Format: `<type>(<scope>): <subject>` — rules in `commitlint.config.js`, checked by `.husky/commit-msg` (opt-in: not auto-installed, not run in CI).
+Format: `<type>(<scope>): <subject>` — rules in `commitlint.config.js`, checked by the lefthook `commit-msg` hook (installed on `pnpm install`; CI does not re-check).
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
-- Scopes (required): `api`, `client`, `admin`, `deps`, `ci`, `docs`, `release`
+- Scopes (required): `api`, `mobile`, `web`, `admin`, `ui`, `api-client`, `domain`, `i18n`, `contract-tests`, `ci`, `deps`, `docs`, `release`, `repo`
 - `feat` → minor bump, `fix` → patch bump, `BREAKING CHANGE:` footer → major bump
 - Branch naming: `feat/`, `fix/`, `refactor/`, `docs/`, `chore/`
 
@@ -33,7 +33,8 @@ Driven by semantic-release for api and client (automation has known CI caveats: 
 
 - Go: `gofmt`, Effective Go
 - Dart: `dart format`, Effective Dart
-- TypeScript: strict mode, no `any`
+- TypeScript: strict mode, no `any`; Biome (`biome.json`) lints and formats JS/TS/JSON/CSS (single quotes, width 100), `legacy/` excluded. Run `pnpm biome check` (add `--write` to fix); `noExplicitAny` is a warning until existing `any` is removed
+- Git hooks: lefthook (`lefthook.yml`), installed by `pnpm install` — pre-commit runs `biome check --staged` and `cargo fmt --check` (only when `*.rs` files are staged); commit-msg runs commitlint
 - Follow existing patterns, keep code DRY, comments only for complex logic
 
 ## DOX Framework

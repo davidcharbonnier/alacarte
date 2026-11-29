@@ -1,5 +1,5 @@
-import { createTheme, alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
+import { alpha, createTheme } from '@mui/material/styles';
 
 // ponytail: register M3 type-scale variants on MUI's Typography so
 // `variant="headlineSmall"` etc. type-checks. Without this, only the default
@@ -121,18 +121,49 @@ export const theme: Theme = createTheme({
   typography: {
     fontFamily: 'Roboto, "Helvetica Neue", Arial, sans-serif',
     // M3 type scale
-    h1: { fontSize: '3.5625rem', fontWeight: 400, lineHeight: '4rem', letterSpacing: '-0.015625em' },
+    h1: {
+      fontSize: '3.5625rem',
+      fontWeight: 400,
+      lineHeight: '4rem',
+      letterSpacing: '-0.015625em',
+    },
     h2: { fontSize: '2.8125rem', fontWeight: 400, lineHeight: '3.25rem', letterSpacing: 0 },
     h3: { fontSize: '2.25rem', fontWeight: 400, lineHeight: '2.75rem' },
     h4: { fontSize: '2rem', fontWeight: 400, lineHeight: '2.5rem' },
     h5: { fontSize: '1.75rem', fontWeight: 400, lineHeight: '2.25rem' },
     h6: { fontSize: '1.375rem', fontWeight: 500, lineHeight: '1.75rem', letterSpacing: 0 },
-    subtitle1: { fontSize: '1rem', fontWeight: 500, lineHeight: '1.5rem', letterSpacing: '0.009375em' },
-    subtitle2: { fontSize: '0.875rem', fontWeight: 500, lineHeight: '1.25rem', letterSpacing: '0.00714em' },
+    subtitle1: {
+      fontSize: '1rem',
+      fontWeight: 500,
+      lineHeight: '1.5rem',
+      letterSpacing: '0.009375em',
+    },
+    subtitle2: {
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      lineHeight: '1.25rem',
+      letterSpacing: '0.00714em',
+    },
     body1: { fontSize: '1rem', fontWeight: 400, lineHeight: '1.5rem', letterSpacing: '0.03125em' },
-    body2: { fontSize: '0.875rem', fontWeight: 400, lineHeight: '1.25rem', letterSpacing: '0.01786em' },
-    button: { fontSize: '0.875rem', fontWeight: 500, lineHeight: '1.25rem', letterSpacing: '0.00714em', textTransform: 'none' },
-    caption: { fontSize: '0.75rem', fontWeight: 400, lineHeight: '1rem', letterSpacing: '0.03333em' },
+    body2: {
+      fontSize: '0.875rem',
+      fontWeight: 400,
+      lineHeight: '1.25rem',
+      letterSpacing: '0.01786em',
+    },
+    button: {
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      lineHeight: '1.25rem',
+      letterSpacing: '0.00714em',
+      textTransform: 'none',
+    },
+    caption: {
+      fontSize: '0.75rem',
+      fontWeight: 400,
+      lineHeight: '1rem',
+      letterSpacing: '0.03333em',
+    },
   },
   components: {
     MuiCssBaseline: {

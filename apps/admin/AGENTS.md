@@ -38,6 +38,7 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 
 ## Verification
 
+- `pnpm biome check` from the repo root (admin `lint` script runs `biome check .`)
 - `pnpm turbo build typecheck --filter=@alacarte/admin` from the repo root (`build` is Vite only; type errors come from `typecheck`)
 - `pnpm --filter @alacarte/admin dev` — Vite dev server with HMR
 - `pnpm --filter @alacarte/admin preview` — serve the built `dist/` locally

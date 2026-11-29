@@ -1,8 +1,8 @@
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useSchema } from '../lib/context/schema-context';
-import { dynamicItemApi } from '../lib/api/schema-api';
 import { GenericDeleteImpact } from '../components/shared/generic-delete-impact';
+import { dynamicItemApi } from '../lib/api/schema-api';
+import { useSchema } from '../lib/context/schema-context';
 
 export function ItemDeletePage({ itemType, id }: { itemType: string; id: string }) {
   const itemId = parseInt(id, 10);
@@ -14,7 +14,11 @@ export function ItemDeletePage({ itemType, id }: { itemType: string; id: string 
     enabled: !!schema,
   });
 
-  const { data: impact, isLoading, error } = useQuery({
+  const {
+    data: impact,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: [itemType, 'delete-impact', itemId],
     queryFn: () => dynamicItemApi.getDeleteImpact(itemType, itemId),
     enabled: !!schema,

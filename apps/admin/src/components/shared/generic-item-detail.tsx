@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import ArrowBack from '@mui/icons-material/ArrowBack';
+import Cancel from '@mui/icons-material/Cancel';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import Close from '@mui/icons-material/Close';
+import Delete from '@mui/icons-material/Delete';
+import Inventory2 from '@mui/icons-material/Inventory2';
+import OpenInFull from '@mui/icons-material/OpenInFull';
 import {
   Box,
   Button,
@@ -11,18 +17,12 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import Delete from '@mui/icons-material/Delete';
-import CheckCircle from '@mui/icons-material/CheckCircle';
-import Cancel from '@mui/icons-material/Cancel';
-import Inventory2 from '@mui/icons-material/Inventory2';
-import OpenInFull from '@mui/icons-material/OpenInFull';
-import Close from '@mui/icons-material/Close';
 import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useSchema } from '../../lib/context/schema-context';
 import { resolveIcon } from '../../lib/icons/icon-registry';
-import { getAccentColor } from '../../theme';
 import type { SchemaField } from '../../lib/types/schema';
+import { getAccentColor } from '../../theme';
 
 function getFieldValue(item: any, fieldKey: string): any {
   return item.field_values?.[fieldKey];
@@ -45,7 +45,8 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
   const { schema, fields } = useSchema(itemType);
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  if (!schema) return <Typography color="text.secondary">Schema not found for type: {itemType}</Typography>;
+  if (!schema)
+    return <Typography color="text.secondary">Schema not found for type: {itemType}</Typography>;
 
   const accent = getAccentColor(schema.color);
   const Icon = resolveIcon(schema.icon);
@@ -61,9 +62,20 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
   return (
     <Stack spacing={3}>
       {/* M3 page header */}
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" useFlexGap>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="flex-start"
+        flexWrap="wrap"
+        useFlexGap
+      >
         <Box>
-          <Button component={Link} to={`/items/${itemType}`} startIcon={<ArrowBack />} sx={{ mb: 1.5, ml: -1 }}>
+          <Button
+            component={Link}
+            to={`/items/${itemType}`}
+            startIcon={<ArrowBack />}
+            sx={{ mb: 1.5, ml: -1 }}
+          >
             Back
           </Button>
           <Stack direction="row" spacing={1.5} alignItems="center">
@@ -102,7 +114,9 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
         </Button>
       </Stack>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 3 }}>
+      <Box
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 3 }}
+      >
         <Card>
           <CardContent sx={{ p: 3 }}>
             <Typography variant="titleMedium" sx={{ mb: 2 }}>
@@ -113,7 +127,12 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
                 const v = getFieldValue(item, field.key);
                 if (field.field_type === 'checkbox') {
                   return (
-                    <Stack key={field.key} direction="row" justifyContent="space-between" alignItems="center">
+                    <Stack
+                      key={field.key}
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                    >
                       <Typography variant="bodyMedium" color="onSurfaceVariant">
                         {field.label}
                       </Typography>
@@ -175,7 +194,12 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
                   }}
                   onClick={() => setZoomOpen(true)}
                 >
-                  <Box component="img" src={item.image_url} alt={itemName} sx={{ width: '100%', display: 'block' }} />
+                  <Box
+                    component="img"
+                    src={item.image_url}
+                    alt={itemName}
+                    sx={{ width: '100%', display: 'block' }}
+                  />
                   <Box
                     sx={{
                       position: 'absolute',
@@ -233,12 +257,23 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
       <Dialog open={zoomOpen} onClose={() => setZoomOpen(false)} maxWidth="lg" fullWidth>
         <IconButton
           onClick={() => setZoomOpen(false)}
-          sx={{ position: 'absolute', right: 8, top: 8, color: 'white', bgcolor: 'rgba(0,0,0,0.4)' }}
+          sx={{
+            position: 'absolute',
+            right: 8,
+            top: 8,
+            color: 'white',
+            bgcolor: 'rgba(0,0,0,0.4)',
+          }}
         >
           <Close />
         </IconButton>
         <DialogContent sx={{ bgcolor: 'black', p: 0 }}>
-          <Box component="img" src={item.image_url} alt={itemName} sx={{ width: '100%', display: 'block' }} />
+          <Box
+            component="img"
+            src={item.image_url}
+            alt={itemName}
+            sx={{ width: '100%', display: 'block' }}
+          />
         </DialogContent>
       </Dialog>
     </Stack>

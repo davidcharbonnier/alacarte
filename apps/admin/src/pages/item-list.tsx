@@ -1,11 +1,10 @@
-import { Alert, Box, Button, Card, CardContent, Fab, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import Add from '@mui/icons-material/Add';
-import Search from '@mui/icons-material/Search';
+import { Alert, Box, Button, Card, CardContent, Fab, Stack, Typography } from '@mui/material';
 import { Link } from '@tanstack/react-router';
+import { GenericItemTable } from '../components/shared/generic-item-table';
 import { useSchema } from '../lib/context/schema-context';
 import { resolveIcon } from '../lib/icons/icon-registry';
 import { getAccentColor } from '../theme';
-import { GenericItemTable } from '../components/shared/generic-item-table';
 
 export function ItemListPage({ itemType }: { itemType: string }) {
   const { schema, isLoading, error } = useSchema(itemType);

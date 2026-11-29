@@ -334,7 +334,7 @@ Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the pl
 ## 📝 Best Practices
 
 ### Commit Message Guidelines
-- Use conventional commits (checked by an opt-in local commitlint hook; not enforced in CI)
+- Use conventional commits (checked by the lefthook commitlint hook; not enforced in CI)
 - Commit types trigger version bumps:
   - `feat:` → minor version bump (new features)
   - `fix:` → patch version bump (bug fixes)

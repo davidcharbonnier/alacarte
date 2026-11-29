@@ -1,23 +1,32 @@
-import { useEffect, useMemo, useState } from 'react';
+import Delete from '@mui/icons-material/Delete';
+import Image from '@mui/icons-material/Image';
+import Inventory2 from '@mui/icons-material/Inventory2';
+import Search from '@mui/icons-material/Search';
+import Visibility from '@mui/icons-material/Visibility';
+import {
+  Box,
+  Chip,
+  IconButton,
+  InputAdornment,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 import {
   DataGrid,
   type GridColDef,
   type GridPaginationModel,
   type GridSortModel,
 } from '@mui/x-data-grid';
-import { Box, Chip, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material';
-import Visibility from '@mui/icons-material/Visibility';
-import Delete from '@mui/icons-material/Delete';
-import Image from '@mui/icons-material/Image';
-import Inventory2 from '@mui/icons-material/Inventory2';
-import Search from '@mui/icons-material/Search';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useSchema } from '../../lib/context/schema-context';
+import { useEffect, useMemo, useState } from 'react';
 import { dynamicItemApi } from '../../lib/api/schema-api';
+import { useSchema } from '../../lib/context/schema-context';
 import { resolveIcon } from '../../lib/icons/icon-registry';
-import { getAccentColor } from '../../theme';
 import type { SchemaField } from '../../lib/types/schema';
+import { getAccentColor } from '../../theme';
 
 const PAGE_SIZE = 20;
 
@@ -45,7 +54,10 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
   const { schema, fields, isLoading: schemaLoading } = useSchema(itemType);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [pagination, setPagination] = useState<GridPaginationModel>({ page: 0, pageSize: PAGE_SIZE });
+  const [pagination, setPagination] = useState<GridPaginationModel>({
+    page: 0,
+    pageSize: PAGE_SIZE,
+  });
   const [hasImageFilter, setHasImageFilter] = useState<boolean | undefined>(undefined);
   const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'name', sort: 'asc' }]);
 
@@ -63,7 +75,15 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
     : 'name';
 
   const { data, isLoading: itemsLoading } = useQuery({
-    queryKey: ['items', itemType, 'list', pagination.page + 1, debouncedSearch, hasImageFilter, sortParam],
+    queryKey: [
+      'items',
+      itemType,
+      'list',
+      pagination.page + 1,
+      debouncedSearch,
+      hasImageFilter,
+      sortParam,
+    ],
     queryFn: () =>
       dynamicItemApi.list(itemType, {
         page: pagination.page + 1,
@@ -144,7 +164,7 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
         flex: 1,
         minWidth: 120,
         sortable: true,
-        valueGetter: (value, row) => getFieldValue(row, field.key),
+        valueGetter: (_value, row) => getFieldValue(row, field.key),
         renderCell: (params) => {
           const f = fieldByKey.get(params.field as string);
           return <Typography variant="bodyMedium">{formatCellValue(f, params.value)}</Typography>;
