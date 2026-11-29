@@ -21,7 +21,8 @@ alacarte/
 │       ├── Dockerfile            # local dev only (repo-root context); CI ships a static dist/ artifact
 │       └── ... (React code)
 ├── packages/
-│   └── tsconfig/                 # Shared TS configs (@alacarte/tsconfig)
+│   ├── tsconfig/                 # Shared TS configs (@alacarte/tsconfig)
+│   └── ui/                       # shadcn/ui + Tailwind theme (@alacarte/ui)
 ├── legacy/                       # Pending replacement (see overhaul-plan.md); outside the pnpm workspace
 │   ├── api-go/                   # Go REST API (Gin + GORM, Cloud Run + Neon Postgres)
 │   │   ├── Dockerfile

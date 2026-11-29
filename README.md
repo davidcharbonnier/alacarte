@@ -9,7 +9,8 @@ alacarte/
 ├── apps/
 │   └── admin/            # Vite + React admin SPA
 ├── packages/
-│   └── tsconfig/         # Shared TS configs
+│   ├── tsconfig/         # Shared TS configs
+│   └── ui/               # Shared shadcn/ui + Tailwind (@alacarte/ui)
 ├── legacy/               # Pending replacement (see docs/architecture/overhaul-plan.md)
 │   ├── api-go/           # Go REST API (Gin + GORM + Postgres)
 │   └── client-flutter/   # Flutter cross-platform app

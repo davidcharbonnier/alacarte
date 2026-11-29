@@ -2,7 +2,7 @@
 
 À la carte — multi-platform rating and sharing system for consumables (cheese, gin, wine, coffee, chili sauce, and extensible dynamic types).
 
-Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
+Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
 
 Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo lint typecheck test build`. Lint/format: `pnpm biome check`.
 
@@ -35,7 +35,7 @@ release-please, manifest mode (`release-please-config.json`, `.release-please-ma
 
 - Go: `gofmt`, Effective Go
 - Dart: `dart format`, Effective Dart
-- TypeScript: strict mode, no `any`; Biome (`biome.json`) lints and formats JS/TS/JSON/CSS (single quotes, width 100), `legacy/` excluded. Run `pnpm biome check` (add `--write` to fix); `noExplicitAny` is a warning until existing `any` is removed
+- TypeScript: strict mode, no `any`; Biome (`biome.json`) lints and formats JS/TS/JSON/CSS (single quotes, width 100), `legacy/` excluded. Run `pnpm biome check` (add `--write` to fix); `noExplicitAny` is a warning until existing `any` is removed; the CSS parser has `tailwindDirectives` on
 - Git hooks: lefthook (`lefthook.yml`), installed by `pnpm install` — pre-commit runs `biome check --staged` and `cargo fmt --check` (only when `*.rs` files are staged); commit-msg runs commitlint
 - Follow existing patterns, keep code DRY, comments only for complex logic
 
@@ -126,4 +126,5 @@ When the user requests a durable behavior change, record it here or in the relev
 - `legacy/client-flutter/AGENTS.md` — Legacy Flutter client: Riverpod + GoRouter, cross-platform (Android/Web/Linux), offline support, i18n (EN/FR)
 - `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: MUI v6, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
+- `packages/ui/AGENTS.md` — shared shadcn/ui components, Tailwind v4 theme tokens (`@alacarte/ui`), consumed by web and admin
 - `docs/AGENTS.md` — Centralized documentation hub: purpose-organized, cross-app features, architecture, operations
