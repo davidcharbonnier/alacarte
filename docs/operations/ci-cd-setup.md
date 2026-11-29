@@ -12,6 +12,10 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
    - ✅ Automatically provided by GitHub Actions (no setup needed)
    - Requires `contents: write` permissions for releases
 
+2. **`RELEASE_APP_PRIVATE_KEY`** and variable **`RELEASE_APP_ID`**
+   - Private key and ID of the release GitHub App (see [Release GitHub App](#release-github-app))
+   - Used by: `release.yml` (release-please)
+
 ### Environment Variables
 
 Navigate to: `Settings` → `Environments`
@@ -89,97 +93,48 @@ Variables:
 - Convenience tag: `ghcr.io/{owner}/{repo}-api:pr-{number}-latest`
 - Client APK and Admin `dist/` artifacts (30-day retention)
 
-### 2. Version Bump (`version.yml`)
+### 2. Release (`release.yml`)
 
-**Trigger:** Every push to `master` branch
+**Trigger:** Push to `master`, or `workflow_dispatch` with a `tag` input (rebuild).
 
-**What it does:**
-- Runs semantic-release for api and client in separate jobs (admin has no job; see Admin tags below)
-- Analyzes commits since last release using conventional commit format
-- Determines version bump based on commit types:
-  - `feat:` → minor bump
-  - `fix:` → patch bump
-  - `BREAKING CHANGE:` → major bump
-- Creates git tags: `api-v{version}`, `client-v{version}`
-- Generates CHANGELOG.md in each app directory
+**Versioning:** [release-please](https://github.com/googleapis/release-please) in manifest mode (`release-please-config.json`, `.release-please-manifest.json`). Versions come from squash-merge commits (the PR title) touching each app's directory — the scope does not matter, the files do:
 
-**Tag Format:**
-- API: `api-v1.2.3`
-- Client: `client-v1.2.3`
-- Admin: `admin-v1.2.3` — pushed **manually** (no `.releaserc`, no `version.yml` job); see [Admin Releases](../architecture/monorepo-strategy.md#admin-releases)
+| Path | Tag | Release type |
+|---|---|---|
+| `legacy/api-go` | `api-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
+| `legacy/client-flutter` | `client-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
+| `apps/admin` | `admin-v*` | `node` (`CHANGELOG.md`, `package.json`) |
 
-### 3. Production Release (`release.yml`)
+`feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` footer or `!` → major. Other types (`docs`, `chore`, `ci`, ...) do not release. Add a path to the config and manifest when a new app is added (`apps/api`, `apps/mobile`, `apps/web`, with its job in `release.yml`).
 
-**Trigger:** `workflow_dispatch` with a `tag` input (sent by `version.yml` for api and client), or a push of a git tag matching:
-- `api-v*` - API only
-- `client-v*` - Client only
-- `admin-v*` - Admin only
+**Flow:**
+1. A merge to `master` makes release-please open or update one release PR per app with releasable commits (`chore(release): release api 3.0.1`: bumps the version and changelog).
+2. The PR is created with a GitHub App token, so `ci.yml`, `pr-title.yml` and `pr-snapshot.yml` run on it (events from `GITHUB_TOKEN` start no workflows).
+3. Merging the release PR makes the next `release.yml` run create the tag and the GitHub Release (notes from the changelog) and set `<path>--release_created`. The matching build job runs in that same run (gated on the output, mapped to the `release-please` job outputs `api`, `client`, `admin`). A push without a merged release PR builds nothing.
+4. Build jobs check out the tag, not `master` HEAD.
 
-**Versioning:**
-- API and client versions are managed by semantic-release
-- API and client tags are created by the version.yml workflow; admin tags are pushed manually
-- Format: `api-v1.2.3`, `client-v1.2.3`, `admin-v1.2.3`
+**Build jobs** (environment `prod`):
+1. **`build-api`:** Docker image `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
+2. **`build-client`:** Flutter 3.35.4 + Java 17, signed release APK with production configuration, attached to the GitHub Release as `alacarte-client-{version}.apk`
+3. **`build-admin`:** Vite build with the `prod` environment's `ADMIN_VITE_*` variables, `dist/` zipped and attached to the GitHub Release as `admin-dist-{version}.zip`
 
-**Process:**
-On dispatch or tag push:
-- Determines which app to build from the tag prefix
-- Extracts version number from tag
-- Triggers build job for the specific app
+**Rebuild:** run `release.yml` manually with a `tag` (e.g. `api-v3.0.1`): the matching job rebuilds that tag, re-pushes assets (`--clobber`) and does not create a Release (it must already exist). Rebuilding an API tag also re-points `:latest` to it. Only tags created after the monorepo move build: older tags have a different layout.
 
-**Build Jobs:**
-1. **API Docker image:**
-   - Builds only for an `api-v*` tag (tag push or dispatch input)
-   - Tags: `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
+**Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `client` 2.2.1, `admin` 2.1.0).
 
-2. **Admin SPA:**
-   - Builds the static bundle with the `prod` environment's `ADMIN_VITE_*` variables
-   - Uploads `admin-dist-{version}` as an artifact (no Docker image)
+#### Release GitHub App
 
-3. **Client APK:**
-   - Flutter 3.35.4 + Java 17
-   - Builds release APK with production configuration
-   - Uploads as artifact
-
-4. **GitHub Releases:**
-   - Creates/updates GitHub releases with changelogs (tag-push runs only; see caveats above)
-   - Adds the API image pull command
-   - Attaches APK for client releases
-
-**Release Examples:**
-```
-API release: api-v1.2.3
-→ Release: "API v1.2.3"
-→ Builds: API only at version 1.2.3
-→ Docker tags: ghcr.io/owner/repo-api:1.2.3
-
-Client release: client-v1.2.4
-→ Release: "Client v1.2.4"
-→ Builds: Client only at version 1.2.4
-→ APK: attached to release
-
-Admin release: admin-v1.2.5
-→ Release: "Admin v1.2.5"
-→ Builds: Admin only at version 1.2.5
-→ Artifact: admin-dist-1.2.5 (static bundle)
-```
-
-**Known caveats (as implemented, not yet fixed):**
-- (Takes effect once the `npm ci` caveat below is fixed; today the dispatch step is not reached.) `version.yml` dispatches `release.yml` for the latest `api-v*`/`client-v*` tag on every master push, even when semantic-release created no new tag. `release.yml` checks out master HEAD, so it can re-push `ghcr.io/{owner}/{repo}-api:{old version}` and `:latest` with newer code.
-- (Same: only reachable once the `npm ci` caveat below is fixed.) The `create-release` job derives the tag from `GITHUB_REF`, which is `refs/heads/master` on a dispatch run, so app, version and title come out empty and no usable GitHub Release is expected for dispatched api/client runs (not verified by a run). Manually pushed tags (e.g. `admin-v*`) resolve correctly. Fix: use `inputs.tag` in `create-release`.
-- The `release-api` and `release-client` jobs run `npm ci --ignore-scripts` in `legacy/api-go` and `legacy/client-flutter`, but no `package-lock.json` is tracked there (`legacy/api-go/.gitignore` ignores it), and they are not members of the root pnpm workspace (`apps/*`, `packages/*`; the old npm workspace root was removed in `346c5c9`, 2026-07-16). `npm ci` needs a lockfile, so `version.yml` is expected to fail at that step; the last automated release commit is `chore(release): 2.3.2` (2026-07-01). Fix: commit lockfiles for both apps (and drop the ignore line) or switch the step to `npm install`.
-
-- `version.yml` sets only `permissions: contents: write`, but `gh workflow run` needs `actions: write`, so the dispatch step is expected to fail with a 403 even after the `npm ci` caveat is fixed (not verified by a run). Fix: add `actions: write` to `version.yml`.
-
-**Breaking Changes:**
-- semantic-release detects breaking changes using conventional commit format
-- A `BREAKING CHANGE:` footer in a commit triggers a major version bump
-- Each package maintains independent versioning
+Needed once; `release.yml` fails at `Create App token` until it exists. Create under Settings → Developer settings → GitHub Apps:
+- Repository permissions: Contents (read & write), Pull requests (read & write), Issues (read & write: labels)
+- Install on this repository only
+- Repository variable `RELEASE_APP_ID` = App ID; repository secret `RELEASE_APP_PRIVATE_KEY` = generated private key (`.pem` content)
+- Required status checks apply to the release PR: the App token starts the checks, a maintainer merges
+- Rulesets/branch protection that block direct pushes still allow release-please: it only pushes the release branch and tags, never `master`
 
 **Outputs:**
 - API Docker image: `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
-- Admin `dist/` artifact
-- GitHub releases with tags (app-specific; tag-push runs only, see caveats above)
-- Client APK attached to the release (same limitation)
+- GitHub Release per app (tag, changelog notes), with the client APK or the admin `dist/` zip attached
+- `CHANGELOG.md` per released app, committed by the release PR
 
 ## 🚀 Developer Workflow
 
@@ -210,30 +165,20 @@ git commit -m "docs(docs): update wine documentation"
 ### Release Process
 
 ```bash
-# 1. Merge feature PR to master with conventional commits
-# → version.yml is meant to run semantic-release (see caveats above)
+# 1. Merge feature PRs to master (squash, PR title = conventional commit)
+# → release.yml runs release-please: opens/updates one release PR per app with releasable commits
 
-# 2. semantic-release analyzes commits and determines releases
-# - Detects conventional commits (feat, fix, etc.)
-# - Bumps versions according to semantic versioning rules
-# - Only creates a new tag/changelog for packages with release-worthy commits (see caveats below)
-# - Updates CHANGELOG.md files per package
-# - Creates git tags
+# 2. Review the release PR (version, CHANGELOG.md), wait for checks, squash-merge it
+# → release.yml tags, creates the GitHub Release, then builds that app in the same run
 
-# 3. version.yml dispatches release.yml (tags pushed with GITHUB_TOKEN do not start other workflows)
-# → Builds affected app
-# → Pushes to GHCR
-# → Updates GitHub releases (tag-push runs only; see caveats)
-
-# 4. Monitor release completion
-# - Check GitHub Actions for build status
+# 3. Monitor release completion
+# - Check the release.yml run in GitHub Actions
 # - Verify the API image is published to GHCR
-# - Confirm APK attached to the release (tag-push runs only; see caveats)
+# - Confirm the APK / admin zip is attached to the GitHub Release
 ```
 
 **Breaking Change Handling:**
-- Add a `BREAKING CHANGE:` footer to the commit body for breaking changes (the `!` shorthand is not parsed by this config)
-- semantic-release bumps the major version
+- Add a `BREAKING CHANGE:` footer to the commit body (or `!` after the scope) to bump the major version
 
 ## 🧪 Manual QA Deployment
 
@@ -306,11 +251,10 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 
 ### Release Issues
 
-**Issue:** Version not detected correctly
-- Check git tag format matches patterns (api-v*, client-v*, admin-v*)
-- Verify tag was pushed (not just created locally)
-- Review version.yml workflow logs
-- Ensure commits follow conventional format
+**Issue:** No release PR appears
+- Only commits touching an app's directory with `feat`/`fix`/`perf`/breaking type release it
+- Check the `release-please` job logs in the `release.yml` run
+- `Create App token` failing means `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY` are missing or the App is not installed on the repository
 
 **Issue:** Production build fails
 - Check environment variables in prod environment
@@ -319,19 +263,20 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 
 ## 🔧 Configuration Reference
 
-### Semantic Release Configuration
+### release-please Configuration
 
-Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the plugin list in [monorepo-strategy.md](../architecture/monorepo-strategy.md#-versioning-strategy). The GitHub Release itself is created by `release.yml`.
+`release-please-config.json` (packages, release types, components, release PR title pattern: must pass commitlint) and `.release-please-manifest.json` (current version per path; release-please updates it in each release PR). The GitHub Release is created by release-please; `release.yml` only builds and attaches assets.
 
 ### Action Versions
 - `actions/checkout@v4`
-- `actions/setup-node@v4` (admin jobs: `.node-version`, 24; `version.yml`: Node 20)
+- `actions/setup-node@v4` (admin jobs: `.node-version`)
 - `pnpm/action-setup@v6` (version from `packageManager`)
 - `actions/setup-go@v5` (Go 1.21 in `pr-snapshot.yml`; `ci.yml` reads `legacy/api-go/go.mod`)
 - `actions/cache@v4` (`.turbo/cache` in `ci.yml`)
 - `actions/setup-java@v3` (Java 17, Zulu)
 - `actions/upload-artifact@v4`
-- `actions/download-artifact@v4`
+- `actions/create-github-app-token@v2`
+- `googleapis/release-please-action@v4`
 - `docker/setup-buildx-action@v3`
 - `docker/login-action@v3`
 - `docker/build-push-action@v5`
@@ -354,11 +299,11 @@ Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the pl
 
 ### Commit Message Guidelines
 - Use conventional commits (checked by the lefthook commitlint hook; CI lints the PR title)
-- Commit types trigger version bumps:
+- Commit types trigger version bumps for the apps whose directory they touch:
   - `feat:` → minor version bump (new features)
-  - `fix:` → patch version bump (bug fixes)
+  - `fix:`/`perf:`/`revert:` → patch version bump (bug fixes)
   - `BREAKING CHANGE:` footer → major version bump
-- `docs`, `chore`, `refactor`, `test`, `build`, `ci` release a patch only with an `api` or `client` scope; `style` never releases; `feat`, `fix` and `perf` release both apps whatever the scope
+- Other types (`docs`, `chore`, `refactor`, `test`, `build`, `ci`, `style`) never release
 - Write clear, descriptive commit messages
 - Example: `feat(api): add wine item type support`
 
@@ -370,32 +315,31 @@ Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the pl
 - Documentation-only changes (`.md` files) will skip builds
 
 ### Release Management
-- semantic-release is meant to run on master push (see caveats)
-- Review generated CHANGELOG.md before merging
-- Monitor release workflow completion after tag creation
-- Version comes from semantic-release analysis
+- release-please runs on every master push and keeps one release PR per app up to date
+- Review the generated CHANGELOG.md in the release PR before merging it
+- Monitor the `release.yml` run after merging a release PR
 
 ## 🎯 Quick Reference
 
-**Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`; see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
+**Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`) and `RELEASE_APP_PRIVATE_KEY` (see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
+**Repository Variable:** `RELEASE_APP_ID`  
 **Required Variables:** 8 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID, ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in dev + prod)  
-**Workflows:** 5 (ci, pr-title, pr-snapshot, version, release)  
+**Workflows:** 4 (ci, pr-title, pr-snapshot, release)  
 **Environments:** 2 (dev, prod)
 
 **Workflow Triggers:**
 - PR → CI (affected-only lint/typecheck/test/build) + PR title lint
 - PR commit → Snapshot build (excludes .md files)
-- Master push → Version bump (semantic-release)
+- Master push → release-please (release PRs; builds when a release PR was merged)
 
 **Artifact Retention:**
 - Snapshot artifacts (client APK, admin `dist/`): 30 days
 - Snapshot GHCR tags: never pruned automatically
-- Release client APK: attached to the GitHub Release only when the release job resolves the tag (see caveats above)
-- Release admin `dist/`: Actions artifact, default retention (not on the Release)
+- Release client APK and admin `dist/` zip: attached to the GitHub Release (no expiry)
 
 ## 📚 Additional Resources
 
-- [semantic-release Documentation](https://semantic-release.gitbook.io/)
+- [release-please Documentation](https://github.com/googleapis/release-please/blob/main/docs/manifest-releaser.md)
 - [Conventional Commits](https://www.conventionalcommits.org/)
 - [Docker BuildKit](https://docs.docker.com/build/buildkit/)
 - [GitHub Actions Environments](https://docs.github.com/en/actions/deployment/targeting-different-environments)

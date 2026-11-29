@@ -36,8 +36,8 @@ The current CI/CD system lacks intelligent change detection, independent app ver
 
 ## Status & Remaining Validation
 
-The pipeline described above is implemented (`pr-snapshot.yml`, `release.yml`, `version.yml`; see [CI/CD Setup](ci-cd-setup.md)). The following from the original plan was never verified end-to-end and is untracked elsewhere:
+The pipeline described above is implemented (`pr-snapshot.yml`, `release.yml`; release-please replaced `version.yml`; see [CI/CD Setup](ci-cd-setup.md)). The following from the original plan was never verified end-to-end and is untracked elsewhere:
 
-- No manual end-to-end validation of `release.yml` via a test tag has ever been run
+- No end-to-end run of the release-please `release.yml` has happened yet (first release PR merge)
 - Dev/prod environment variables and secrets (sections 1.11–1.13, 4.7–4.10 of the original task list) are unverified
 - Client CI/CD quick-setup walkthrough has not been executed against the final pipeline

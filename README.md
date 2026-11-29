@@ -56,7 +56,7 @@ See [Getting Started Guide](./docs/getting-started/) for detailed setup instruct
 
 ## 🔄 Versioning & Releases
 
-This monorepo uses **[semantic-release](https://semantic-release.gitbook.io/)** with **[Conventional Commits](https://www.conventionalcommits.org/)** for releases intended to be fully automated (see the known caveats in the [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md)).
+This monorepo uses **[release-please](https://github.com/googleapis/release-please)** with **[Conventional Commits](https://www.conventionalcommits.org/)**: merging a release PR tags, publishes and builds an app (see the [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md)).
 
 ### Making Commits
 
@@ -78,28 +78,22 @@ The rules live in `commitlint.config.js` and are checked by a lefthook `commit-m
 
 ### Release Process
 
-Releases are **meant to be automated** (see the known caveats in the [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md)):
+1. **Make conventional commits** and squash-merge to `master`
+2. **release-please runs on master push** (`release.yml`) and opens or updates one **release PR per app** (version bump + `CHANGELOG.md`), only for apps whose directory has releasable commits
+3. **Merge the release PR**: the same `release.yml` run tags, creates the GitHub Release and builds that app (API image to GHCR, client APK or admin `dist/` zip attached to the release)
 
-1. **Make conventional commits** and merge to `master`
-2. **semantic-release runs on master push** (see the known caveats in the [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md))
-   - Analyzes commits since last release
-   - Determines version bumps
-   - Updates CHANGELOG.md files
-3. **Git tags are created** by semantic-release (api and client only)
-4. **Builds & releases** run from `release.yml` (dispatched by `version.yml`, or by pushing a tag)
-
-**Version bumps:**
+**Version bumps** (per app, from commits touching its directory; the scope does not matter):
 - `feat:` → minor bump (0.3.1 → 0.4.0)
-- `fix:` → patch bump (0.3.1 → 0.3.2)
-- `BREAKING CHANGE:` → major bump (0.3.1 → 1.0.0)
-- `docs`, `chore`, `test`, `build`, `ci`, `refactor` → **patch** bump when the scope is `api` (per `.releaserc`; the `client` scope is retired, so commitlint rejects it); with another scope these types do not release, and `style` never does. But `feat`, `fix`, `perf` and breaking changes release **both api and client whatever the scope** (commits that match none of the `.releaserc` rules fall back to the default rules of `@semantic-release/commit-analyzer`)
+- `fix:`, `perf:`, `revert:` → patch bump (0.3.1 → 0.3.2)
+- `BREAKING CHANGE:` footer or `!` → major bump (0.3.1 → 1.0.0)
+- Other types (`docs`, `chore`, `test`, `build`, `ci`, `refactor`, `style`) never release
 
 Each app (api, client, admin) is versioned independently with tags:
 - `api-v1.2.3` - API releases
 - `client-v1.2.3` - Client releases
-- `admin-v1.2.3` - Admin releases (pushed manually; only api and client go through semantic-release)
+- `admin-v1.2.3` - Admin releases
 
-See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for complete details.
+See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for complete details (including the one-time release GitHub App setup).
 
 ## 🎭 Prerelease (Snapshot) Versions
 
@@ -124,7 +118,7 @@ The client APK and admin `dist/` are uploaded as GitHub Actions artifacts (`alac
 - **Admin:** Vite + React 19 + TypeScript
 - **Infrastructure:** Google Cloud Run + Neon Postgres
 - **CI/CD:** GitHub Actions + GHCR (GitHub Container Registry)
-- **Release Automation:** semantic-release + Conventional Commits
+- **Release Automation:** release-please + Conventional Commits
 
 ## 🧩 Dynamic Schema System
 
@@ -177,10 +171,10 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 
 ## 🔧 Monorepo Tools
 
-- **semantic-release:** Automated versioning and changelogs
+- **release-please:** Release PRs, versioning and changelogs
 - **commitlint:** Conventional commit rules (`commitlint.config.js`; lefthook `commit-msg` hook; CI lints the PR title)
 - **Docker Compose:** Local development orchestration
-- **GitHub Actions:** CI/CD (release automation has known caveats; see the CI/CD Setup Guide)
+- **GitHub Actions:** CI/CD (see the CI/CD Setup Guide)
 
 ## 🤝 Contributing
 
@@ -189,8 +183,7 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 2. Make changes with **conventional commits** (format rules in `commitlint.config.js`; lefthook hook installed by `pnpm install`)
 3. Push and open PR
 4. Snapshot versions are published by `pr-snapshot.yml`
-5. After merge, semantic-release is meant to handle versioning (see the [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) caveats)
-6. `version.yml` dispatches the production build (admin: push an `admin-v*` tag)
+5. After merge, release-please opens a release PR per app; merging it builds and publishes the release
 
 **Important:**
 - Commit messages must follow conventional format (lefthook hook; CI lints the PR title)

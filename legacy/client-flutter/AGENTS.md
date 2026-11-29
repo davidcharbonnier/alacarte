@@ -8,7 +8,7 @@ Flutter application for the À la carte rating platform. Cross-platform client t
 
 - Code: `legacy/client-flutter/`
 - Docs: `docs/client/`
-- Release tag: `client-v*`
+- Release tag: `client-v*` (release-please, see root `AGENTS.md` Versioning)
 - Package name: `alc_client`
 
 ## Local Contracts

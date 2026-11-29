@@ -4,7 +4,7 @@
 
 This guide covers the development workflow, commit conventions, and contribution guidelines for the À la carte monorepo.
 
-Our monorepo uses automated versioning powered by **semantic-release** and **conventional commits**. There's no manual versioning or changesets: version bumps are derived from your commit messages by `version.yml` (see the known caveats in [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)).
+Our monorepo uses automated versioning powered by **release-please** and **conventional commits**. There's no manual versioning or changesets: version bumps are derived from your commit messages, and a release PR per app carries them (see [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)).
 
 ## 🔄 Development Workflow
 
@@ -127,44 +127,33 @@ feat(api): Add wine filtering endpoint
 
 ## 🚀 Versioning & Releases
 
-Versioning is driven by your commit messages and automated by `version.yml` (see the known caveats in [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)).
+Versioning is driven by your commit messages and automated by `release.yml` (release-please; see [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)).
 
 ### How It Works
 
-1. **Commits determine version bumps:**
-   - `feat(scope)` → minor bump (0.1.0 → 0.2.0)
-   - `fix(scope)` → patch bump (0.1.0 → 0.1.1)
-   - `BREAKING CHANGE:` → major bump (0.1.0 → 1.0.0)
-   - `docs`, `chore`, `refactor`, `test`, `build`, `ci` → patch bump with the `api` scope (`client` is retired); with another scope these types do not release, and `style` never does
-   - Scope does not limit `feat`/`fix`/`perf`/breaking changes: they release **both api and client** whatever the scope, because commits matching no `.releaserc` rule fall back to semantic-release's default rules (`@semantic-release/commit-analyzer`). This is from reading the configs: the repo's tags do not confirm it (`api-v2.3.0` has no `client-v2.3.0`), so treat the client bump as expected, not proven
+1. **Commits determine version bumps** (per app, from the commits that touch its directory; the scope does not select the app):
+   - `feat` → minor bump (0.1.0 → 0.2.0)
+   - `fix`, `perf`, `revert` → patch bump (0.1.0 → 0.1.1)
+   - `BREAKING CHANGE:` footer or `!` → major bump (0.1.0 → 1.0.0)
+   - `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `style` never release on their own
 
-2. **Independent versioning:**
-   - api and client are versioned independently and released by `version.yml`, which is meant to be automatic (see the known caveats in [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)); admin tags are pushed manually: `admin-vX.Y.Z`
-   - An app is only skipped when no commit since its last tag is releasable for it (see the scope note above)
+2. **Independent versioning:** api (`legacy/api-go`), client (`legacy/client-flutter`) and admin (`apps/admin`) are versioned separately, tags `api-vX.Y.Z`, `client-vX.Y.Z`, `admin-vX.Y.Z`
 
-3. **Automatic tag creation:**
-   - When PRs are merged to master, semantic-release is meant to create Git tags (see the known caveats in [ci-cd-setup.md](/docs/operations/ci-cd-setup.md))
-   - Tags follow format: `api-v1.2.3`, `client-v1.2.3` (and `admin-v1.2.3`, pushed by hand)
+3. **Release PRs:** after each merge to master, release-please opens or updates one release PR per app with releasable commits (version bump + `CHANGELOG.md`). CI runs on it. Merge it when you want to release.
 
-4. **Release automation:**
-   - `version.yml` dispatches the release workflow (admin: push an `admin-v*` tag)
-   - Docker images are built and pushed
-   - GitHub releases are created by `release.yml` for tag-push runs (see the known caveats in [ci-cd-setup.md](/docs/operations/ci-cd-setup.md))
+4. **Release automation:** merging a release PR makes `release.yml` tag and create the GitHub Release, then build that app in the same run (API image pushed to ghcr.io; client APK or admin `dist/` zip attached to the release)
 
 ### Example Workflow
 
 ```bash
 # January 10 - Merge PR with feat(api): add wine filtering endpoint
-# Result:
-# - api-v1.1.0 (minor bump from feat)
-# - client-v1.1.0 (expected to also be minor: feat should release both apps whatever the scope)
-# - admin-v1.0.0 (no change: admin is never auto-released)
+# Result: release PR "chore(release): release api 1.1.0" opens (client and admin untouched)
 
-# January 12 - Merge PR with fix(mobile): fix authentication bug
-# Result:
-# - api-v1.1.1 (expected to also be patch: fix should release both apps whatever the scope)
-# - client-v1.1.1 (patch bump from fix)
-# - admin-v1.0.0 (no change)
+# January 12 - Merge PR with fix(admin): fix authentication bug
+# Result: release PR "chore(release): release admin 1.0.1" opens; the api PR stays open
+
+# January 13 - Merge the api release PR
+# Result: api-v1.1.0 tag + GitHub Release, API image built in the same run
 ```
 
 ## 📦 Snapshot Builds
@@ -217,7 +206,7 @@ git push origin fix/critical-auth-bug
 # Open PR with "HOTFIX" in title
 # Example: "HOTFIX: Fix critical authentication bug"
 
-# After review and merge, version.yml is meant to release it (see the caveats in ci-cd-setup.md)
+# After review and merge, merge the release PR release-please opens to release it
 ```
 
 ### Regular Bug Fixes
@@ -320,7 +309,7 @@ Update docs when you:
 ### Common Questions
 
 **Q: What happened to changesets?**
-A: We've moved to automated versioning with semantic-release. No manual changesets needed!
+A: We've moved to automated versioning with release-please. No manual changesets needed!
 
 **Q: My commit was rejected - what do I do?**
 A: Fix the commit message to follow the conventional format with required scope:
@@ -330,7 +319,7 @@ git commit -m "feat(api): add wine filtering endpoint"
 ```
 
 **Q: Do I need to bump versions manually?**
-A: No, versions are derived from your commits by semantic-release (see the known caveats in [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)).
+A: No, versions are derived from your commits by release-please and land through a release PR (see [ci-cd-setup.md](/docs/operations/ci-cd-setup.md)).
 
 **Q: How do I indicate a breaking change?**
 A: Add a `BREAKING CHANGE:` footer to your commit:

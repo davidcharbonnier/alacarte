@@ -10,7 +10,7 @@ Welcome to the centralized documentation for the À la carte platform.
 - [Local Development](getting-started/local-development.md) - Complete development setup
 
 ### Architecture
-- ⭐ [Monorepo Strategy](architecture/monorepo-strategy.md) - semantic-release, conventional commits, and release management
+- ⭐ [Monorepo Strategy](architecture/monorepo-strategy.md) - release-please, conventional commits, and release management
 - [Overhaul Plan](architecture/overhaul-plan.md) - Rust API, Expo, web app, pnpm + turborepo, CI rebuild: decisions and PR roadmap
 
 ### Features (Cross-App)
@@ -110,7 +110,7 @@ Covers:
 **Key points:**
 - All commits must follow conventional format
 - Scope is required: `feat(api):`, `fix(mobile):`, etc.
-- Commit messages drive versioning (release automation has known caveats)
+- Commit messages drive versioning (release-please release PRs)
 - See [Monorepo Strategy](architecture/monorepo-strategy.md) for complete details
 
 ### Contributing to Documentation

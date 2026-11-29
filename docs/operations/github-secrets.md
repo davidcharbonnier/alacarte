@@ -33,7 +33,12 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
    - Password for the specific key (often same as keystore password)
    - Used by: Production release builds of Flutter client
 
-5. **`GITHUB_TOKEN`**
+5. **`RELEASE_APP_PRIVATE_KEY`**
+   - Private key (`.pem` content) of the release GitHub App; the App ID goes in the repository **variable** `RELEASE_APP_ID` (Settings → Secrets and variables → Actions → Variables)
+   - App setup: [ci-cd-setup.md](ci-cd-setup.md#release-github-app)
+   - Used by: `release.yml` (release-please creates release PRs with an App token so CI runs on them)
+
+6. **`GITHUB_TOKEN`**
    - ✅ Automatically provided by GitHub Actions
    - No setup needed
 
@@ -106,7 +111,13 @@ Variables to add:
 | `CLIENT_KEYSTORE_PASSWORD` | String | Keystore password |
 | `CLIENT_KEY_ALIAS` | String | Key alias in keystore |
 | `CLIENT_KEY_PASSWORD` | String | Key password |
+| `RELEASE_APP_PRIVATE_KEY` | String | Private key of the release GitHub App |
 | `GITHUB_TOKEN` | Auto | Provided automatically by GitHub |
+
+### Variables (Repository Level)
+| Variable Name | Description |
+|---------------|-------------|
+| `RELEASE_APP_ID` | ID of the release GitHub App |
 
 ### Variables (Environment Level)
 
@@ -135,6 +146,7 @@ Variables to add:
   - [ ] `CLIENT_KEYSTORE_PASSWORD` added
   - [ ] `CLIENT_KEY_ALIAS` added
   - [ ] `CLIENT_KEY_PASSWORD` added
+  - [ ] `RELEASE_APP_PRIVATE_KEY` added, `RELEASE_APP_ID` variable added (release GitHub App created and installed)
 
 - [ ] **Dev Environment Created**
   - [ ] `CLIENT_API_BASE_URL` added
@@ -156,7 +168,7 @@ After setting up all secrets and variables, verify by:
 
 1. **Check Repository Secrets:**
    - Settings → Secrets and variables → Actions → Secrets
-   - Should see: `CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`
+   - Should see: `CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`, `RELEASE_APP_PRIVATE_KEY`
 
 2. **Check Dev Environment:**
    - Settings → Environments → dev → Environment variables

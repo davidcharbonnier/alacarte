@@ -8,7 +8,7 @@ Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-versi
 
 Infrastructure: Google Cloud Run + Neon Postgres, Docker, GitHub Actions CI/CD.
 
-CI (`.github/workflows/ci.yml`, PRs to `master`): job `js` runs `pnpm turbo run lint typecheck test build --affected`; jobs `legacy-api-go` and `legacy-client-flutter` run only when their `legacy/` dir or `ci.yml` changes (job-level `if`, so skipped jobs still satisfy required checks — never use workflow-level `paths:` filters). `pr-title.yml` lints the PR title. `renovate.json` configures dependency updates (weekly, grouped, patch automerge). Any new workspace package must expose `lint`/`typecheck`/`test`/`build` scripts as relevant so `js` picks it up. Required checks on `master`: `js`, `pr-title`, and while legacy exists `changes`, `legacy-api-go`, `legacy-client-flutter`. Details: `docs/operations/ci-cd-setup.md`.
+CI (`.github/workflows/ci.yml`, PRs to `master`): job `js` runs `pnpm turbo run lint typecheck test build --affected`; jobs `legacy-api-go` and `legacy-client-flutter` run only when their `legacy/` dir or `ci.yml` changes (job-level `if`, so skipped jobs still satisfy required checks — never use workflow-level `paths:` filters). `pr-title.yml` lints the PR title (release PR titles must pass it too: see `pull-request-title-pattern` in `release-please-config.json`). `release.yml` (push to `master`) runs release-please and the release builds. `renovate.json` configures dependency updates (weekly, grouped, patch automerge). Any new workspace package must expose `lint`/`typecheck`/`test`/`build` scripts as relevant so `js` picks it up. Required checks on `master`: `js`, `pr-title`, and while legacy exists `changes`, `legacy-api-go`, `legacy-client-flutter`. Details: `docs/operations/ci-cd-setup.md`.
 
 ## Global Rules
 
@@ -18,12 +18,12 @@ Format: `<type>(<scope>): <subject>` — rules in `commitlint.config.js`, checke
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - Scopes (required): `api`, `mobile`, `web`, `admin`, `ui`, `api-client`, `domain`, `i18n`, `contract-tests`, `ci`, `deps`, `docs`, `release`, `repo`
-- `feat` → minor bump, `fix` → patch bump, `BREAKING CHANGE:` footer → major bump
+- `feat` → minor bump, `fix`/`perf`/`revert` → patch bump, `BREAKING CHANGE:` footer or `!` → major bump (other types never release; the PR squash title is what release-please reads)
 - Branch naming: `feat/`, `fix/`, `refactor/`, `docs/`, `chore/`
 
 ### Versioning
 
-Driven by semantic-release for api and client (automation has known CI caveats: see `docs/operations/ci-cd-setup.md`) (`api-v*`, `client-v*`); admin tags (`admin-v*`) are pushed manually. CHANGELOG.md for api and client. PR snapshots: `pr-{number}.{increment}`.
+release-please, manifest mode (`release-please-config.json`, `.release-please-manifest.json`), run by `.github/workflows/release.yml` on push to `master`. One release PR per app (`legacy/api-go` → `api-v*`, `legacy/client-flutter` → `client-v*`, `apps/admin` → `admin-v*`); a commit releases the apps whose directory it touches, whatever its scope. Merging a release PR tags, creates the GitHub Release and builds that app in the same run (`build-*` jobs gated on `<path>--release_created` outputs). `workflow_dispatch` with a `tag` rebuilds a tag. The release PR is opened with a GitHub App token (`RELEASE_APP_ID` variable, `RELEASE_APP_PRIVATE_KEY` secret) so CI runs on it. A new released app needs an entry in the config and manifest and a build job in `release.yml`. CHANGELOG.md per released app, written by release-please. PR snapshots: `pr-{number}.{increment}`. Details: `docs/operations/ci-cd-setup.md`.
 
 ### Documentation
 
