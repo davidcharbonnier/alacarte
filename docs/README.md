@@ -33,6 +33,7 @@ Welcome to the centralized documentation for the À la carte platform.
 
 #### API (Backend)
 - [API Overview](api/README.md) - REST API documentation
+- [Rust API](api/rust-api.md) - Rust API skeleton: config, Docker, baseline migration
 - [Authentication System](api/authentication-system.md) - OAuth and JWT implementation
 - [Endpoints](api/endpoints.md) - API reference
 - [Security](api/security.md) - Security improvements

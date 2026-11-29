@@ -1,0 +1,10 @@
+{
+  "name": "@alacarte/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --release --locked",
+    "lint": "cargo clippy --all-targets --locked -- -D warnings",
+    "test": "cargo test --locked"
+  }
+}
