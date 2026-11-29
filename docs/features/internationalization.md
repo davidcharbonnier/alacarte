@@ -21,7 +21,7 @@
 
 ### 1. Install Dependencies
 ```bash
-cd apps/client
+cd legacy/client-flutter
 flutter pub get
 ```
 

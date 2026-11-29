@@ -30,6 +30,7 @@
     "zod": "^4.1.11"
   },
   "devDependencies": {
+    "@alacarte/tsconfig": "workspace:*",
     "@tanstack/router-devtools": "^1.87.0",
     "@tanstack/router-plugin": "^1.87.0",
     "@types/node": "^20",

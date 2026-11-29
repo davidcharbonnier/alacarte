@@ -1,5 +1,5 @@
 include:
-  - path: ./apps/api/docker-compose.yaml
+  - path: ./legacy/api-go/docker-compose.yaml
   - path: ./apps/admin/docker-compose.yaml
 
 networks:

@@ -5,7 +5,7 @@ The current CI/CD system lacks intelligent change detection, independent app ver
 ## What Changes
 
 - **BREAKING**: Complete rewrite of GitHub Actions CI/CD workflows from scratch
-- Implement intelligent change detection based on file paths (apps/client, apps/admin, apps/api) excluding .md files
+- Implement intelligent change detection based on file paths (legacy/client-flutter, apps/admin, legacy/api-go) excluding .md files
 - Add independent versioning per application (api, client, admin) with automatic semantic version bumps based on conventional commits
 - Build and publish a Docker image for the API and a static `dist/` artifact for Admin
 - Build and publish APK for Client application

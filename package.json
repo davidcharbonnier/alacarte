@@ -1,0 +1,13 @@
+{
+  "name": "alacarte",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2"
+  }
+}

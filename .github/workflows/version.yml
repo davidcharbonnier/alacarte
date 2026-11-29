@@ -32,11 +32,11 @@ jobs:
         node-version: '20'
 
     - name: Install dependencies
-      working-directory: ./apps/api
+      working-directory: ./legacy/api-go
       run: npm ci --ignore-scripts
 
     - name: Run semantic-release
-      working-directory: ./apps/api
+      working-directory: ./legacy/api-go
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: npx semantic-release
@@ -76,11 +76,11 @@ jobs:
         node-version: '20'
 
     - name: Install dependencies
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: npm ci --ignore-scripts
 
     - name: Run semantic-release
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: npx semantic-release

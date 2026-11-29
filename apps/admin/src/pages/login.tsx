@@ -34,7 +34,7 @@ export function LoginPage() {
                 <br />
                 3. Put the client ID in <code>apps/admin/.env</code> as <code>VITE_GOOGLE_CLIENT_ID=...</code>.
                 <br />
-                4. Restart <code>npm run dev</code> (Vite loads env at startup).
+                4. Restart <code>pnpm dev</code> (Vite loads env at startup).
               </Typography>
             </Stack>
           </CardContent>

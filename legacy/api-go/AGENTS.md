@@ -1,4 +1,4 @@
-# apps/api — Go REST API
+# legacy/api-go — Go REST API
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 
 ## Ownership
 
-- Code: `apps/api/`
+- Code: `legacy/api-go/`
 - Docs: `docs/api/`
 - Release tag: `api-v*`
 - Docker image: `ghcr.io/{repo}-api`
@@ -20,10 +20,10 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 - Schema system: Dynamic item schemas with validation engine, schema registry, hybrid JSON+EAV storage (JSON column for fast reads, EAV rows for filtering, written in the same transaction; in-memory registry cache is fine — writes are infrequent and it's a single Cloud Run instance (`max-instances: 1`, see `docs/api/deployment.md`; raising it needs a shared cache) — and invalidated on schema writes; planned future direction: drop EAV for jsonb + GIN indexes)
 - Dynamic item endpoints: `/api/items/:type` adapts to any active schema
 - DB migrations (GORM AutoMigrate) run automatically on startup; `RUN_CLEANUP_MIGRATION=true` runs the one-off post-migration cleanup job instead of the server
-- Environment: `.env` file in `apps/api/`, single `DATABASE_URL` for database connection
+- Environment: `.env` file in `legacy/api-go/`, single `DATABASE_URL` for database connection
 - Tests: Go native testing (`go test`), files named `*_test.go`
 - Code style: `gofmt`, Effective Go conventions
-- CHANGELOG in `apps/api/CHANGELOG.md`
+- CHANGELOG in `legacy/api-go/CHANGELOG.md`
 
 ## Work Guidance
 
@@ -43,4 +43,4 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 
 ## Child DOX Index
 
-No children. Flat structure under `apps/api/`.
+No children. Flat structure under `legacy/api-go/`.

@@ -1,19 +1,19 @@
 services:
   admin:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: apps/admin/Dockerfile
     restart: unless-stopped
     ports:
       - "3000:3000"
     env_file:
       - ./.env
     volumes:
-      - ./src:/app/src
-      - ./index.html:/app/index.html
-      - ./vite.config.ts:/app/vite.config.ts
-      - ./tsconfig.json:/app/tsconfig.json
-      - /app/node_modules
+      - ./src:/app/apps/admin/src
+      - ./index.html:/app/apps/admin/index.html
+      - ./vite.config.ts:/app/apps/admin/vite.config.ts
+      - ./tsconfig.json:/app/apps/admin/tsconfig.json
+      - /app/apps/admin/node_modules
     depends_on:
       api:
         condition: service_started

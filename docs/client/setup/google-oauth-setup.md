@@ -103,7 +103,7 @@ This works because Android uses `serverClientId` to generate tokens with web cli
 ## 📱 Frontend Configuration
 
 ### **App Configuration**
-Set the web client ID in `apps/client/.env` (read via dotenv; `AppConfig.googleWebClientId` returns it):
+Set the web client ID in `legacy/client-flutter/.env` (read via dotenv; `AppConfig.googleWebClientId` returns it):
 ```bash
 GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 ```
@@ -162,13 +162,13 @@ Backend (validates against web client)
 ### **Local Development**
 ```bash
 # 1. Clone and setup backend (if not already deployed)
-cd apps/api
+cd legacy/api-go
 go mod tidy
 go run main.go
 # Should show: "🔐 Google OAuth enabled"
 
 # 2. Setup frontend
-cd apps/client
+cd legacy/client-flutter
 flutter pub get
 flutter run -d android  # For Android testing (the only target that can sign in)
 flutter run -d chrome   # UI work only: Flutter web cannot sign in today
@@ -194,7 +194,7 @@ flutter run -d chrome   # UI work only: Flutter web cannot sign in today
 
 #### **Backend: Token audience mismatch**
 - **Cause**: Web client ID mismatch between frontend and backend
-- **Solution**: Ensure the same client ID in `apps/client/.env` (`GOOGLE_CLIENT_ID`) and the backend environment
+- **Solution**: Ensure the same client ID in `legacy/client-flutter/.env` (`GOOGLE_CLIENT_ID`) and the backend environment
 
 #### **Backend: Invalid token**
 - **Cause**: Google OAuth consent screen not published or scopes missing
@@ -269,7 +269,7 @@ flutter build appbundle --release
 
 ### **For New Developers**
 1. **Google Console**: Set up OAuth clients following this guide
-2. **Environment Setup**: Configure the client ID in `apps/client/.env`
+2. **Environment Setup**: Configure the client ID in `legacy/client-flutter/.env`
 3. **Test Authentication**: Verify OAuth flow on your platform
 4. **Profile Completion**: Test display name setup workflow
 

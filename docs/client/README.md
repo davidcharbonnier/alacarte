@@ -4,7 +4,7 @@ This is the central entry point for all client‑side documentation.
 
 ## 📚 Documentation Index
 
-- **Quick Start** – See the repository README for the client app: [/apps/client/README.md](/apps/client/README.md)
+- **Quick Start** – See the repository README for the client app: [/legacy/client-flutter/README.md](/legacy/client-flutter/README.md)
 - **Authentication System** – Detailed front‑end authentication guide: [/docs/client/authentication-system.md](/docs/client/authentication-system.md)
 - **Privacy Model** – Front‑end privacy handling: [/docs/client/privacy-model.md](/docs/client/privacy-model.md)
 - **Cache Management** – Client caching and refresh behavior: [/docs/client/cache-management.md](/docs/client/cache-management.md)

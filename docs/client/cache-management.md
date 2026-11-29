@@ -29,8 +29,8 @@ On the API side, schema responses carry an `ETag` and `Cache-Control: public, ma
 
 ### 1. Item Lists — Riverpod State (Memory Only)
 
-**Location**: `apps/client/lib/providers/dynamic_item_provider.dart`  
-**Helpers**: `apps/client/lib/utils/item_provider_helper.dart`
+**Location**: `legacy/client-flutter/lib/providers/dynamic_item_provider.dart`  
+**Helpers**: `legacy/client-flutter/lib/utils/item_provider_helper.dart`
 
 `DynamicItemState` holds per-type maps:
 
@@ -52,7 +52,7 @@ Screens never touch the notifier directly; they go through `ItemProviderHelper` 
 
 ### 2. Schema Cache — In-Memory, 5-Minute TTL + ETag
 
-**Location**: `apps/client/lib/services/schema_service.dart` (`SchemaService` singleton)  
+**Location**: `legacy/client-flutter/lib/services/schema_service.dart` (`SchemaService` singleton)  
 **Exposed via**: `schemaProvider` (`lib/providers/schema_provider.dart`)
 
 `SchemaService` keeps three per-schema maps:
@@ -71,19 +71,19 @@ Behavior:
 
 ### 3. Community Stats Cache — In-Memory, 5-Minute TTL
 
-**Location**: `apps/client/lib/services/api_service.dart` (`_communityStatsCache`)
+**Location**: `legacy/client-flutter/lib/services/api_service.dart` (`_communityStatsCache`)
 
 Per-item community stats (`/api/stats/community/:id`) cached for 5 minutes, keyed by item. Cleared wholesale via `clearCommunityStatsCache()` on pull-to-refresh, or per-provider via `ref.invalidate(communityStatsProvider)`.
 
 ### 4. Ratings Cache — In-Memory, 5-Minute TTL
 
-**Location**: `apps/client/lib/services/rating_service.dart`
+**Location**: `legacy/client-flutter/lib/services/rating_service.dart`
 
 Ratings cached per viewer (`_ratingsByViewerCache`, keyed by viewer id, 5-minute expiry). `clearCache({viewerId})` clears one viewer's entries or all. Called after rating changes — see [Rating System](/docs/features/rating-system.md).
 
 ### 5. Image Cache — Disk, via `cached_network_image`
 
-**Location**: `apps/client/lib/widgets/items/item_image.dart` (all item images render through `CachedNetworkImage`)
+**Location**: `legacy/client-flutter/lib/widgets/items/item_image.dart` (all item images render through `CachedNetworkImage`)
 
 - `cached_network_image` ^3.4.1 backs onto `DefaultCacheManager` — files persist across app restarts (unlike all in-memory caches above)
 - No custom `stalePeriod` or cache-size configuration; package defaults apply
@@ -91,7 +91,7 @@ Ratings cached per viewer (`_ratingsByViewerCache`, keyed by viewer id, 5-minute
 
 ### 6. API-Side Schema Cache (for context)
 
-The API (`apps/api/services/schema_registry.go`) keeps an in-memory `SchemaRegistry` of `CachedSchema` entries with a `VersionHash`. `GET /api/schemas/{type}` returns:
+The API (`legacy/api-go/services/schema_registry.go`) keeps an in-memory `SchemaRegistry` of `CachedSchema` entries with a `VersionHash`. `GET /api/schemas/{type}` returns:
 
 - `ETag: <VersionHash>`
 - `Cache-Control: public, max-age=300`

@@ -175,7 +175,7 @@ Never hardcode light-only colors. Use palette roles, surface containers, and acc
 - M3 surface containers are first-class palette roles — prefer them over `elevation` shadows
 - Icons via the curated registry in `src/lib/icons/icon-registry.ts` (no namespace import)
 - Item types have no frontend color list: read `schema.color` / `schema.icon` at render with `getAccentColor` / `resolveIcon`
-- Verify with `npm run build` (Vite production build only; it does not type-check) and `npm run typecheck`
+- Verify with `pnpm turbo build typecheck --filter=@alacarte/admin` (`build` is Vite only and does not type-check)
 
 ## Related Documentation
 

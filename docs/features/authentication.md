@@ -36,7 +36,7 @@ All three apps share this flow. Only the Google-side sign-in UI and token storag
 ## 🔑 Token Lifecycle
 
 - **Single access token** — the backend issues one JWT per sign-in. There are no refresh tokens or `/auth/refresh` / `/auth/logout` endpoints today; when the token expires, the client simply signs in again.
-- **Lifetime:** 24 hours (`GenerateJWT` in `apps/api/utils/jwt.go`).
+- **Lifetime:** 24 hours (`GenerateJWT` in `legacy/api-go/utils/jwt.go`).
 - **Signing:** HS256 with `JWT_SECRET_KEY` (64+ character random secret).
 - **Claims:** `user_id`, `email`, `display_name` + standard registered claims (`exp`, `iat`, issuer `alacarte-api`).
 - **Transport:** Sent as `Authorization: Bearer <jwt>` on every API request; backend validates signature and expiry on each call.
@@ -82,12 +82,12 @@ Admin status is a backend concern, checked once per login via `GET /api/auth/che
 ### Environment Variables (all apps)
 
 ```bash
-# Backend (apps/api)
+# Backend (legacy/api-go)
 JWT_SECRET_KEY=your-64-char-secret
 GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 INITIAL_ADMIN_EMAIL=admin@example.com
 
-# Flutter client (apps/client)
+# Flutter client (legacy/client-flutter)
 API_BASE_URL=http://localhost:8080
 GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 

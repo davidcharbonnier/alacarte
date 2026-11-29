@@ -65,7 +65,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
         }
-        // debug also sets applicationIdSuffix = ".debug"; see apps/client/android/app/build.gradle.kts for the full file
+        // debug also sets applicationIdSuffix = ".debug"; see legacy/client-flutter/android/app/build.gradle.kts for the full file
     }
 }
 
@@ -169,7 +169,7 @@ void main() async {
 ```
 
 #### 2. Network API Configuration
-**File**: `apps/client/.env` (not committed; see [apps/client/README.md](/apps/client/README.md#environment-variables))
+**File**: `legacy/client-flutter/.env` (not committed; see [legacy/client-flutter/README.md](/legacy/client-flutter/README.md#environment-variables))
 ```bash
 API_BASE_URL=http://192.168.0.22:8080   # Replace with your computer's IP
 GOOGLE_CLIENT_ID=your-web-client-id
@@ -228,12 +228,12 @@ flutter pub get
    hostname -I
    ```
 
-2. **Update `API_BASE_URL`** in `apps/client/.env`
+2. **Update `API_BASE_URL`** in `legacy/client-flutter/.env`
 
 3. **Ensure backend accepts network connections**:
    ```bash
    # Backend should bind to all interfaces
-   cd apps/api
+   cd legacy/api-go
    go run main.go  # Should start on :8080, not localhost:8080
    ```
 
@@ -324,7 +324,7 @@ rm -rf ~/.gradle/daemon
 ### Daily Development Process
 1. **Start backend API**:
    ```bash
-   cd apps/api && go run main.go
+   cd legacy/api-go && go run main.go
    ```
 
 2. **Start Flutter app**:
@@ -339,7 +339,7 @@ rm -rf ~/.gradle/daemon
    ```
 
 ### Testing Network Changes
-1. **Update `API_BASE_URL`** in `apps/client/.env`
+1. **Update `API_BASE_URL`** in `legacy/client-flutter/.env`
 2. **Hot reload** or restart app
 3. **Verify connectivity** in app (should show online status)
 4. **Test API functionality** (authentication, rating operations)

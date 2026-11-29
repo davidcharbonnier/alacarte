@@ -16,7 +16,7 @@ Complete guide for configuring Google OAuth specifically for Android development
 #### **Debug Certificate (Development)**
 ```bash
 # Navigate to your Flutter project
-cd apps/client
+cd legacy/client-flutter
 
 # Get debug SHA-1 fingerprint
 keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android
@@ -54,10 +54,10 @@ keytool -list -v -alias your-release-alias -keystore path/to/your-release.keysto
 
 ### **Step 3: Flutter Configuration**
 
-Your Flutter app reads the client ID from `apps/client/.env` (exposed as `AppConfig.googleWebClientId`):
+Your Flutter app reads the client ID from `legacy/client-flutter/.env` (exposed as `AppConfig.googleWebClientId`):
 
 ```dart
-// apps/client/.env (read via dotenv; AppConfig.googleWebClientId returns it)
+// legacy/client-flutter/.env (read via dotenv; AppConfig.googleWebClientId returns it)
 GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 
 // lib/services/auth_service.dart (google_sign_in ^7.2.0)
@@ -193,7 +193,7 @@ iOS App (future) → Uses serverClientId → Backend validates ✅
 ### **Android App**
 - [ ] `google_sign_in` dependency added
 - [ ] Package name matches Google Console (`com.alacarte.alc_client`)
-- [ ] `apps/client/.env` contains the correct web client ID
+- [ ] `legacy/client-flutter/.env` contains the correct web client ID
 - [ ] AuthService uses serverClientId configuration
 
 ### **Backend**

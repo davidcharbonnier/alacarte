@@ -44,8 +44,8 @@ jobs:
     - name: Build and push API
       uses: docker/build-push-action@v5
       with:
-        context: ./apps/api
-        file: ./apps/api/Dockerfile
+        context: ./legacy/api-go
+        file: ./legacy/api-go/Dockerfile
         push: true
         tags: |
           ghcr.io/${{ github.repository }}-api:${{ steps.version.outputs.version }}
@@ -71,7 +71,7 @@ jobs:
         echo "tag=$TAG" >> $GITHUB_OUTPUT
 
     - name: Create .env file
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: |
         cat << EOF > .env
         API_BASE_URL=${{ vars.CLIENT_API_BASE_URL }}
@@ -93,7 +93,7 @@ jobs:
         cache: "gradle"
 
     - name: Setup Android Keystore
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: |
         echo "${{ secrets.CLIENT_KEYSTORE_BASE64 }}" | base64 -d > android/app/release-keystore.jks
         cat << EOF > android/key.properties
@@ -104,22 +104,22 @@ jobs:
         EOF
 
     - name: Install dependencies
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter pub get
 
     - name: Generate localizations
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter gen-l10n
 
     - name: Build APK
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter build apk --release
 
     - name: Upload APK artifact
       uses: actions/upload-artifact@v4
       with:
         name: client-apk-${{ steps.version.outputs.version }}
-        path: apps/client/build/app/outputs/flutter-apk/app-release.apk
+        path: legacy/client-flutter/build/app/outputs/flutter-apk/app-release.apk
 
   build-admin:
     if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/admin-v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '' && startsWith(inputs.tag, 'admin-v'))
@@ -138,20 +138,18 @@ jobs:
         echo "version=$VERSION" >> $GITHUB_OUTPUT
         echo "tag=$TAG" >> $GITHUB_OUTPUT
 
+    - uses: pnpm/action-setup@v6
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
-        cache: 'npm'
-        cache-dependency-path: apps/admin/package-lock.json
+        node-version-file: .node-version
+        cache: pnpm
 
     - name: Install dependencies
-      working-directory: ./apps/admin
-      run: npm ci --ignore-scripts
+      run: pnpm install --frozen-lockfile --ignore-scripts
 
     - name: Build SPA
-      working-directory: ./apps/admin
-      run: npm run build
+      run: pnpm turbo build --filter=@alacarte/admin
       env:
         VITE_API_URL: ${{ vars.ADMIN_VITE_API_URL }}
         VITE_GOOGLE_CLIENT_ID: ${{ vars.ADMIN_VITE_GOOGLE_CLIENT_ID }}
@@ -238,8 +236,8 @@ jobs:
           echo "\`\`\`" >> release_notes.md
           echo "" >> release_notes.md
           echo "### 📝 Changelog" >> release_notes.md
-          if [ -f "apps/api/CHANGELOG.md" ]; then
-            echo "See [API Changelog](./apps/api/CHANGELOG.md) for detailed changes." >> release_notes.md
+          if [ -f "legacy/api-go/CHANGELOG.md" ]; then
+            echo "See [API Changelog](./legacy/api-go/CHANGELOG.md) for detailed changes." >> release_notes.md
           else
             echo "$CHANGELOG" >> release_notes.md
           fi
@@ -249,8 +247,8 @@ jobs:
           echo "Download the APK from the assets below." >> release_notes.md
           echo "" >> release_notes.md
           echo "### 📝 Changelog" >> release_notes.md
-          if [ -f "apps/client/CHANGELOG.md" ]; then
-            echo "See [Client Changelog](./apps/client/CHANGELOG.md) for detailed changes." >> release_notes.md
+          if [ -f "legacy/client-flutter/CHANGELOG.md" ]; then
+            echo "See [Client Changelog](./legacy/client-flutter/CHANGELOG.md) for detailed changes." >> release_notes.md
           else
             echo "$CHANGELOG" >> release_notes.md
           fi

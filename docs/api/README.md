@@ -9,7 +9,7 @@ This documentation serves as the **primary reference for API developers** workin
 ## 📚 Documentation Structure
 
 ### Quick Start & Reference
-- **[API Quick Start](/apps/api/README.md)** - Getting started with the API
+- **[API Quick Start](/legacy/api-go/README.md)** - Getting started with the API
 - **[API Endpoints Reference](endpoints.md)** - Complete endpoint documentation
 
 ### Deployment & Operations
@@ -28,16 +28,16 @@ For feature documentation that spans multiple applications (API, Client, Admin):
 - **[Rating System](/docs/features/rating-system.md)** - Polymorphic rating system
 
 ### App-Specific Documentation
-- **[API Implementation Details](/apps/api/README.md)** - Detailed API setup and usage
+- **[API Implementation Details](/legacy/api-go/README.md)** - Detailed API setup and usage
 - **[Client Documentation](/docs/client/)** - Flutter client documentation
 - **[Admin Documentation](/docs/admin/)** - Admin SPA documentation
 
 ## 🚀 Quick Links
 
 **Common Tasks:**
-- [Running migrations](/apps/api/README.md#running-migrations) - Automatic on startup
-- [Seeding data](/apps/api/README.md#seeding-data) - Development data setup
-- [Testing endpoints](/apps/api/README.md#testing-endpoints) - API testing examples
+- [Running migrations](/legacy/api-go/README.md#running-migrations) - Automatic on startup
+- [Seeding data](/legacy/api-go/README.md#seeding-data) - Development data setup
+- [Testing endpoints](/legacy/api-go/README.md#testing-endpoints) - API testing examples
 
 **API Reference:**
 - [Authentication endpoints](endpoints.md#-authentication)

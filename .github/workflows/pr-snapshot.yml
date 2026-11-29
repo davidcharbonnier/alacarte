@@ -85,13 +85,13 @@ jobs:
       with:
         go-version: '1.21'
         cache: true
-        cache-dependency-path: apps/api/go.sum
+        cache-dependency-path: legacy/api-go/go.sum
     - name: Ensure Docker is available
       run: |
         docker --version
         docker info
     - name: Run tests
-      working-directory: ./apps/api
+      working-directory: ./legacy/api-go
       run: go test ./...
 
   test-client:
@@ -106,7 +106,7 @@ jobs:
         flutter-version: "3.35.4"
         channel: "stable"
     - name: Create .env file
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: |
         cat << EOF > .env
         API_BASE_URL=http://localhost:8080
@@ -114,13 +114,13 @@ jobs:
         APP_VERSION=${{ needs.generate-version.outputs.snapshot_version }}
         EOF
     - name: Install dependencies
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter pub get
     - name: Generate localizations
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter gen-l10n
     - name: Run tests
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter test
 
   test-admin:
@@ -129,21 +129,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v6
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
-        cache: 'npm'
-        cache-dependency-path: apps/admin/package-lock.json
+        node-version-file: .node-version
+        cache: pnpm
     - name: Install dependencies
-      working-directory: ./apps/admin
-      run: npm ci --ignore-scripts
-    - name: Typecheck
-      working-directory: ./apps/admin
-      run: npm run typecheck
-    - name: Run tests
-      working-directory: ./apps/admin
-      run: npm test
+      run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Typecheck and test
+      run: pnpm turbo typecheck test --filter=@alacarte/admin
 
   build-api:
     needs: [detect-changes, generate-version, test-api]
@@ -162,8 +157,8 @@ jobs:
     - name: Build and push API
       uses: docker/build-push-action@v5
       with:
-        context: ./apps/api
-        file: ./apps/api/Dockerfile
+        context: ./legacy/api-go
+        file: ./legacy/api-go/Dockerfile
         push: true
         tags: |
           ghcr.io/${{ github.repository }}-api:${{ needs.generate-version.outputs.snapshot_version }}
@@ -179,7 +174,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Create .env file
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: |
         cat << EOF > .env
         API_BASE_URL=${{ vars.CLIENT_API_BASE_URL }}
@@ -199,19 +194,19 @@ jobs:
         java-version: "17"
         cache: "gradle"
     - name: Install dependencies
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter pub get
     - name: Generate localizations
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter gen-l10n
     - name: Build APK
-      working-directory: ./apps/client
+      working-directory: ./legacy/client-flutter
       run: flutter build apk --debug
     - name: Upload APK artifact
       uses: actions/upload-artifact@v4
       with:
         name: alacarte-client-${{ needs.generate-version.outputs.snapshot_version }}
-        path: apps/client/build/app/outputs/flutter-apk/app-debug.apk
+        path: legacy/client-flutter/build/app/outputs/flutter-apk/app-debug.apk
         retention-days: 30
 
   build-admin:
@@ -221,18 +216,16 @@ jobs:
     environment: dev
     steps:
     - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v6
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
-        cache: 'npm'
-        cache-dependency-path: apps/admin/package-lock.json
+        node-version-file: .node-version
+        cache: pnpm
     - name: Install dependencies
-      working-directory: ./apps/admin
-      run: npm ci --ignore-scripts
+      run: pnpm install --frozen-lockfile --ignore-scripts
     - name: Build SPA
-      working-directory: ./apps/admin
-      run: npm run build
+      run: pnpm turbo build --filter=@alacarte/admin
       env:
         VITE_API_URL: ${{ vars.ADMIN_VITE_API_URL }}
         VITE_GOOGLE_CLIENT_ID: ${{ vars.ADMIN_VITE_GOOGLE_CLIENT_ID }}

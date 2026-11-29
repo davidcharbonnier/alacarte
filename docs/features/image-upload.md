@@ -31,7 +31,7 @@ The À la carte platform supports image uploads for all item types (cheese, gin,
 All item models include an optional `image_url` field:
 
 ```go
-// apps/api/models/itemModel.go — one generic Item model for all schema types
+// legacy/api-go/models/itemModel.go — one generic Item model for all schema types
 type Item struct {
     gorm.Model
     Name        string  `gorm:"type:varchar(255);index" json:"name"`
@@ -452,7 +452,7 @@ curl -X DELETE \
 
 ### Configuration
 - [Environment Variables](/docs/getting-started/local-development.md) - Storage configuration
-- Docker Setup: MinIO service in `apps/api/docker-compose.yaml`
+- Docker Setup: MinIO service in `legacy/api-go/docker-compose.yaml`
 
 ---
 

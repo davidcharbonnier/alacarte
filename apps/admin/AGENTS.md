@@ -38,9 +38,9 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 
 ## Verification
 
-- `npm run build` — production build (Vite only; type errors are caught by `npm run typecheck`)
-- `npm run dev` — Vite dev server with HMR
-- `npm run preview` — serve the built `dist/` locally
+- `pnpm turbo build typecheck --filter=@alacarte/admin` from the repo root (`build` is Vite only; type errors come from `typecheck`)
+- `pnpm --filter @alacarte/admin dev` — Vite dev server with HMR
+- `pnpm --filter @alacarte/admin preview` — serve the built `dist/` locally
 
 ## Child DOX Index
 
