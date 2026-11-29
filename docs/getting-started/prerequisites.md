@@ -5,9 +5,14 @@ Before you can run the À la carte project locally, you'll need to install the f
 ## Required Software
 
 ### Node.js
-- **Version:** >= 20.x
+- **Version:** see `.node-version` (24)
 - **Installation:** [Download Node.js](https://nodejs.org/)
 - **Verification:** `node --version`
+
+### pnpm
+- **Version:** pinned by `packageManager` in the root `package.json`
+- **Installation:** `corepack enable` (or [install pnpm](https://pnpm.io/installation))
+- **Verification:** `pnpm --version`
 
 ### Go
 - **Version:** >= 1.25 (go.mod requires 1.25.0)

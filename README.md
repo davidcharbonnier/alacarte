@@ -7,9 +7,12 @@ Multi-platform rating and sharing system for consumables (cheese, gin, wine, bee
 ```
 alacarte/
 ├── apps/
-│   ├── api/          # Go REST API (Gin + GORM + Postgres)
-│   ├── client/       # Flutter cross-platform app
-│   └── admin/        # Vite + React admin SPA
+│   └── admin/            # Vite + React admin SPA
+├── packages/
+│   └── tsconfig/         # Shared TS configs
+├── legacy/               # Pending replacement (see docs/architecture/overhaul-plan.md)
+│   ├── api-go/           # Go REST API (Gin + GORM + Postgres)
+│   └── client-flutter/   # Flutter cross-platform app
 ├── docs/             # Consolidated documentation
 └── .github/
     └── workflows/    # CI/CD pipelines
@@ -18,7 +21,7 @@ alacarte/
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js >= 20
+- Node.js (see `.node-version`) and pnpm (`corepack enable`)
 - Go >= 1.25
 - Flutter SDK >= 3.32
 - Docker & Docker Compose
@@ -30,10 +33,13 @@ alacarte/
 git clone <repository-url>
 cd alacarte
 
-# Install dependencies for all apps
-(cd apps/api && go mod download)
-(cd apps/client && flutter pub get)
-(cd apps/admin && npm install)
+# Install dependencies for all apps (pnpm workspace: apps/*, packages/*)
+pnpm install
+(cd legacy/api-go && go mod download)
+(cd legacy/client-flutter && flutter pub get)
+
+# Build all JS/TS apps through turbo
+pnpm turbo build
 ```
 
 ### Development
@@ -43,7 +49,7 @@ cd alacarte
 docker-compose up -d
 
 # Run Flutter client (separate terminal)
-cd apps/client && flutter run -d android   # Google sign-in works on Android only (see apps/client/README.md)
+cd legacy/client-flutter && flutter run -d android   # Google sign-in works on Android only (see legacy/client-flutter/README.md)
 ```
 
 See [Getting Started Guide](./docs/getting-started/) for detailed setup instructions.

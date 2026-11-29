@@ -48,7 +48,7 @@ Variables:
 - Runs tests in parallel for all apps:
   - **API:** `go test ./...`
   - **Client:** `flutter gen-l10n && flutter test`
-  - **Admin:** `npm run typecheck`, then `npm test` (the admin `test` script is a stub)
+  - **Admin:** `pnpm turbo typecheck test --filter=@alacarte/admin` (the admin `test` script is a stub)
 - Builds all apps in parallel (when any app has code changes):
   - **API:** Docker image with linux/amd64 (GHCR)
   - **Admin:** static `dist/` bundle (Vite build, uploaded as an artifact — no Docker image)
@@ -148,7 +148,7 @@ Admin release: admin-v1.2.5
 **Known caveats (as implemented, not yet fixed):**
 - (Takes effect once the `npm ci` caveat below is fixed; today the dispatch step is not reached.) `version.yml` dispatches `release.yml` for the latest `api-v*`/`client-v*` tag on every master push, even when semantic-release created no new tag. `release.yml` checks out master HEAD, so it can re-push `ghcr.io/{owner}/{repo}-api:{old version}` and `:latest` with newer code.
 - (Same: only reachable once the `npm ci` caveat below is fixed.) The `create-release` job derives the tag from `GITHUB_REF`, which is `refs/heads/master` on a dispatch run, so app, version and title come out empty and no usable GitHub Release is expected for dispatched api/client runs (not verified by a run). Manually pushed tags (e.g. `admin-v*`) resolve correctly. Fix: use `inputs.tag` in `create-release`.
-- The `release-api` and `release-client` jobs run `npm ci --ignore-scripts` in `apps/api` and `apps/client`, but no `package-lock.json` is tracked there (`apps/api/.gitignore` ignores it), and the root `package.json` that once made them workspace members was removed in `346c5c9` (2026-07-16). `npm ci` needs a lockfile, so `version.yml` is expected to fail at that step; the last automated release commit is `chore(release): 2.3.2` (2026-07-01). Fix: commit lockfiles for both apps (and drop the ignore line) or switch the step to `npm install`.
+- The `release-api` and `release-client` jobs run `npm ci --ignore-scripts` in `legacy/api-go` and `legacy/client-flutter`, but no `package-lock.json` is tracked there (`legacy/api-go/.gitignore` ignores it), and they are not members of the root pnpm workspace (`apps/*`, `packages/*`; the old npm workspace root was removed in `346c5c9`, 2026-07-16). `npm ci` needs a lockfile, so `version.yml` is expected to fail at that step; the last automated release commit is `chore(release): 2.3.2` (2026-07-01). Fix: commit lockfiles for both apps (and drop the ignore line) or switch the step to `npm install`.
 
 - `version.yml` sets only `permissions: contents: write`, but `gh workflow run` needs `actions: write`, so the dispatch step is expected to fail with a 403 even after the `npm ci` caveat is fixed (not verified by a run). Fix: add `actions: write` to `version.yml`.
 
@@ -257,7 +257,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ### Snapshot Build Failures
 
 **Issue:** API Docker build fails
-- Check `apps/api/Dockerfile` exists
+- Check `legacy/api-go/Dockerfile` exists
 - Verify GHCR credentials are set (GITHUB_TOKEN)
 - Review build logs for specific errors
 - Check if base images are accessible
@@ -275,15 +275,15 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ### Test Failures
 
 **Issue:** API tests fail
-- Run `go test ./...` locally in `apps/api`
+- Run `go test ./...` locally in `legacy/api-go`
 - Check for test flakiness
 
 **Issue:** Client tests fail
-- Run `flutter gen-l10n && flutter test` locally in `apps/client`
+- Run `flutter gen-l10n && flutter test` locally in `legacy/client-flutter`
 - Check for test flakiness
 
 **Issue:** Admin tests fail
-- Run `npm test` locally in `apps/admin`
+- Run `pnpm turbo typecheck test --filter=@alacarte/admin` locally
 - Check for test flakiness
 
 ### Release Issues
@@ -303,11 +303,12 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 
 ### Semantic Release Configuration
 
-Only `apps/api` and `apps/client` have a `.releaserc`. See the plugin list in [monorepo-strategy.md](../architecture/monorepo-strategy.md#-versioning-strategy). The GitHub Release itself is created by `release.yml`.
+Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the plugin list in [monorepo-strategy.md](../architecture/monorepo-strategy.md#-versioning-strategy). The GitHub Release itself is created by `release.yml`.
 
 ### Action Versions
 - `actions/checkout@v4`
-- `actions/setup-node@v4` (Node 20)
+- `actions/setup-node@v4` (admin jobs: `.node-version`, 24; `version.yml`: Node 20)
+- `pnpm/action-setup@v6` (version from `packageManager`)
 - `actions/setup-go@v5` (Go 1.21)
 - `actions/setup-java@v3` (Java 17, Zulu)
 - `actions/upload-artifact@v4`

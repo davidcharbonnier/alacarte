@@ -29,7 +29,7 @@ This will start:
 The Flutter client runs outside Docker for development:
 
 ```bash
-cd apps/client
+cd legacy/client-flutter
 flutter pub get
 
 # Android (the only target where Google sign-in works today):
@@ -40,7 +40,7 @@ flutter run -d android
 # flutter run -d linux
 ```
 
-Google sign-in currently works only on Android (web and desktop sign-in are a known gap, see [authentication](/docs/client/authentication-system.md)); use an Android emulator or device for anything behind login. On an emulator set `API_BASE_URL=http://10.0.2.2:8080` in `apps/client/.env`. On a physical device use your computer's LAN IP, and see the cleartext note in [android-setup.md](/docs/client/setup/android-setup.md).
+Google sign-in currently works only on Android (web and desktop sign-in are a known gap, see [authentication](/docs/client/authentication-system.md)); use an Android emulator or device for anything behind login. On an emulator set `API_BASE_URL=http://10.0.2.2:8080` in `legacy/client-flutter/.env`. On a physical device use your computer's LAN IP, and see the cleartext note in [android-setup.md](/docs/client/setup/android-setup.md).
 
 ## Individual App Development
 
@@ -51,7 +51,7 @@ Google sign-in currently works only on Android (web and desktop sign-in are a kn
 docker-compose up api postgres minio create-bucket
 
 # Or run without Docker (needs postgres + minio running, e.g. `docker-compose up -d postgres minio create-bucket`):
-cd apps/api
+cd legacy/api-go
 cp .env.example .env   # set DATABASE_URL and STORAGE_ENDPOINT hosts to localhost
 go mod download
 air  # hot-reload development server (requires the `air` tool installed; `go run main.go` also works)
@@ -64,15 +64,14 @@ air  # hot-reload development server (requires the `air` tool installed; `go run
 docker-compose up admin
 
 # Or run without Docker:
-cd apps/admin
-npm install
-npm run dev
+pnpm install
+pnpm --filter @alacarte/admin dev
 ```
 
 ### Client Only
 
 ```bash
-cd apps/client
+cd legacy/client-flutter
 flutter pub get
 flutter run -d android  # sign-in works on Android only
 ```
@@ -81,9 +80,9 @@ flutter run -d android  # sign-in works on Android only
 
 Each app has its own environment configuration:
 
-- **API**: Copy `apps/api/.env.example` to `apps/api/.env`
+- **API**: Copy `legacy/api-go/.env.example` to `legacy/api-go/.env`
 - **Admin**: Copy `apps/admin/.env.example` to `apps/admin/.env` (Docker) or `.env.local` (bare Vite)
-- **Client**: Create `apps/client/.env` with API URL and OAuth configuration
+- **Client**: Create `legacy/client-flutter/.env` with API URL and OAuth configuration
 
 Make sure these are configured before running.
 
@@ -128,7 +127,7 @@ docker-compose exec postgres psql -U rest_api -d rest_api
 
 ### Client Can't Connect to API
 
-1. Update `apps/client/.env` with correct API URL
+1. Update `legacy/client-flutter/.env` with correct API URL
 2. For Android emulator, use `10.0.2.2:8080` instead of `localhost:8080`
 3. For iOS simulator, use `localhost:8080`
 4. For web, use `http://localhost:8080`
@@ -141,9 +140,9 @@ docker-compose exec postgres psql -U rest_api -d rest_api
 
 ## Database Seeding
 
-Default schemas (cheese, gin, wine, coffee, chili-sauce) are seeded at API startup when `RUN_SEEDING=true` is set (already true in `apps/api/.env.example`). Item data can be bulk-imported via the admin endpoint `POST /admin/items/:type/seed` (JSON URL payload — see [API endpoints](../api/endpoints.md)).
+Default schemas (cheese, gin, wine, coffee, chili-sauce) are seeded at API startup when `RUN_SEEDING=true` is set (already true in `legacy/api-go/.env.example`). Item data can be bulk-imported via the admin endpoint `POST /admin/items/:type/seed` (JSON URL payload — see [API endpoints](../api/endpoints.md)).
 
-Note: the standalone scripts in `apps/api/scripts/` (including `seed.go`) are currently broken — they call an undefined `utils.MySQLConnect` and do not compile.
+Note: the standalone scripts in `legacy/api-go/scripts/` (including `seed.go`) are currently broken — they call an undefined `utils.MySQLConnect` and do not compile.
 
 ## Logs
 

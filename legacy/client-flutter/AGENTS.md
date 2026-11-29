@@ -1,4 +1,4 @@
-# apps/client — Flutter Mobile/Web Client
+# legacy/client-flutter — Flutter Mobile/Web Client
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Flutter application for the À la carte rating platform. Cross-platform client t
 
 ## Ownership
 
-- Code: `apps/client/`
+- Code: `legacy/client-flutter/`
 - Docs: `docs/client/`
 - Release tag: `client-v*`
 - Package name: `alc_client`
@@ -21,8 +21,8 @@ Flutter application for the À la carte rating platform. Cross-platform client t
 - Offline: connectivity-aware providers; fullscreen offline screen blocks the app (no offline data)
 - Platform targets: Android, Web, Linux (UI work only, no sign-in); iOS/macOS/Windows (future)
 - Code style: `dart format`, Effective Dart conventions
-- Environment: `.env` file in `apps/client/`
-- CHANGELOG in `apps/client/CHANGELOG.md`
+- Environment: `.env` file in `legacy/client-flutter/`
+- CHANGELOG in `legacy/client-flutter/CHANGELOG.md`
 
 ## Work Guidance
 
@@ -44,4 +44,4 @@ Flutter application for the À la carte rating platform. Cross-platform client t
 
 ## Child DOX Index
 
-No children. Flat structure under `apps/client/`.
+No children. Flat structure under `legacy/client-flutter/`.

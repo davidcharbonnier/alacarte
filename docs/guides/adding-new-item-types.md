@@ -176,13 +176,13 @@ If you need a field type not supported by the schema system (e.g., date picker, 
 
 ### Backend Extension
 
-1. Add the new field type to the `FieldType` enum in `apps/api/models/schemaModel.go`
-2. Add validation logic in `apps/api/services/validation_engine.go`
-3. Add EAV query handling in `apps/api/services/query_builder.go`
+1. Add the new field type to the `FieldType` enum in `legacy/api-go/models/schemaModel.go`
+2. Add validation logic in `legacy/api-go/services/validation_engine.go`
+3. Add EAV query handling in `legacy/api-go/services/query_builder.go`
 
 ### Client Extension
 
-1. Add a new field renderer widget in `apps/client/lib/widgets/forms/`
+1. Add a new field renderer widget in `legacy/client-flutter/lib/widgets/forms/`
 2. Register it in `DynamicForm` widget
 3. Add localization strings for the new field type
 
@@ -201,7 +201,7 @@ For validation beyond the built-in rules (required, length, range, pattern, enum
 
 Validate that `abv` is between 0 and 20 only when `style` is "IPA":
 
-1. Add custom validation logic in `apps/api/services/validation_engine.go`
+1. Add custom validation logic in `legacy/api-go/services/validation_engine.go`
 2. Add a new validation rule type to the schema field model
 3. Add UI for configuring the rule in the admin panel
 
@@ -215,7 +215,7 @@ For custom display beyond the standard field renderers:
 
 Override the default item card for a specific schema:
 
-1. Create a custom widget in `apps/client/lib/widgets/items/`
+1. Create a custom widget in `legacy/client-flutter/lib/widgets/items/`
 2. Register it in `item_type_screen.dart` (or the dynamic form widgets) based on schema name
 3. Use schema display hints to control when to use the custom layout
 
@@ -337,7 +337,7 @@ Create a schema that matches the existing item type's fields.
 
 ### Step 2: Run Migration Script (historical — already executed in production)
 
-The migration was run once; production now uses dynamic schemas only. The script at `apps/api/scripts/migrate_to_dynamic.go` is kept for reference but is currently broken — it calls an undefined `utils.MySQLConnect` and does not compile (same for `seed.go` and `reset_database.go`). It:
+The migration was run once; production now uses dynamic schemas only. The script at `legacy/api-go/scripts/migrate_to_dynamic.go` is kept for reference but is currently broken — it calls an undefined `utils.MySQLConnect` and does not compile (same for `seed.go` and `reset_database.go`). It:
 
 1. Created schema records for existing item types
 2. Created field records for each model field

@@ -1,6 +1,6 @@
 # Migration Process for Existing Deployments
 
-> **Historical, MySQL era.** This migration was run once in production, which is now Postgres. The commands below use `mysqldump`/`mysql` and `apps/api/scripts/migrate_to_dynamic.go` (which no longer compiles: it calls an undefined `utils.MySQLConnect`). Do not run them against the current Postgres setup.
+> **Historical, MySQL era.** This migration was run once in production, which is now Postgres. The commands below use `mysqldump`/`mysql` and `legacy/api-go/scripts/migrate_to_dynamic.go` (which no longer compiles: it calls an undefined `utils.MySQLConnect`). Do not run them against the current Postgres setup.
 
 **Last Updated:** May 2026
 **Applies To:** Deployments with existing hardcoded item types (cheese, gin, wine, coffee, chili-sauce)
@@ -117,7 +117,7 @@ Deploy the API version that includes dynamic schema support. Do not start it yet
 docker pull ghcr.io/username/alacarte-api:latest
 
 # Or build locally
-cd apps/api
+cd legacy/api-go
 docker build -t alacarte-api:migration .
 ```
 
@@ -126,7 +126,7 @@ docker build -t alacarte-api:migration .
 The migration script automatically creates required tables on startup (via `RunMigrations()`). Run it from the API directory:
 
 ```bash
-cd apps/api
+cd legacy/api-go
 
 # Full migration (schemas + versions + data + verification)
 go run scripts/migrate_to_dynamic.go
@@ -260,7 +260,7 @@ docker-compose up -d
 The migration script includes a rollback mode:
 
 ```bash
-cd apps/api
+cd legacy/api-go
 go run scripts/migrate_to_dynamic.go rollback
 ```
 
@@ -303,20 +303,20 @@ DROP TABLE IF EXISTS chili_sauces;
 Remove deprecated code from the API:
 
 1. **Old models:**
-   - `apps/api/models/cheeseModel.go`
-   - `apps/api/models/ginModel.go`
-   - `apps/api/models/wineModel.go`
-   - `apps/api/models/coffeeModel.go`
-   - `apps/api/models/chiliSauceModel.go`
-   - `apps/api/models/coffeeEnums.go`
-   - `apps/api/models/wineColor.go`
+   - `legacy/api-go/models/cheeseModel.go`
+   - `legacy/api-go/models/ginModel.go`
+   - `legacy/api-go/models/wineModel.go`
+   - `legacy/api-go/models/coffeeModel.go`
+   - `legacy/api-go/models/chiliSauceModel.go`
+   - `legacy/api-go/models/coffeeEnums.go`
+   - `legacy/api-go/models/wineColor.go`
 
 2. **Old controllers:**
-   - `apps/api/controllers/cheeseController.go`
-   - `apps/api/controllers/ginController.go`
-   - `apps/api/controllers/wineController.go`
-   - `apps/api/controllers/coffeeController.go`
-   - `apps/api/controllers/chiliSauceController.go`
+   - `legacy/api-go/controllers/cheeseController.go`
+   - `legacy/api-go/controllers/ginController.go`
+   - `legacy/api-go/controllers/wineController.go`
+   - `legacy/api-go/controllers/coffeeController.go`
+   - `legacy/api-go/controllers/chiliSauceController.go`
 
 3. **Old routes from `main.go`:**
    - `/api/cheese/*`
@@ -452,7 +452,7 @@ WHERE item_type IN ('cheese', 'gin', 'wine', 'coffee', 'chili_sauce')
 GROUP BY item_type;
 
 -- If legacy ratings exist, re-run the full migration:
-cd apps/api && go run scripts/migrate_to_dynamic.go
+cd legacy/api-go && go run scripts/migrate_to_dynamic.go
 ```
 
 ### "Field values missing in API response"

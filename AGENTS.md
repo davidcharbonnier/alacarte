@@ -2,7 +2,9 @@
 
 À la carte — multi-platform rating and sharing system for consumables (cheese, gin, wine, coffee, chili sauce, and extensible dynamic types).
 
-Monorepo: `apps/api` (Go), `apps/client` (Flutter), `apps/admin` (Vite + React SPA), `docs/`.
+Monorepo (pnpm workspace + turbo): `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
+
+Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo build typecheck test`.
 
 Infrastructure: Google Cloud Run + Neon Postgres, Docker, GitHub Actions CI/CD.
 
@@ -117,7 +119,8 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Child DOX Index
 
-- `apps/api/AGENTS.md` — Go REST API: Gin + GORM + Postgres, Google OAuth/JWT, dynamic schema system, item/rating/user endpoints
-- `apps/client/AGENTS.md` — Flutter client: Riverpod + GoRouter, cross-platform (Android/Web/Linux), offline support, i18n (EN/FR)
+- `legacy/api-go/AGENTS.md` — Legacy Go REST API: Gin + GORM + Postgres, Google OAuth/JWT, dynamic schema system, item/rating/user endpoints
+- `legacy/client-flutter/AGENTS.md` — Legacy Flutter client: Riverpod + GoRouter, cross-platform (Android/Web/Linux), offline support, i18n (EN/FR)
 - `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: MUI v6, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
+- `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
 - `docs/AGENTS.md` — Centralized documentation hub: purpose-organized, cross-app features, architecture, operations

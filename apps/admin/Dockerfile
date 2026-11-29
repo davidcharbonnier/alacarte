@@ -2,13 +2,18 @@
 
 # Dev stage: Vite dev server with HMR (docker-compose only).
 # Production deploys to a static host (Netlify, etc.) — no Docker image needed.
-FROM node:20-alpine
+# Build context is the repo root (pnpm workspace).
+FROM node:24-alpine
 WORKDIR /app
+RUN corepack enable
 
-COPY package*.json ./
-RUN npm ci --ignore-scripts
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/admin/package.json apps/admin/
+COPY packages/tsconfig packages/tsconfig
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @alacarte/admin...
 
-COPY . .
+COPY apps/admin apps/admin
 
+WORKDIR /app/apps/admin
 EXPOSE 3000
-CMD ["npm", "run", "dev"]
+CMD ["pnpm", "dev"]

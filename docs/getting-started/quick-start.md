@@ -19,9 +19,9 @@ cd alacarte
 ### API Configuration
 ```bash
 # Copy the production template to .env
-cp apps/api/.env.example apps/api/.env
+cp legacy/api-go/.env.example legacy/api-go/.env
 
-# Edit apps/api/.env with your configuration:
+# Edit legacy/api-go/.env with your configuration:
 # - Database credentials
 # - JWT secret
 # - GOOGLE_CLIENT_ID (Google OAuth)
@@ -44,7 +44,7 @@ cp apps/admin/.env.example apps/admin/.env
 
 ### Client Configuration
 ```bash
-# Create .env file in apps/client/
+# Create .env file in legacy/client-flutter/
 # The client may not have a .env.example file, so create from scratch:
 # - API_BASE_URL=http://localhost:8080
 # - GOOGLE_CLIENT_ID=your_google_client_id
@@ -68,7 +68,7 @@ docker-compose up -d
 
 ```bash
 # Navigate to client directory
-cd apps/client
+cd legacy/client-flutter
 
 # Install dependencies
 flutter pub get
@@ -82,7 +82,7 @@ flutter run -d android
 # flutter run -d linux
 ```
 
-Google sign-in currently works only on Android (web and desktop sign-in are a known gap, see [authentication](/docs/client/authentication-system.md)); use an Android emulator or device for anything behind login. On an emulator set `API_BASE_URL=http://10.0.2.2:8080` in `apps/client/.env`. On a physical device use your computer's LAN IP, and see the cleartext note in [android-setup.md](/docs/client/setup/android-setup.md).
+Google sign-in currently works only on Android (web and desktop sign-in are a known gap, see [authentication](/docs/client/authentication-system.md)); use an Android emulator or device for anything behind login. On an emulator set `API_BASE_URL=http://10.0.2.2:8080` in `legacy/client-flutter/.env`. On a physical device use your computer's LAN IP, and see the cleartext note in [android-setup.md](/docs/client/setup/android-setup.md).
 
 ## 5. Verify Services
 
@@ -105,7 +105,7 @@ curl -I http://localhost:3000
 - **Admin Panel:** http://localhost:3000
 - **Client Web:** http://localhost:<port> (Flutter web picks an ephemeral port unless you pass `--web-port`)
 - **MinIO Console:** http://localhost:9001 (for file storage management)
-- **Postgres:** localhost:5432 (connection string: see `apps/api/.env.example`)
+- **Postgres:** localhost:5432 (connection string: see `legacy/api-go/.env.example`)
 
 ## Next Steps
 

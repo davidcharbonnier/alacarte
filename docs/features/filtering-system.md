@@ -41,7 +41,7 @@ Two filter layers:
 
 | Layer | Filters | Where applied |
 |-------|---------|---------------|
-| Server-side | `search`, `filter[field_key]`, `filter[has_image]`, `sort` | EAV query builder (`apps/api/services/query_builder.go`) |
+| Server-side | `search`, `filter[field_key]`, `filter[has_image]`, `sort` | EAV query builder (`legacy/api-go/services/query_builder.go`) |
 | Client-side | `rating_source` (personal/recommendations), `rating_status` (rated/unrated) | Over loaded items in the provider state / screen |
 
 The `has_picture` chip bridges both worlds: it is stored in the client filter map like a rating filter but is translated to `filter[has_image]` when the request is built, so it executes server-side.
@@ -52,7 +52,7 @@ The `has_picture` chip bridges both worlds: it is stored in the client filter ma
 
 ### Endpoint
 
-`GET /api/items/:type` (`apps/api/controllers/dynamicItemController.go`, `DynamicItemList`) — the dynamic item list endpoint registered under the `/api/items` group in `apps/api/main.go`.
+`GET /api/items/:type` (`legacy/api-go/controllers/dynamicItemController.go`, `DynamicItemList`) — the dynamic item list endpoint registered under the `/api/items` group in `legacy/api-go/main.go`.
 
 ### Query Parameters
 
@@ -72,7 +72,7 @@ Full reference: [docs/api/endpoints.md — Query Parameters](/docs/api/endpoints
 
 `parseFilterParams` scans the query string for keys of the form `filter[...]` and collects them into a map. `filter[has_image]` is handled separately and mapped to a boolean `HasImage` flag.
 
-`EAVQueryBuilder.BuildListQuery` (`apps/api/services/query_builder.go`) composes the SQL:
+`EAVQueryBuilder.BuildListQuery` (`legacy/api-go/services/query_builder.go`) composes the SQL:
 
 1. **Base scope** — items of the schema resolved by `:type` (schema resolved from the in-memory registry, refreshed on demand).
 2. **Search** — if `search` is non-empty (lowercased), it matches items where the serialized `field_values` JSON contains the term, **or** where the item has any EAV value in a field flagged `"searchable": true`. Known gap: that EAV subquery does not compare the search term, so such items match every search.
@@ -101,7 +101,7 @@ Because filtering happens in SQL, filters compose with pagination correctly: eve
 
 ### Filter Option Extraction — `ItemFilterHelper`
 
-`apps/client/lib/utils/item_filter_helper.dart`
+`legacy/client-flutter/lib/utils/item_filter_helper.dart`
 
 `getAvailableFilters(ItemSchema schema)` derives the filter UI from the schema, not from the loaded items:
 
@@ -114,7 +114,7 @@ The helper also provides `getSearchHint(itemType)` with per-type search hints (c
 
 ### Query String Building — `DynamicItemService`
 
-`apps/client/lib/services/dynamic_item_service.dart`
+`legacy/client-flutter/lib/services/dynamic_item_service.dart`
 
 `getItemsByType(type, {schema, page, perPage, search, filters, rated})` builds the request to `/api/items/:type`:
 
@@ -125,7 +125,7 @@ The helper also provides `getSearchHint(itemType)` with per-type search hints (c
 
 ### State Management — `dynamicItemProvider`
 
-`apps/client/lib/providers/dynamic_item_provider.dart`
+`legacy/client-flutter/lib/providers/dynamic_item_provider.dart`
 
 Filter and search state is kept **per item type** in a single `StateNotifier`:
 
@@ -147,9 +147,9 @@ The `rated` item list (My List tab) is loaded **without** search or filters; fil
 
 ### UI — `ItemSearchAndFilter`
 
-`apps/client/lib/widgets/common/item_search_filter.dart`
+`legacy/client-flutter/lib/widgets/common/item_search_filter.dart`
 
-A single reusable widget rendered above the item list in `ItemTypeScreen` (`apps/client/lib/screens/items/item_type_screen.dart`):
+A single reusable widget rendered above the item list in `ItemTypeScreen` (`legacy/client-flutter/lib/screens/items/item_type_screen.dart`):
 
 - **Search bar** — bound to a `TextEditingController` seeded from the provider state; every keystroke calls `onSearchChanged`. A clear button appears while a query is active.
 - **Filter toggle** — collapsible chip area; the filter icon shows a **count badge** of active filters and is tinted when filters are active. Auto-expands on init if filters are already active.
@@ -159,11 +159,11 @@ A single reusable widget rendered above the item list in `ItemTypeScreen` (`apps
 
 ### Screen Wiring — `ItemTypeScreen`
 
-`apps/client/lib/screens/items/item_type_screen.dart`
+`legacy/client-flutter/lib/screens/items/item_type_screen.dart`
 
 - `ItemFilterHelper.getAvailableFilters(schema)` feeds the chip list; `schemaProvider` supplies the schema for the current type.
 - **Debounced search:** keystrokes cancel the previous `Timer` and start a new 300 ms one; only after 300 ms of inactivity does `updateSearchQuery` (→ `updateSearchAndLoad`) fire a request. The timer is cancelled in `dispose`.
-- Filter changes from the widget go through `ItemProviderHelper` (`apps/client/lib/utils/item_provider_helper.dart`) into `dynamicItemProvider`.
+- Filter changes from the widget go through `ItemProviderHelper` (`legacy/client-flutter/lib/utils/item_provider_helper.dart`) into `dynamicItemProvider`.
 
 ### Two-Sided Filtering on the My List Tab
 

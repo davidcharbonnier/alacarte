@@ -9,7 +9,7 @@ This README provides **quick start instructions and common tasks** for the API. 
 ## Quick Start
 
 ```bash
-cd apps/api
+cd legacy/api-go
 cp .env.example .env   # then set DATABASE_URL and STORAGE_ENDPOINT hosts to localhost
 (cd ../.. && docker-compose up -d postgres minio create-bucket)   # compose file is at the repo root
 go mod download
@@ -82,7 +82,7 @@ For features that span multiple applications:
 ## Project Structure
 
 ```
-apps/api/
+legacy/api-go/
 ├── controllers/     # HTTP request handlers
 ├── models/          # Database entities (GORM)
 ├── services/        # Business logic (schema registry, validation)

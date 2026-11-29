@@ -28,7 +28,7 @@ git checkout -b fix/bug-description
 
 ### 2. Make Your Changes
 
-- Edit code in `apps/api`, `apps/client`, or `apps/admin`
+- Edit code in `legacy/api-go`, `legacy/client-flutter`, or `apps/admin`
 - Follow existing code style and patterns
 - Add tests if applicable
 - Update documentation if needed

@@ -67,14 +67,14 @@ git push
 ### Method 2: Manual Static Build
 
 ```bash
-cd apps/admin
+cd <repo root>
 
 # VITE_* values are baked into the bundle at build time — set them before building
 export VITE_API_URL=https://alacarte-api-xxx.northamerica-northeast1.run.app
 export VITE_GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 
-npm ci --ignore-scripts
-npm run build
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm turbo build --filter=@alacarte/admin   # output: apps/admin/dist/
 
 # Upload dist/ to any static host (Netlify, Cloudflare Pages, Firebase Hosting, …)
 # The router uses browser history: rewrite all paths to /index.html on the host,

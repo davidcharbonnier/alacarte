@@ -7,7 +7,7 @@ Flutter application for the À la carte rating platform - mobile, web, and deskt
 ## Quick Start
 
 ```bash
-cd apps/client
+cd legacy/client-flutter
 # create .env first (see "Environment Variables" below; APP_VERSION is required)
 flutter pub get
 flutter run -d android  # Google sign-in works on Android only; -d chrome / -d linux are for UI work
@@ -81,7 +81,7 @@ Complete client documentation available at [/docs/client/](/docs/client/)
 ## Project Structure
 
 ```
-apps/client/
+legacy/client-flutter/
 ├── lib/
 │   ├── models/          # Data models (RateableItem interface)
 │   ├── providers/       # Riverpod state management
