@@ -36,6 +36,24 @@ Variables:
 
 ## 🔄 Workflows Overview
 
+### 0. CI (`ci.yml`) and PR Title (`pr-title.yml`)
+
+**Trigger:** Pull requests to `master` (`pr-title.yml` also on title edits)
+
+**Jobs (`ci.yml`):**
+- `js`: `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm turbo run lint typecheck test build --affected`. Turbo diffs against `origin/<base branch>` (`TURBO_SCM_BASE`), so only affected workspace packages run; changes to `biome.json`, `.node-version` or any turbo task config affect all (`globalDependencies` in `turbo.json`). `.turbo/cache` is cached with `actions/cache` (reruns of the same PR only, since `ci.yml` does not run on `master`). `VITE_*` are unset, which is fine for a build check.
+- `legacy-api-go`: `go test ./...`. Runs only if `legacy/api-go/**` or `ci.yml` changed.
+- `legacy-client-flutter`: `flutter gen-l10n && flutter test` (Flutter 3.35.4). Runs only if `legacy/client-flutter/**` or `ci.yml` changed.
+- `changes`: computes the legacy flags from `git diff`. (Legacy dirs are outside the pnpm workspace, so turbo cannot track them.)
+
+**`pr-title.yml`:** runs commitlint (`commitlint.config.js`) on the PR title. Squash merge makes the title the commit on `master`.
+
+**Required checks on `master`** (Settings → Branches → rule for `master`): `js`, `pr-title`, `changes`, `legacy-api-go`, `legacy-client-flutter`. `changes` must be required too: if it fails, the legacy jobs are skipped and would otherwise pass. Jobs skipped by a job-level `if` report as skipped and satisfy a required check, so a PR touching only one app is never blocked by the others. Do not add workflow-level `paths:` filters: filtered workflows never report and leave required checks pending. Drop the legacy checks from the rule when the legacy dirs are deleted.
+
+**Renovate (`renovate.json`):** weekly (Monday before 6am UTC), 3-day minimum release age, `chore(deps)` titles (`fix(deps)` for production npm/cargo dependencies, per `config:recommended`; security PRs get a lowercase `[security]` suffix so they pass the title lint). One PR per ecosystem (npm, cargo, github actions, docker) for minor updates, plus a separate PR for major updates; all patch updates share one PR that automerges when required checks pass. `legacy/**` is ignored. Automerge relies on the required checks above; without them Renovate merges as soon as it sees no failing status.
+
+`pr-snapshot.yml` still runs its own tests and builds on every non-docs PR change until it is rewritten (overhaul plan PR 1.4).
+
 ### 1. PR Snapshot (`pr-snapshot.yml`)
 
 **Trigger:** Every commit on a pull request to `master`
@@ -309,7 +327,8 @@ Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the pl
 - `actions/checkout@v4`
 - `actions/setup-node@v4` (admin jobs: `.node-version`, 24; `version.yml`: Node 20)
 - `pnpm/action-setup@v6` (version from `packageManager`)
-- `actions/setup-go@v5` (Go 1.21)
+- `actions/setup-go@v5` (Go 1.21 in `pr-snapshot.yml`; `ci.yml` reads `legacy/api-go/go.mod`)
+- `actions/cache@v4` (`.turbo/cache` in `ci.yml`)
 - `actions/setup-java@v3` (Java 17, Zulu)
 - `actions/upload-artifact@v4`
 - `actions/download-artifact@v4`
@@ -334,7 +353,7 @@ Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the pl
 ## 📝 Best Practices
 
 ### Commit Message Guidelines
-- Use conventional commits (checked by the lefthook commitlint hook; not enforced in CI)
+- Use conventional commits (checked by the lefthook commitlint hook; CI lints the PR title)
 - Commit types trigger version bumps:
   - `feat:` → minor version bump (new features)
   - `fix:` → patch version bump (bug fixes)
@@ -360,10 +379,11 @@ Only `legacy/api-go` and `legacy/client-flutter` have a `.releaserc`. See the pl
 
 **Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`; see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
 **Required Variables:** 8 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID, ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in dev + prod)  
-**Workflows:** 3 (pr-snapshot, version, release)  
+**Workflows:** 5 (ci, pr-title, pr-snapshot, version, release)  
 **Environments:** 2 (dev, prod)
 
 **Workflow Triggers:**
+- PR → CI (affected-only lint/typecheck/test/build) + PR title lint
 - PR commit → Snapshot build (excludes .md files)
 - Master push → Version bump (semantic-release)
 

@@ -42,7 +42,7 @@ git add .
 git commit -m "feat(api): add wine filtering endpoint"
 ```
 
-**The lefthook commit-msg hook validates your message format** (installed by `pnpm install`; if `core.hooksPath` is set, unset it; see [Monorepo Strategy](/docs/architecture/monorepo-strategy.md#commitlint---commit-message-validation)). CI does not check commit messages. Always use a scope (commitlint requires one).
+**The lefthook commit-msg hook validates your message format** (installed by `pnpm install`; if `core.hooksPath` is set, unset it; see [Monorepo Strategy](/docs/architecture/monorepo-strategy.md#commitlint---commit-message-validation)). CI lints only the PR title with the same rules (squash merge makes it the commit on `master`). Always use a scope (commitlint requires one).
 
 ### 4. Push and Create a Pull Request
 

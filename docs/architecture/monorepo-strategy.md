@@ -124,7 +124,7 @@ chore(deps): bump dependencies
 pnpm commitlint --edit {1}
 ```
 
-**Result:** With the hook enabled, an invalid message rejects the commit; rewrite and retry. `pnpm install` installs the hook (lefthook, `allowBuilds` in `pnpm-workspace.yaml`); CI does not re-check messages.
+**Result:** With the hook enabled, an invalid message rejects the commit; rewrite and retry. `pnpm install` installs the hook (lefthook, `allowBuilds` in `pnpm-workspace.yaml`); CI lints only the PR title (`pr-title.yml`), not individual commit messages.
 
 ### **GitHub Actions** - Build Orchestration
 
