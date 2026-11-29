@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { ThemeProvider as MuiThemeProvider, CssBaseline } from '@mui/material';
+import { CssBaseline, ThemeProvider as MuiThemeProvider } from '@mui/material';
 import { useColorScheme } from '@mui/material/styles';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { theme } from './theme';
 
 type Mode = 'light' | 'dark';

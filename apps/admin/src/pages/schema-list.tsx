@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import Add from '@mui/icons-material/Add';
+import Delete from '@mui/icons-material/Delete';
+import Edit from '@mui/icons-material/Edit';
+import Shield from '@mui/icons-material/Shield';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import {
   Alert,
   Box,
@@ -22,23 +27,38 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import Add from '@mui/icons-material/Add';
-import Edit from '@mui/icons-material/Edit';
-import Delete from '@mui/icons-material/Delete';
-import Shield from '@mui/icons-material/Shield';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { schemaApi } from '../lib/api/schema-api';
-import type { ItemTypeSchema } from '../lib/types/schema';
 import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
+import type { ItemTypeSchema } from '../lib/types/schema';
 
 const COLOR_OPTIONS = [
-  '#E67E22', '#9B59B6', '#E74C3C', '#3498DB', '#1ABC9C', '#27AE60',
-  '#F39C12', '#2C3E50', '#16A085', '#D35400', '#7F8C8D', '#C0392B',
-  '#2980B9', '#8E44AD', '#673AB7', '#009688', '#795548', '#F44336',
-  '#FF5722', '#607D8B', '#E91E63', '#00BCD4', '#FFEB3B', '#9C27B0',
+  '#E67E22',
+  '#9B59B6',
+  '#E74C3C',
+  '#3498DB',
+  '#1ABC9C',
+  '#27AE60',
+  '#F39C12',
+  '#2C3E50',
+  '#16A085',
+  '#D35400',
+  '#7F8C8D',
+  '#C0392B',
+  '#2980B9',
+  '#8E44AD',
+  '#673AB7',
+  '#009688',
+  '#795548',
+  '#F44336',
+  '#FF5722',
+  '#607D8B',
+  '#E91E63',
+  '#00BCD4',
+  '#FFEB3B',
+  '#9C27B0',
 ];
 
 export function SchemaListPage() {
@@ -46,7 +66,11 @@ export function SchemaListPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ItemTypeSchema | null>(null);
 
-  const { data: schemas = [], isLoading, error } = useQuery({
+  const {
+    data: schemas = [],
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['schemas', 'all'],
     queryFn: async () => {
       try {
@@ -58,8 +82,13 @@ export function SchemaListPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: { name: string; display_name: string; plural_name: string; icon: string; color: string }) =>
-      schemaApi.create({ ...data, is_active: true, fields: [] }),
+    mutationFn: (data: {
+      name: string;
+      display_name: string;
+      plural_name: string;
+      icon: string;
+      color: string;
+    }) => schemaApi.create({ ...data, is_active: true, fields: [] }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['schemas'], exact: true });
       queryClient.invalidateQueries({ queryKey: ['schemas', 'all'], exact: true });
@@ -87,7 +116,13 @@ export function SchemaListPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+        flexWrap="wrap"
+        useFlexGap
+      >
         <Box>
           <Typography variant="headlineSmall" component="h1" sx={{ mb: 0.5 }}>
             Schemas
@@ -181,11 +216,20 @@ export function SchemaListPage() {
                           <Chip
                             size="small"
                             label={schema.is_active ? 'Active' : 'Inactive'}
-                            icon={schema.is_active ? <Visibility sx={{ fontSize: 16 }} /> : <VisibilityOff sx={{ fontSize: 16 }} />}
+                            icon={
+                              schema.is_active ? (
+                                <Visibility sx={{ fontSize: 16 }} />
+                              ) : (
+                                <VisibilityOff sx={{ fontSize: 16 }} />
+                              )
+                            }
                             color={schema.is_active ? 'success' : 'default'}
                             variant={schema.is_active ? 'filled' : 'outlined'}
                             onClick={() =>
-                              toggleMutation.mutate({ type: schema.name, isActive: !schema.is_active })
+                              toggleMutation.mutate({
+                                type: schema.name,
+                                isActive: !schema.is_active,
+                              })
                             }
                             sx={{ cursor: 'pointer' }}
                           />
@@ -234,7 +278,8 @@ export function SchemaListPage() {
         <DialogTitle>Delete schema?</DialogTitle>
         <DialogContent>
           <Typography>
-            Delete &quot;{deleteTarget?.display_name}&quot; and all its items? This cannot be undone.
+            Delete &quot;{deleteTarget?.display_name}&quot; and all its items? This cannot be
+            undone.
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -269,7 +314,13 @@ function CreateSchemaForm({
   onSubmit,
   isLoading,
 }: {
-  onSubmit: (data: { name: string; display_name: string; plural_name: string; icon: string; color: string }) => void;
+  onSubmit: (data: {
+    name: string;
+    display_name: string;
+    plural_name: string;
+    icon: string;
+    color: string;
+  }) => void;
   isLoading: boolean;
 }) {
   const [name, setName] = useState('');
@@ -298,7 +349,13 @@ function CreateSchemaForm({
           onChange={(e) => setName(e.target.value)}
           helperText="lowercase-kebab, unique"
         />
-        <TextField select fullWidth label="Icon" value={icon} onChange={(e) => setIcon(e.target.value)}>
+        <TextField
+          select
+          fullWidth
+          label="Icon"
+          value={icon}
+          onChange={(e) => setIcon(e.target.value)}
+        >
           {ICON_OPTIONS.map((opt) => (
             <MenuItem key={opt.name} value={opt.name}>
               {opt.label}
@@ -307,8 +364,20 @@ function CreateSchemaForm({
         </TextField>
       </Stack>
       <Stack direction="row" spacing={2}>
-        <TextField fullWidth required label="Display name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-        <TextField fullWidth required label="Plural name" value={pluralName} onChange={(e) => setPluralName(e.target.value)} />
+        <TextField
+          fullWidth
+          required
+          label="Display name"
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+        />
+        <TextField
+          fullWidth
+          required
+          label="Plural name"
+          value={pluralName}
+          onChange={(e) => setPluralName(e.target.value)}
+        />
       </Stack>
       <Box>
         <Typography variant="labelMedium" color="onSurfaceVariant" sx={{ mb: 1, display: 'block' }}>

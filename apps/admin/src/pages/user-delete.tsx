@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import ArrowBack from '@mui/icons-material/ArrowBack';
+import ChatBubble from '@mui/icons-material/ChatBubble';
+import Delete from '@mui/icons-material/Delete';
+import Group from '@mui/icons-material/Group';
+import Person from '@mui/icons-material/Person';
+import Share from '@mui/icons-material/Share';
+import Warning from '@mui/icons-material/Warning';
 import {
   Alert,
   Avatar,
@@ -11,19 +17,10 @@ import {
   Stack,
   TextField,
   Typography,
-  Dialog,
-  DialogContent,
-  DialogTitle,
 } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import Warning from '@mui/icons-material/Warning';
-import Delete from '@mui/icons-material/Delete';
-import Person from '@mui/icons-material/Person';
-import ChatBubble from '@mui/icons-material/ChatBubble';
-import Group from '@mui/icons-material/Group';
-import Share from '@mui/icons-material/Share';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { userApi } from '../lib/api/users';
 
 export function UserDeletePage({ id }: { id: string }) {
@@ -81,7 +78,9 @@ export function UserDeletePage({ id }: { id: string }) {
 
       <Card variant="outlined">
         <CardContent>
-          <Typography variant="h6" sx={{ mb: 2 }}>User to be deleted</Typography>
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            User to be deleted
+          </Typography>
           <Stack direction="row" spacing={2} alignItems="center">
             <Avatar src={user.avatar} sx={{ width: 48, height: 48 }}>
               <Person />
@@ -89,9 +88,13 @@ export function UserDeletePage({ id }: { id: string }) {
             <Box>
               <Stack direction="row" spacing={1} alignItems="center">
                 <Typography variant="h6">{user.display_name}</Typography>
-                {user.is_admin && <Chip size="small" color="primary" icon={<Person />} label="Admin" />}
+                {user.is_admin && (
+                  <Chip size="small" color="primary" icon={<Person />} label="Admin" />
+                )}
               </Stack>
-              <Typography variant="body2" color="text.secondary">{user.email}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {user.email}
+              </Typography>
             </Box>
           </Stack>
         </CardContent>
@@ -100,7 +103,9 @@ export function UserDeletePage({ id }: { id: string }) {
       {impact.warnings.length > 0 && (
         <Card variant="outlined" sx={{ borderColor: 'warning.main' }}>
           <CardContent>
-            <Typography variant="h6" color="warning.main" sx={{ mb: 1 }}>Warnings</Typography>
+            <Typography variant="h6" color="warning.main" sx={{ mb: 1 }}>
+              Warnings
+            </Typography>
             <Stack spacing={1}>
               {impact.warnings.map((w, i) => (
                 <Alert key={i} severity="warning" icon={<Warning />}>
@@ -114,14 +119,24 @@ export function UserDeletePage({ id }: { id: string }) {
 
       <Card variant="outlined">
         <CardContent>
-          <Typography variant="h6" sx={{ mb: 1 }}>Deletion Impact</Typography>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Deletion Impact
+          </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             Overview of what will be permanently deleted
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
             <ImpactCard icon={<ChatBubble />} label="Ratings" value={impact.impact.ratings_count} />
-            <ImpactCard icon={<Group />} label="Users Affected" value={impact.impact.users_affected} />
-            <ImpactCard icon={<Share />} label="Sharing Links" value={impact.impact.sharings_count} />
+            <ImpactCard
+              icon={<Group />}
+              label="Users Affected"
+              value={impact.impact.users_affected}
+            />
+            <ImpactCard
+              icon={<Share />}
+              label="Sharing Links"
+              value={impact.impact.sharings_count}
+            />
           </Box>
         </CardContent>
       </Card>
@@ -129,7 +144,9 @@ export function UserDeletePage({ id }: { id: string }) {
       {impact.impact.affected_users && impact.impact.affected_users.length > 0 && (
         <Card variant="outlined">
           <CardContent>
-            <Typography variant="h6" sx={{ mb: 1 }}>Users Who Will Lose Shared Ratings</Typography>
+            <Typography variant="h6" sx={{ mb: 1 }}>
+              Users Who Will Lose Shared Ratings
+            </Typography>
             <Stack spacing={1}>
               {impact.impact.affected_users.map((au) => (
                 <Stack
@@ -140,7 +157,10 @@ export function UserDeletePage({ id }: { id: string }) {
                   sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}
                 >
                   <Typography>{au.display_name}</Typography>
-                  <Chip size="small" label={`${au.ratings_count} rating${au.ratings_count !== 1 ? 's' : ''}`} />
+                  <Chip
+                    size="small"
+                    label={`${au.ratings_count} rating${au.ratings_count !== 1 ? 's' : ''}`}
+                  />
                 </Stack>
               ))}
             </Stack>
@@ -150,7 +170,9 @@ export function UserDeletePage({ id }: { id: string }) {
 
       <Card variant="outlined" sx={{ borderColor: 'error.main' }}>
         <CardContent>
-          <Typography variant="h6" color="error.main" sx={{ mb: 1 }}>Confirm Deletion</Typography>
+          <Typography variant="h6" color="error.main" sx={{ mb: 1 }}>
+            Confirm Deletion
+          </Typography>
           <Typography variant="body2" sx={{ mb: 2 }}>
             Type the user&apos;s display name <strong>{user.display_name}</strong> to confirm
           </Typography>
@@ -194,12 +216,24 @@ export function UserDeletePage({ id }: { id: string }) {
   );
 }
 
-function ImpactCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+function ImpactCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+}) {
   return (
     <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
-      <Box sx={{ color: 'text.secondary', mb: 1, display: 'flex', justifyContent: 'center' }}>{icon}</Box>
+      <Box sx={{ color: 'text.secondary', mb: 1, display: 'flex', justifyContent: 'center' }}>
+        {icon}
+      </Box>
       <Typography variant="h5">{value}</Typography>
-      <Typography variant="caption" color="text.secondary">{label}</Typography>
+      <Typography variant="caption" color="text.secondary">
+        {label}
+      </Typography>
     </Box>
   );
 }

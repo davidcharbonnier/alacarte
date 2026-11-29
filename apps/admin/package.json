@@ -8,7 +8,7 @@
     "build": "vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
-    "lint": "eslint .",
+    "lint": "biome check .",
     "test": "echo 'No tests defined'"
   },
   "dependencies": {

@@ -1,11 +1,11 @@
-import { Box, Card, CardActionArea, CardContent, Skeleton, Typography } from '@mui/material';
-import People from '@mui/icons-material/People';
 import ArrowForward from '@mui/icons-material/ArrowForward';
+import People from '@mui/icons-material/People';
+import { Box, Card, CardActionArea, CardContent, Skeleton, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useSchemaContext } from '../../lib/context/schema-context';
 import { dynamicItemApi } from '../../lib/api/schema-api';
 import { userApi } from '../../lib/api/users';
+import { useSchemaContext } from '../../lib/context/schema-context';
 import { ItemTypeCard } from './item-type-card';
 
 export function DashboardStats() {

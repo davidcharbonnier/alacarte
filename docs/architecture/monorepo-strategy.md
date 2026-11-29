@@ -39,8 +39,8 @@ alacarte/
 ├── .node-version                 # Node pin
 ├── rust-toolchain.toml           # Rust pin
 ├── commitlint.config.js          # Commit message validation rules
-├── .husky/
-│   └── commit-msg                # Runs commitlint when enabled (opt-in)
+├── biome.json                    # Biome lint/format config (JS/TS/JSON/CSS)
+├── lefthook.yml                  # Git hooks: biome, cargo fmt, commitlint
 ├── docker-compose.yml            # Root orchestration
 ├── docs/                         # Centralized documentation (see docs/README.md)
 └── README.md                     # Monorepo overview
@@ -48,7 +48,7 @@ alacarte/
 
 Notes:
 
-- The root `package.json` only drives the pnpm workspace and turbo; semantic-release lives in `legacy/api-go` and `legacy/client-flutter` (outside the workspace). **commitlint and husky are not declared in any tracked `package.json`**, so the `.husky/commit-msg` hook only works if you install commitlint yourself and set `core.hooksPath` (see [Troubleshooting](#issue-git-hook-not-working)). No workflow runs commitlint.
+- The root `package.json` only drives the pnpm workspace and turbo; semantic-release lives in `legacy/api-go` and `legacy/client-flutter` (outside the workspace). commitlint, Biome and lefthook are root `devDependencies`; `pnpm install` installs the git hooks (see [Troubleshooting](#issue-git-hook-not-working)). No workflow runs commitlint.
 - The client has **no Dockerfile** — it ships as a signed Android APK artifact, plus web/desktop targets built locally.
 - Admin has a Dockerfile for local use, but CI builds a static `dist/` artifact (no Docker release).
 
@@ -87,7 +87,7 @@ Note: no npm plugin is used, so the `version` field in each app's `package.json`
 <type>(<scope>): <subject>
 
 type: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
-scope: api, client, admin, deps, ci, docs, release (REQUIRED)
+scope: api, mobile, web, admin, ui, api-client, domain, i18n, contract-tests, ci, deps, docs, release, repo (REQUIRED)
 subject: Brief description in lower-case
 ```
 
@@ -103,7 +103,7 @@ subject: Brief description in lower-case
 
 ```bash
 feat(api): add wine filtering endpoint
-fix(client): resolve cache invalidation bug
+fix(mobile): resolve cache invalidation bug
 docs(admin): update deployment guide
 chore(deps): bump dependencies
 ```
@@ -114,17 +114,17 @@ chore(deps): bump dependencies
 
 **Configuration:** (`commitlint.config.js`) — extends `@commitlint/config-conventional` with:
 
-- `scope-enum`: only `api`, `client`, `admin`, `deps`, `ci`, `docs`, `release`
+- `scope-enum`: only `api`, `mobile`, `web`, `admin`, `ui`, `api-client`, `domain`, `i18n`, `contract-tests`, `ci`, `deps`, `docs`, `release`, `repo`
 - `scope-empty: never` — scope is required
 - `subject-case: lower-case` — lower-case subjects
 
-**Git Hook:** (`.husky/commit-msg`)
+**Git Hook:** (`lefthook.yml`, `commit-msg` job)
 
 ```bash
-npx --no -- commitlint --edit $1
+pnpm commitlint --edit {1}
 ```
 
-**Result:** With the hook enabled, an invalid message rejects the commit; rewrite and retry. The hook is opt-in: nothing in the repo installs it, and CI does not re-check messages.
+**Result:** With the hook enabled, an invalid message rejects the commit; rewrite and retry. `pnpm install` installs the hook (lefthook, `allowBuilds` in `pnpm-workspace.yaml`); CI does not re-check messages.
 
 ### **GitHub Actions** - Build Orchestration
 
@@ -160,7 +160,7 @@ npx --no -- commitlint --edit $1
 
 Current versions are visible via `git tag` — expect them to diverge over time (e.g. `api-v2.3.x` and `client-v2.2.x`; admin tags are pushed manually and may not exist yet).
 
-**Benefits:** zero manual versioning for api and client; per-app changelogs; versions reflect per-app history; commit standards defined by commitlint (opt-in local hook).
+**Benefits:** zero manual versioning for api and client; per-app changelogs; versions reflect per-app history; commit standards defined by commitlint (lefthook hook).
 
 **Trade-offs:** deployments must track each app's tag separately; requires disciplined, correctly scoped commit messages; even docs/chore commits scoped to an app trigger a patch release.
 
@@ -175,7 +175,7 @@ The admin app has no `.releaserc` and no job in `version.yml`. Admin releases ar
 
 ```bash
 feat(api): add wine endpoints
-feat(client): add wine browsing ui
+feat(mobile): add wine browsing ui
 feat(admin): add wine management interface
 ```
 
@@ -315,15 +315,14 @@ git commit -m "feat(api): add feature"    # ✅ Lower-case subject
 
 ### Issue: Git hook not working
 
-**Problem:** Commits not being validated. The hook is opt-in and needs commitlint installed (it is not a declared dependency).
+**Problem:** Commits not being validated. Usually `core.hooksPath` is set (lefthook cannot install) or `pnpm install` was skipped.
 
 **Solution:**
 
 ```bash
-npm i -g @commitlint/cli @commitlint/config-conventional  # or any install `npx --no commitlint` can find
-ls -la .husky/commit-msg   # Hook must exist
-chmod +x .husky/commit-msg # And be executable
-git config core.hooksPath .husky  # Ensure husky hooks are wired up
+git config --unset core.hooksPath  # lefthook refuses to install if set
+pnpm install                       # reinstalls hooks (or: pnpm lefthook install)
+ls "$(git rev-parse --git-path hooks)/commit-msg"  # Hook must exist
 ```
 
 ---

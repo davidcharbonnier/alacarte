@@ -1,5 +1,5 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import type { AnyRouter } from '@tanstack/react-router';
+import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
@@ -7,7 +7,7 @@ export const JWT_STORAGE_KEY = 'jwt_token';
 
 // ponytail: hold a router reference so the 401 interceptor can do SPA navigation
 // without a full page reload. Set once at app boot.
-let routerRef: AnyRouter | null | undefined = undefined;
+let routerRef: AnyRouter | null | undefined;
 export function setRouter(router: AnyRouter | null) {
   routerRef = router;
 }
@@ -52,7 +52,7 @@ class ApiClient {
         }
         // Defensive: some HTTP clients strip default headers per-request.
         config.headers['Cache-Control'] = 'no-cache';
-        config.headers['Pragma'] = 'no-cache';
+        config.headers.Pragma = 'no-cache';
         return config;
       },
       (error) => Promise.reject(error),

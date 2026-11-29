@@ -42,7 +42,7 @@ git add .
 git commit -m "feat(api): add wine filtering endpoint"
 ```
 
-**The commit-msg hook validates your message format only if you enable it** (`git config core.hooksPath .husky`, with `commitlint` available to `npx`; see [Monorepo Strategy](/docs/architecture/monorepo-strategy.md#commitlint---commit-message-validation)). CI does not check commit messages. Always use a scope (commitlint requires one).
+**The lefthook commit-msg hook validates your message format** (installed by `pnpm install`; if `core.hooksPath` is set, unset it; see [Monorepo Strategy](/docs/architecture/monorepo-strategy.md#commitlint---commit-message-validation)). CI does not check commit messages. Always use a scope (commitlint requires one).
 
 ### 4. Push and Create a Pull Request
 
@@ -66,14 +66,14 @@ We use **conventional commits** with **required scopes** to enable automated ver
 
 - `feat` - New feature (triggers minor version bump)
 - `fix` - Bug fix (triggers patch version bump)
-- `docs` - Documentation changes (patch bump with an `api`/`client` scope)
-- `chore` - Maintenance tasks (patch bump with an `api`/`client` scope)
+- `docs` - Documentation changes (patch bump with the `api` scope (`client` is retired))
+- `chore` - Maintenance tasks (patch bump with the `api` scope (`client` is retired))
 - `revert` - Revert a previous commit
-- `refactor` - Code refactoring (patch bump with an `api`/`client` scope)
+- `refactor` - Code refactoring (patch bump with the `api` scope (`client` is retired))
 - `style` - Code style changes (never releases)
-- `test` - Adding or updating tests (patch bump with an `api`/`client` scope)
-- `build` - Build system changes (patch bump with an `api`/`client` scope)
-- `ci` - CI configuration changes (patch bump with an `api`/`client` scope)
+- `test` - Adding or updating tests (patch bump with the `api` scope (`client` is retired))
+- `build` - Build system changes (patch bump with the `api` scope (`client` is retired))
+- `ci` - CI configuration changes (patch bump with the `api` scope (`client` is retired))
 - `perf` - Performance improvements (patch bump, both apps, whatever the scope)
 
 ### Required Scopes
@@ -106,7 +106,7 @@ Breaking changes trigger major version bumps.
 
 ```bash
 feat(api): add wine filtering endpoint
-fix(client): resolve authentication timeout issue
+fix(mobile): resolve authentication timeout issue
 docs(admin): update deployment guide
 chore(deps): bump dependencies
 refactor(api): restructure user controller
@@ -135,7 +135,7 @@ Versioning is driven by your commit messages and automated by `version.yml` (see
    - `feat(scope)` → minor bump (0.1.0 → 0.2.0)
    - `fix(scope)` → patch bump (0.1.0 → 0.1.1)
    - `BREAKING CHANGE:` → major bump (0.1.0 → 1.0.0)
-   - `docs`, `chore`, `refactor`, `test`, `build`, `ci` → patch bump with an `api`/`client` scope; with another scope these types do not release, and `style` never does
+   - `docs`, `chore`, `refactor`, `test`, `build`, `ci` → patch bump with the `api` scope (`client` is retired); with another scope these types do not release, and `style` never does
    - Scope does not limit `feat`/`fix`/`perf`/breaking changes: they release **both api and client** whatever the scope, because commits matching no `.releaserc` rule fall back to semantic-release's default rules (`@semantic-release/commit-analyzer`). This is from reading the configs: the repo's tags do not confirm it (`api-v2.3.0` has no `client-v2.3.0`), so treat the client bump as expected, not proven
 
 2. **Independent versioning:**
@@ -160,7 +160,7 @@ Versioning is driven by your commit messages and automated by `version.yml` (see
 # - client-v1.1.0 (expected to also be minor: feat should release both apps whatever the scope)
 # - admin-v1.0.0 (no change: admin is never auto-released)
 
-# January 12 - Merge PR with fix(client): fix authentication bug
+# January 12 - Merge PR with fix(mobile): fix authentication bug
 # Result:
 # - api-v1.1.1 (expected to also be patch: fix should release both apps whatever the scope)
 # - client-v1.1.1 (patch bump from fix)
@@ -210,7 +210,7 @@ git checkout -b fix/critical-auth-bug
 
 # Commit with conventional format
 git add .
-git commit -m "fix(client): resolve critical authentication bug"
+git commit -m "fix(mobile): resolve critical authentication bug"
 
 git push origin fix/critical-auth-bug
 
@@ -257,6 +257,7 @@ For non-urgent bugs, follow normal workflow:
 
 - Follow [React best practices](https://react.dev/learn)
 - Use TypeScript strictly (no `any`)
+- Lint/format with Biome: `pnpm biome check` (`--write` to fix)
 - Use MUI v6 components and theme tokens from `src/theme.ts` (no Tailwind)
 - Follow existing route/page patterns (TanStack Router file-based routes)
 
@@ -303,7 +304,7 @@ Update docs when you:
 ### For Reviewers
 
 - [ ] **Commit messages follow conventional format**
-- [ ] **Appropriate scope used** (api, client, admin, etc.)
+- [ ] **Appropriate scope used** (api, mobile, admin, etc.)
 - [ ] **Correct commit type** (feat for features, fix for bugs)
 - [ ] **Breaking changes properly indicated**
 - [ ] **Clear subject line** in lower case (commitlint `subject-case`)

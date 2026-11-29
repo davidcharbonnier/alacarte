@@ -1,5 +1,5 @@
-import { Box, Card, CardActionArea, CardContent, Skeleton, Typography } from '@mui/material';
 import ArrowForward from '@mui/icons-material/ArrowForward';
+import { Box, Card, CardActionArea, CardContent, Skeleton, Typography } from '@mui/material';
 import { Link } from '@tanstack/react-router';
 import { resolveIcon } from '../../lib/icons/icon-registry';
 import { getAccentColor } from '../../theme';

@@ -1,5 +1,5 @@
-import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import Block from '@mui/icons-material/Block';
+import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from '../lib/auth/auth-context';
 
@@ -8,7 +8,15 @@ export function AccessDeniedPage() {
   const { signOut } = useAuth();
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background' }}>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        bgcolor: 'background',
+      }}
+    >
       <Card sx={{ maxWidth: 460, width: '100%' }}>
         <CardContent sx={{ p: 4 }}>
           <Stack spacing={3} alignItems="center" textAlign="center">

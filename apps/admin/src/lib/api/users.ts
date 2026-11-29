@@ -1,6 +1,6 @@
-import { apiClient } from './client';
-import type { User } from '../types/user';
 import type { DeleteImpact } from '../types/api';
+import type { User } from '../types/user';
+import { apiClient } from './client';
 
 function transformUser(backendUser: any): User {
   return {
@@ -31,11 +31,17 @@ export const userApi = {
     apiClient.get<DeleteImpact>(`/admin/user/${id}/delete-impact`),
   delete: (id: number): Promise<void> => apiClient.delete<void>(`/admin/user/${id}`),
   promote: async (id: number) => {
-    const response = await apiClient.patch<{ message: string; user: any }>(`/admin/user/${id}/promote`, {});
+    const response = await apiClient.patch<{ message: string; user: any }>(
+      `/admin/user/${id}/promote`,
+      {},
+    );
     return { message: response.message, user: response.user as any };
   },
   demote: async (id: number) => {
-    const response = await apiClient.patch<{ message: string; user: any }>(`/admin/user/${id}/demote`, {});
+    const response = await apiClient.patch<{ message: string; user: any }>(
+      `/admin/user/${id}/demote`,
+      {},
+    );
     return { message: response.message, user: response.user as any };
   },
   getCurrentUser: async (): Promise<User> => {

@@ -1,0 +1,13 @@
+pre-commit:
+  jobs:
+    - name: biome
+      glob: "*.{js,jsx,ts,tsx,json,jsonc,css}"
+      run: pnpm biome check --staged --no-errors-on-unmatched
+    - name: cargo-fmt
+      glob: "*.rs"
+      run: cargo fmt --check
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm commitlint --edit {1}

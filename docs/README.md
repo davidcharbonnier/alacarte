@@ -102,14 +102,14 @@ This documentation is organized by **purpose** rather than by app:
 
 Covers:
 - Development workflow with conventional commits
-- Commit message format (commitlint rules; local hook is opt-in)
+- Commit message format (commitlint rules; lefthook hook installed by `pnpm install`)
 - PR review checklist
 - Code style guidelines
 - Bug fix process
 
 **Key points:**
 - All commits must follow conventional format
-- Scope is required: `feat(api):`, `fix(client):`, etc.
+- Scope is required: `feat(api):`, `fix(mobile):`, etc.
 - Commit messages drive versioning (release automation has known caveats)
 - See [Monorepo Strategy](architecture/monorepo-strategy.md) for complete details
 

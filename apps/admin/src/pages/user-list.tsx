@@ -1,8 +1,12 @@
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import CalendarToday from '@mui/icons-material/CalendarToday';
+import Email from '@mui/icons-material/Email';
+import Person from '@mui/icons-material/Person';
+import Shield from '@mui/icons-material/Shield';
 import {
   Avatar,
   Box,
   Card,
-  CardContent,
   Chip,
   CircularProgress,
   IconButton,
@@ -14,18 +18,17 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import Shield from '@mui/icons-material/Shield';
-import Person from '@mui/icons-material/Person';
-import CalendarToday from '@mui/icons-material/CalendarToday';
-import Email from '@mui/icons-material/Email';
-import ArrowForward from '@mui/icons-material/ArrowForward';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatDistanceToNow } from 'date-fns';
 import { userApi } from '../lib/api/users';
 
 export function UserListPage() {
-  const { data: users, isLoading, error } = useQuery({
+  const {
+    data: users,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['users', 'list'],
     queryFn: userApi.getAll,
   });
@@ -64,7 +67,10 @@ export function UserListPage() {
                 <ListItem disablePadding>
                   <ListItemButton component={Link} to={`/users/${user.id}`} sx={{ py: 2, px: 3 }}>
                     <ListItemAvatar>
-                      <Avatar src={user.avatar} sx={{ bgcolor: 'primaryContainer', color: 'onPrimaryContainer' }}>
+                      <Avatar
+                        src={user.avatar}
+                        sx={{ bgcolor: 'primaryContainer', color: 'onPrimaryContainer' }}
+                      >
                         <Person />
                       </Avatar>
                     </ListItemAvatar>
@@ -75,7 +81,13 @@ export function UserListPage() {
                             {user.display_name || user.full_name}
                           </Typography>
                           {user.is_admin && (
-                            <Chip size="small" label="Admin" icon={<Shield />} color="primary" variant="filled" />
+                            <Chip
+                              size="small"
+                              label="Admin"
+                              icon={<Shield />}
+                              color="primary"
+                              variant="filled"
+                            />
                           )}
                         </Stack>
                       }
@@ -90,7 +102,10 @@ export function UserListPage() {
                           <Stack direction="row" spacing={0.75} alignItems="center">
                             <CalendarToday sx={{ fontSize: 14, color: 'onSurfaceVariant' }} />
                             <Typography variant="bodySmall" color="onSurfaceVariant">
-                              Last login {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
+                              Last login{' '}
+                              {formatDistanceToNow(new Date(user.last_login_at), {
+                                addSuffix: true,
+                              })}
                             </Typography>
                           </Stack>
                         </Stack>

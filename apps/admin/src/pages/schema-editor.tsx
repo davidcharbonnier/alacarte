@@ -1,4 +1,15 @@
-import { useEffect, useState } from 'react';
+import Add from '@mui/icons-material/Add';
+import AddCircle from '@mui/icons-material/AddCircle';
+import ArrowBack from '@mui/icons-material/ArrowBack';
+import Delete from '@mui/icons-material/Delete';
+import Edit from '@mui/icons-material/Edit';
+import History from '@mui/icons-material/History';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
+import RemoveCircle from '@mui/icons-material/RemoveCircle';
+import Save from '@mui/icons-material/Save';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import {
   Alert,
   Box,
@@ -17,23 +28,17 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import Save from '@mui/icons-material/Save';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import History from '@mui/icons-material/History';
-import Add from '@mui/icons-material/Add';
-import Delete from '@mui/icons-material/Delete';
-import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
-import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
-import AddCircle from '@mui/icons-material/AddCircle';
-import RemoveCircle from '@mui/icons-material/RemoveCircle';
-import Edit from '@mui/icons-material/Edit';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { schemaApi } from '../lib/api/schema-api';
-import type { SchemaField, SchemaVersion, UpdateSchemaRequest, ItemTypeSchema } from '../lib/types/schema';
 import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
+import type {
+  ItemTypeSchema,
+  SchemaField,
+  SchemaVersion,
+  UpdateSchemaRequest,
+} from '../lib/types/schema';
 
 const COLOR_OPTIONS = [
   { value: '#E67E22', label: 'Orange' },
@@ -77,7 +82,11 @@ export function SchemaEditorPage({ type }: { type: string }) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('fields');
   const [saveCount, setSaveCount] = useState(0);
-  const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'success' | 'info' }>({
+  const [toast, setToast] = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'info';
+  }>({
     open: false,
     message: '',
     severity: 'success',
@@ -91,7 +100,10 @@ export function SchemaEditorPage({ type }: { type: string }) {
   const updateMutation = useMutation({
     mutationFn: (payload: UpdateSchemaRequest) => schemaApi.update(type, payload),
     onSuccess: (response) => {
-      queryClient.setQueryData(['schemas', type], { schema: response.schema, fields: response.schema.fields || [] });
+      queryClient.setQueryData(['schemas', type], {
+        schema: response.schema,
+        fields: response.schema.fields || [],
+      });
       queryClient.invalidateQueries({ queryKey: ['schemas'], exact: true });
       queryClient.invalidateQueries({ queryKey: ['schemas', 'all'], exact: true });
       setToast({
@@ -196,14 +208,35 @@ export function SchemaEditorPage({ type }: { type: string }) {
   );
 }
 
-function SchemaBuilder({ fields, onSave, isSaving }: { fields: SchemaField[]; onSave: (fields: EditableField[]) => void; isSaving: boolean }) {
+function SchemaBuilder({
+  fields,
+  onSave,
+  isSaving,
+}: {
+  fields: SchemaField[];
+  onSave: (fields: EditableField[]) => void;
+  isSaving: boolean;
+}) {
   const [list, setList] = useState<EditableField[]>(() => fields.map(toEditable));
 
   useEffect(() => {
     setList(fields.map(toEditable));
   }, [fields]);
 
-  const add = () => setList((l) => [...l, { key: '', label: '', field_type: 'text', required: false, order: l.length, options: [], validation: [], display: {} }]);
+  const add = () =>
+    setList((l) => [
+      ...l,
+      {
+        key: '',
+        label: '',
+        field_type: 'text',
+        required: false,
+        order: l.length,
+        options: [],
+        validation: [],
+        display: {},
+      },
+    ]);
   const remove = (i: number) => setList((l) => l.filter((_, idx) => idx !== i));
   const move = (i: number, dir: -1 | 1) => {
     setList((l) => {
@@ -233,7 +266,9 @@ function SchemaBuilder({ fields, onSave, isSaving }: { fields: SchemaField[]; on
         </Stack>
 
         {list.length === 0 ? (
-          <Box sx={{ textAlign: 'center', py: 6, border: 2, borderStyle: 'dashed', borderRadius: 1 }}>
+          <Box
+            sx={{ textAlign: 'center', py: 6, border: 2, borderStyle: 'dashed', borderRadius: 1 }}
+          >
             <Typography color="text.secondary" sx={{ mb: 1 }}>
               No fields defined yet
             </Typography>
@@ -247,16 +282,36 @@ function SchemaBuilder({ fields, onSave, isSaving }: { fields: SchemaField[]; on
               <Card key={i} variant="outlined">
                 <CardContent>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <Typography variant="bodyMedium" fontWeight={500} noWrap sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography
+                      variant="bodyMedium"
+                      fontWeight={500}
+                      noWrap
+                      sx={{ flex: 1, minWidth: 0 }}
+                    >
                       {field.label || 'Untitled field'}
                     </Typography>
-                    <IconButton size="small" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
+                    <IconButton
+                      size="small"
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                      aria-label="Move up"
+                    >
                       <KeyboardArrowUp />
                     </IconButton>
-                    <IconButton size="small" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
+                    <IconButton
+                      size="small"
+                      disabled={i === list.length - 1}
+                      onClick={() => move(i, 1)}
+                      aria-label="Move down"
+                    >
                       <KeyboardArrowDown />
                     </IconButton>
-                    <IconButton size="small" color="error" onClick={() => remove(i)} aria-label="Delete field">
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => remove(i)}
+                      aria-label="Delete field"
+                    >
                       <Delete />
                     </IconButton>
                   </Stack>
@@ -286,7 +341,9 @@ function SchemaBuilder({ fields, onSave, isSaving }: { fields: SchemaField[]; on
                         size="small"
                         label="Type"
                         value={field.field_type}
-                        onChange={(e) => update(i, { field_type: e.target.value as EditableField['field_type'] })}
+                        onChange={(e) =>
+                          update(i, { field_type: e.target.value as EditableField['field_type'] })
+                        }
                         sx={{ minWidth: 140 }}
                       >
                         {FIELD_TYPES.map((t) => (
@@ -331,7 +388,17 @@ function SchemaBuilder({ fields, onSave, isSaving }: { fields: SchemaField[]; on
   );
 }
 
-function SchemaSettings({ schema, fields, onSave, isSaving }: { schema: ItemTypeSchema; fields: SchemaField[]; onSave: (s: UpdateSchemaRequest) => void; isSaving: boolean }) {
+function SchemaSettings({
+  schema,
+  fields,
+  onSave,
+  isSaving,
+}: {
+  schema: ItemTypeSchema;
+  fields: SchemaField[];
+  onSave: (s: UpdateSchemaRequest) => void;
+  isSaving: boolean;
+}) {
   const [displayName, setDisplayName] = useState(schema.display_name);
   const [pluralName, setPluralName] = useState(schema.plural_name);
   const [icon, setIcon] = useState(schema.icon);
@@ -355,20 +422,55 @@ function SchemaSettings({ schema, fields, onSave, isSaving }: { schema: ItemType
         <Typography variant="h6" sx={{ mb: 2 }}>
           Schema Settings
         </Typography>
-        <Stack spacing={2} component="form" onSubmit={(e) => { e.preventDefault(); onSave({ display_name: displayName, plural_name: pluralName, icon, color, unique_fields: uniqueFields }); }}>
+        <Stack
+          spacing={2}
+          component="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSave({
+              display_name: displayName,
+              plural_name: pluralName,
+              icon,
+              color,
+              unique_fields: uniqueFields,
+            });
+          }}
+        >
           <Stack direction="row" spacing={2}>
-            <TextField fullWidth label="Display Name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-            <TextField fullWidth label="Plural Name" value={pluralName} onChange={(e) => setPluralName(e.target.value)} />
+            <TextField
+              fullWidth
+              label="Display Name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
+            <TextField
+              fullWidth
+              label="Plural Name"
+              value={pluralName}
+              onChange={(e) => setPluralName(e.target.value)}
+            />
           </Stack>
           <Stack direction="row" spacing={2}>
-            <TextField select fullWidth label="Icon" value={icon} onChange={(e) => setIcon(e.target.value)}>
+            <TextField
+              select
+              fullWidth
+              label="Icon"
+              value={icon}
+              onChange={(e) => setIcon(e.target.value)}
+            >
               {ICON_OPTIONS.map((o) => (
                 <MenuItem key={o.name} value={o.name}>
                   {o.label}
                 </MenuItem>
               ))}
             </TextField>
-            <TextField select fullWidth label="Color" value={color} onChange={(e) => setColor(e.target.value)}>
+            <TextField
+              select
+              fullWidth
+              label="Color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+            >
               {COLOR_OPTIONS.map((o) => (
                 <MenuItem key={o.value} value={o.value}>
                   <Stack direction="row" spacing={1} alignItems="center">
@@ -379,7 +481,12 @@ function SchemaSettings({ schema, fields, onSave, isSaving }: { schema: ItemType
               ))}
             </TextField>
           </Stack>
-          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}
+          >
             <Box
               sx={{
                 width: 48,
@@ -472,7 +579,8 @@ function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
         ) : (
           <Stack spacing={2}>
             {versions.map((version, i) => {
-              const prev = i > 0 ? (Array.isArray(versions[i - 1].fields) ? versions[i - 1].fields : []) : [];
+              const prev =
+                i > 0 ? (Array.isArray(versions[i - 1].fields) ? versions[i - 1].fields : []) : [];
               const cur = Array.isArray(version.fields) ? version.fields : [];
               const diff = computeDiff(prev, cur);
               const totalChanges = diff.added.length + diff.removed.length + diff.modified.length;
@@ -483,11 +591,22 @@ function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
                   sx={version.is_active ? { borderColor: 'primary', borderWidth: 1.5 } : undefined}
                 >
                   <CardContent sx={{ p: 2.5 }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      sx={{ mb: 1 }}
+                    >
                       <Stack direction="row" spacing={1.5} alignItems="center">
                         <Typography variant="titleMedium">Version {version.version}</Typography>
                         {version.is_active && (
-                          <Chip size="small" label="Active" color="primary" variant="filled" sx={{ height: 22 }} />
+                          <Chip
+                            size="small"
+                            label="Active"
+                            color="primary"
+                            variant="filled"
+                            sx={{ height: 22 }}
+                          />
                         )}
                       </Stack>
                       <Typography variant="bodySmall" color="onSurfaceVariant">

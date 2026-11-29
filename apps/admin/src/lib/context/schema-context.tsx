@@ -1,5 +1,5 @@
-import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { createContext, type ReactNode, useContext } from 'react';
 import { schemaApi } from '../api/schema-api';
 import type { ItemTypeSchema, SchemaField } from '../types/schema';
 
@@ -15,7 +15,12 @@ interface SchemaContextValue {
 const SchemaContext = createContext<SchemaContextValue | null>(null);
 
 export function SchemaProvider({ children }: { children: ReactNode }) {
-  const { data = [], isLoading, error, refetch } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['schemas'],
     queryFn: async () => {
       try {

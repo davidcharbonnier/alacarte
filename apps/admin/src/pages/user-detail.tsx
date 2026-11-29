@@ -1,4 +1,12 @@
-import { useState } from 'react';
+import ArrowBack from '@mui/icons-material/ArrowBack';
+import CalendarToday from '@mui/icons-material/CalendarToday';
+import Delete from '@mui/icons-material/Delete';
+import Email from '@mui/icons-material/Email';
+import Gavel from '@mui/icons-material/Gavel';
+import Person from '@mui/icons-material/Person';
+import Shield from '@mui/icons-material/Shield';
+import Visibility from '@mui/icons-material/Visibility';
+import Warning from '@mui/icons-material/Warning';
 import {
   Alert,
   Avatar,
@@ -12,22 +20,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Stack,
   Typography,
 } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import Shield from '@mui/icons-material/Shield';
-import Gavel from '@mui/icons-material/Gavel';
-import Delete from '@mui/icons-material/Delete';
-import Person from '@mui/icons-material/Person';
-import Email from '@mui/icons-material/Email';
-import CalendarToday from '@mui/icons-material/CalendarToday';
-import Visibility from '@mui/icons-material/Visibility';
-import Warning from '@mui/icons-material/Warning';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatDistanceToNow } from 'date-fns';
+import { useState } from 'react';
 import { userApi } from '../lib/api/users';
 
 export function UserDetailPage({ id }: { id: string }) {
@@ -79,9 +78,16 @@ export function UserDetailPage({ id }: { id: string }) {
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
         <Card variant="outlined" sx={{ flex: 1 }}>
           <CardContent>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              sx={{ mb: 3 }}
+            >
               <Typography variant="h6">User Information</Typography>
-              {user.is_admin && <Chip size="small" color="primary" icon={<Shield />} label="Admin" />}
+              {user.is_admin && (
+                <Chip size="small" color="primary" icon={<Shield />} label="Admin" />
+              )}
             </Stack>
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
               <Avatar src={user.avatar} sx={{ width: 64, height: 64 }}>
@@ -95,27 +101,41 @@ export function UserDetailPage({ id }: { id: string }) {
             <Stack spacing={1.5}>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <Email fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">Email:</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Email:
+                </Typography>
                 <Typography variant="body2">{user.email}</Typography>
               </Stack>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <Person fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">Google ID:</Typography>
-                <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{user.google_id}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Google ID:
+                </Typography>
+                <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                  {user.google_id}
+                </Typography>
               </Stack>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <Visibility fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">Discoverable:</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Discoverable:
+                </Typography>
                 <Typography variant="body2">{user.discoverable ? 'Yes' : 'No'}</Typography>
               </Stack>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <CalendarToday fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">Joined:</Typography>
-                <Typography variant="body2">{new Date(user.created_at).toLocaleDateString()}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Joined:
+                </Typography>
+                <Typography variant="body2">
+                  {new Date(user.created_at).toLocaleDateString()}
+                </Typography>
               </Stack>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <CalendarToday fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">Last login:</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Last login:
+                </Typography>
                 <Typography variant="body2">
                   {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
                 </Typography>
@@ -126,13 +146,17 @@ export function UserDetailPage({ id }: { id: string }) {
 
         <Card variant="outlined" sx={{ flex: 1 }}>
           <CardContent>
-            <Typography variant="h6" sx={{ mb: 1 }}>Admin Actions</Typography>
+            <Typography variant="h6" sx={{ mb: 1 }}>
+              Admin Actions
+            </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               Manage user permissions and account
             </Typography>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>Admin Privileges</Typography>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  Admin Privileges
+                </Typography>
                 {user.is_admin ? (
                   <Button
                     fullWidth
@@ -154,7 +178,9 @@ export function UserDetailPage({ id }: { id: string }) {
                 )}
               </Box>
               <Box>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>Danger Zone</Typography>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  Danger Zone
+                </Typography>
                 <Button
                   fullWidth
                   variant="contained"
@@ -218,12 +244,18 @@ function ConfirmDialog({
     <Dialog open={open} onClose={onClose}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
-        <Alert severity={color === 'warning' ? 'warning' : color === 'error' ? 'error' : 'info'} icon={<Warning />} sx={{ mb: 2 }}>
+        <Alert
+          severity={color === 'warning' ? 'warning' : color === 'error' ? 'error' : 'info'}
+          icon={<Warning />}
+          sx={{ mb: 2 }}
+        >
           {message}
         </Alert>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={isLoading}>Cancel</Button>
+        <Button onClick={onClose} disabled={isLoading}>
+          Cancel
+        </Button>
         <Button variant="contained" color={color} onClick={onConfirm} disabled={isLoading}>
           {confirmText}
         </Button>

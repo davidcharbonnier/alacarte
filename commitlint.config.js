@@ -1,12 +1,27 @@
 module.exports = {
-  extends: ["@commitlint/config-conventional"],
+  extends: ['@commitlint/config-conventional'],
   rules: {
-    "scope-enum": [
+    'scope-enum': [
       2,
-      "always",
-      ["api", "client", "admin", "deps", "ci", "docs", "release"],
+      'always',
+      [
+        'api',
+        'mobile',
+        'web',
+        'admin',
+        'ui',
+        'api-client',
+        'domain',
+        'i18n',
+        'contract-tests',
+        'ci',
+        'deps',
+        'docs',
+        'release',
+        'repo',
+      ],
     ],
-    "scope-empty": [2, "never"],
-    "subject-case": [2, "always", "lower-case"],
+    'scope-empty': [2, 'never'],
+    'subject-case': [2, 'always', 'lower-case'],
   },
 };

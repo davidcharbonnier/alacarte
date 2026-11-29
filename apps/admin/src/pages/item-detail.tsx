@@ -1,14 +1,18 @@
-import { Alert, Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useSchema } from '../lib/context/schema-context';
-import { dynamicItemApi } from '../lib/api/schema-api';
 import { GenericItemDetail } from '../components/shared/generic-item-detail';
+import { dynamicItemApi } from '../lib/api/schema-api';
+import { useSchema } from '../lib/context/schema-context';
 
 export function ItemDetailPage({ itemType, id }: { itemType: string; id: string }) {
   const itemId = parseInt(id, 10);
   const { schema, isLoading: schemaLoading } = useSchema(itemType);
 
-  const { data: item, isLoading, error } = useQuery({
+  const {
+    data: item,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: [itemType, 'detail', itemId],
     queryFn: () => dynamicItemApi.get(itemType, itemId),
     enabled: !!schema,
