@@ -28,7 +28,6 @@ services:
       retries: 15
   storage-init:
     image: rustfs/rustfs:1.0.7
-    restart: 'no'
     depends_on:
       storage:
         condition: service_healthy
