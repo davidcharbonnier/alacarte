@@ -3,6 +3,7 @@ name = "api"
 version = "0.0.0"
 edition = "2024"
 publish = false
+default-run = "api"
 
 [dependencies]
 axum = "0.8"
@@ -10,6 +11,7 @@ sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio",
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+utoipa = "6.0.0"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

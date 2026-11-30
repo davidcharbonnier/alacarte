@@ -38,7 +38,7 @@ jobs:
             echo "$app=true" >> "$GITHUB_OUTPUT"
           fi
         done
-        if grep -qE '^(apps/api/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
+        if grep -qE '^(apps/api/|packages/api-client/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
           echo "api=true" >> "$GITHUB_OUTPUT"
         fi
 
@@ -96,6 +96,14 @@ jobs:
       env:
         SQLX_OFFLINE: "true"
       run: pnpm turbo run lint test --filter=@alacarte/api
+    - name: OpenAPI spec and generated types are up to date
+      run: |
+        pnpm turbo run generate --filter=@alacarte/api-client
+        if [ -n "$(git status --porcelain packages/api-client)" ]; then
+          git status --short packages/api-client
+          echo "::error::OpenAPI spec or generated types are stale: run 'pnpm turbo run generate' and commit"
+          exit 1
+        fi
     - name: sqlx offline check
       env:
         DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
