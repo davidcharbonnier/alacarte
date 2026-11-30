@@ -1,0 +1,23 @@
+{
+  "name": "@alacarte/contract-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "test": "vitest run --project unit",
+    "contract": "vitest run --project contract"
+  },
+  "dependencies": {
+    "@alacarte/api-client": "workspace:*",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@alacarte/tsconfig": "workspace:*",
+    "@types/node": "^20",
+    "@types/pg": "^8.15.5",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
