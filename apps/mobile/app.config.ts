@@ -1,0 +1,51 @@
+import type { ExpoConfig } from 'expo/config';
+import pkg from './package.json';
+
+// versionCode grows with the package version (release-please wiring comes with the first mobile release); Flutter builds ship versionCode 1.
+const [major = 0, minor = 0, patch = 0] = pkg.version.split('.').map(Number);
+
+const config: ExpoConfig = {
+  name: 'À la carte',
+  slug: 'alacarte',
+  version: pkg.version,
+  scheme: 'alacarte',
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
+  icon: './assets/icon.png',
+  android: {
+    // Same applicationId as the Flutter client so the APK installs as an update.
+    package: 'com.alacarte.alc_client',
+    versionCode: major * 10000 + minor * 100 + patch,
+    // Same permissions as the Flutter client; Expo adds storage, vibrate and overlay by default,
+    // expo-secure-store adds biometric ones.
+    permissions: ['INTERNET', 'ACCESS_NETWORK_STATE'],
+    blockedPermissions: [
+      'READ_EXTERNAL_STORAGE',
+      'WRITE_EXTERNAL_STORAGE',
+      'SYSTEM_ALERT_WINDOW',
+      'VIBRATE',
+      'USE_BIOMETRIC',
+      'USE_FINGERPRINT',
+    ],
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#fef7ff' }, // = light.background in src/theme.ts (not importable from Node)
+  },
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    'expo-localization',
+    [
+      'expo-build-properties',
+      {
+        android: {
+          minSdkVersion: 24,
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+        },
+      },
+    ],
+    './plugins/with-release-signing',
+  ],
+  experiments: { typedRoutes: true },
+};
+
+export default config;
