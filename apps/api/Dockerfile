@@ -17,7 +17,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY apps/api apps/api
 RUN cargo build --release --locked --bin api
 
-FROM gcr.io/distroless/cc-debian12:nonroot
+FROM gcr.io/distroless/cc-debian13:nonroot
 COPY --from=builder /app/target/release/api /api
 EXPOSE 8080
 ENTRYPOINT ["/api"]

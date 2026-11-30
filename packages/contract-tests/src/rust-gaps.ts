@@ -11,5 +11,5 @@ export const rustGaps: Record<string, string[]> = {
   rating: ['*'],
   item: ['*'],
   'item-admin': ['*'],
-  image: ['*'],
+  image: ['POST /api/items/:type/:id/image is visible in the item routes'],
 };

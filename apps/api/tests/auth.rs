@@ -27,6 +27,10 @@ fn app() -> Router {
     api::router(AppState {
         pool: sqlx::PgPool::connect_lazy("postgres://localhost/none").unwrap(),
         auth: Arc::new(auth),
+        images: api::images::Images::with_store(
+            Arc::new(object_store::memory::InMemory::new()),
+            "http://storage/bucket".into(),
+        ),
     })
 }
 
@@ -86,6 +90,20 @@ async fn protected_routes_answer_401_without_a_valid_bearer_token() {
             assert_eq!(status, 401, "{path} {h:?}");
             assert_eq!(body, json!({"error": "Authentication required"}));
         }
+    }
+}
+
+#[tokio::test]
+async fn image_routes_need_a_bearer_token() {
+    for method in ["POST", "DELETE"] {
+        let req = Request::builder()
+            .method(method)
+            .uri("/api/items/cheese/1/image")
+            .body(Body::empty())
+            .unwrap();
+        let (status, body) = send(req).await;
+        assert_eq!(status, 401, "{method}");
+        assert_eq!(body, json!({"error": "Authentication required"}));
     }
 }
 

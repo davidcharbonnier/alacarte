@@ -54,7 +54,7 @@ export type ValidationFailure = {
 };
 
 /**
- * Inserts an item straight into the DB: enough for rating and schema tests. It gets its own
+ * Inserts an item straight into the DB: enough for rating, schema and image tests (`field_values` is `{}`: Go's GORM save rejects NULL). It gets its own
  * schema row unless `schemaName` names an existing one.
  */
 export async function insertItem(owner: TestUser, schemaName?: string) {
@@ -68,8 +68,8 @@ export async function insertItem(owner: TestUser, schemaName?: string) {
         [`fixture-${uid()}`],
       );
   const { rows } = await db().query<{ id: string }>(
-    `INSERT INTO items (created_at, updated_at, name, schema_id, user_id)
-     VALUES (now(), now(), 'Fixture item', $1, $2) RETURNING id`,
+    `INSERT INTO items (created_at, updated_at, name, schema_id, user_id, field_values)
+     VALUES (now(), now(), 'Fixture item', $1, $2, '{}') RETURNING id`,
     [schema[0].id, owner.id],
   );
   return Number(rows[0].id);

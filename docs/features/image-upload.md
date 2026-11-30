@@ -16,6 +16,8 @@ The À la carte platform supports image uploads for all item types (cheese, gin,
 - **Integration:** Generic implementation works for all item types
 - **Access:** Item owner only — other users (including non-owner admins) get `403`
 
+> **Rust API (`apps/api`):** same routes, limits, messages and URLs; configured with the same `STORAGE_*` variables (static access and secret keys are required, there is no IAM-role fallback). Differences: WebP is really decoded, the old file is deleted after the new URL is saved, and no `public-read` ACL is sent, so the bucket must be public by policy or CDN. See [rust-api.md](/docs/api/rust-api.md#images).
+
 ### Current Status
 - ✅ Backend API endpoints (upload, delete) at `/api/items/:type/:id/image`
 - ✅ Image validation and processing

@@ -1,6 +1,6 @@
 # Rust API (`apps/api`)
 
-Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas; the other domains arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.5 item images; the other domains arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
 
 ## Configuration
 
@@ -10,6 +10,12 @@ Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overha
 | `JWT_SECRET_KEY` | required | HMAC secret of the session JWT. Must equal the Go API's value during the cutover so existing sessions stay valid |
 | `GOOGLE_CLIENT_ID` | required | Expected `aud` of Google ID tokens (same client as the Go API) |
 | `INITIAL_ADMIN_EMAIL` | empty | Account that is always admin and cannot be demoted |
+| `STORAGE_BUCKET_NAME` | required | S3 bucket for item images |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | required | Static S3 credentials (R2 API token, GCS HMAC key, RustFS user). No IAM-role fallback |
+| `STORAGE_ENDPOINT` | empty | S3 API `host[:port]` without scheme (`<account>.r2.cloudflarestorage.com`, `storage:9000`); empty = AWS S3 (then `STORAGE_PUBLIC_ENDPOINT` is required) |
+| `STORAGE_PUBLIC_ENDPOINT` | `STORAGE_ENDPOINT` (required if that is empty) | Host written into stored image URLs: `<scheme>://<public endpoint>/<bucket>/<key>` |
+| `STORAGE_REGION` | `us-east-1` | `auto` for R2 |
+| `STORAGE_USE_SSL` | on | `false` switches both the S3 API and the URLs to `http` |
 | `PORT` | `8080` | Same default as the Go API |
 | `RUST_LOG` | `info` | `tracing` filter; logs are JSON on stdout |
 
@@ -68,6 +74,16 @@ Differences from Go: no in-process schema cache (each request reads Postgres), s
 
 `apps/api/src/schemas/engine.rs` validates item values against a schema: pure functions `validate_create` / `validate_update`, no I/O. The item routes (PR 3.3) call it. Its rules (documented at the top of the file) are the Go `ValidationEngine`'s, down to the `%v` text conversions and the error codes and messages, and `apps/api/tests/fixtures/validation.json` pins them: `apps/api/tests/validation.rs` runs it on the Rust engine and `legacy/api-go/services/validation_fixtures_test.go` on the Go one. `packages/domain` (plan PR 5.3) must give the same results on that file. Known differences: `pattern` uses the `regex` crate (Unicode `\w`, `\d`; no `\Q…\E`, no octal escapes) where Go's RE2 is ASCII, hex floats are not numbers, `minLength`/`maxLength` of 2^63 or more saturate (Go wraps), and errors come in schema order on create and sorted key order on update (Go's order is random).
 
+## Images
+
+`POST /api/items/:type/:id/image` (multipart field `image`) and `DELETE /api/items/:type/:id/image`, completed profile required, item owner only (admins get no bypass). Same behaviour as the Go API:
+
+- Accepts `.jpg`, `.jpeg`, `.png`, `.webp` up to 5 MiB, 100 to 8000 px per side, checked by extension, size, then magic bytes. WebP is really decoded (Go rejected it at decode time)
+- The EXIF orientation is applied, the image is shrunk to fit 1200x1200 (Lanczos3, light sharpen) and stored as JPEG quality 85, transparency on black
+- Key `<type>_<uuid>.jpg`, URL `<scheme>://<STORAGE_PUBLIC_ENDPOINT>/<bucket>/<key>`: URLs already in the database keep resolving after the cutover. The previous file is deleted after the new URL is saved
+- The API sends no object ACL: make the bucket publicly readable by policy (R2 public bucket or custom domain, GCS `allUsers` viewer, `rc anonymous set download` on RustFS)
+- On start the API lists the bucket once and exits if the storage config is wrong
+
 ## Docker
 
 ```bash
@@ -75,7 +91,7 @@ docker build -f apps/api/Dockerfile -t alacarte-api .   # context = repo root
 docker run --rm -p 8080:8080 -e DATABASE_URL=... alacarte-api
 ```
 
-cargo-chef caches dependencies; the runtime image is distroless `cc-debian12:nonroot`.
+cargo-chef caches dependencies; the runtime image is distroless `cc-debian13:nonroot`.
 
 ## Migrations
 
