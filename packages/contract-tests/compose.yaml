@@ -13,7 +13,8 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
-  # S3-compatible store for the images (the Go API checks the bucket on startup)
+  # S3-compatible store for the images (both APIs check the bucket on startup; it is public-read
+  # so the tests can fetch the stored image URLs, as clients do)
   storage:
     image: rustfs/rustfs:1.0.7
     environment:
@@ -34,7 +35,7 @@ services:
     entrypoint:
       - /bin/sh
       - -c
-      - rc alias set s3 http://storage:9000 storageadmin storageadmin && rc mb -p s3/alacarte-images
+      - rc alias set s3 http://storage:9000 storageadmin storageadmin && rc mb -p s3/alacarte-images && rc anonymous set download s3/alacarte-images
   api:
     image: ${API_IMAGE:?set API_IMAGE to the image under test}
     depends_on:

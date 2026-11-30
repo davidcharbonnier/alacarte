@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod config;
 pub mod error;
+pub mod images;
 pub mod schemas;
 pub mod users;
 
@@ -8,6 +9,7 @@ use std::sync::Arc;
 
 use axum::{
     Router,
+    extract::DefaultBodyLimit,
     http::StatusCode,
     middleware::from_fn_with_state,
     routing::{get, patch, post, put},
@@ -20,24 +22,27 @@ use utoipa::{
 
 use auth::{Auth, google::GoogleVerifier};
 use config::Config;
+use images::Images;
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub auth: Arc<Auth>,
+    pub images: Images,
 }
 
 impl AppState {
-    pub fn new(pool: PgPool, config: &Config) -> Self {
+    pub fn new(pool: PgPool, config: &Config) -> Result<Self, object_store::Error> {
         let auth = Auth {
             jwt_secret: config.jwt_secret_key.clone(),
             initial_admin_email: config.initial_admin_email.clone(),
             google: GoogleVerifier::new(config.google_client_id.clone()),
         };
-        Self {
+        Ok(Self {
             pool,
             auth: Arc::new(auth),
-        }
+            images: Images::new(&config.storage)?,
+        })
     }
 }
 
@@ -67,6 +72,8 @@ impl AppState {
         schemas::update,
         schemas::delete,
         schemas::version,
+        images::upload_image,
+        images::delete_image,
     ),
     modifiers(&BearerAuth)
 )]
@@ -104,6 +111,12 @@ pub fn router(state: AppState) -> Router {
                 .delete(users::delete_me),
         )
         .route("/api/users/shareable", get(users::shareable))
+        .route(
+            "/api/items/{type}/{id}/image",
+            post(images::upload_image)
+                .layer(DefaultBodyLimit::max(images::MAX_REQUEST))
+                .delete(images::delete_image),
+        )
         .route_layer(from_fn_with_state(state.clone(), auth::require_full));
 
     let admin = Router::new()
