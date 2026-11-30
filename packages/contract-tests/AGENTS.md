@@ -66,7 +66,7 @@ Phase 3 decides these. Do not copy them into the Rust API without a decision.
 
 - `pnpm turbo run lint typecheck test --filter=@alacarte/contract-tests` (harness only)
 - Full: run the recipe above against both images. Go: all tests pass. Rust: pass through the gap list
-- CI check names are `contract (go)` and `contract (rust)`. A matrix job skipped by its job-level `if` reports as a single `contract` check, so requiring `contract (go)`/`contract (rust)` blocks PRs that do not touch the API. Do not add them to the required checks unless the workflow changes
+- CI check names are `contract (go)` and `contract (rust)`. Require `contract-ok` (always runs, passes when `contract` passed or was skipped), not the matrix names: a matrix job skipped by its job-level `if` reports a single unexpanded `contract` check, so the expanded names would block PRs that do not touch the API
 
 ## Child DOX Index
 
