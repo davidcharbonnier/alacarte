@@ -521,5 +521,7 @@
   "loadingChiliSauces": "Chargement des sauces piquantes...",
   "searchChiliSaucesByName": "Rechercher des sauces piquantes par nom...",
   "allItemsTab": "Tous les éléments",
-  "myItemsTab": "Mes éléments"
+  "myItemsTab": "Mes éléments",
+  "continueWithGoogle": "Continuer avec Google",
+  "signingIn": "Connexion..."
 }

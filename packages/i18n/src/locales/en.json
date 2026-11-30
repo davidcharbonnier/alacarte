@@ -521,5 +521,7 @@
   "loadingChiliSauces": "Loading chili sauces...",
   "searchChiliSaucesByName": "Search chili sauces by name...",
   "allItemsTab": "All items",
-  "myItemsTab": "My items"
+  "myItemsTab": "My items",
+  "continueWithGoogle": "Continue with Google",
+  "signingIn": "Signing in..."
 }
