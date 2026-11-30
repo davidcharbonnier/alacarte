@@ -88,12 +88,18 @@ suite('auth', (test) => {
   );
 
   test(
-    'admin schema and item routes: 401 without token, 403 for non-admins',
+    'admin schema routes: 401 without token, 403 for non-admins',
     adminRoutes([
       ['POST', '/admin/schemas'],
       ['PUT', '/admin/schemas/x'],
       ['DELETE', '/admin/schemas/x'],
       ['GET', '/admin/schemas/x/versions/1'],
+    ]),
+  );
+
+  test(
+    'admin item routes: 401 without token, 403 for non-admins',
+    adminRoutes([
       ['GET', '/admin/items/x/1/delete-impact'],
       ['POST', '/admin/items/x/seed'],
       ['POST', '/admin/items/x/validate'],

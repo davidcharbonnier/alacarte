@@ -53,13 +53,20 @@ export type ValidationFailure = {
   errors: { field: string; code: string; label?: string; message: string }[];
 };
 
-/** Inserts an item (with its own schema row) straight into the DB: enough for rating tests. */
-export async function insertItem(owner: TestUser) {
-  const { rows: schema } = await db().query<{ id: string }>(
-    `INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, icon, color)
-     VALUES (now(), now(), $1, 'Fixture', 'Fixtures', 'icon', '#000000') RETURNING id`,
-    [`fixture-${uid()}`],
-  );
+/**
+ * Inserts an item straight into the DB: enough for rating and schema tests. It gets its own
+ * schema row unless `schemaName` names an existing one.
+ */
+export async function insertItem(owner: TestUser, schemaName?: string) {
+  const { rows: schema } = schemaName
+    ? await db().query<{ id: string }>('SELECT id FROM item_type_schemas WHERE name = $1', [
+        schemaName,
+      ])
+    : await db().query<{ id: string }>(
+        `INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, icon, color)
+         VALUES (now(), now(), $1, 'Fixture', 'Fixtures', 'icon', '#000000') RETURNING id`,
+        [`fixture-${uid()}`],
+      );
   const { rows } = await db().query<{ id: string }>(
     `INSERT INTO items (created_at, updated_at, name, schema_id, user_id)
      VALUES (now(), now(), 'Fixture item', $1, $2) RETURNING id`,

@@ -7,6 +7,8 @@ type Options = {
   token?: string;
   json?: unknown;
   form?: FormData;
+  /** Body sent as is (for malformed or `null` JSON). */
+  raw?: string;
   headers?: Record<string, string>;
 };
 
@@ -14,7 +16,7 @@ type Options = {
 export async function call<T = unknown>(
   method: string,
   path: string,
-  { token, json, form, headers = {} }: Options = {},
+  { token, json, form, raw, headers = {} }: Options = {},
 ): Promise<Res<T>> {
   const h = new Headers(headers);
   if (token) h.set('Authorization', `Bearer ${token}`);
@@ -22,7 +24,7 @@ export async function call<T = unknown>(
   const res = await fetch(env.apiUrl + path, {
     method,
     headers: h,
-    body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
+    body: form ?? raw ?? (json === undefined ? undefined : JSON.stringify(json)),
   });
   const text = await res.text();
   const isJson = res.headers.get('content-type')?.includes('application/json');

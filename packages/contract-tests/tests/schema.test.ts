@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { createAdmin } from '../src/auth';
-import { createItem, createSchema, itemFields } from '../src/fixtures';
+import { createSchema, insertItem, itemFields } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 import { suite } from '../src/suite';
 
@@ -57,6 +57,11 @@ suite('schema', (test) => {
       400,
       "Invalid field type 'enum2' for field 'x'",
     );
+    expectError(
+      await post({ name: unknownSchema(), display_name: 'X', plural_name: 'Xs', fields: [null] }),
+      400,
+      "Invalid field type '' for field ''",
+    );
   });
 
   test('POST /admin/schemas creates a schema and rejects duplicates', async () => {
@@ -71,6 +76,130 @@ suite('schema', (test) => {
       status: 200,
       body: { name, display_name: 'Cheese', plural_name: 'Cheeses', version: 1 },
     });
+  });
+
+  test('POST /admin/schemas answers 409 for the name of a deleted schema', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    await call('DELETE', `/admin/schemas/${name}`, { token: admin.token });
+    const again = await call('POST', '/admin/schemas', {
+      token: admin.token,
+      json: { name, display_name: 'Again', plural_name: 'Agains' },
+    });
+    expectError(again, 409, 'A schema with this name already exists');
+  });
+
+  test('POST /admin/schemas without fields stores a version with null fields', async () => {
+    const admin = await createAdmin();
+    const name = unknownSchema();
+    const res = await call('POST', '/admin/schemas', {
+      token: admin.token,
+      json: { name, display_name: 'Bare', plural_name: 'Bares' },
+    });
+    expect(res.status).toBe(200);
+    const bare = await detail(name);
+    expect(bare.body).toMatchObject({ fields: [], unique_fields: [], version: 1 });
+    expect(bare.body.versions[0].fields).toBeNull();
+    const version = await call<{ fields: unknown }>('GET', `/admin/schemas/${name}/versions/1`, {
+      token: admin.token,
+    });
+    expect(version.body.fields).toBeNull();
+  });
+
+  test('GET /api/schemas lists schemas ordered by name', async () => {
+    const admin = await createAdmin();
+    const suffix = unknownSchema();
+    const names = [`b-${suffix}`, `a-${suffix}`];
+    for (const name of names) await createSchema(admin, { name });
+    const res = await call<{ schemas: SchemaSummary[] }>('GET', '/api/schemas');
+    const listed = res.body.schemas.map((s) => s.name).filter((n) => n.endsWith(suffix));
+    expect(listed).toEqual([...names].sort());
+  });
+
+  test('GET /api/schemas/:type only answers 304 for the exact ETag', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const etag = (await detail(name)).headers.get('etag') as string;
+    const quoted = await call('GET', `/api/schemas/${name}`, {
+      headers: { 'If-None-Match': `"${etag}"` },
+    });
+    expect(quoted.status).toBe(200);
+  });
+
+  test('PUT /admin/schemas/:type treats a null body like an empty one', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const res = await call('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      headers: { 'Content-Type': 'application/json' },
+      raw: 'null',
+    });
+    expect(res).toMatchObject({ status: 200, body: { message: 'No changes to save' } });
+  });
+
+  test('PUT /admin/schemas/:type with an empty fields array removes the fields only', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const res = await call<{ message: string; updated: boolean; schema: SchemaDetail }>(
+      'PUT',
+      `/admin/schemas/${name}`,
+      { token: admin.token, json: { fields: [] } },
+    );
+    expect(res).toMatchObject({
+      status: 200,
+      body: { message: 'Schema updated successfully', updated: true },
+    });
+    expect(res.body.schema).toMatchObject({ fields: [], version: 1 });
+    expect(res.body.schema.versions).toHaveLength(1);
+    expect(res.body.schema.versions[0].fields).toHaveLength(itemFields.length);
+  });
+
+  test('PUT /admin/schemas/:type rewrites known fields, adds new ones and drops the rest', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const res = await call<{ schema: SchemaDetail }>('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      json: {
+        fields: [
+          { key: 'score', label: 'Rating', field_type: 'text', group: '' },
+          { key: 'name', label: 'Name', field_type: 'text' },
+          { key: 'fresh', label: 'Fresh', field_type: 'enum', options: ['a'] },
+        ],
+      },
+    });
+    expect(res.body.schema.fields).toEqual([
+      {
+        key: 'score',
+        label: 'Rating',
+        field_type: 'text',
+        required: false,
+        order: 0,
+        group: '',
+        options: [],
+        validation: [],
+        display: {},
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        field_type: 'text',
+        required: false,
+        order: 1,
+        options: [],
+        validation: [],
+        display: {},
+      },
+      {
+        key: 'fresh',
+        label: 'Fresh',
+        field_type: 'enum',
+        required: false,
+        order: 2,
+        options: [{ value: 'a', label: 'a' }],
+        validation: [],
+        display: {},
+      },
+    ]);
   });
 
   test('POST /admin/schemas returns the created schema row', async () => {
@@ -172,7 +301,7 @@ suite('schema', (test) => {
   test('GET /api/schemas supports include_counts and include_inactive', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
-    await createItem(admin, name, { name: 'Brie' });
+    await insertItem(admin, name);
     const counted = await call<{ schemas: SchemaSummary[] }>(
       'GET',
       '/api/schemas?include_counts=true',
@@ -342,6 +471,8 @@ suite('schema', (test) => {
     const get = (type: string, version: string) =>
       call('GET', `/admin/schemas/${type}/versions/${version}`, { token: admin.token });
     expectError(await get(name, 'x'), 400, 'Invalid version number');
+    expectError(await get(name, '1.0'), 400, 'Invalid version number');
+    expect((await get(name, '+1')).status).toBe(200);
     expectError(await get(name, '9'), 404, 'Schema version not found');
     expectError(await get(unknownSchema(), '1'), 404, 'Schema not found');
   });
@@ -359,7 +490,7 @@ suite('schema', (test) => {
   test('DELETE /admin/schemas/:type refuses a schema that still has items', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
-    await createItem(admin, name, { name: 'Brie' });
+    await insertItem(admin, name);
     expectError(
       await call('DELETE', `/admin/schemas/${name}`, { token: admin.token }),
       400,

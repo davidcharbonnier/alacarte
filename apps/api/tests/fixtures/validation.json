@@ -1,0 +1,1348 @@
+{
+  "schemas": {
+    "cheese": {
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "field_type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 2,
+            "maxLength": 5,
+            "pattern": "^[A-Za-z]+$"
+          }
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "field_type": "textarea"
+        },
+        {
+          "key": "age",
+          "label": "Age",
+          "field_type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "key": "style",
+          "label": "Style",
+          "field_type": "select",
+          "options": ["Soft", "Hard"]
+        },
+        {
+          "key": "color",
+          "label": "Color",
+          "field_type": "enum",
+          "options": ["1", "true"]
+        },
+        {
+          "key": "organic",
+          "label": "Organic",
+          "field_type": "checkbox"
+        },
+        {
+          "key": "code",
+          "label": "Code",
+          "field_type": "text",
+          "validation": {
+            "pattern": "["
+          }
+        },
+        {
+          "key": "short",
+          "label": "Short",
+          "field_type": "text",
+          "validation": {
+            "minLength": 2.7
+          }
+        },
+        {
+          "key": "loose",
+          "label": "Loose",
+          "field_type": "text",
+          "validation": {
+            "minLength": "5",
+            "maxLength": true,
+            "pattern": 5
+          }
+        }
+      ]
+    },
+    "required": {
+      "fields": [
+        {
+          "key": "count",
+          "label": "Count",
+          "field_type": "number",
+          "required": true
+        },
+        {
+          "key": "flag",
+          "label": "Flag",
+          "field_type": "checkbox",
+          "required": true
+        },
+        {
+          "key": "kind",
+          "label": "Kind",
+          "field_type": "select",
+          "required": true,
+          "options": ["a"]
+        },
+        {
+          "key": "label",
+          "label": "Label",
+          "field_type": "textarea",
+          "required": true
+        }
+      ]
+    },
+    "ranges": {
+      "fields": [
+        {
+          "key": "score",
+          "label": "Score",
+          "field_type": "number",
+          "validation": {
+            "min": 0.5,
+            "max": 1e21
+          }
+        },
+        {
+          "key": "big",
+          "label": "Big",
+          "field_type": "number",
+          "validation": {
+            "min": 1234567
+          }
+        }
+      ]
+    },
+    "broken": {
+      "fields": [
+        {
+          "key": "opts",
+          "label": "Opts",
+          "field_type": "select",
+          "options_raw": "not json"
+        },
+        {
+          "key": "noopts",
+          "label": "No options",
+          "field_type": "enum"
+        },
+        {
+          "key": "rules",
+          "label": "Rules",
+          "field_type": "text",
+          "validation_raw": "[1]"
+        },
+        {
+          "key": "nullrules",
+          "label": "Null rules",
+          "field_type": "number",
+          "validation_raw": "null"
+        }
+      ]
+    },
+    "retired": {
+      "is_active": false,
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "field_type": "text"
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "valid minimal",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie"
+      },
+      "errors": []
+    },
+    {
+      "name": "valid with every field",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "notes": "x",
+        "age": 12.5,
+        "style": "Soft",
+        "color": 1,
+        "organic": "0"
+      },
+      "errors": []
+    },
+    {
+      "name": "missing required",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {},
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "null required",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": null
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "blank required text",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "  \t"
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "unicode space is blank",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": " 　"
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "min length",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "A"
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "min_length",
+          "message": "Name must be at least 2 characters",
+          "label": "Name",
+          "details": {
+            "min": 2,
+            "actual": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "max length",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Abcdefg"
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "max_length",
+          "message": "Name must be at most 5 characters",
+          "label": "Name",
+          "details": {
+            "max": 5,
+            "actual": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "pattern",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "a1"
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "pattern",
+          "message": "Name must match pattern ^[A-Za-z]+$",
+          "label": "Name",
+          "details": {
+            "pattern": "^[A-Za-z]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "length counts bytes",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "ééé"
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "max_length",
+          "message": "Name must be at most 5 characters",
+          "label": "Name",
+          "details": {
+            "max": 5,
+            "actual": 6
+          }
+        },
+        {
+          "field": "name",
+          "code": "pattern",
+          "message": "Name must match pattern ^[A-Za-z]+$",
+          "label": "Name",
+          "details": {
+            "pattern": "^[A-Za-z]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number in a text field is its %v text",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": 12345
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "pattern",
+          "message": "Name must match pattern ^[A-Za-z]+$",
+          "label": "Name",
+          "details": {
+            "pattern": "^[A-Za-z]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "large number in a text field uses exponent form",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": 1234567
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "max_length",
+          "message": "Name must be at most 5 characters",
+          "label": "Name",
+          "details": {
+            "max": 5,
+            "actual": 12
+          }
+        },
+        {
+          "field": "name",
+          "code": "pattern",
+          "message": "Name must match pattern ^[A-Za-z]+$",
+          "label": "Name",
+          "details": {
+            "pattern": "^[A-Za-z]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "array in a text field",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": ["a", "b"]
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "pattern",
+          "message": "Name must match pattern ^[A-Za-z]+$",
+          "label": "Name",
+          "details": {
+            "pattern": "^[A-Za-z]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "invalid pattern never matches",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "code": "x"
+      },
+      "errors": [
+        {
+          "field": "code",
+          "code": "pattern",
+          "message": "Code must match pattern [",
+          "label": "Code",
+          "details": {
+            "pattern": "["
+          }
+        }
+      ]
+    },
+    {
+      "name": "length rule is truncated to an integer",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "short": "a"
+      },
+      "errors": [
+        {
+          "field": "short",
+          "code": "min_length",
+          "message": "Short must be at least 2 characters",
+          "label": "Short",
+          "details": {
+            "min": 2,
+            "actual": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "rules of the wrong type are ignored",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "loose": "a"
+      },
+      "errors": []
+    },
+    {
+      "name": "number below min",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": -1
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "min_value",
+          "message": "Age must be at least 0",
+          "label": "Age",
+          "details": {
+            "min": 0,
+            "actual": -1
+          }
+        }
+      ]
+    },
+    {
+      "name": "number above max",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": 101
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "max_value",
+          "message": "Age must be at most 100",
+          "label": "Age",
+          "details": {
+            "max": 100,
+            "actual": 101
+          }
+        }
+      ]
+    },
+    {
+      "name": "number as string",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": "12"
+      },
+      "errors": []
+    },
+    {
+      "name": "number with underscores",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": "1_0"
+      },
+      "errors": []
+    },
+    {
+      "name": "number not a number",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": "abc"
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number empty string",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": ""
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number as boolean",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": true
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number as array",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": [1]
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "[]interface {}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number out of float range",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": "1e999"
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number as signed nan",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": "-nan"
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number as object",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "age": {
+          "a": 1
+        }
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "type_mismatch",
+          "message": "Age must be a number",
+          "label": "Age",
+          "details": {
+            "expected": "number",
+            "actual": "map[string]interface {}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "select option",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "style": "Hard"
+      },
+      "errors": []
+    },
+    {
+      "name": "select unknown option",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "style": "Firm"
+      },
+      "errors": [
+        {
+          "field": "style",
+          "code": "invalid_option",
+          "message": "Style must be one of: Soft, Hard",
+          "label": "Style",
+          "details": {
+            "allowed": ["Soft", "Hard"],
+            "actual": "Firm"
+          }
+        }
+      ]
+    },
+    {
+      "name": "select option is case sensitive",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "style": "soft"
+      },
+      "errors": [
+        {
+          "field": "style",
+          "code": "invalid_option",
+          "message": "Style must be one of: Soft, Hard",
+          "label": "Style",
+          "details": {
+            "allowed": ["Soft", "Hard"],
+            "actual": "soft"
+          }
+        }
+      ]
+    },
+    {
+      "name": "enum matches a number by its text",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "color": 1
+      },
+      "errors": []
+    },
+    {
+      "name": "enum matches a boolean by its text",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "color": true
+      },
+      "errors": []
+    },
+    {
+      "name": "enum number that is no option",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "color": 2
+      },
+      "errors": [
+        {
+          "field": "color",
+          "code": "invalid_option",
+          "message": "Color must be one of: 1, true",
+          "label": "Color",
+          "details": {
+            "allowed": ["1", "true"],
+            "actual": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "checkbox values",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "organic": false
+      },
+      "errors": []
+    },
+    {
+      "name": "checkbox string values",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "organic": "true"
+      },
+      "errors": []
+    },
+    {
+      "name": "checkbox number",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "organic": 1
+      },
+      "errors": [
+        {
+          "field": "organic",
+          "code": "type_mismatch",
+          "message": "Organic must be a boolean",
+          "label": "Organic",
+          "details": {
+            "expected": "boolean",
+            "actual": "float64"
+          }
+        }
+      ]
+    },
+    {
+      "name": "checkbox other string",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "organic": "yes"
+      },
+      "errors": [
+        {
+          "field": "organic",
+          "code": "type_mismatch",
+          "message": "Organic must be a boolean",
+          "label": "Organic",
+          "details": {
+            "expected": "boolean",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "checkbox empty string",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "organic": ""
+      },
+      "errors": [
+        {
+          "field": "organic",
+          "code": "type_mismatch",
+          "message": "Organic must be a boolean",
+          "label": "Organic",
+          "details": {
+            "expected": "boolean",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "unknown fields",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "name": "Brie",
+        "foo": 1,
+        "bar": null
+      },
+      "errors": [
+        {
+          "field": "foo",
+          "code": "unknown_field",
+          "message": "Field 'foo' is not defined in schema 'cheese'"
+        },
+        {
+          "field": "bar",
+          "code": "unknown_field",
+          "message": "Field 'bar' is not defined in schema 'cheese'"
+        }
+      ]
+    },
+    {
+      "name": "every problem at once",
+      "mode": "create",
+      "schema": "cheese",
+      "input": {
+        "age": 200,
+        "style": "x",
+        "zzz": 1
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        },
+        {
+          "field": "age",
+          "code": "max_value",
+          "message": "Age must be at most 100",
+          "label": "Age",
+          "details": {
+            "max": 100,
+            "actual": 200
+          }
+        },
+        {
+          "field": "style",
+          "code": "invalid_option",
+          "message": "Style must be one of: Soft, Hard",
+          "label": "Style",
+          "details": {
+            "allowed": ["Soft", "Hard"],
+            "actual": "x"
+          }
+        },
+        {
+          "field": "zzz",
+          "code": "unknown_field",
+          "message": "Field 'zzz' is not defined in schema 'cheese'"
+        }
+      ]
+    },
+    {
+      "name": "unknown schema",
+      "mode": "create",
+      "schema": "nope",
+      "input": {
+        "name": "x"
+      },
+      "errors": [
+        {
+          "field": "",
+          "code": "unknown_schema",
+          "message": "Schema 'nope' not found"
+        }
+      ]
+    },
+    {
+      "name": "inactive schema",
+      "mode": "create",
+      "schema": "retired",
+      "input": {
+        "name": "x"
+      },
+      "errors": [
+        {
+          "field": "",
+          "code": "unknown_schema",
+          "message": "Schema 'retired' not found"
+        }
+      ]
+    },
+    {
+      "name": "required fields of every type",
+      "mode": "create",
+      "schema": "required",
+      "input": {},
+      "errors": [
+        {
+          "field": "count",
+          "code": "required",
+          "message": "Count is required",
+          "label": "Count"
+        },
+        {
+          "field": "flag",
+          "code": "required",
+          "message": "Flag is required",
+          "label": "Flag"
+        },
+        {
+          "field": "kind",
+          "code": "required",
+          "message": "Kind is required",
+          "label": "Kind"
+        },
+        {
+          "field": "label",
+          "code": "required",
+          "message": "Label is required",
+          "label": "Label"
+        }
+      ]
+    },
+    {
+      "name": "required number given as empty string is a type error",
+      "mode": "create",
+      "schema": "required",
+      "input": {
+        "count": "",
+        "flag": false,
+        "kind": "a",
+        "label": "x"
+      },
+      "errors": [
+        {
+          "field": "count",
+          "code": "type_mismatch",
+          "message": "Count must be a number",
+          "label": "Count",
+          "details": {
+            "expected": "number",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "required checkbox false is present",
+      "mode": "create",
+      "schema": "required",
+      "input": {
+        "count": 0,
+        "flag": false,
+        "kind": "a",
+        "label": "x"
+      },
+      "errors": []
+    },
+    {
+      "name": "required textarea blank",
+      "mode": "create",
+      "schema": "required",
+      "input": {
+        "count": 1,
+        "flag": true,
+        "kind": "a",
+        "label": " "
+      },
+      "errors": [
+        {
+          "field": "label",
+          "code": "required",
+          "message": "Label is required",
+          "label": "Label"
+        }
+      ]
+    },
+    {
+      "name": "fractional min message",
+      "mode": "create",
+      "schema": "ranges",
+      "input": {
+        "score": 0.1
+      },
+      "errors": [
+        {
+          "field": "score",
+          "code": "min_value",
+          "message": "Score must be at least 0.5",
+          "label": "Score",
+          "details": {
+            "min": 0.5,
+            "actual": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "name": "huge max message uses exponent form",
+      "mode": "create",
+      "schema": "ranges",
+      "input": {
+        "score": 2e21
+      },
+      "errors": [
+        {
+          "field": "score",
+          "code": "max_value",
+          "message": "Score must be at most 1e+21",
+          "label": "Score",
+          "details": {
+            "max": 1e21,
+            "actual": 2e21
+          }
+        }
+      ]
+    },
+    {
+      "name": "large min message uses exponent form",
+      "mode": "create",
+      "schema": "ranges",
+      "input": {
+        "big": 1
+      },
+      "errors": [
+        {
+          "field": "big",
+          "code": "min_value",
+          "message": "Big must be at least 1.234567e+06",
+          "label": "Big",
+          "details": {
+            "min": 1234567,
+            "actual": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "invalid options configuration",
+      "mode": "create",
+      "schema": "broken",
+      "input": {
+        "opts": "a"
+      },
+      "errors": [
+        {
+          "field": "opts",
+          "code": "invalid_option",
+          "message": "Invalid options configuration for Opts",
+          "label": "Opts"
+        }
+      ]
+    },
+    {
+      "name": "select without options accepts nothing",
+      "mode": "create",
+      "schema": "broken",
+      "input": {
+        "noopts": "a"
+      },
+      "errors": [
+        {
+          "field": "noopts",
+          "code": "invalid_option",
+          "message": "No options must be one of: ",
+          "label": "No options",
+          "details": {
+            "allowed": [],
+            "actual": "a"
+          }
+        }
+      ]
+    },
+    {
+      "name": "unreadable validation skips the checks",
+      "mode": "create",
+      "schema": "broken",
+      "input": {
+        "rules": "anything"
+      },
+      "errors": []
+    },
+    {
+      "name": "null validation means no rules",
+      "mode": "create",
+      "schema": "broken",
+      "input": {
+        "nullrules": 5
+      },
+      "errors": []
+    },
+    {
+      "name": "update with nothing",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {},
+      "errors": []
+    },
+    {
+      "name": "update only checks what is sent",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "age": 1
+      },
+      "errors": []
+    },
+    {
+      "name": "update blank required",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "name": ""
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "update null required",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "name": null
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "update whitespace required",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "name": "  "
+      },
+      "errors": [
+        {
+          "field": "name",
+          "code": "required",
+          "message": "Name is required",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "name": "update blank optional is skipped",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "age": "",
+        "style": " ",
+        "notes": null
+      },
+      "errors": []
+    },
+    {
+      "name": "update blank number does not reach the type check",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "age": "  "
+      },
+      "errors": []
+    },
+    {
+      "name": "update zero is not blank",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "age": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "update checkbox empty string is a type error",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "organic": ""
+      },
+      "errors": [
+        {
+          "field": "organic",
+          "code": "type_mismatch",
+          "message": "Organic must be a boolean",
+          "label": "Organic",
+          "details": {
+            "expected": "boolean",
+            "actual": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "update unknown field",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "foo": 1
+      },
+      "errors": [
+        {
+          "field": "foo",
+          "code": "unknown_field",
+          "message": "Field 'foo' is not defined in schema 'cheese'"
+        }
+      ]
+    },
+    {
+      "name": "update several errors",
+      "mode": "update",
+      "schema": "cheese",
+      "input": {
+        "age": 200,
+        "style": "Firm",
+        "name": "A"
+      },
+      "errors": [
+        {
+          "field": "age",
+          "code": "max_value",
+          "message": "Age must be at most 100",
+          "label": "Age",
+          "details": {
+            "max": 100,
+            "actual": 200
+          }
+        },
+        {
+          "field": "style",
+          "code": "invalid_option",
+          "message": "Style must be one of: Soft, Hard",
+          "label": "Style",
+          "details": {
+            "allowed": ["Soft", "Hard"],
+            "actual": "Firm"
+          }
+        },
+        {
+          "field": "name",
+          "code": "min_length",
+          "message": "Name must be at least 2 characters",
+          "label": "Name",
+          "details": {
+            "min": 2,
+            "actual": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "update unknown schema",
+      "mode": "update",
+      "schema": "nope",
+      "input": {
+        "name": "x"
+      },
+      "errors": [
+        {
+          "field": "",
+          "code": "unknown_schema",
+          "message": "Schema 'nope' not found"
+        }
+      ]
+    },
+    {
+      "name": "update required checkbox false is not blank",
+      "mode": "update",
+      "schema": "required",
+      "input": {
+        "flag": false
+      },
+      "errors": []
+    },
+    {
+      "name": "update required textarea blank",
+      "mode": "update",
+      "schema": "required",
+      "input": {
+        "label": ""
+      },
+      "errors": [
+        {
+          "field": "label",
+          "code": "required",
+          "message": "Label is required",
+          "label": "Label"
+        }
+      ]
+    }
+  ]
+}

@@ -39,6 +39,7 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 
 - `go test ./...` — runs all tests
 - Controller tests spin up a real Postgres via testcontainers — Docker must be running
+- `services/validation_fixtures_test.go` runs `ValidationEngine` on `apps/api/tests/fixtures/validation.json`, shared with the Rust engine (`apps/api/tests/validation.rs`): a rule change here must change the fixture and the Rust engine. It reads a file outside the module, so use `go test -count=1` after editing the fixture
 - `SchemaRegistry` uses `sync.Once` for its in-memory cache; tests call `Reset()` to re-initialize between cases
 
 ## Child DOX Index

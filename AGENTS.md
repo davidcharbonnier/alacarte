@@ -2,7 +2,7 @@
 
 À la carte — multi-platform rating and sharing system for consumables (cheese, gin, wine, coffee, chili sauce, and extensible dynamic types).
 
-Monorepo (pnpm workspace + turbo): `apps/api` (Rust API, skeleton), `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `packages/i18n` (shared EN/FR i18next messages), `packages/api-client` (OpenAPI spec exported by the Rust API + generated TS client), `packages/contract-tests` (HTTP suite run against the Go and Rust API images), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
+Monorepo (pnpm workspace + turbo): `apps/api` (Rust API), `apps/admin` (Vite + React SPA), `packages/tsconfig` (shared TS configs), `packages/ui` (shared shadcn/Tailwind UI), `packages/i18n` (shared EN/FR i18next messages), `packages/api-client` (OpenAPI spec exported by the Rust API + generated TS client), `packages/contract-tests` (HTTP suite run against the Go and Rust API images), `legacy/api-go` (Go API) and `legacy/client-flutter` (Flutter client) pending replacement, `docs/`. Overhaul plan: `docs/architecture/overhaul-plan.md`.
 
 Rust: Cargo workspace at the repo root (`Cargo.toml`, member `apps/api`); turbo wraps cargo via `apps/api/package.json`. Toolchain pins: `packageManager` (pnpm) in the root `package.json`, `.node-version`, `rust-toolchain.toml`. Workspace globs: `apps/*`, `packages/*` (`legacy/*` is outside the workspace). Run JS/TS tasks from the repo root: `pnpm turbo lint typecheck test build`. Lint/format: `pnpm biome check`.
 
@@ -125,7 +125,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `legacy/api-go/AGENTS.md` — Legacy Go REST API: Gin + GORM + Postgres, Google OAuth/JWT, dynamic schema system, item/rating/user endpoints
 - `legacy/client-flutter/AGENTS.md` — Legacy Flutter client: Riverpod + GoRouter, cross-platform (Android/Web/Linux), offline support, i18n (EN/FR)
-- `apps/api/AGENTS.md` — Rust REST API (axum + sqlx), skeleton: env config, tracing, `/health`, baseline migration, Dockerfile, turbo cargo wrapper
+- `apps/api/AGENTS.md` — Rust REST API (axum + sqlx), Go parity in progress: env config, tracing, `/health`, baseline migration, auth + users, schemas + validation engine, Dockerfile, turbo cargo wrapper
 - `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
 - `packages/ui/AGENTS.md` — shared shadcn/ui components, Tailwind v4 theme tokens (`@alacarte/ui`), consumed by web and admin

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same routes, JSON, status codes, error shape, JWT, Google verification, CORS, image URLs) per `docs/architecture/overhaul-plan.md`. Phase 3 so far: config, tracing, `/health`, sqlx pool, baseline migration, OpenAPI export, auth + users (PR 3.1). Remaining domains (schemas, items, ratings, images) arrive in later phase 3 PRs.
+Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same routes, JSON, status codes, error shape, JWT, Google verification, CORS, image URLs) per `docs/architecture/overhaul-plan.md`. Phase 3 so far: config, tracing, `/health`, sqlx pool, baseline migration, OpenAPI export, auth + users (PR 3.1), schemas (PR 3.2). Remaining domains (items, ratings, images) arrive in later phase 3 PRs.
 
 ## Ownership
 
@@ -20,13 +20,15 @@ Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same rout
 - Google ID tokens are verified locally against Google's JWKS (cached 1 h): RS256, `iss`, `aud` = `GOOGLE_CLIENT_ID`, `exp`, and `email_verified` (stricter than Go). Tests use the fixture key in `tests/fixtures/` (throwaway, never a real credential)
 - Users: `src/users/` (`rules.rs` pure rules and tests, `db.rs` all SQL, `mod.rs` handlers + response types). Queries are runtime `sqlx::query_as` (columns are nullable in the baseline, so no `query!` and no `.sqlx/` cache yet). Soft-deleted rows (`deleted_at`) are invisible, like GORM
 - Behaviour decisions vs Go (contract-tests AGENTS lists the frozen/unfrozen ones): `PATCH /api/user/me` validates like `/profile/complete` and answers 409 for a taken name; `DELETE /admin/user/:id` works (shares dropped, ratings and user soft-deleted) but refuses the `INITIAL_ADMIN_EMAIL` user (403; `DELETE /api/user/me` still allows it, like Go; a soft-deleted account cannot sign in again because its unique values stay taken); `GET /profile/check-display-name` also counts soft-deleted users (they hold the unique index); `/api/users/shareable` ignores soft-deleted authors and ratings and always returns arrays
+- Schemas: `src/schemas/` (`registry.rs` data model and ETag hash, `engine.rs` the validation engine, `rules.rs` request bodies and change detection, `db.rs` all SQL, `mod.rs` handlers + response types). Public read (`/api/schemas`), admin write. Runtime queries again; no in-process cache (Go caches and so needs one instance, Rust reads Postgres per request). Deleting a schema soft-deletes it and keeps its unique name taken (409 on re-create), like Go. The Go quirks kept on purpose are listed in `docs/api/rust-api.md`
+- The validation engine (`schemas/engine.rs`) is pure and mirrors Go's `ValidationEngine` rule for rule. Its rule set is pinned by `tests/fixtures/validation.json`, which `tests/validation.rs` (Rust) and `legacy/api-go/services/validation_fixtures_test.go` (Go) both check. Change a rule only by changing the fixture and both engines; `packages/domain` (plan PR 5.3) must match the fixture too
 - `GET /health`: 200, empty body, no DB round trip (same as Go)
 - DB schema is frozen until cutover. `migrations/0001_baseline.sql` is the current prod schema as produced by GORM AutoMigrate of `legacy/api-go/models`; it is marked applied in prod, never run there (`docs/api/rust-api.md`). Never edit an applied migration (sqlx checks the checksum); add `0002_*.sql` instead, and only after cutover
 - The API runs pending migrations on startup (`sqlx::migrate!()`)
 - Keep validation and SQL building pure (no I/O, no sqlx types in signatures); only the handler/DB edge touches sqlx
 - Turbo wraps cargo through `package.json` (`@alacarte/api`: `build`, `lint` = clippy `-D warnings`, `test`); `turbo.json` declares the inputs (sources, migrations, Cargo and toolchain files). `build` has no outputs (the binary stays in `target/`)
 - OpenAPI: utoipa. `ApiDoc` (`src/lib.rs`) lists every documented path (`#[utoipa::path]` on handlers); new endpoints must be added to its `paths(...)`. Binary `openapi` (`src/bin/openapi.rs`) writes `packages/api-client/openapi.json` (committed, owned by `packages/api-client`); turbo task `openapi` (uncached) wraps it
-- Tests: unit tests in `src/`, HTTP tests in `tests/` (tower `oneshot`, no running server, no DB)
+- Tests: unit tests in `src/`, HTTP tests in `tests/` (tower `oneshot`, no running server, no DB), the shared engine fixture test `tests/validation.rs`
 
 ## Work Guidance
 

@@ -7,9 +7,8 @@
 // An entry that matches no test also fails the run. Phase 3 PRs delete the entries they fix.
 export const rustGaps: Record<string, string[]> = {
   health: ['CORS*'],
-  auth: ['admin schema and item routes*'],
+  auth: ['admin item routes*'],
   rating: ['*'],
-  schema: ['*'],
   item: ['*'],
   'item-admin': ['*'],
   image: ['*'],

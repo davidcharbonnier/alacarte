@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod config;
 pub mod error;
+pub mod schemas;
 pub mod users;
 
 use std::sync::Arc;
@@ -9,7 +10,7 @@ use axum::{
     Router,
     http::StatusCode,
     middleware::from_fn_with_state,
-    routing::{get, patch, post},
+    routing::{get, patch, post, put},
 };
 use sqlx::PgPool;
 use utoipa::{
@@ -60,6 +61,12 @@ impl AppState {
         users::admin_delete,
         users::admin_promote,
         users::admin_demote,
+        schemas::list,
+        schemas::detail,
+        schemas::create,
+        schemas::update,
+        schemas::delete,
+        schemas::version,
     ),
     modifiers(&BearerAuth)
 )]
@@ -111,8 +118,22 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/admin/user/{id}/promote", patch(users::admin_promote))
         .route("/admin/user/{id}/demote", patch(users::admin_demote))
+        .route("/admin/schemas", post(schemas::create))
+        .route(
+            "/admin/schemas/{type}",
+            put(schemas::update).delete(schemas::delete),
+        )
+        .route(
+            "/admin/schemas/{type}/versions/{version}",
+            get(schemas::version),
+        )
         .route_layer(from_fn_with_state(state.clone(), auth::require_admin))
         .route_layer(from_fn_with_state(state.clone(), auth::require_full));
+
+    // Schemas are public to read: clients fetch them before sign-in.
+    let public = Router::new()
+        .route("/api/schemas", get(schemas::list))
+        .route("/api/schemas/{type}", get(schemas::detail));
 
     Router::new()
         .route("/health", get(health))
@@ -120,6 +141,7 @@ pub fn router(state: AppState) -> Router {
         .merge(profile)
         .merge(api)
         .merge(admin)
+        .merge(public)
         .with_state(state)
 }
 
