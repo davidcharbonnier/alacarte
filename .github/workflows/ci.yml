@@ -163,6 +163,15 @@ jobs:
         API_IMAGE: alacarte-api:contract
       run: docker compose -f packages/contract-tests/compose.yaml down -v
 
+  # Required check for `contract`: the matrix legs cannot be required (a skipped matrix job reports
+  # one unexpanded `contract` check), so this always-running job passes when they passed or were skipped.
+  contract-ok:
+    needs: contract
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - run: test '${{ contains(fromJSON('["success","skipped"]'), needs.contract.result) }}' = true
+
   legacy-api-go:
     needs: changes
     if: needs.changes.outputs.api-go == 'true'
