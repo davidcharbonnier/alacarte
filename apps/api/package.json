@@ -5,6 +5,7 @@
   "scripts": {
     "build": "cargo build --release --locked",
     "lint": "cargo clippy --all-targets --locked -- -D warnings",
-    "test": "cargo test --locked"
+    "test": "cargo test --locked",
+    "openapi": "cargo run --locked --bin openapi"
   }
 }

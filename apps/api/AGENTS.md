@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same routes, JSON, status codes, error shape, JWT, Google verification, CORS, image URLs) per `docs/architecture/overhaul-plan.md`. Currently a skeleton: config, tracing, `/health`, sqlx pool, baseline migration. Domain endpoints arrive in phase 3.
+Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same routes, JSON, status codes, error shape, JWT, Google verification, CORS, image URLs) per `docs/architecture/overhaul-plan.md`. Currently a skeleton: config, tracing, `/health`, sqlx pool, baseline migration, OpenAPI export. Domain endpoints arrive in phase 3.
 
 ## Ownership
 
@@ -20,6 +20,7 @@ Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same rout
 - The API runs pending migrations on startup (`sqlx::migrate!()`)
 - Keep validation and SQL building pure (no I/O, no sqlx types in signatures); only the handler/DB edge touches sqlx
 - Turbo wraps cargo through `package.json` (`@alacarte/api`: `build`, `lint` = clippy `-D warnings`, `test`); `turbo.json` declares the inputs (sources, migrations, Cargo and toolchain files). `build` has no outputs (the binary stays in `target/`)
+- OpenAPI: utoipa. `ApiDoc` (`src/lib.rs`) lists every documented path (`#[utoipa::path]` on handlers); new endpoints must be added to its `paths(...)`. Binary `openapi` (`src/bin/openapi.rs`) writes `packages/api-client/openapi.json` (committed, owned by `packages/api-client`); turbo task `openapi` (uncached) wraps it
 - Tests: unit tests in `src/`, HTTP tests in `tests/` (tower `oneshot`, no running server, no DB)
 
 ## Work Guidance
@@ -31,8 +32,8 @@ Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same rout
 
 ## Verification
 
-- CI job `api` (`.github/workflows/ci.yml`): `cargo fmt --check`, turbo `lint test`, apply migrations to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build
-- Locally: `pnpm turbo run lint test build --filter=@alacarte/api`
+- CI job `api` (`.github/workflows/ci.yml`): `cargo fmt --check`, turbo `lint test`, OpenAPI drift check (`turbo run generate`, fails if `packages/api-client` changes), apply migrations to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build
+- Locally: `pnpm turbo run lint test build --filter=@alacarte/api`; after changing routes or schemas run `pnpm turbo run generate` and commit `packages/api-client`
 
 ## Child DOX Index
 

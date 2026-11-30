@@ -56,6 +56,17 @@ The Rust API then starts without touching the schema. If the row is missing, sta
 
 The Go API keeps running AutoMigrate on its own startup; it does not know `_sqlx_migrations` and ignores it.
 
+## OpenAPI
+
+The spec is generated from the code with utoipa: `ApiDoc` in `src/lib.rs` plus `#[utoipa::path]` on each handler (add new handlers to `paths(...)`). The `openapi` binary writes it to `packages/api-client/openapi.json`, which is committed; [`@alacarte/api-client`](/packages/api-client/AGENTS.md) generates TypeScript types from it.
+
+```bash
+pnpm turbo run generate    # cargo run --bin openapi, then openapi-typescript
+git diff packages/api-client
+```
+
+CI regenerates both files and fails when the committed copies differ, so a contract change always shows up in the PR diff.
+
 ## CI
 
-Job `api` in `ci.yml` runs only when `apps/api/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` change: `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), migrations applied to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build. See [CI/CD setup](/docs/operations/ci-cd-setup.md).
+Job `api` in `ci.yml` runs only when `apps/api/**`, `packages/api-client/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` change: `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), OpenAPI drift check, migrations applied to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build. See [CI/CD setup](/docs/operations/ci-cd-setup.md).

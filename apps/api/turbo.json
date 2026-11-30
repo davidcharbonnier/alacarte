@@ -37,6 +37,10 @@
         "../../rust-toolchain.toml"
       ],
       "passThroughEnv": ["SQLX_OFFLINE", "DATABASE_URL", "CARGO_*", "RUSTFLAGS"]
+    },
+    "openapi": {
+      "cache": false,
+      "passThroughEnv": ["CARGO_*", "RUSTFLAGS"]
     }
   }
 }
