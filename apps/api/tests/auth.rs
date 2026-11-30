@@ -94,15 +94,27 @@ async fn protected_routes_answer_401_without_a_valid_bearer_token() {
 }
 
 #[tokio::test]
-async fn image_routes_need_a_bearer_token() {
-    for method in ["POST", "DELETE"] {
+async fn item_and_image_routes_need_a_bearer_token() {
+    for (method, uri) in [
+        ("GET", "/api/items/cheese"),
+        ("POST", "/api/items/cheese"),
+        ("GET", "/api/items/cheese/1"),
+        ("PUT", "/api/items/cheese/1"),
+        ("DELETE", "/api/items/cheese/1"),
+        ("POST", "/api/items/cheese/1/image"),
+        ("DELETE", "/api/items/cheese/1/image"),
+        ("GET", "/api/stats/type/cheese"),
+        ("GET", "/admin/items/cheese/1/delete-impact"),
+        ("POST", "/admin/items/cheese/seed"),
+        ("POST", "/admin/items/cheese/validate"),
+    ] {
         let req = Request::builder()
             .method(method)
-            .uri("/api/items/cheese/1/image")
+            .uri(uri)
             .body(Body::empty())
             .unwrap();
         let (status, body) = send(req).await;
-        assert_eq!(status, 401, "{method}");
+        assert_eq!(status, 401, "{method} {uri}");
         assert_eq!(body, json!({"error": "Authentication required"}));
     }
 }

@@ -11,7 +11,6 @@ use axum::{
     Extension, Json,
     extract::{FromRequest, Multipart, Path, Request, State, multipart::MultipartError},
     http::StatusCode,
-    response::{IntoResponse, Response},
 };
 use serde::Serialize;
 use tokio::sync::Semaphore;
@@ -21,7 +20,7 @@ use uuid::Uuid;
 use crate::{
     AppState,
     auth::CurrentUser,
-    error::{ApiError, ErrorBody},
+    error::{ApiError, ErrorBody, Failure},
     users::{Message, User},
 };
 pub use storage::Images;
@@ -32,21 +31,6 @@ pub const MAX_REQUEST: usize = 64 * 1024 * 1024;
 
 // A decoded 8000x8000 image is hundreds of MB: only one is in memory at a time.
 static PROCESSING: Semaphore = Semaphore::const_new(1);
-
-/// An `ApiError` whose message is built at runtime (the validation messages carry numbers).
-pub struct Failure(StatusCode, String);
-
-impl From<ApiError> for Failure {
-    fn from(e: ApiError) -> Self {
-        Self(e.0, e.1.into())
-    }
-}
-
-impl IntoResponse for Failure {
-    fn into_response(self) -> Response {
-        (self.0, Json(ErrorBody { error: self.1 })).into_response()
-    }
-}
 
 fn bad_request(message: impl Into<String>) -> Failure {
     Failure(StatusCode::BAD_REQUEST, message.into())

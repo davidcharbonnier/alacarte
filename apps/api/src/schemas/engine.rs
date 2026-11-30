@@ -24,17 +24,20 @@
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use utoipa::ToSchema;
 
 use super::registry::{Field, Schema};
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize, ToSchema)]
 pub struct ValidationError {
     pub field: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub label: String,
     pub code: &'static str,
     pub message: String,
+    /// Rule parameters (`min`, `actual`, `allowed`...), absent when there are none.
     #[serde(skip_serializing_if = "Map::is_empty")]
+    #[schema(value_type = Object)]
     pub details: Map<String, Value>,
 }
 
@@ -283,7 +286,7 @@ fn check_checkbox(f: &Field, value: &Value) -> Option<ValidationError> {
 }
 
 /// Integral floats as integers, so details serialize like Go's (`5`, not `5.0`).
-fn num(f: f64) -> Value {
+pub fn num(f: f64) -> Value {
     if f.fract() == 0.0 && f.abs() < 9e15 {
         Value::from(f as i64)
     } else {
@@ -369,7 +372,7 @@ fn go_float(f: f64) -> String {
 
 /// `strconv.ParseFloat(s, 64)`: decimal, `inf`/`infinity`/`nan`, `_` between digits; an
 /// overflow is an error. Hex floats are not supported.
-fn parse_float(s: &str) -> Option<f64> {
+pub fn parse_float(s: &str) -> Option<f64> {
     let b = s.as_bytes();
     let separated = |i: usize| {
         i > 0 && b.get(i + 1).is_some_and(u8::is_ascii_digit) && b[i - 1].is_ascii_digit()

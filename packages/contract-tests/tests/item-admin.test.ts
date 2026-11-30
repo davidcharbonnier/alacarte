@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { createAdmin, createUser, uid } from '../src/auth';
-import { createItem, createRating, createSchema, type ItemList } from '../src/fixtures';
+import { createItem, createSchema, type ItemList, insertRating } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 import { suite } from '../src/suite';
 
@@ -22,12 +22,8 @@ suite('item-admin', (test) => {
     const viewer = await createUser();
     const type = await createSchema(admin);
     const item = await createItem(admin, type, { name: 'Brie' });
-    const ra = await createRating(a, item.id);
-    await createRating(b, item.id);
-    await call('PUT', `/api/rating/${ra.ID}/share`, {
-      token: a.token,
-      json: { user_ids: [viewer.id, b.id] },
-    });
+    await insertRating(a, item.id, [viewer, b]);
+    await insertRating(b, item.id);
 
     const res = await call<{
       can_delete: boolean;

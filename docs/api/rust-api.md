@@ -1,6 +1,6 @@
 # Rust API (`apps/api`)
 
-Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.5 item images; the other domains arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images; ratings arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
 
 ## Configuration
 
@@ -72,7 +72,41 @@ Differences from Go: no in-process schema cache (each request reads Postgres), s
 
 ### Validation engine
 
-`apps/api/src/schemas/engine.rs` validates item values against a schema: pure functions `validate_create` / `validate_update`, no I/O. The item routes (PR 3.3) call it. Its rules (documented at the top of the file) are the Go `ValidationEngine`'s, down to the `%v` text conversions and the error codes and messages, and `apps/api/tests/fixtures/validation.json` pins them: `apps/api/tests/validation.rs` runs it on the Rust engine and `legacy/api-go/services/validation_fixtures_test.go` on the Go one. `packages/domain` (plan PR 5.3) must give the same results on that file. Known differences: `pattern` uses the `regex` crate (Unicode `\w`, `\d`; no `\Q…\E`, no octal escapes) where Go's RE2 is ASCII, hex floats are not numbers, `minLength`/`maxLength` of 2^63 or more saturate (Go wraps), and errors come in schema order on create and sorted key order on update (Go's order is random).
+`apps/api/src/schemas/engine.rs` validates item values against a schema: pure functions `validate_create` / `validate_update`, no I/O. The item routes call it. Its rules (documented at the top of the file) are the Go `ValidationEngine`'s, down to the `%v` text conversions and the error codes and messages, and `apps/api/tests/fixtures/validation.json` pins them: `apps/api/tests/validation.rs` runs it on the Rust engine and `legacy/api-go/services/validation_fixtures_test.go` on the Go one. `packages/domain` (plan PR 5.3) must give the same results on that file. Known differences: `pattern` uses the `regex` crate (Unicode `\w`, `\d`; no `\Q…\E`, no octal escapes) where Go's RE2 is ASCII, hex floats are not numbers, `minLength`/`maxLength` of 2^63 or more saturate (Go wraps), and errors come in schema order on create and sorted key order on update (Go's order is random).
+
+## Items
+
+| Route | Guard |
+|---|---|
+| `GET/POST /api/items/:type`, `GET/PUT/DELETE /api/items/:type/:id`, `GET /api/stats/type/:type` | completed profile |
+| `GET /admin/items/:type/:id/delete-impact`, `POST /admin/items/:type/seed`, `POST /admin/items/:type/validate` | completed profile + admin |
+
+Same routes, payloads, status codes and error texts as the Go API (derived from `legacy/api-go/controllers/dynamicItemController.go` and `services/query_builder.go`, checked by the contract suite on both). The routes work for any active schema; an unknown or inactive one is 404. Request and response shapes are in [endpoints](/docs/api/endpoints.md) and `packages/api-client/openapi.json`.
+
+An item is a row of `items` (the values as JSON in `field_values`) plus one `item_field_values` row per field with a value, written in one transaction. Reads put every field with a value at the top level of the item, typed by the field (`number` as a number, `checkbox` as a boolean), next to `field_values`. Filters and sorts use the value rows, search uses the JSON text. Both are kept like Go keeps them, so the Go API can take over again after a rollback.
+
+Query building is pure (`apps/api/src/items/query.rs`): it returns SQL made of constant text and `$n` placeholders plus the values to bind, and never sees a client string as SQL. A sort or filter key is looked up in the schema and becomes a field id; a key that is not a field is ignored (a sort falls back to `name`), so no client text can reach an identifier.
+
+List parameters: `page` (from 1), `per_page` (default 20, at most 100; invalid or lower values fall back), `sort` (`name`, `created_at`, `updated_at` or a field key, `-` for descending), `search`, `filter[<field key>]=value` (equality on the stored text, several are ANDed, empty ones ignored), `filter[has_image]=true|false`, `rated=true` (items the caller rated or was shared). The page body is `{items, total, page, per_page, total_pages}`.
+
+Go behaviours kept on purpose, because clients and tests see them:
+
+- Create reads the values flat or under `field_values`, a top-level non-empty `name` wins; unknown keys are validation errors. Update changes only the keys sent (`null` clears one) and then rebuilds `field_values` from the value rows
+- The duplicate check (`duplicate item`, 400) runs only when the body carries every unique field; an update that sends only some of them skips it
+- Only the item owner may update (403, admins get no bypass); the owner or an admin may delete. Delete is a soft delete: the item and its value rows get `deleted_at`, ratings stay
+- Sorting by a field compares its stored text, so `10` sorts before `9` and items without a value come last (first when descending). A value Go cleared (a soft-deleted row) counts as empty here; Go still sorts on it
+- Seed adds items one by one: a unique-field match is `skipped`, an invalid item is listed in `errors`, the rest are added. The duplicate check uses the unique fields the item carries, even a partial set. Validate reports every message plus every missing unique field, numbered from 1, and writes nothing
+
+Differences from Go:
+
+- `image_url` is read-only here: the item routes never write it (a schema field named `image_url` could in Go, and image delete removes the object the URL names). Only the image endpoints set it
+- `search` matches only the text of the stored values, case-insensitively, with `strpos`: `%` and `_` are literal. Go also matches every item that has a value in a field flagged `searchable` (its subquery does not compare the term) and treats `%`/`_` as wildcards
+- Seed duplicate check: a unique field that is not a schema field is ignored, and so is an empty-string unique value. Go's filter then matches every item (or any item with a row for the field), so it skips seed items it should create
+- Database failures: the 400 texts are fixed (`failed to create item`, `failed to update item`, `failed to delete item`, seed's `Failed to check duplicates`); Go appends the database message. Only a value the database refuses (SQLSTATE class 22 or 23) is 400, any other failure is 500; Go answers 404 to a failed item read and ignores a failed ratings read in delete-impact (200)
+- Seed and validate `url` mode fetches only public `http(s)` hosts: no local paths, no loopback, private, link-local (cloud metadata) or other non-public addresses, no redirects, at most 5 MiB in 10 s. The address checked is the address connected to. Go reads any path and follows any URL. A seed item that fails validation is reported as `Validation failed: <messages>` (Go prints a Go struct dump)
+- Clearing a field deletes its value row (Go soft-deletes it, so the field could never be set again: the unique index still holds the row); setting it revives a soft-deleted row. Create writes no row for a `null`
+- Writes of a schema run one at a time (a transaction-scoped advisory lock), so two requests cannot both pass the duplicate check; the list has an `id` tie-break so pages never overlap
+- The stats count of rated items ignores deleted items; delete-impact lists affected users by id (Go's order is random) and keeps the id of a deleted user (Go answers 0)
 
 ## Images
 

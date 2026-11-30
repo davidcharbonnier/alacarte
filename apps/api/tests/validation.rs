@@ -20,6 +20,7 @@ fn schema(name: &str, def: &Value) -> Schema {
         .iter()
         .enumerate()
         .map(|(i, f)| Field {
+            id: i as i64,
             key: f["key"].as_str().unwrap().into(),
             label: f["label"].as_str().unwrap().into(),
             field_type: f["field_type"].as_str().unwrap().into(),

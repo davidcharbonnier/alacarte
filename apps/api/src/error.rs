@@ -26,6 +26,21 @@ impl ApiError {
     }
 }
 
+/// An `ApiError` whose message is built at runtime (it carries numbers or names).
+pub struct Failure(pub StatusCode, pub String);
+
+impl From<ApiError> for Failure {
+    fn from(e: ApiError) -> Self {
+        Self(e.0, e.1.into())
+    }
+}
+
+impl IntoResponse for Failure {
+    fn into_response(self) -> Response {
+        (self.0, Json(ErrorBody { error: self.1 })).into_response()
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let body = ErrorBody {

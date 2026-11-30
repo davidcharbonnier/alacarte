@@ -11,6 +11,7 @@ pub const FIELD_TYPES: [&str; 6] = ["text", "textarea", "number", "select", "che
 
 #[derive(Clone, Debug, FromRow)]
 pub struct Field {
+    pub id: i64,
     pub key: String,
     pub label: String,
     pub field_type: String,
