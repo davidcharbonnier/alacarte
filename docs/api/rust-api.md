@@ -70,3 +70,5 @@ CI regenerates both files and fails when the committed copies differ, so a contr
 ## CI
 
 Job `api` in `ci.yml` runs only when `apps/api/**`, `packages/api-client/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` change: `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), OpenAPI drift check, migrations applied to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build. See [CI/CD setup](/docs/operations/ci-cd-setup.md).
+
+Job `contract` runs the shared HTTP suite in [`packages/contract-tests`](/packages/contract-tests/AGENTS.md) against the Go and Rust images. Routes Rust does not serve yet are listed in `packages/contract-tests/src/rust-gaps.ts`; a phase 3 PR that implements a route removes its entries (the run fails with `now passes on rust` until it does).

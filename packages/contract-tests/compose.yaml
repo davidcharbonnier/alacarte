@@ -1,0 +1,52 @@
+# Contract-test stack: Postgres + MinIO + the API image under test.
+#   API_IMAGE=alacarte-api-go:local docker compose -f packages/contract-tests/compose.yaml up -d --wait
+name: alacarte-contract
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - 5432:5432
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+  minio:
+    image: minio/minio:latest
+    # the Go API checks the bucket on startup; MinIO turns top-level dirs of /data into buckets
+    entrypoint: ['/bin/sh', '-c', 'mkdir -p /data/alacarte-images && exec minio server /data']
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - 9000:9000
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+  api:
+    image: ${API_IMAGE:?set API_IMAGE to the image under test}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - 8080:8080
+    # keep in sync with the env table in packages/contract-tests/AGENTS.md
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      JWT_SECRET_KEY: contract-test-secret
+      GOOGLE_CLIENT_ID: contract-test-client-id
+      INITIAL_ADMIN_EMAIL: initial-admin@contract.test
+      ALLOWED_ORIGINS: http://localhost:3000,http://localhost:8080
+      STORAGE_BUCKET_NAME: alacarte-images
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_PUBLIC_ENDPOINT: localhost:9000
+      STORAGE_REGION: us-east-1
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_USE_SSL: 'false'

@@ -25,6 +25,7 @@ jobs:
       api-go: ${{ steps.diff.outputs.api-go }}
       client-flutter: ${{ steps.diff.outputs.client-flutter }}
       api: ${{ steps.diff.outputs.api }}
+      contract: ${{ steps.diff.outputs.contract }}
     steps:
     - uses: actions/checkout@v4
       with:
@@ -40,6 +41,9 @@ jobs:
         done
         if grep -qE '^(apps/api/|packages/api-client/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
           echo "api=true" >> "$GITHUB_OUTPUT"
+        fi
+        if grep -qE '^(legacy/api-go/|apps/api/|packages/(api-client|contract-tests)/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          echo "contract=true" >> "$GITHUB_OUTPUT"
         fi
 
   js:
@@ -113,6 +117,51 @@ jobs:
         cargo sqlx prepare --workspace --check
     - name: Docker image builds
       run: docker build -f apps/api/Dockerfile -t alacarte-api:ci .
+
+  # Same suite against both API implementations. Go must fully pass; Rust-only gaps are listed in
+  # packages/contract-tests/src/rust-gaps.ts.
+  contract:
+    needs: changes
+    if: needs.changes.outputs.contract == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - target: go
+          context: legacy/api-go
+          dockerfile: legacy/api-go/Dockerfile
+        - target: rust
+          context: .
+          dockerfile: apps/api/Dockerfile
+    steps:
+    - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Build ${{ matrix.target }} image
+      run: docker build -f ${{ matrix.dockerfile }} -t alacarte-api:contract ${{ matrix.context }}
+    - name: Start stack
+      env:
+        API_IMAGE: alacarte-api:contract
+      run: docker compose -f packages/contract-tests/compose.yaml up -d --wait
+    - name: Contract tests (${{ matrix.target }})
+      env:
+        CONTRACT_TARGET: ${{ matrix.target }}
+      run: pnpm --filter @alacarte/contract-tests contract
+    - name: Stack logs
+      if: failure()
+      env:
+        API_IMAGE: alacarte-api:contract
+      run: docker compose -f packages/contract-tests/compose.yaml logs --no-color
+    - name: Stop stack
+      if: always()
+      env:
+        API_IMAGE: alacarte-api:contract
+      run: docker compose -f packages/contract-tests/compose.yaml down -v
 
   legacy-api-go:
     needs: changes
