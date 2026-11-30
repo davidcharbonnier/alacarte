@@ -121,6 +121,7 @@ jobs:
   # Same suite against both API implementations. Go must fully pass; Rust-only gaps are listed in
   # packages/contract-tests/src/rust-gaps.ts.
   contract:
+    name: contract (${{ matrix.target }})
     needs: changes
     if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-latest
