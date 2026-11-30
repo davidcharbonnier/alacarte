@@ -11,9 +11,9 @@ Central documentation hub for the À la carte monorepo. Organized by purpose rat
 
 ## Local Contracts
 
-- Organization by purpose: `features/`, `architecture/`, `api/`, `client/`, `admin/`, `guides/`, `getting-started/`, `operations/`
+- Organization by purpose: `features/`, `architecture/`, `api/`, `client/`, `mobile/`, `admin/`, `guides/`, `getting-started/`, `operations/`
 - Cross-app feature docs (`features/`) describe behavior spanning all three apps
-- App-specific docs (`api/`, `client/`, `admin/`) contain implementation details
+- App-specific docs (`api/`, `client/`, `mobile/`, `admin/`) contain implementation details
 - `api/`, `admin/`, `client/` have hub READMEs; `docs/README.md` indexes the rest
 - Per-app quick-starts live in each app's own README (`legacy/api-go`, `legacy/client-flutter`; admin has none — see `docs/admin/deployment.md`); `getting-started/` holds the cross-app setup
 - Guides (`guides/`) are task-oriented walkthroughs

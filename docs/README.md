@@ -56,6 +56,9 @@ Welcome to the centralized documentation for the À la carte platform.
 - [Notification System](client/features/notification-system.md) - Push notifications
 - [Settings System](client/features/settings-system.md) - User preferences
 
+#### Mobile (Expo)
+- [Mobile Overview](mobile/README.md) - Expo app: stack, configuration, Android identity and signing, local APK build, manual checks
+
 #### Admin (Panel)
 - [Authentication System](admin/authentication-system.md) - Admin OAuth and session management
 - [Design System](admin/design-system.md) - UI components and styling

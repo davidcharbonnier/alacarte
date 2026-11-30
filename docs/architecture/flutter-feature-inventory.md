@@ -16,14 +16,14 @@ Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of
 
 Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.dart`, [`android/app/build.gradle.kts`](../../legacy/client-flutter/android/app/build.gradle.kts), [`android/app/src/main/AndroidManifest.xml`](../../legacy/client-flutter/android/app/src/main/AndroidManifest.xml).
 
-- [ ] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access).
+- [x] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`.
 - [ ] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
 - [ ] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
 - [ ] APP-04 Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16).
-- [ ] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`.
+- [x] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`.
 - [ ] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
-- [ ] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
-- [ ] APP-08 [M] Release builds are minified and resource-shrunk.
+- [x] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
+- [x] APP-08 [M] Release builds are minified and resource-shrunk.
 - [ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/client/setup/`](../client/setup/google-oauth-setup.md).
 - [ ] APP-10 Shared in-memory state (auth, ratings, item lists, schemas) is cleared on sign-out and account deletion (Flutter resets auth state; rating state resets when the user changes).
 
@@ -73,10 +73,10 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 
 - [ ] AUTH-01 Sign-in screen: restaurant icon, `Welcome to À la carte`, tagline, one `Continue with Google` button, and a `Privacy First` note (`Your ratings are private by default…`). All copy localized (**D-08**). The Google logo asset never loads in Flutter (**D-14**).
 - [ ] AUTH-02 Button shows a spinner and `Signing in...` while busy and is disabled.
-- [ ] AUTH-03 Google flow requests an ID token and an access token (scopes `email`, `profile`, server client ID = web client ID) and exchanges both: `POST /auth/google {id_token, access_token}` → `{user, token}`.
-- [ ] AUTH-04 User cancelling the Google dialog is not an error (no banner).
+- [x] AUTH-03 Google flow requests an ID token and an access token (scopes `email`, `profile`, server client ID = web client ID) and exchanges both: `POST /auth/google {id_token, access_token}` → `{user, token}`.
+- [x] AUTH-04 User cancelling the Google dialog is not an error (no banner).
 - [ ] AUTH-05 Errors show in a banner above the button: missing ID token (`Failed to get Google ID token`), missing authorization, backend error message (see D-19), generic failure. Banner clears when sign-in is retried.
-- [ ] AUTH-06 The JWT is stored in platform secure storage (encrypted preferences on Android, Keychain with first-unlock accessibility on iOS); never in plain preferences. Flutter also purges a legacy plain-preferences copy once (`secure_storage_cleanup_done`); not needed in a fresh app. [W] web storage choice is a decision (**D-06**).
+- [x] AUTH-06 The JWT is stored in platform secure storage (encrypted preferences on Android, Keychain with first-unlock accessibility on iOS; mobile ticks Android only); never in plain preferences. Flutter also purges a legacy plain-preferences copy once (`secure_storage_cleanup_done`); not needed in a fresh app. [W] web storage choice is a decision (**D-06**).
 - [ ] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
 - [ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)**
 - [ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.

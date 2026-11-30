@@ -8,6 +8,7 @@
 
 - Code: `packages/ui/`
 - Consumers declare `"@alacarte/ui": "workspace:*"` in `dependencies`
+- Web only (DOM, Radix, `react-dom` peer): `apps/mobile` (React Native) must not consume it. Its `src/theme.ts` mirrors the tokens of `src/styles.css` by hand, so change both together until a platform-neutral tokens file exists
 
 ## Local Contracts
 
