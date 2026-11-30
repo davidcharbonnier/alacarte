@@ -18,7 +18,7 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
      base64 -i release-keystore.jks | tr -d '\n' > keystore.txt
      # Copy content of keystore.txt
      ```
-   - Used by: Production release builds of Flutter client
+   - Used by: Production release builds of Flutter client and PR snapshot builds of the Expo mobile app (the other `CLIENT_KEY*` secrets too: same keystore, so the APK installs over the Flutter app). The mobile snapshot exposes them only to PRs opened by the repository owner
 
 2. **`CLIENT_KEYSTORE_PASSWORD`**
    - Password for the keystore file
@@ -171,6 +171,7 @@ After setting up all secrets and variables, verify by:
 
 ## 📝 Notes
 
+- **The Expo mobile app reuses the `CLIENT_*` secrets and variables** (`CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` become `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`); no new secret
 - **Client variables are prefixed with `CLIENT_`** to avoid conflicts
 - **Admin variables are prefixed with `ADMIN_`** to avoid conflicts
 - **API app doesn't need any variables** (no build-time configuration needed)

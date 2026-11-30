@@ -61,9 +61,10 @@ Variables:
 **Trigger:** Pull request to `master` opened, updated or reopened. Fork PRs are skipped (read-only token, no variables). Not a required check, so unaffected apps and docs-only PRs simply build nothing.
 
 **Jobs:**
-- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin`. Legacy apps (outside the pnpm workspace): `git diff` on `legacy/api-go/` and `legacy/client-flutter/`; editing `pr-snapshot.yml` itself affects both. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
+- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin` and `@alacarte/mobile`. Legacy apps (outside the pnpm workspace): `git diff` on `legacy/api-go/` and `legacy/client-flutter/`; editing `pr-snapshot.yml` itself affects both, and the mobile app. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
 - `build-api` (API affected): Docker image to GHCR as `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` and `:pr-{number}-latest`. Docker layer cache in GHA.
 - `build-client` (Flutter client affected, environment `dev`): debug APK with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID`, uploaded as artifact `alacarte-client-pr-{number}.{increment}` (30 days); the comment links the artifact directly.
+- `build-mobile` (Expo mobile affected, environment `dev`): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter `applicationId` and is signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). Details: [docs/mobile](/docs/mobile/README.md).
 - Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
 - `comment`: always runs after `changes` (even when a build failed). It creates or updates **one** comment per PR, identified by the hidden marker `<!-- pr-snapshot -->`, with version, commit, run link and one entry per affected artifact (failed builds show a link to the logs). Nothing affected and no earlier comment: no comment. Nothing affected now but an earlier comment exists: it is rewritten to "No app affected by this PR".
 
@@ -73,11 +74,11 @@ Variables:
 
 **Outputs:**
 - API Docker image `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` + `:pr-{number}-latest` (never pruned automatically)
-- Client APK artifact (30 days)
+- Client and mobile APK artifacts (30 days)
 - Admin Pages preview link
 - The sticky PR comment with all of the above
 
-**Adding an app later** (Rust API in `apps/api`, Expo in `apps/mobile`, web in `apps/web`): add its build job gated on a `changes` output (turbo for workspace packages: `any(.tasks[]; .package == "@alacarte/<name>")`) and one row in the `comment` script; keep the single comment.
+**Adding an app later** (Rust API in `apps/api`, web in `apps/web`; `apps/mobile` is the model: `changes` output + `build-mobile`): add its build job gated on a `changes` output (turbo for workspace packages: `any(.tasks[]; .package == "@alacarte/<name>")`) and one row in the `comment` script; keep the single comment.
 
 ### 2. Release (`release.yml`)
 
@@ -217,6 +218,10 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 **Issue:** No admin preview link, or the link does not load
 - The comment says `CLOUDFLARE_PAGES_PROJECT` is not set: add it as a repository variable (see [PR Snapshot](#1-pr-snapshot-pr-snapshotyml))
 - The link answers only after the `Admin Preview` workflow run succeeded for that commit
+
+**Issue:** Mobile APK build fails
+- `expo prebuild` or Gradle errors: reproduce locally, see [docs/mobile](/docs/mobile/README.md#build-an-apk-locally)
+- The `Generate the Android project` step fails with `... is not set in the dev environment`: add the `dev` environment variables `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` (Metro would not catch it; the APK would crash on start)
 
 **Issue:** App missing from the snapshot comment
 - Only affected apps are listed. Check the `Detect affected apps` step of the `changes` job

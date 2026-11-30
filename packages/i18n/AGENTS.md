@@ -24,7 +24,7 @@
 ## Work Guidance
 
 - Add or change a message in both `en.json` and `fr.json`
-- Until `legacy/client-flutter` is deleted, mirror message changes in its ARB files by hand
+- Until `legacy/client-flutter` is deleted, mirror message changes in its ARB files by hand, except keys for strings Flutter hard-codes (decision D-08 in the feature inventory, e.g. `continueWithGoogle`, `signingIn`): those exist in the JSON catalogs only
 
 ## Verification
 
