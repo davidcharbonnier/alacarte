@@ -1,12 +1,15 @@
 # Rust API (`apps/api`)
 
-Skeleton of the Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md) (phase 2). It serves only `GET /health` until phase 3 adds the endpoints. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users; the other domains arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
 
 ## Configuration
 
 | Variable | Default | Notes |
 |---|---|---|
 | `DATABASE_URL` | required | Postgres URL (`sslmode=require` for Neon). Use Neon's direct host, not `-pooler`: startup migrations take a session advisory lock, unsafe behind PgBouncer transaction pooling |
+| `JWT_SECRET_KEY` | required | HMAC secret of the session JWT. Must equal the Go API's value during the cutover so existing sessions stay valid |
+| `GOOGLE_CLIENT_ID` | required | Expected `aud` of Google ID tokens (same client as the Go API) |
+| `INITIAL_ADMIN_EMAIL` | empty | Account that is always admin and cannot be demoted |
 | `PORT` | `8080` | Same default as the Go API |
 | `RUST_LOG` | `info` | `tracing` filter; logs are JSON on stdout |
 
@@ -17,6 +20,28 @@ docker run -d --name alacarte-pg -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=alacarte
 DATABASE_URL=postgres://postgres:pw@localhost:5432/alacarte cargo run -p api
 curl -i localhost:8080/health   # 200
 ```
+
+## Auth and users
+
+| Route | Guard |
+|---|---|
+| `POST /auth/google` | none (body `{id_token}`) |
+| `POST /profile/complete`, `GET /profile/check-display-name` | valid token (profile may be incomplete) |
+| `GET /api/auth/check-admin`, `GET/PATCH/DELETE /api/user/me`, `GET /api/users/shareable` | valid token + completed profile |
+| `GET /admin/users/all`, `GET/DELETE /admin/user/:id`, `GET /admin/user/:id/delete-impact`, `PATCH /admin/user/:id/promote\|demote` | completed profile + admin |
+
+Sign-in verifies the Google ID token locally against Google's published keys (RS256 signature, issuer, audience `GOOGLE_CLIENT_ID`, expiry, verified email), then finds or creates the user by Google `sub` and returns a session JWT. The JWT is the Go API's: HS256, 24 h, claims `user_id`, `email`, `display_name`, `iss`, `sub`, `exp`, `iat`. A token issued by one API verifies on the other (tested in both code bases). The guards reload the user from the database on every request, so deleting a user or changing admin rights applies immediately.
+
+### Manual staging check (real Google credentials)
+
+Tests use a fixture key set, so the live Google path needs one manual pass on staging before cutover:
+
+1. Deploy with `GOOGLE_CLIENT_ID` and `JWT_SECRET_KEY` equal to the Go staging values.
+2. Sign in from the Flutter APK (or admin) against the Rust API: expect 200 with `token` and `user`, and a new row in `users`.
+3. Reuse a session issued by the Go API (same secret) on the Rust API: `GET /api/user/me` returns 200. Do the reverse with a Rust-issued token.
+4. Sign in with the initial admin account: `GET /api/auth/check-admin` returns `{"is_admin": true}`.
+5. Delete a throwaway user from the admin UI (`DELETE /admin/user/:id`): the one write path no automated test covers. It must answer 200 and the user must disappear from the list.
+6. A token for another client ID (or a garbage one) returns 400 `Invalid Google ID token or missing profile data`.
 
 On start the API applies pending migrations, so an empty database gets the full baseline schema.
 

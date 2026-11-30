@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same routes, JSON, status codes, error shape, JWT, Google verification, CORS, image URLs) per `docs/architecture/overhaul-plan.md`. Currently a skeleton: config, tracing, `/health`, sqlx pool, baseline migration, OpenAPI export. Domain endpoints arrive in phase 3.
+Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same routes, JSON, status codes, error shape, JWT, Google verification, CORS, image URLs) per `docs/architecture/overhaul-plan.md`. Phase 3 so far: config, tracing, `/health`, sqlx pool, baseline migration, OpenAPI export, auth + users (PR 3.1). Remaining domains (schemas, items, ratings, images) arrive in later phase 3 PRs.
 
 ## Ownership
 
@@ -14,7 +14,12 @@ Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same rout
 ## Local Contracts
 
 - Stack: axum + sqlx (Postgres, rustls) + tokio + tracing. Lib crate (`src/lib.rs`: `router`) plus thin `src/main.rs` (config, pool, migrate, serve, SIGTERM shutdown)
-- Config is env only (12-factor): `DATABASE_URL` (required), `PORT` (default `8080`), `RUST_LOG` (default `info`). Logs are JSON on stdout. No GCP SDKs
+- Config is env only (12-factor): `DATABASE_URL`, `JWT_SECRET_KEY` and `GOOGLE_CLIENT_ID` (required, non-empty; same names and values as the Go API), `INITIAL_ADMIN_EMAIL` (optional, always admin and never demotable), `PORT` (default `8080`), `RUST_LOG` (default `info`). Logs are JSON on stdout. No GCP SDKs
+- Auth lives in `src/auth/` only: `jwt.rs` (session token), `google.rs` (the one Google adapter: swapping the OAuth provider replaces this file, the rest sees `Identity`), `mod.rs` (guards `require_partial`/`require_full`/`require_admin`, `CurrentUser`, `/auth/google`, `/profile/*`, `/api/auth/check-admin`). Handlers elsewhere only read `Extension<CurrentUser>`
+- The session JWT must stay interchangeable with the Go API (sessions survive cutover and rollback): HS256 over `JWT_SECRET_KEY`, claims `user_id`, `email`, `display_name`, `iss` = `alacarte-api`, `sub`, `exp` (24 h), `iat`. Pinned in both directions: `src/auth/jwt.rs` tests verify a token minted by Go's `GenerateJWT` and reproduce its claims byte for byte; `legacy/api-go/utils/jwt_test.go` verifies a Rust-minted token. Change the token format only in both places
+- Google ID tokens are verified locally against Google's JWKS (cached 1 h): RS256, `iss`, `aud` = `GOOGLE_CLIENT_ID`, `exp`, and `email_verified` (stricter than Go). Tests use the fixture key in `tests/fixtures/` (throwaway, never a real credential)
+- Users: `src/users/` (`rules.rs` pure rules and tests, `db.rs` all SQL, `mod.rs` handlers + response types). Queries are runtime `sqlx::query_as` (columns are nullable in the baseline, so no `query!` and no `.sqlx/` cache yet). Soft-deleted rows (`deleted_at`) are invisible, like GORM
+- Behaviour decisions vs Go (contract-tests AGENTS lists the frozen/unfrozen ones): `PATCH /api/user/me` validates like `/profile/complete` and answers 409 for a taken name; `DELETE /admin/user/:id` works (shares dropped, ratings and user soft-deleted) but refuses the `INITIAL_ADMIN_EMAIL` user (403; `DELETE /api/user/me` still allows it, like Go; a soft-deleted account cannot sign in again because its unique values stay taken); `GET /profile/check-display-name` also counts soft-deleted users (they hold the unique index); `/api/users/shareable` ignores soft-deleted authors and ratings and always returns arrays
 - `GET /health`: 200, empty body, no DB round trip (same as Go)
 - DB schema is frozen until cutover. `migrations/0001_baseline.sql` is the current prod schema as produced by GORM AutoMigrate of `legacy/api-go/models`; it is marked applied in prod, never run there (`docs/api/rust-api.md`). Never edit an applied migration (sqlx checks the checksum); add `0002_*.sql` instead, and only after cutover
 - The API runs pending migrations on startup (`sqlx::migrate!()`)

@@ -3,6 +3,10 @@ use std::env;
 pub struct Config {
     pub database_url: String,
     pub port: u16,
+    pub jwt_secret_key: String,
+    pub google_client_id: String,
+    /// Email that is always admin (never demotable); empty = none.
+    pub initial_admin_email: String,
 }
 
 impl Config {
@@ -17,7 +21,19 @@ impl Config {
             Some(p) => p.parse().map_err(|_| format!("invalid PORT: {p}"))?,
             None => 8080,
         };
-        Ok(Self { database_url, port })
+        // Required and non-empty: an empty HMAC key would let anyone forge tokens.
+        let required = |k: &str| {
+            get(k)
+                .filter(|v| !v.is_empty())
+                .ok_or(format!("{k} is not set"))
+        };
+        Ok(Self {
+            database_url,
+            port,
+            jwt_secret_key: required("JWT_SECRET_KEY")?,
+            google_client_id: required("GOOGLE_CLIENT_ID")?,
+            initial_admin_email: get("INITIAL_ADMIN_EMAIL").unwrap_or_default(),
+        })
     }
 }
 
@@ -34,21 +50,42 @@ mod tests {
         }
     }
 
+    const REQUIRED: [(&str, &str); 3] = [
+        ("DATABASE_URL", "postgres://x"),
+        ("JWT_SECRET_KEY", "s"),
+        ("GOOGLE_CLIENT_ID", "id"),
+    ];
+
+    fn with(extra: &[(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+        let pairs: Vec<_> = REQUIRED.iter().chain(extra).copied().collect();
+        move |k| {
+            pairs
+                .iter()
+                .rev()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| v.to_string())
+        }
+    }
+
     #[test]
-    fn defaults_port() {
-        let c = Config::from_lookup(lookup(&[("DATABASE_URL", "postgres://x")])).unwrap();
+    fn defaults() {
+        let c = Config::from_lookup(with(&[])).unwrap();
         assert_eq!((c.database_url.as_str(), c.port), ("postgres://x", 8080));
+        assert_eq!(c.initial_admin_email, "");
     }
 
     #[test]
-    fn reads_port() {
-        let c = Config::from_lookup(lookup(&[("DATABASE_URL", "u"), ("PORT", "9000")])).unwrap();
-        assert_eq!(c.port, 9000);
+    fn reads_optional_values() {
+        let c = Config::from_lookup(with(&[("PORT", "9000"), ("INITIAL_ADMIN_EMAIL", "a@b.c")]))
+            .unwrap();
+        assert_eq!((c.port, c.initial_admin_email.as_str()), (9000, "a@b.c"));
     }
 
     #[test]
-    fn rejects_missing_url_and_bad_port() {
+    fn rejects_missing_or_invalid_values() {
         assert!(Config::from_lookup(lookup(&[])).is_err());
-        assert!(Config::from_lookup(lookup(&[("DATABASE_URL", "u"), ("PORT", "x")])).is_err());
+        assert!(Config::from_lookup(with(&[("PORT", "x")])).is_err());
+        assert!(Config::from_lookup(with(&[("JWT_SECRET_KEY", "")])).is_err());
+        assert!(Config::from_lookup(with(&[("GOOGLE_CLIENT_ID", "")])).is_err());
     }
 }

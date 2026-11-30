@@ -1,4 +1,4 @@
-use api::{config::Config, router};
+use api::{AppState, config::Config, router};
 use sqlx::postgres::PgPoolOptions;
 use tokio::{net::TcpListener, signal};
 use tracing_subscriber::EnvFilter;
@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = TcpListener::bind(("0.0.0.0", config.port)).await?;
     tracing::info!(port = config.port, "listening");
-    axum::serve(listener, router(pool))
+    axum::serve(listener, router(AppState::new(pool, &config)))
         .with_graceful_shutdown(shutdown())
         .await?;
     Ok(())
