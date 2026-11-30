@@ -33,7 +33,7 @@
 | `JWT_SECRET_KEY` | `contract-test-secret` | must equal the API's `JWT_SECRET_KEY` |
 | `INITIAL_ADMIN_EMAIL` | `initial-admin@contract.test` | must equal the API's `INITIAL_ADMIN_EMAIL` |
 
-`compose.yaml` starts Postgres, MinIO (the Go API checks the image bucket on startup) and `${API_IMAGE}` with the matching values. Keep its `environment` block and this table in sync.
+`compose.yaml` starts Postgres, RustFS (S3-compatible; the Go API checks the image bucket on startup, `storage-init` creates it) and `${API_IMAGE}` with the matching values. Keep its `environment` block and this table in sync.
 
 ### Not asserted (Go behaviour that is wrong or unsafe to freeze)
 
@@ -66,7 +66,7 @@ Phase 3 decides these. Do not copy them into the Rust API without a decision.
 
 - `pnpm turbo run lint typecheck test --filter=@alacarte/contract-tests` (harness only)
 - Full: run the recipe above against both images. Go: all tests pass. Rust: pass through the gap list
-- CI check names are `contract (go)` and `contract (rust)`. Require `contract-ok` (always runs, passes when `contract` passed or was skipped), not the matrix names: a matrix job skipped by its job-level `if` reports a single unexpanded `contract` check, so the expanded names would block PRs that do not touch the API
+- CI check names are `contract (go)` and `contract (rust)`. Require `contract-ok` (always runs, passes when `contract` passed or was skipped), not the matrix names: a matrix job skipped by its job-level `if` reports one unexpanded check, so the expanded names would block PRs that do not touch the API
 
 ## Child DOX Index
 
