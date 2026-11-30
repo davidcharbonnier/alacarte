@@ -2,10 +2,10 @@ import { expect } from 'vitest';
 import { createAdmin, createUser, uid } from '../src/auth';
 import {
   createItem,
-  createRating,
   createSchema,
   type Item,
   type ItemList,
+  insertRating,
   type ValidationFailure,
 } from '../src/fixtures';
 import { call, expectError } from '../src/http';
@@ -339,13 +339,9 @@ suite('item', (test) => {
     const shared = await createItem(admin, type, { name: 'Shared' });
     await createItem(admin, type, { name: 'Unrated' });
     const private_ = await createItem(admin, type, { name: 'Private' });
-    await createRating(me, mine.id);
-    const rating = await createRating(author, shared.id);
-    await createRating(author, private_.id);
-    await call('PUT', `/api/rating/${rating.ID}/share`, {
-      token: author.token,
-      json: { user_ids: [me.id] },
-    });
+    await insertRating(me, mine.id);
+    await insertRating(author, shared.id, [me]);
+    await insertRating(author, private_.id);
 
     const res = await call<ItemList>('GET', `/api/items/${type}?rated=true`, { token: me.token });
     expect(res.body.items.map((i) => i.name)).toEqual(['Mine', 'Shared']);
@@ -369,7 +365,7 @@ suite('item', (test) => {
     const type = await createSchema(admin);
     const a = await createItem(admin, type, { name: 'Brie' });
     await createItem(admin, type, { name: 'Comte' });
-    await createRating(user, a.id);
+    await insertRating(user, a.id);
     expect(await call('GET', `/api/stats/type/${type}`, { token: user.token })).toMatchObject({
       status: 200,
       body: { total_items: 2, user_rated_count: 1 },

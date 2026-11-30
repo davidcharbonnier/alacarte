@@ -16,7 +16,7 @@ use super::{
 // Dynamic SQL below only splices these constants into the statements.
 const SCHEMA_COLS: &str = "id, name, display_name, plural_name, icon, color, \
     COALESCE(is_active, false) AS is_active, COALESCE(unique_fields::text, '') AS unique_fields";
-const FIELD_COLS: &str = "key, label, field_type, COALESCE(required, false) AS required, \
+const FIELD_COLS: &str = "id, key, label, field_type, COALESCE(required, false) AS required, \
     \"order\", \"group\", validation::text AS validation, display::text AS display, \
     options::text AS options";
 const VERSION_COLS: &str = "id, schema_id, version, fields::text AS fields, \

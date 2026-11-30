@@ -2,6 +2,7 @@ pub mod auth;
 pub mod config;
 pub mod error;
 pub mod images;
+pub mod items;
 pub mod schemas;
 pub mod users;
 
@@ -74,6 +75,15 @@ impl AppState {
         schemas::version,
         images::upload_image,
         images::delete_image,
+        items::list_items,
+        items::get_item,
+        items::create_item,
+        items::update_item,
+        items::delete_item,
+        items::type_stats,
+        items::item_delete_impact,
+        items::seed_items,
+        items::validate_items,
     ),
     modifiers(&BearerAuth)
 )]
@@ -112,6 +122,17 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/users/shareable", get(users::shareable))
         .route(
+            "/api/items/{type}",
+            get(items::list_items).post(items::create_item),
+        )
+        .route(
+            "/api/items/{type}/{id}",
+            get(items::get_item)
+                .put(items::update_item)
+                .delete(items::delete_item),
+        )
+        .route("/api/stats/type/{type}", get(items::type_stats))
+        .route(
             "/api/items/{type}/{id}/image",
             post(images::upload_image)
                 .layer(DefaultBodyLimit::max(images::MAX_REQUEST))
@@ -140,6 +161,12 @@ pub fn router(state: AppState) -> Router {
             "/admin/schemas/{type}/versions/{version}",
             get(schemas::version),
         )
+        .route(
+            "/admin/items/{type}/{id}/delete-impact",
+            get(items::item_delete_impact),
+        )
+        .route("/admin/items/{type}/seed", post(items::seed_items))
+        .route("/admin/items/{type}/validate", post(items::validate_items))
         .route_layer(from_fn_with_state(state.clone(), auth::require_admin))
         .route_layer(from_fn_with_state(state.clone(), auth::require_full));
 

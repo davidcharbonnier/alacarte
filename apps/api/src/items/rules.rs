@@ -1,0 +1,735 @@
+//! Pure item rules: query parameters, request bodies, the shape of an item in a response, the
+//! values written next to it, seed input. No I/O: `db.rs` and the handlers do the I/O around
+//! these. The conversions mirror Go (`legacy/api-go/services/query_builder.go`,
+//! `controllers/dynamicItemController.go`).
+
+use std::{
+    collections::BTreeMap,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+};
+
+use chrono::{DateTime, Utc};
+use serde::Serialize;
+use serde_json::{Map, Value};
+use sqlx::FromRow;
+use utoipa::ToSchema;
+
+use super::query::{Cond, List, Sort};
+use crate::schemas::{
+    engine::{ValidationError, go_value, num, parse_float, validate_create},
+    registry::Schema,
+};
+
+pub const DEFAULT_PER_PAGE: i64 = 20;
+pub const MAX_PER_PAGE: i64 = 100;
+
+/// An `items` row, the columns of `query::ITEM_COLS`.
+#[derive(FromRow)]
+pub struct ItemRow {
+    pub id: i64,
+    pub name: String,
+    pub image_url: Option<String>,
+    /// The `field_values` jsonb column as text.
+    pub field_values: Option<String>,
+    pub user_id: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// An `item_field_values` row (the per-field copy of a value, which filters and sorts use).
+#[derive(FromRow)]
+pub struct ValueRow {
+    pub item_id: i64,
+    pub field_id: i64,
+    pub value: Option<String>,
+}
+
+/// An item as the Go API serializes it. Beside the fixed keys, every field with a value is a
+/// top-level key (`brand`, `score`...); `field_values` is the stored JSON copy.
+#[derive(Serialize, ToSchema)]
+pub struct ItemOut {
+    pub id: i64,
+    pub name: String,
+    pub schema_type: String,
+    pub image_url: Option<String>,
+    pub user_id: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    /// The values as written, absent when the column is empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Option<Object>, nullable = false)]
+    pub field_values: Option<Value>,
+    /// One key per field that has a value, typed by the field (`number`, `checkbox`: text
+    /// otherwise). A key above wins over a field of the same name.
+    #[serde(flatten)]
+    #[schema(value_type = HashMap<String, Value>)]
+    pub fields: BTreeMap<String, Value>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ItemPage {
+    pub items: Vec<ItemOut>,
+    pub total: i64,
+    pub page: i64,
+    pub per_page: i64,
+    pub total_pages: i64,
+}
+
+const FIXED_KEYS: [&str; 8] = [
+    "id",
+    "name",
+    "schema_type",
+    "image_url",
+    "user_id",
+    "created_at",
+    "updated_at",
+    "field_values",
+];
+
+/// A stored value text as the field's type (Go `buildItemMap`): numbers and checkboxes are
+/// converted, everything else stays text.
+fn typed(field_type: &str, text: &str) -> Value {
+    match field_type {
+        "number" => parse_float(text)
+            .filter(|n| n.is_finite())
+            .map_or_else(|| Value::String(text.into()), num),
+        "checkbox" => Value::Bool(text == "true" || text == "1"),
+        _ => Value::String(text.into()),
+    }
+}
+
+/// The item of a response. `values` are its `item_field_values` rows, in id order.
+pub fn item_out(row: ItemRow, schema: &Schema, values: &[ValueRow]) -> ItemOut {
+    let mut fields = BTreeMap::new();
+    for v in values.iter().filter(|v| v.item_id == row.id) {
+        let Some(text) = &v.value else { continue };
+        let Some(f) = schema.fields.iter().find(|f| f.id == v.field_id) else {
+            continue;
+        };
+        if !FIXED_KEYS.contains(&f.key.as_str()) {
+            fields
+                .entry(f.key.clone())
+                .or_insert_with(|| typed(&f.field_type, text));
+        }
+    }
+    // Go unmarshals into a map: an object or `null` is kept, anything else is dropped.
+    let field_values = row
+        .field_values
+        .filter(|s| !s.is_empty())
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .filter(|v| v.is_object() || v.is_null());
+    ItemOut {
+        id: row.id,
+        name: row.name,
+        schema_type: schema.name.clone(),
+        image_url: row.image_url,
+        user_id: row.user_id,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        field_values,
+        fields,
+    }
+}
+
+/// The `field_values` column rebuilt from every value row (Go `BuildFieldValuesJSON`), after
+/// an update.
+pub fn rebuild_field_values(values: &[ValueRow], schema: &Schema) -> String {
+    let mut out = Map::new();
+    for v in values {
+        if let (Some(text), Some(f)) = (&v.value, schema.fields.iter().find(|f| f.id == v.field_id))
+        {
+            out.insert(f.key.clone(), typed(&f.field_type, text));
+        }
+    }
+    Value::Object(out).to_string()
+}
+
+pub fn total_pages(total: i64, per_page: i64) -> i64 {
+    (total + per_page - 1) / per_page
+}
+
+/// Go's `strconv.Atoi` where an error is read as 0.
+fn atoi(s: Option<&str>) -> i64 {
+    s.and_then(|s| s.parse().ok()).unwrap_or(0)
+}
+
+/// The first value of a query key (Go's `c.Query`).
+fn first<'a>(params: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    params
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, v)| v.as_str())
+}
+
+/// `sort=key` / `sort=-key`: `name`, `created_at`, `updated_at` or a field key; anything else
+/// is the default, name ascending (even with a `-`, like Go).
+fn parse_sort(sort: Option<&str>, schema: &Schema) -> Sort {
+    let Some(sort) = sort.filter(|s| !s.is_empty()) else {
+        return Sort::default();
+    };
+    let (key, desc) = sort.strip_prefix('-').map_or((sort, false), |k| (k, true));
+    match key {
+        "name" => Sort::Name(desc),
+        "created_at" => Sort::CreatedAt(desc),
+        "updated_at" => Sort::UpdatedAt(desc),
+        _ => schema
+            .fields
+            .iter()
+            .find(|f| f.key == key)
+            .map_or_else(Sort::default, |f| Sort::Field(f.id, desc)),
+    }
+}
+
+/// `filter[key]=value`: the first value of each key, empty ones ignored, keys that are not
+/// fields of the schema ignored.
+fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<(i64, String)> {
+    let mut seen = Vec::new();
+    let mut filters = Vec::new();
+    for (k, v) in params {
+        let Some(key) = k.strip_prefix("filter[").and_then(|k| k.strip_suffix(']')) else {
+            continue;
+        };
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        if let (false, Some(f)) = (v.is_empty(), schema.fields.iter().find(|f| f.key == key)) {
+            filters.push((f.id, v.clone()));
+        }
+    }
+    filters
+}
+
+/// The list query of `GET /api/items/:type`: page and size clamped like Go (page at least 1,
+/// size 20 when unset or invalid, at most 100).
+pub fn list_params(params: &[(String, String)], schema: &Schema, user_id: i64) -> List {
+    let per_page = match atoi(first(params, "per_page")) {
+        n if n < 1 => DEFAULT_PER_PAGE,
+        n => n.min(MAX_PER_PAGE),
+    };
+    List {
+        page: atoi(first(params, "page")).max(1),
+        per_page,
+        sort: parse_sort(first(params, "sort"), schema),
+        search: first(params, "search")
+            .filter(|s| !s.is_empty())
+            .map(str::to_lowercase),
+        has_image: first(params, "filter[has_image]")
+            .filter(|v| !v.is_empty())
+            .map(|v| v == "true"),
+        rated_by: (first(params, "rated") == Some("true")).then_some(user_id),
+        filters: parse_filters(params, schema),
+    }
+}
+
+/// The values of a create or update body: flat, or under `field_values`, with a top-level
+/// non-empty `name` always winning. `None` when the body is not a JSON object (`null` is an
+/// empty one, like Go's nil map).
+pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
+    let mut body = match body {
+        Value::Object(m) => m,
+        Value::Null => Map::new(),
+        _ => return None,
+    };
+    let name = body
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|n| !n.is_empty())
+        .map(String::from);
+    let mut fields = match body.remove("field_values") {
+        Some(Value::Object(nested)) => nested,
+        Some(other) => {
+            body.insert("field_values".into(), other);
+            body
+        }
+        None => body,
+    };
+    if let Some(name) = name {
+        fields.insert("name".into(), name.into());
+    }
+    Some(fields)
+}
+
+/// The text a value is stored as in `item_field_values` (Go `%v`); `null` stores nothing.
+pub fn stored_text(v: &Value) -> Option<String> {
+    (!v.is_null()).then(|| go_value(v))
+}
+
+/// The `items.name` column: the `name` value when it is a string (Go reads nothing else).
+pub fn name_of(fields: &Map<String, Value>) -> Option<&str> {
+    fields.get("name").and_then(Value::as_str)
+}
+
+/// What makes the item a duplicate: its unique fields, only when it has all of them. No
+/// conditions means nothing to check (Go: the check passes).
+pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
+    let Some(keys) = schema.unique_field_names() else {
+        return Vec::new();
+    };
+    let mut conds = Vec::new();
+    for key in &keys {
+        let Some(value) = fields.get(key).filter(|v| !v.is_null()) else {
+            return Vec::new();
+        };
+        let text = go_value(value);
+        if key == "name" {
+            conds.push(Cond::Name(text));
+        } else if let Some(f) = schema.fields.iter().find(|f| &f.key == key) {
+            conds.push(Cond::Field(f.id, text));
+        }
+    }
+    conds
+}
+
+// --- Seed and validate ---
+
+/// Where the items come from.
+pub enum Source {
+    Data(Value),
+    Url(String),
+}
+
+/// Go's `GetSeedData`: `data` wins over `url`; the messages are Go's.
+pub fn seed_source(body: &Value) -> Result<Source, String> {
+    let Value::Object(body) = body else {
+        return Err("invalid request format: expected a JSON object".into());
+    };
+    let url = match body.get("url") {
+        None | Some(Value::Null) => "",
+        Some(Value::String(s)) => s,
+        Some(_) => return Err("invalid request format: 'url' must be a string".into()),
+    };
+    match (body.get("data"), url) {
+        (Some(data), _) => Ok(Source::Data(data.clone())),
+        (None, "") => Err("either 'url' or 'data' must be provided".into()),
+        (None, url) => Ok(Source::Url(url.into())),
+    }
+}
+
+/// The objects of `items` (anything else in the array is dropped, like Go). `null` is an
+/// empty document; any other non-object is an error.
+pub fn seed_items(data: &Value) -> Result<Vec<Map<String, Value>>, String> {
+    match data {
+        Value::Null => Ok(Vec::new()),
+        Value::Object(doc) => Ok(doc
+            .get("items")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|i| i.as_object().cloned())
+            .collect()),
+        _ => Err("Invalid JSON format: expected an object".into()),
+    }
+}
+
+/// The values that make a seeded item a duplicate: the unique fields it carries (so a partial
+/// set still counts, like Go). Empty strings and keys that are not fields are ignored.
+pub fn seed_conds(schema: &Schema, item: &Map<String, Value>) -> Vec<Cond> {
+    schema
+        .unique_field_names()
+        .iter()
+        .flatten()
+        .filter_map(|key| {
+            let text = go_value(item.get(key)?);
+            let f = schema.fields.iter().find(|f| &f.key == key)?;
+            (!text.is_empty()).then_some(Cond::Field(f.id, text))
+        })
+        .collect()
+}
+
+/// The `error` text of a seed item that failed validation.
+pub fn validation_summary(errors: &[ValidationError]) -> String {
+    let messages: Vec<_> = errors.iter().map(|e| e.message.as_str()).collect();
+    format!("Validation failed: {}", messages.join("; "))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ValidateReport {
+    pub valid: bool,
+    pub errors: Vec<String>,
+    pub item_count: usize,
+}
+
+/// Go `DynamicItemValidate`: every validation message and every missing unique field, per
+/// item (numbered from 1).
+pub fn validate_items(name: &str, schema: &Schema, items: &[Map<String, Value>]) -> ValidateReport {
+    let unique = schema.unique_field_names().unwrap_or_default();
+    let mut errors = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let n = i + 1;
+        for e in validate_create(name, Some(schema), item) {
+            errors.push(format!("Item {n}: {}", e.message));
+        }
+        for key in unique.iter().filter(|k| !item.contains_key(*k)) {
+            errors.push(format!("Item {n}: missing unique field '{key}'"));
+        }
+    }
+    ValidateReport {
+        valid: errors.is_empty(),
+        errors,
+        item_count: items.len(),
+    }
+}
+
+// --- Seed URLs ---
+
+/// A seed URL must be `http(s)`; local paths are not read (Go reads any path).
+pub fn check_seed_url(url: &str) -> Result<reqwest::Url, &'static str> {
+    let url = reqwest::Url::parse(url).map_err(|_| "'url' must be an http(s) URL")?;
+    if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
+        return Err("'url' must be an http(s) URL");
+    }
+    Ok(url)
+}
+
+/// Whether the API may connect to this address for a seed URL: public unicast only (never
+/// loopback, private, link-local like the cloud metadata server, CGNAT, multicast...).
+pub fn is_public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => public_v4(ip),
+        IpAddr::V6(ip) => match ip.to_ipv4() {
+            Some(v4) => public_v4(v4),
+            None => public_v6(ip),
+        },
+    }
+}
+
+fn public_v4(ip: Ipv4Addr) -> bool {
+    let [a, b, c, _] = ip.octets();
+    !(ip.is_unspecified()
+        || ip.is_loopback()
+        || ip.is_private()
+        || ip.is_link_local()
+        || ip.is_broadcast()
+        || ip.is_multicast()
+        || ip.is_documentation()
+        || a == 0
+        || a >= 240
+        || (a == 100 && (64..128).contains(&b))
+        || (a == 192 && b == 0 && c == 0)
+        || (a == 198 && (b == 18 || b == 19)))
+}
+
+fn public_v6(ip: Ipv6Addr) -> bool {
+    let s = ip.segments();
+    !(ip.is_unspecified()
+        || ip.is_loopback()
+        || ip.is_multicast()
+        || s[0] & 0xfe00 == 0xfc00 // unique local
+        || s[0] & 0xffc0 == 0xfe80 // link local
+        || s[0] & 0xffc0 == 0xfec0 // site local
+        || (s[0] == 0x2001 && s[1] == 0x0db8) // documentation
+        || (s[0] == 0x0064 && s[1] == 0xff9b)) // NAT64 can reach private v4
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::schemas::registry::Field;
+
+    fn field(id: i64, key: &str, field_type: &str) -> Field {
+        Field {
+            id,
+            key: key.into(),
+            label: key.into(),
+            field_type: field_type.into(),
+            required: false,
+            order: id,
+            group: None,
+            validation: None,
+            display: None,
+            options: None,
+        }
+    }
+
+    fn schema(unique: &str) -> Schema {
+        Schema {
+            id: 1,
+            name: "cheese".into(),
+            display_name: String::new(),
+            plural_name: String::new(),
+            icon: String::new(),
+            color: String::new(),
+            is_active: true,
+            unique_fields: unique.into(),
+            fields: vec![
+                field(10, "name", "text"),
+                field(11, "brand", "text"),
+                field(12, "score", "number"),
+                field(13, "organic", "checkbox"),
+            ],
+        }
+    }
+
+    fn q(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    fn map(v: Value) -> Map<String, Value> {
+        v.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn paging_is_clamped_like_go() {
+        let s = schema("");
+        let at = |page: &str, per_page: &str| {
+            let p = list_params(&q(&[("page", page), ("per_page", per_page)]), &s, 1);
+            (p.page, p.per_page)
+        };
+        let unset = list_params(&[], &s, 1);
+        assert_eq!((unset.page, unset.per_page), (1, 20));
+        assert_eq!(at("0", "0"), (1, 20));
+        assert_eq!(at("abc", "abc"), (1, 20));
+        assert_eq!(at("-2", "-3"), (1, 20));
+        assert_eq!(at("1", "500"), (1, 100));
+        assert_eq!(at("4", "7"), (4, 7));
+        assert_eq!(total_pages(41, 20), 3);
+        assert_eq!(total_pages(0, 20), 0);
+    }
+
+    #[test]
+    fn sort_resolves_keys_to_field_ids() {
+        let s = schema("");
+        assert_eq!(parse_sort(None, &s), Sort::Name(false));
+        assert_eq!(parse_sort(Some("-created_at"), &s), Sort::CreatedAt(true));
+        assert_eq!(parse_sort(Some("score"), &s), Sort::Field(12, false));
+        assert_eq!(parse_sort(Some("-score"), &s), Sort::Field(12, true));
+        // not a field: the default, whatever the direction
+        assert_eq!(parse_sort(Some("-bogus"), &s), Sort::Name(false));
+        assert_eq!(
+            parse_sort(Some("name; DROP TABLE items"), &s),
+            Sort::Name(false)
+        );
+    }
+
+    #[test]
+    fn filters_keep_known_fields_and_first_values() {
+        let s = schema("");
+        let p = list_params(
+            &q(&[
+                ("filter[brand]", "Bel"),
+                ("filter[brand]", "Other"),
+                ("filter[score]", ""),
+                ("filter[bogus]", "1"),
+                ("filter[has_image]", "true"),
+                ("brand", "x"),
+            ]),
+            &s,
+            1,
+        );
+        assert_eq!(p.filters, [(11, "Bel".to_string())]);
+        assert_eq!(p.has_image, Some(true));
+        let p = list_params(
+            &q(&[
+                ("filter[has_image]", "nope"),
+                ("rated", "true"),
+                ("search", "BrIe"),
+            ]),
+            &s,
+            5,
+        );
+        assert_eq!(p.has_image, Some(false));
+        assert_eq!(p.rated_by, Some(5));
+        assert_eq!(p.search.as_deref(), Some("brie"));
+        assert_eq!(list_params(&q(&[("rated", "1")]), &s, 5).rated_by, None);
+    }
+
+    #[test]
+    fn body_fields_flat_nested_and_named() {
+        let f = |v| fields_from_body(v).unwrap();
+        assert_eq!(
+            f(json!({"name": "A", "brand": "B"})),
+            map(json!({"name": "A", "brand": "B"}))
+        );
+        assert_eq!(
+            f(json!({"name": "A", "field_values": {"name": "Z", "brand": "B"}})),
+            map(json!({"name": "A", "brand": "B"}))
+        );
+        assert_eq!(
+            f(json!({"name": "", "field_values": {"name": "Z"}})),
+            map(json!({"name": "Z"}))
+        );
+        assert_eq!(
+            f(json!({"field_values": 3})),
+            map(json!({"field_values": 3}))
+        );
+        assert_eq!(f(Value::Null), Map::new());
+        assert!(fields_from_body(json!([1])).is_none());
+    }
+
+    #[test]
+    fn unique_check_needs_every_unique_field() {
+        let s = schema(r#"["name","brand"]"#);
+        assert_eq!(
+            unique_conds(&s, &map(json!({"name": "Brie", "brand": 4.5}))),
+            [Cond::Name("Brie".into()), Cond::Field(11, "4.5".into())]
+        );
+        assert!(unique_conds(&s, &map(json!({"name": "Brie"}))).is_empty());
+        assert!(unique_conds(&s, &map(json!({"name": "Brie", "brand": null}))).is_empty());
+        assert!(unique_conds(&schema(""), &map(json!({"name": "Brie"}))).is_empty());
+    }
+
+    #[test]
+    fn item_json_reads_values_by_field_type() {
+        let s = schema("");
+        let row = ItemRow {
+            id: 1,
+            name: "Brie".into(),
+            image_url: None,
+            field_values: Some(r#"{"name": "Brie"}"#.into()),
+            user_id: 2,
+            created_at: DateTime::default(),
+            updated_at: DateTime::default(),
+        };
+        let values = |rows: &[(i64, Option<&str>)]| -> Vec<ValueRow> {
+            rows.iter()
+                .map(|(field_id, v)| ValueRow {
+                    item_id: 1,
+                    field_id: *field_id,
+                    value: v.map(Into::into),
+                })
+                .collect()
+        };
+        let rows = values(&[
+            (10, Some("Brie")),
+            (11, None),
+            (12, Some("9")),
+            (13, Some("1")),
+        ]);
+        let out = serde_json::to_value(item_out(row, &s, &rows)).unwrap();
+        assert_eq!(out["score"], json!(9));
+        assert!(out["score"].is_i64(), "whole numbers serialize as integers");
+        assert_eq!(out["organic"], json!(true));
+        assert_eq!(out["image_url"], Value::Null);
+        assert_eq!(out["field_values"], json!({"name": "Brie"}));
+        assert!(out.get("brand").is_none());
+        assert_eq!(
+            rebuild_field_values(&rows, &s),
+            r#"{"name":"Brie","organic":true,"score":9}"#
+        );
+    }
+
+    #[test]
+    fn a_field_never_overwrites_a_fixed_key() {
+        let mut s = schema("");
+        s.fields.push(field(14, "user_id", "text"));
+        let row = ItemRow {
+            id: 1,
+            name: String::new(),
+            image_url: None,
+            field_values: None,
+            user_id: 2,
+            created_at: DateTime::default(),
+            updated_at: DateTime::default(),
+        };
+        let rows = [ValueRow {
+            item_id: 1,
+            field_id: 14,
+            value: Some("spoof".into()),
+        }];
+        let out = serde_json::to_value(item_out(row, &s, &rows)).unwrap();
+        assert_eq!(out["user_id"], json!(2));
+        assert!(out.get("field_values").is_none());
+    }
+
+    #[test]
+    fn seed_source_prefers_data() {
+        assert!(matches!(
+            seed_source(&json!({"data": {}, "url": "x"})),
+            Ok(Source::Data(_))
+        ));
+        assert!(matches!(
+            seed_source(&json!({"url": "http://x"})),
+            Ok(Source::Url(_))
+        ));
+        assert_eq!(
+            seed_source(&json!({})).err().as_deref(),
+            Some("either 'url' or 'data' must be provided")
+        );
+        assert!(seed_source(&json!({"url": 3})).is_err());
+        assert!(seed_source(&json!([])).is_err());
+    }
+
+    #[test]
+    fn seed_items_keeps_objects_only() {
+        let items = seed_items(&json!({"items": [{"a": 1}, 2, "x", {"b": 2}]})).unwrap();
+        assert_eq!(items.len(), 2);
+        assert!(seed_items(&json!({"other": 1})).unwrap().is_empty());
+        assert!(seed_items(&Value::Null).unwrap().is_empty());
+        assert!(seed_items(&json!([1])).is_err());
+    }
+
+    #[test]
+    fn seed_duplicates_use_the_unique_fields_present() {
+        let s = schema(r#"["name","brand"]"#);
+        assert_eq!(
+            seed_conds(&s, &map(json!({"name": "A", "brand": "", "x": 1}))),
+            [Cond::Field(10, "A".into())]
+        );
+        assert!(seed_conds(&s, &map(json!({"x": 1}))).is_empty());
+    }
+
+    #[test]
+    fn validate_reports_messages_and_missing_unique_fields() {
+        let mut s = schema(r#"["name","brand"]"#);
+        s.fields[0].required = true;
+        let report = validate_items(
+            "cheese",
+            &s,
+            &[
+                map(json!({"name": "A", "brand": "B"})),
+                map(json!({"brand": "q", "zzz": 1})),
+            ],
+        );
+        assert!(!report.valid);
+        assert_eq!(report.item_count, 2);
+        assert_eq!(
+            report.errors,
+            [
+                "Item 2: name is required",
+                "Item 2: Field 'zzz' is not defined in schema 'cheese'",
+                "Item 2: missing unique field 'name'",
+            ]
+        );
+    }
+
+    #[test]
+    fn seed_urls_are_http_and_public() {
+        assert!(check_seed_url("https://example.com/a.json").is_ok());
+        for bad in [
+            "/etc/passwd",
+            "file:///etc/passwd",
+            "ftp://x/y",
+            "http://",
+            "nope",
+        ] {
+            assert!(check_seed_url(bad).is_err(), "{bad}");
+        }
+        let public = |s: &str| is_public_ip(s.parse().unwrap());
+        assert!(public("93.184.216.34"));
+        assert!(public("2606:2800:220:1:248:1893:25c8:1946"));
+        for private in [
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.0.1",
+            "192.168.1.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "0.0.0.0",
+            "224.0.0.1",
+            "::1",
+            "::",
+            "fe80::1",
+            "fd00::1",
+            "::ffff:169.254.169.254",
+            "64:ff9b::a9fe:a9fe",
+        ] {
+            assert!(!public(private), "{private}");
+        }
+    }
+}
