@@ -67,15 +67,29 @@ suite('auth', (test) => {
     );
   });
 
-  test('admin routes: 401 without token, 403 for non-admins', async () => {
+  const adminRoutes = (routes: string[][]) => async () => {
     const u = await createUser();
-    for (const [method, path] of [
+    for (const [method, path] of routes) {
+      expectError(await call(method, path), 401, unauthorized);
+      expectError(await call(method, path, { token: u.token }), 403, 'Admin access required');
+    }
+  };
+
+  test(
+    'admin user routes: 401 without token, 403 for non-admins',
+    adminRoutes([
       ['GET', '/admin/users/all'],
       ['GET', '/admin/user/1'],
       ['GET', '/admin/user/1/delete-impact'],
       ['DELETE', '/admin/user/1'],
       ['PATCH', '/admin/user/1/promote'],
       ['PATCH', '/admin/user/1/demote'],
+    ]),
+  );
+
+  test(
+    'admin schema and item routes: 401 without token, 403 for non-admins',
+    adminRoutes([
       ['POST', '/admin/schemas'],
       ['PUT', '/admin/schemas/x'],
       ['DELETE', '/admin/schemas/x'],
@@ -83,11 +97,8 @@ suite('auth', (test) => {
       ['GET', '/admin/items/x/1/delete-impact'],
       ['POST', '/admin/items/x/seed'],
       ['POST', '/admin/items/x/validate'],
-    ]) {
-      expectError(await call(method, path), 401, unauthorized);
-      expectError(await call(method, path, { token: u.token }), 403, 'Admin access required');
-    }
-  });
+    ]),
+  );
 
   test('GET /api/auth/check-admin reports the is_admin flag', async () => {
     const user = await createUser();

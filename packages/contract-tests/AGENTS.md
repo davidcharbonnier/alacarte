@@ -39,11 +39,11 @@
 
 Phase 3 decides these. Do not copy them into the Rust API without a decision.
 
-- `DELETE /admin/user/:id` returns 500 `Failed to delete user` for an existing user (checked on a user without data) and the user stays. Only the 404 for an unknown user is asserted
+- `DELETE /admin/user/:id` returns 500 `Failed to delete user` for an existing user (checked on a user without data) and the user stays. Only the 404 for an unknown user is asserted. The Rust API deletes the user (decided in PR 3.1)
 - `POST /api/rating/new` with `grade: 0` returns 400 (Gin `required` binding) but the rating is persisted. Only the 400 is asserted
-- `PATCH /api/user/me` with a display name already taken returns 500 `Failed to update user` (unhandled unique violation; `POST /profile/complete` answers 409). Only an error status and an unchanged name are asserted
+- `PATCH /api/user/me` with a display name already taken returns 500 `Failed to update user` (unhandled unique violation; `POST /profile/complete` answers 409). Only an error status and an unchanged name are asserted. The Rust API answers 409 (decided in PR 3.1)
 - Re-rating an item after deleting the rating returns 400: the soft-deleted row still holds the `(user_id, item_id)` unique index
-- `previous_connections` is `null` instead of `[]` when empty on `GET /api/users/shareable`: the test accepts both
+- `previous_connections` is `null` instead of `[]` when empty on `GET /api/users/shareable`: the test accepts both. The Rust API sends `[]`
 - Seed endpoint `url` mode (reads a local path or fetches an arbitrary URL) is not covered; only `data` mode is. Treat it as a security review item for the port
 - Gin bind errors answer 400 with a JSON body under a `text/plain` content type
 - Google sign-in success (`POST /api/auth/google` with a real token) is not covered; its error paths are

@@ -15,7 +15,7 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 ## Local Contracts
 
 - Framework: Gin (HTTP), GORM (ORM), Postgres 16+
-- Auth: Google OAuth 2.0 → JWT (single access token, no refresh tokens)
+- Auth: Google OAuth 2.0 → JWT (single access token, no refresh tokens). The JWT format (`utils/jwt.go`) is shared with the Rust API; `utils/jwt_test.go` pins a Rust-issued token, so changing claims, algorithm or secret handling breaks it on purpose
 - Storage: MinIO/S3 for images
 - Schema system: Dynamic item schemas with validation engine, schema registry, hybrid JSON+EAV storage (JSON column for fast reads, EAV rows for filtering, written in the same transaction; in-memory registry cache is fine — writes are infrequent and it's a single Cloud Run instance (`max-instances: 1`, see `docs/api/deployment.md`; raising it needs a shared cache) — and invalidated on schema writes; planned future direction: drop EAV for jsonb + GIN indexes)
 - Dynamic item endpoints: `/api/items/:type` adapts to any active schema

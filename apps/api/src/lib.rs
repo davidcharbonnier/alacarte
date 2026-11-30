@@ -1,16 +1,126 @@
+pub mod auth;
 pub mod config;
+pub mod error;
+pub mod users;
 
-use axum::{Router, http::StatusCode, routing::get};
+use std::sync::Arc;
+
+use axum::{
+    Router,
+    http::StatusCode,
+    middleware::from_fn_with_state,
+    routing::{get, patch, post},
+};
 use sqlx::PgPool;
-use utoipa::OpenApi;
+use utoipa::{
+    Modify, OpenApi,
+    openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme},
+};
+
+use auth::{Auth, google::GoogleVerifier};
+use config::Config;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: PgPool,
+    pub auth: Arc<Auth>,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool, config: &Config) -> Self {
+        let auth = Auth {
+            jwt_secret: config.jwt_secret_key.clone(),
+            initial_admin_email: config.initial_admin_email.clone(),
+            google: GoogleVerifier::new(config.google_client_id.clone()),
+        };
+        Self {
+            pool,
+            auth: Arc::new(auth),
+        }
+    }
+}
 
 /// Source of `packages/api-client/openapi.json` (written by the `openapi` binary).
 #[derive(OpenApi)]
-#[openapi(info(title = "À la carte API"), paths(health))]
+#[openapi(
+    info(title = "À la carte API"),
+    paths(
+        health,
+        auth::google_login,
+        auth::complete_profile,
+        auth::check_display_name,
+        auth::check_admin,
+        users::me,
+        users::update_me,
+        users::delete_me,
+        users::shareable,
+        users::admin_list,
+        users::admin_get,
+        users::admin_delete_impact,
+        users::admin_delete,
+        users::admin_promote,
+        users::admin_demote,
+    ),
+    modifiers(&BearerAuth)
+)]
 pub struct ApiDoc;
 
-pub fn router(pool: PgPool) -> Router {
-    Router::new().route("/health", get(health)).with_state(pool)
+/// `Authorization: Bearer <session JWT>` (see `auth::jwt`).
+struct BearerAuth;
+
+impl Modify for BearerAuth {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let bearer = HttpBuilder::new()
+            .scheme(HttpAuthScheme::Bearer)
+            .bearer_format("JWT")
+            .build();
+        openapi
+            .components
+            .get_or_insert_default()
+            .add_security_scheme("bearer", SecurityScheme::Http(bearer));
+    }
+}
+
+pub fn router(state: AppState) -> Router {
+    // /profile: token only. /api and /admin: token + completed profile (+ admin flag).
+    let profile = Router::new()
+        .route("/profile/complete", post(auth::complete_profile))
+        .route("/profile/check-display-name", get(auth::check_display_name))
+        .route_layer(from_fn_with_state(state.clone(), auth::require_partial));
+
+    let api = Router::new()
+        .route("/api/auth/check-admin", get(auth::check_admin))
+        .route(
+            "/api/user/me",
+            get(users::me)
+                .patch(users::update_me)
+                .delete(users::delete_me),
+        )
+        .route("/api/users/shareable", get(users::shareable))
+        .route_layer(from_fn_with_state(state.clone(), auth::require_full));
+
+    let admin = Router::new()
+        .route("/admin/users/all", get(users::admin_list))
+        .route(
+            "/admin/user/{id}",
+            get(users::admin_get).delete(users::admin_delete),
+        )
+        .route(
+            "/admin/user/{id}/delete-impact",
+            get(users::admin_delete_impact),
+        )
+        .route("/admin/user/{id}/promote", patch(users::admin_promote))
+        .route("/admin/user/{id}/demote", patch(users::admin_demote))
+        .route_layer(from_fn_with_state(state.clone(), auth::require_admin))
+        .route_layer(from_fn_with_state(state.clone(), auth::require_full));
+
+    Router::new()
+        .route("/health", get(health))
+        .route("/auth/google", post(auth::google_login))
+        .merge(profile)
+        .merge(api)
+        .merge(admin)
+        .with_state(state)
 }
 
 // Liveness only, like the Go API: 200, empty body, no DB round trip.
