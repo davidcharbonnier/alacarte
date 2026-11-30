@@ -9,6 +9,312 @@
     "version": "0.0.0"
   },
   "paths": {
+    "/admin/schemas": {
+      "post": {
+        "tags": [
+          "schemas"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, missing names, duplicate name or bad field type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is held by a deleted schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/schemas/{type}": {
+      "put": {
+        "tags": [
+          "schemas"
+        ],
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "Schema name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaUpdated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or bad field type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "schemas"
+        ],
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "Schema name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The schema still has items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/schemas/{type}/versions/{version}": {
+      "get": {
+        "tags": [
+          "schemas"
+        ],
+        "operationId": "version",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "Schema name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Version number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Version is not a number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown schema or version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/admin/user/{id}": {
       "get": {
         "tags": [
@@ -420,6 +726,105 @@
             "bearer": []
           }
         ]
+      }
+    },
+    "/api/schemas": {
+      "get": {
+        "tags": [
+          "schemas"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "include_counts",
+            "in": "path",
+            "description": "`true` adds `item_count` to every schema.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "include_inactive",
+            "in": "path",
+            "description": "`true` also lists inactive schemas.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schemas/{type}": {
+      "get": {
+        "tags": [
+          "schemas"
+        ],
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "Schema name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` equals the current `version_hash`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/user/me": {
@@ -902,6 +1307,124 @@
           }
         }
       },
+      "CreateBody": {
+        "type": "object",
+        "description": "Body of `POST /admin/schemas`. Absent and `null` values are empty, like Go's zero values.",
+        "properties": {
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            },
+            "description": "Field definitions: `key`, `label`, `field_type`, `required`, `validation`, `display`,\n`options`, `group`. Their order is their `order`."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plural_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unique_fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Created": {
+        "type": "object",
+        "description": "The row as Go serializes the GORM struct: `gorm.Model`'s `ID`/`CreatedAt`/... first (its\n`ID` is never filled in, so always 0), then the snake_case columns. `unique_fields` is the\nJSON text, not an array.",
+        "required": [
+          "ID",
+          "CreatedAt",
+          "UpdatedAt",
+          "id",
+          "name",
+          "display_name",
+          "plural_name",
+          "icon",
+          "color",
+          "is_active",
+          "unique_fields"
+        ],
+        "properties": {
+          "CreatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "DeletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "UpdatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "color": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plural_name": {
+            "type": "string"
+          },
+          "unique_fields": {
+            "type": "string"
+          }
+        }
+      },
       "DeleteImpact": {
         "type": "object",
         "required": [
@@ -933,6 +1456,52 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "FieldOut": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "field_type",
+          "required",
+          "order",
+          "options",
+          "validation",
+          "display"
+        ],
+        "properties": {
+          "display": {
+            "description": "Display hints, `{}` when none."
+          },
+          "field_type": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            }
+          },
+          "order": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "validation": {
+            "description": "The stored rules (`minLength`, `min`, `pattern`...), `[]` when none."
           }
         }
       },
@@ -993,6 +1562,21 @@
           }
         }
       },
+      "OptionOut": {
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
       "Patch": {
         "type": "object",
         "description": "Allowed fields of `PATCH /api/user/me`; anything else in the body is ignored.",
@@ -1004,6 +1588,166 @@
             "type": "string",
             "maxLength": 50,
             "minLength": 2
+          }
+        }
+      },
+      "SchemaDetail": {
+        "type": "object",
+        "required": [
+          "name",
+          "display_name",
+          "plural_name",
+          "icon",
+          "color",
+          "is_active",
+          "version",
+          "version_hash",
+          "item_count",
+          "fields",
+          "versions"
+        ],
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            }
+          },
+          "icon": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "item_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plural_name": {
+            "type": "string"
+          },
+          "unique_fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "`null` when the column is empty."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Active version number, 0 when there is none."
+          },
+          "version_hash": {
+            "type": "string",
+            "description": "ETag: sha256 of the active version, empty when there is none."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionOut"
+            }
+          }
+        }
+      },
+      "SchemaList": {
+        "type": "object",
+        "properties": {
+          "schemas": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SchemaSummary"
+            },
+            "description": "`null` when there is no schema to list."
+          }
+        }
+      },
+      "SchemaSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "display_name",
+          "plural_name",
+          "icon",
+          "color",
+          "is_active",
+          "unique_fields",
+          "fields"
+        ],
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            }
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "item_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Only with `include_counts=true`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "plural_name": {
+            "type": "string"
+          },
+          "unique_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SchemaUpdated": {
+        "type": "object",
+        "required": [
+          "message",
+          "updated",
+          "schema"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/SchemaDetail"
+          },
+          "updated": {
+            "type": "boolean"
           }
         }
       },
@@ -1043,6 +1787,60 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/User"
+            }
+          }
+        }
+      },
+      "UpdateBody": {
+        "type": "object",
+        "description": "Body of `PUT /admin/schemas/{type}`. `fields: null` and absent mean \"unchanged\"; `[]`\nremoves every field.",
+        "properties": {
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "plural_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unique_fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -1126,6 +1924,82 @@
           },
           "user": {
             "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "VersionDetail": {
+        "type": "object",
+        "required": [
+          "version",
+          "is_active",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "VersionOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "schema_id",
+          "version",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            },
+            "description": "The field definitions as they were sent: an array, or `null` when none were."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "schema_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

@@ -44,6 +44,8 @@ Phase 3 decides these. Do not copy them into the Rust API without a decision.
 - `PATCH /api/user/me` with a display name already taken returns 500 `Failed to update user` (unhandled unique violation; `POST /profile/complete` answers 409). Only an error status and an unchanged name are asserted. The Rust API answers 409 (decided in PR 3.1)
 - Re-rating an item after deleting the rating returns 400: the soft-deleted row still holds the `(user_id, item_id)` unique index
 - `previous_connections` is `null` instead of `[]` when empty on `GET /api/users/shareable`: the test accepts both. The Rust API sends `[]`
+- Schema writes with a value too long for a column (name over 50 characters, color over 7...) fail in the database: 400 `Failed to create schema` on create, 500 `Failed to update schema` on update. The Rust API fails the same way; not asserted
+- `PUT /admin/schemas/:type` answers `Settings updated` for an unchanged `unique_fields` list of two or more (compares compact JSON with jsonb text), and `POST /admin/schemas` returns `ID: 0` next to `id`. Rust copies both; not asserted
 - Seed endpoint `url` mode (reads a local path or fetches an arbitrary URL) is not covered; only `data` mode is. Treat it as a security review item for the port
 - Gin bind errors answer 400 with a JSON body under a `text/plain` content type
 - Google sign-in success (`POST /api/auth/google` with a real token) is not covered; its error paths are

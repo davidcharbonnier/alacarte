@@ -1,6 +1,6 @@
 # Rust API (`apps/api`)
 
-Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users; the other domains arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas; the other domains arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
 
 ## Configuration
 
@@ -44,6 +44,29 @@ Tests use a fixture key set, so the live Google path needs one manual pass on st
 6. A token for another client ID (or a garbage one) returns 400 `Invalid Google ID token or missing profile data`.
 
 On start the API applies pending migrations, so an empty database gets the full baseline schema.
+
+## Schemas
+
+| Route | Guard |
+|---|---|
+| `GET /api/schemas` (`include_counts`, `include_inactive`), `GET /api/schemas/:type` | none (public) |
+| `POST /admin/schemas`, `PUT/DELETE /admin/schemas/:type`, `GET /admin/schemas/:type/versions/:version` | completed profile + admin |
+
+Same payloads, status codes and error texts as the Go API (derived from `legacy/api-go/controllers/schemaController.go`, checked by the contract suite on both). A schema is a row in `item_type_schemas`, its live fields are rows in `item_type_fields`, and every change of the field list adds a `schema_versions` row holding the definitions as sent. `GET /api/schemas/:type` answers with the active version's `version_hash` as `ETag` (sha256 of `<schema_id>-<version>-<fields text>`) and `Cache-Control: public, max-age=300`, and 304 for an exact `If-None-Match`.
+
+Go behaviours kept on purpose, because clients and tests see them:
+
+- Deleting a schema soft-deletes it, its fields and its versions. Its name stays taken: creating it again answers 409
+- `PUT` with a field list equal to the active version's changes nothing; with a different list it adds a version, rewrites the fields it already has by `key` (omitted columns become empty), adds new ones and soft-deletes the rest. `fields: []` soft-deletes every field and adds no version
+- `validation` is `[]` and `display` is `{}` in responses when a field has none; `unique_fields` is `null` in the detail of a schema whose column is empty; `GET /api/schemas` answers `{"schemas": null}` when nothing is listed
+- `POST` answers with the GORM row (`ID` is always `0`, `unique_fields` is JSON text). `PUT` reports `Settings updated` for a `unique_fields` list of two or more even when equal (it compares compact JSON text with the column's jsonb text)
+- Values too long for a column surface as database errors: 400 `Failed to create schema` on create, 500 `Failed to update schema` on update
+
+Differences from Go: no in-process schema cache (each request reads Postgres), so the API can run several instances where Go needs `max-instances: 1`; a non-JSON `Content-Type` is ignored (the body is parsed as JSON, like the auth routes).
+
+### Validation engine
+
+`apps/api/src/schemas/engine.rs` validates item values against a schema: pure functions `validate_create` / `validate_update`, no I/O. The item routes (PR 3.3) call it. Its rules (documented at the top of the file) are the Go `ValidationEngine`'s, down to the `%v` text conversions and the error codes and messages, and `apps/api/tests/fixtures/validation.json` pins them: `apps/api/tests/validation.rs` runs it on the Rust engine and `legacy/api-go/services/validation_fixtures_test.go` on the Go one. `packages/domain` (plan PR 5.3) must give the same results on that file. Known differences: `pattern` uses the `regex` crate (Unicode `\w`, `\d`; no `\Q…\E`, no octal escapes) where Go's RE2 is ASCII, hex floats are not numbers, `minLength`/`maxLength` of 2^63 or more saturate (Go wraps), and errors come in schema order on create and sorted key order on update (Go's order is random).
 
 ## Docker
 

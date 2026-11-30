@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/admin/schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/schemas/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/schemas/{type}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/user/{id}": {
         parameters: {
             query?: never;
@@ -92,6 +140,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["check_admin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schemas/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
         put?: never;
         post?: never;
         delete?: never;
@@ -233,6 +313,44 @@ export interface components {
             /** @description 2 to 50 characters. */
             display_name: string;
         };
+        /** @description Body of `POST /admin/schemas`. Absent and `null` values are empty, like Go's zero values. */
+        CreateBody: {
+            color?: string | null;
+            display_name?: string | null;
+            /**
+             * @description Field definitions: `key`, `label`, `field_type`, `required`, `validation`, `display`,
+             *     `options`, `group`. Their order is their `order`.
+             */
+            fields?: Record<string, never>[] | null;
+            icon?: string | null;
+            name?: string | null;
+            plural_name?: string | null;
+            unique_fields?: string[] | null;
+        };
+        /**
+         * @description The row as Go serializes the GORM struct: `gorm.Model`'s `ID`/`CreatedAt`/... first (its
+         *     `ID` is never filled in, so always 0), then the snake_case columns. `unique_fields` is the
+         *     JSON text, not an array.
+         */
+        Created: {
+            /** Format: date-time */
+            CreatedAt: string;
+            /** Format: date-time */
+            DeletedAt?: string | null;
+            /** Format: int64 */
+            ID: number;
+            /** Format: date-time */
+            UpdatedAt: string;
+            color: string;
+            display_name: string;
+            icon: string;
+            /** Format: int64 */
+            id: number;
+            is_active: boolean;
+            name: string;
+            plural_name: string;
+            unique_fields: string;
+        };
         DeleteImpact: {
             can_delete: boolean;
             impact: components["schemas"]["Impact"];
@@ -241,6 +359,20 @@ export interface components {
         /** @description Error body shared by every route, same shape as the Go API: `{"error": "..."}`. */
         ErrorBody: {
             error: string;
+        };
+        FieldOut: {
+            /** @description Display hints, `{}` when none. */
+            display: unknown;
+            field_type: string;
+            group?: string;
+            key: string;
+            label: string;
+            options: components["schemas"]["OptionOut"][];
+            /** Format: int64 */
+            order: number;
+            required: boolean;
+            /** @description The stored rules (`minLength`, `min`, `pattern`...), `[]` when none. */
+            validation: unknown;
         };
         GoogleLogin: {
             access_token?: string | null;
@@ -257,10 +389,61 @@ export interface components {
         Message: {
             message: string;
         };
+        OptionOut: {
+            label: string;
+            value: string;
+        };
         /** @description Allowed fields of `PATCH /api/user/me`; anything else in the body is ignored. */
         Patch: {
             discoverable?: boolean;
             display_name?: string;
+        };
+        SchemaDetail: {
+            color: string;
+            display_name: string;
+            fields: components["schemas"]["FieldOut"][];
+            icon: string;
+            is_active: boolean;
+            /** Format: int64 */
+            item_count: number;
+            name: string;
+            plural_name: string;
+            /** @description `null` when the column is empty. */
+            unique_fields?: string[] | null;
+            /**
+             * Format: int64
+             * @description Active version number, 0 when there is none.
+             */
+            version: number;
+            /** @description ETag: sha256 of the active version, empty when there is none. */
+            version_hash: string;
+            versions: components["schemas"]["VersionOut"][];
+        };
+        SchemaList: {
+            /** @description `null` when there is no schema to list. */
+            schemas?: components["schemas"]["SchemaSummary"][] | null;
+        };
+        SchemaSummary: {
+            color: string;
+            display_name: string;
+            fields: components["schemas"]["FieldOut"][];
+            icon: string;
+            /** Format: int64 */
+            id: number;
+            is_active: boolean;
+            /**
+             * Format: int64
+             * @description Only with `include_counts=true`.
+             */
+            item_count?: number;
+            name: string;
+            plural_name: string;
+            unique_fields: string[];
+        };
+        SchemaUpdated: {
+            message: string;
+            schema: components["schemas"]["SchemaDetail"];
+            updated: boolean;
         };
         Session: {
             message: string;
@@ -270,6 +453,19 @@ export interface components {
         Shareable: {
             discoverable: components["schemas"]["User"][];
             previous_connections: components["schemas"]["User"][];
+        };
+        /**
+         * @description Body of `PUT /admin/schemas/{type}`. `fields: null` and absent mean "unchanged"; `[]`
+         *     removes every field.
+         */
+        UpdateBody: {
+            color?: string | null;
+            display_name?: string | null;
+            fields?: Record<string, never>[] | null;
+            icon?: string | null;
+            is_active?: boolean | null;
+            plural_name?: string | null;
+            unique_fields?: string[] | null;
         };
         /** @description A user row as the Go API serializes a GORM `User` (`ID`, `CreatedAt`... then snake_case). */
         User: {
@@ -296,6 +492,29 @@ export interface components {
             message: string;
             user: components["schemas"]["User"];
         };
+        VersionDetail: {
+            /** Format: date-time */
+            created_at: string;
+            fields?: Record<string, never>[] | null;
+            is_active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        VersionOut: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description The field definitions as they were sent: an array, or `null` when none were. */
+            fields?: Record<string, never>[] | null;
+            /** Format: int64 */
+            id: number;
+            is_active: boolean;
+            /** Format: int64 */
+            schema_id: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            version: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -305,6 +524,235 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Invalid body, missing names, duplicate name or bad field type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The name is held by a deleted schema */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Schema name */
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaUpdated"];
+                };
+            };
+            /** @description Invalid body or bad field type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Schema name */
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description The schema still has items */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Schema name */
+                type: string;
+                /** @description Version number */
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionDetail"];
+                };
+            };
+            /** @description Version is not a number */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown schema or version */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_get: {
         parameters: {
             query?: never;
@@ -607,6 +1055,69 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `true` adds `item_count` to every schema. */
+                include_counts: string | null;
+                /** @description `true` also lists inactive schemas. */
+                include_inactive: string | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaList"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Schema name */
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaDetail"];
+                };
+            };
+            /** @description `If-None-Match` equals the current `version_hash` */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
