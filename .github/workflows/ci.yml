@@ -165,7 +165,7 @@ jobs:
       run: docker compose -f packages/contract-tests/compose.yaml down -v
 
   # Required check for `contract`: the matrix legs cannot be required (a skipped matrix job reports
-  # one unexpanded `contract` check), so this always-running job passes when they passed or were skipped.
+  # one unexpanded check, not the expanded names), so this always-running job passes when they passed or were skipped.
   contract-ok:
     needs: contract
     if: always()

@@ -1,4 +1,4 @@
-# Contract-test stack: Postgres + MinIO + the API image under test.
+# Contract-test stack: Postgres + RustFS (S3) + the API image under test.
 #   API_IMAGE=alacarte-api-go:local docker compose -f packages/contract-tests/compose.yaml up -d --wait
 name: alacarte-contract
 services:
@@ -13,27 +13,36 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
-  minio:
-    image: minio/minio:latest
-    # the Go API checks the bucket on startup; MinIO turns top-level dirs of /data into buckets
-    entrypoint: ['/bin/sh', '-c', 'mkdir -p /data/alacarte-images && exec minio server /data']
+  # S3-compatible store for the images (the Go API checks the bucket on startup)
+  storage:
+    image: rustfs/rustfs:1.0.7
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      RUSTFS_ACCESS_KEY: storageadmin
+      RUSTFS_SECRET_KEY: storageadmin
     ports:
       - 9000:9000
     healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/health']
       interval: 2s
       timeout: 5s
       retries: 15
+  storage-init:
+    image: rustfs/rustfs:1.0.7
+    restart: 'no'
+    depends_on:
+      storage:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - rc alias set s3 http://storage:9000 storageadmin storageadmin && rc mb -p s3/alacarte-images
   api:
     image: ${API_IMAGE:?set API_IMAGE to the image under test}
     depends_on:
       postgres:
         condition: service_healthy
-      minio:
-        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
     ports:
       - 8080:8080
     # keep in sync with the env table in packages/contract-tests/AGENTS.md
@@ -44,9 +53,9 @@ services:
       INITIAL_ADMIN_EMAIL: initial-admin@contract.test
       ALLOWED_ORIGINS: http://localhost:3000,http://localhost:8080
       STORAGE_BUCKET_NAME: alacarte-images
-      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ENDPOINT: storage:9000
       STORAGE_PUBLIC_ENDPOINT: localhost:9000
       STORAGE_REGION: us-east-1
-      STORAGE_ACCESS_KEY: minioadmin
-      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_ACCESS_KEY: storageadmin
+      STORAGE_SECRET_KEY: storageadmin
       STORAGE_USE_SSL: 'false'
