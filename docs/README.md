@@ -23,6 +23,7 @@ Welcome to the centralized documentation for the À la carte platform.
 - [Image Upload](features/image-upload.md) - File storage and image handling
 - [Offline Handling](features/offline-handling.md) - Connectivity management
 - [Internationalization](features/internationalization.md) - French/English localization
+- [Dynamic item validation](features/dynamic-item-validation.md) - `packages/domain`: validators and form/display helpers built from the schemas
 
 ### Guides
 - ⭐ [Adding New Item Types](guides/adding-new-item-types.md) - Complete guide for all 3 apps
