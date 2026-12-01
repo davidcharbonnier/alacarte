@@ -32,6 +32,9 @@ Welcome to the centralized documentation for the À la carte platform.
 
 ### Component Documentation
 
+#### Web
+- [Web App](web/README.md) - Vite + React skeleton: configuration, auth adapter, Cloudflare Pages deploy and manual checks
+
 #### API (Backend)
 - [API Overview](api/README.md) - REST API documentation
 - [Rust API](api/rust-api.md) - Rust API: config, auth, users, schemas and validation engine, Docker, migrations

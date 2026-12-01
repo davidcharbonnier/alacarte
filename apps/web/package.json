@@ -1,0 +1,40 @@
+{
+  "name": "@alacarte/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -b",
+    "preview": "vite preview",
+    "lint": "biome check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@alacarte/api-client": "workspace:*",
+    "@alacarte/i18n": "workspace:*",
+    "@alacarte/ui": "workspace:*",
+    "@react-oauth/google": "^0.12.2",
+    "@tanstack/react-query": "^5.90.2",
+    "@tanstack/react-router": "^1.87.0",
+    "i18next": "^27.2.10",
+    "lucide-react": "^1.70.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-i18next": "^18.0.3"
+  },
+  "devDependencies": {
+    "@alacarte/tsconfig": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-plugin": "^1.87.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vite": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -7,7 +7,8 @@ Multi-platform rating and sharing system for consumables (cheese, gin, wine, bee
 ```
 alacarte/
 ├── apps/
-│   └── admin/            # Vite + React admin SPA
+│   ├── admin/            # Vite + React admin SPA
+│   └── web/              # Vite + React web app for end users
 ├── packages/
 │   ├── tsconfig/         # Shared TS configs
 │   └── ui/               # Shared shadcn/ui + Tailwind (@alacarte/ui)
