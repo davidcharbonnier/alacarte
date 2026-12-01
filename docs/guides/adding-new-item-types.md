@@ -22,7 +22,7 @@ Previously, adding a new item type required coordinated changes across three cod
 With the dynamic schema system, adding a new item type is done entirely through the **admin panel UI**:
 - **Admin Panel:** Create the schema and fields in the UI; set validation, select options and display hints through the schema API (~5-10 min)
 - **Backend:** Automatic - no code changes
-- **Frontend:** Automatic - no code changes
+- **Frontend:** Automatic - no code changes (forms, validation and card text come from the schema via [`packages/domain`](/docs/features/dynamic-item-validation.md))
 - **Total:** ~5-10 minutes
 
 ### When Code Changes Are Still Needed

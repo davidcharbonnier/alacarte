@@ -1,0 +1,34 @@
+# packages/domain — Runtime validators and form/display helpers
+
+## Purpose
+
+`@alacarte/domain`: validation and form/display helpers for dynamic item fields, built at runtime from the schemas of `GET /api/schemas`. Shared by web, admin and mobile (React Native).
+
+## Ownership
+
+- Code: `packages/domain/`
+- Docs: `docs/features/dynamic-item-validation.md`
+- Rule set owner: `apps/api/src/schemas/engine.rs`. This package is a port of it, pinned by `apps/api/tests/fixtures/validation.json`
+
+## Local Contracts
+
+- Source-only package (no build): `main`/`types`/`exports` point to `src/index.ts`
+- Runs everywhere: no DOM, no Node API, no `Intl`, no `TextEncoder`, no `packages/ui`, no React. `tsconfig.json` sets `lib: ["ES2022"]` and `types: []` so typecheck fails on a DOM or Node global. Only `zod` and type imports from `@alacarte/api-client`
+- Types come from `@alacarte/api-client` (`SchemaSummary`, `FieldOut`); never redeclare them
+- `src/engine.ts`: pure port of the Rust engine (`validateCreate`, `validateUpdate`, `validateField`), same codes, messages and `details` as the fixture. Go's `%v` text, `strconv.ParseFloat`, UTF-8 byte lengths and the Unicode blank set are re-implemented there. Known differences (`pattern` regex flavour, lossy `options`) are listed in the file header and in the feature doc
+- `src/zod.ts`: `itemSchema(schema, mode)` and `fieldSchema(field, mode)` wrap the engine in zod (`superRefine`); the server code, label and details ride in the issue's `params` (`issueParams(issue)`). Do not re-express rules with zod primitives: they would drift from the engine
+- `src/form.ts` / `src/display.ts`: framework-neutral plain data (`formFields`, `initialValues`, `toPayload`, `itemDisplay`), not components; the Flutter client's behaviour (field order, `enum` as select, unknown type as text, badge/secondary/primary hints) is the reference
+- The shared fixture is the contract: `src/engine.test.ts` runs every case of `apps/api/tests/fixtures/validation.json`. Change a rule only in the fixture and the Rust, Go and TS engines together. The fixture holds the DB form of a schema; the test converts it to the API form. CI step `Shared validation fixture` (`ci.yml`) runs this package's tests when the fixture changes, because `turbo --affected` does not link them; the `test` task lists the fixture in `turbo.json` inputs
+
+## Work Guidance
+
+- Keep it pure and synchronous. Anything that needs React, the network or storage belongs in the consumer app
+- Adding a rule: fixture case first, then Rust, Go and TS
+
+## Verification
+
+- `pnpm turbo lint typecheck test --filter=@alacarte/domain` from the repo root
+
+## Child DOX Index
+
+No children.
