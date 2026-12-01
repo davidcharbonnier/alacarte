@@ -1,15 +1,15 @@
+import type { components } from '@alacarte/api-client';
 import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Input } from '@alacarte/ui/components/input';
 import { cn } from '@alacarte/ui/lib/utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, MessageSquare, Share2, Trash2, TriangleAlert, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { dynamicItemApi } from '../../lib/api/schema-api';
+import { $api, errorMessage } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
-import type { DeleteImpact } from '../../lib/types/api';
 import { Spinner } from './spinner';
 
 export function GenericDeleteImpact({
@@ -18,8 +18,8 @@ export function GenericDeleteImpact({
   impact,
 }: {
   itemType: string;
-  item: any;
-  impact: DeleteImpact;
+  item: components['schemas']['ItemOut'];
+  impact: components['schemas']['DeleteImpact'];
 }) {
   const { schema } = useSchema(itemType);
   const navigate = useNavigate();
@@ -28,13 +28,12 @@ export function GenericDeleteImpact({
   const [showError, setShowError] = useState(false);
 
   const displayName = schema?.display_name || itemType;
-  const itemName = item.field_values?.name || item.title || `Item #${item.id}`;
+  const itemName = String(item.field_values?.name || item.title || `Item #${item.id}`);
   const canDelete = confirmText === itemName;
 
-  const deleteMutation = useMutation({
-    mutationFn: () => dynamicItemApi.delete(itemType, item.id),
+  const deleteMutation = $api.useMutation('delete', '/api/items/{type}/{id}', {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['items', itemType, 'list'] });
+      queryClient.invalidateQueries({ queryKey: ['get', '/api/items/{type}'] });
       navigate({ to: '/items/$itemType', params: { itemType } });
     },
     onError: () => setShowError(true),
@@ -136,9 +135,7 @@ export function GenericDeleteImpact({
           />
           {showError && (
             <Alert variant="destructive" className="mb-4">
-              <AlertDescription>
-                {(deleteMutation.error as Error).message || 'Failed to delete'}
-              </AlertDescription>
+              <AlertDescription>{errorMessage(deleteMutation.error)}</AlertDescription>
             </Alert>
           )}
           <div className="flex justify-end gap-3">
@@ -149,7 +146,9 @@ export function GenericDeleteImpact({
             </Button>
             <Button
               variant="destructive"
-              onClick={() => deleteMutation.mutate()}
+              onClick={() =>
+                deleteMutation.mutate({ params: { path: { type: itemType, id: item.id } } })
+              }
               disabled={!canDelete || !impact.can_delete || deleteMutation.isPending}
             >
               {deleteMutation.isPending ? <Spinner /> : <Trash2 />}

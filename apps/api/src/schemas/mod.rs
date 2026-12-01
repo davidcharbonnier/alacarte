@@ -25,7 +25,7 @@ use crate::{
     users::Message,
 };
 use registry::{Schema, Version, active_version, version_hash};
-use rules::{CreateBody, OptionOut, UpdateBody};
+use rules::{CreateBody, FieldIn, OptionOut, UpdateBody};
 
 /// An error with a message built at run time (`Invalid field type 'x' for field 'k'`).
 pub struct Fail(StatusCode, String);
@@ -142,7 +142,7 @@ pub struct VersionOut {
     pub schema_id: i64,
     pub version: i64,
     /// The field definitions as they were sent: an array, or `null` when none were.
-    #[schema(value_type = Option<Vec<Object>>)]
+    #[schema(value_type = Option<Vec<FieldIn>>)]
     pub fields: Value,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
@@ -239,7 +239,7 @@ pub struct SchemaUpdated {
 #[derive(Serialize, ToSchema)]
 pub struct VersionDetail {
     pub version: i64,
-    #[schema(value_type = Option<Vec<Object>>)]
+    #[schema(value_type = Option<Vec<FieldIn>>)]
     pub fields: Value,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
@@ -248,6 +248,7 @@ pub struct VersionDetail {
 // --- Public read side ---
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListQuery {
     /// `true` adds `item_count` to every schema.
     include_counts: Option<String>,

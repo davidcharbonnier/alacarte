@@ -10,6 +10,24 @@ use super::registry::{FIELD_TYPES, Schema, Version};
 /// A field as the client sent it. Go decodes `null` into an empty map, so `None` is empty.
 type RawField = Option<Map<String, Value>>;
 
+/// Documentation only: a field definition of a create or update body. An absent key is empty;
+/// `order` is ignored, the position in the list is the order.
+#[derive(ToSchema)]
+#[allow(dead_code)]
+pub struct FieldIn {
+    key: Option<String>,
+    label: Option<String>,
+    field_type: Option<String>,
+    required: Option<bool>,
+    order: Option<i64>,
+    group: Option<String>,
+    options: Option<Vec<OptionOut>>,
+    #[schema(value_type = Option<Value>)]
+    validation: Option<Value>,
+    #[schema(value_type = Option<Value>)]
+    display: Option<Value>,
+}
+
 /// Body of `POST /admin/schemas`. Absent and `null` values are empty, like Go's zero values.
 #[derive(Default, Deserialize, ToSchema)]
 pub struct CreateBody {
@@ -19,9 +37,7 @@ pub struct CreateBody {
     pub icon: Option<String>,
     pub color: Option<String>,
     pub unique_fields: Option<Vec<String>>,
-    /// Field definitions: `key`, `label`, `field_type`, `required`, `validation`, `display`,
-    /// `options`, `group`. Their order is their `order`.
-    #[schema(value_type = Option<Vec<Object>>)]
+    #[schema(value_type = Option<Vec<FieldIn>>)]
     pub fields: Option<Vec<RawField>>,
 }
 
@@ -35,7 +51,7 @@ pub struct UpdateBody {
     pub color: Option<String>,
     pub is_active: Option<bool>,
     pub unique_fields: Option<Vec<String>>,
-    #[schema(value_type = Option<Vec<Object>>)]
+    #[schema(value_type = Option<Vec<FieldIn>>)]
     pub fields: Option<Vec<RawField>>,
 }
 

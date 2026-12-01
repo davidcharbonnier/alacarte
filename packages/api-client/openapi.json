@@ -1061,6 +1061,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "filter[has_image]",
+            "in": "query",
+            "description": "`true`: only items with an image, `false`: only items without",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -2317,26 +2326,20 @@
         "parameters": [
           {
             "name": "include_counts",
-            "in": "path",
+            "in": "query",
             "description": "`true` adds `item_count` to every schema.",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "name": "include_inactive",
-            "in": "path",
+            "in": "query",
             "description": "`true` also lists inactive schemas.",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3065,9 +3068,8 @@
               "null"
             ],
             "items": {
-              "type": "object"
-            },
-            "description": "Field definitions: `key`, `label`, `field_type`, `required`, `validation`, `display`,\n`options`, `group`. Their order is their `order`."
+              "$ref": "#/components/schemas/FieldIn"
+            }
           },
           "icon": {
             "type": [
@@ -3195,6 +3197,60 @@
           }
         }
       },
+      "FieldIn": {
+        "type": "object",
+        "description": "Documentation only: a field definition of a create or update body. An absent key is empty;\n`order` is ignored, the position in the list is the order.",
+        "properties": {
+          "display": {},
+          "field_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "options": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            }
+          },
+          "order": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "required": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "validation": {}
+        }
+      },
       "FieldOut": {
         "type": "object",
         "required": [
@@ -3314,7 +3370,11 @@
           },
           "field_values": {
             "type": "object",
-            "description": "The values as written, absent when the column is empty."
+            "description": "The values as written, absent when the column is empty.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "id": {
             "type": "integer",
@@ -3716,7 +3776,11 @@
               "object",
               "null"
             ],
-            "description": "`{\"items\": [{...}]}`; wins over `url`."
+            "description": "`{\"items\": [{...}]}`; wins over `url`.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "url": {
             "type": [
@@ -3853,7 +3917,7 @@
               "null"
             ],
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/FieldIn"
             }
           },
           "icon": {
@@ -4082,7 +4146,7 @@
               "null"
             ],
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/FieldIn"
             }
           },
           "is_active": {
@@ -4115,7 +4179,7 @@
               "null"
             ],
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/FieldIn"
             },
             "description": "The field definitions as they were sent: an array, or `null` when none were."
           },

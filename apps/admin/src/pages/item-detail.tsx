@@ -1,8 +1,7 @@
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
-import { useQuery } from '@tanstack/react-query';
 import { GenericItemDetail } from '../components/shared/generic-item-detail';
 import { PageSpinner } from '../components/shared/spinner';
-import { dynamicItemApi } from '../lib/api/schema-api';
+import { $api, errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemDetailPage({ itemType, id }: { itemType: string; id: string }) {
@@ -13,11 +12,12 @@ export function ItemDetailPage({ itemType, id }: { itemType: string; id: string 
     data: item,
     isLoading,
     error,
-  } = useQuery({
-    queryKey: [itemType, 'detail', itemId],
-    queryFn: () => dynamicItemApi.get(itemType, itemId),
-    enabled: !!schema,
-  });
+  } = $api.useQuery(
+    'get',
+    '/api/items/{type}/{id}',
+    { params: { path: { type: itemType, id: itemId } } },
+    { enabled: !!schema },
+  );
 
   if (schemaLoading || isLoading) {
     return <PageSpinner />;
@@ -31,7 +31,7 @@ export function ItemDetailPage({ itemType, id }: { itemType: string; id: string 
   if (error)
     return (
       <Alert variant="destructive">
-        <AlertDescription>{(error as Error).message}</AlertDescription>
+        <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
   if (!item)

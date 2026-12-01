@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@alacarte/ui/components/dialog';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { PageSpinner } from '../components/shared/spinner';
-import { userApi } from '../lib/api/users';
+import { $api } from '../lib/api/client';
 
 export function UserDetailPage({ id }: { id: string }) {
   const userId = parseInt(id, 10);
@@ -34,25 +34,22 @@ export function UserDetailPage({ id }: { id: string }) {
   const [promoteOpen, setPromoteOpen] = useState(false);
   const [demoteOpen, setDemoteOpen] = useState(false);
 
-  const { data: user, isLoading } = useQuery({
-    queryKey: ['users', id],
-    queryFn: () => userApi.getById(userId),
-  });
+  const path = { params: { path: { id: userId } } };
+  const { data: user, isLoading } = $api.useQuery('get', '/admin/user/{id}', path);
+  const userKey = $api.queryOptions('get', '/admin/user/{id}', path).queryKey;
 
-  const promoteMutation = useMutation({
-    mutationFn: () => userApi.promote(userId),
+  const promoteMutation = $api.useMutation('patch', '/admin/user/{id}/promote', {
     onSuccess: () => {
-      queryClient.setQueryData(['users', id], (old: any) => ({ ...old, is_admin: true }));
-      queryClient.invalidateQueries({ queryKey: ['users', 'list'] });
+      queryClient.setQueryData(userKey, (old) => old && { ...old, is_admin: true });
+      queryClient.invalidateQueries({ queryKey: ['get', '/admin/users/all'] });
       setPromoteOpen(false);
     },
   });
 
-  const demoteMutation = useMutation({
-    mutationFn: () => userApi.demote(userId),
+  const demoteMutation = $api.useMutation('patch', '/admin/user/{id}/demote', {
     onSuccess: () => {
-      queryClient.setQueryData(['users', id], (old: any) => ({ ...old, is_admin: false }));
-      queryClient.invalidateQueries({ queryKey: ['users', 'list'] });
+      queryClient.setQueryData(userKey, (old) => old && { ...old, is_admin: false });
+      queryClient.invalidateQueries({ queryKey: ['get', '/admin/users/all'] });
       setDemoteOpen(false);
     },
   });
@@ -106,7 +103,7 @@ export function UserDetailPage({ id }: { id: string }) {
                 {user.discoverable ? 'Yes' : 'No'}
               </InfoRow>
               <InfoRow icon={<CalendarDays />} label="Joined:">
-                {new Date(user.created_at).toLocaleDateString()}
+                {new Date(user.CreatedAt).toLocaleDateString()}
               </InfoRow>
               <InfoRow icon={<CalendarDays />} label="Last login:">
                 {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
@@ -139,7 +136,7 @@ export function UserDetailPage({ id }: { id: string }) {
               <div>
                 <h3 className="mb-2 text-sm font-medium">Danger Zone</h3>
                 <Button variant="destructive" className="w-full" asChild>
-                  <Link to="/users/$id/delete" params={{ id: String(user.id) }}>
+                  <Link to="/users/$id/delete" params={{ id: String(user.ID) }}>
                     <Trash2 />
                     Delete User Account
                   </Link>
@@ -155,7 +152,7 @@ export function UserDetailPage({ id }: { id: string }) {
         onClose={() => setPromoteOpen(false)}
         title="Grant Admin Privileges"
         message={`You are about to promote ${user.display_name} (${user.email}) to admin. Admins have full access to all data and operations. Only grant admin access to trusted individuals.`}
-        onConfirm={() => promoteMutation.mutate()}
+        onConfirm={() => promoteMutation.mutate(path)}
         isLoading={promoteMutation.isPending}
         confirmText="Confirm Promotion"
       />
@@ -165,7 +162,7 @@ export function UserDetailPage({ id }: { id: string }) {
         title="Revoke Admin Privileges"
         destructive
         message={`You are about to demote ${user.display_name} (${user.email}). They will lose all admin capabilities but remain a regular user.`}
-        onConfirm={() => demoteMutation.mutate()}
+        onConfirm={() => demoteMutation.mutate(path)}
         isLoading={demoteMutation.isPending}
         confirmText="Confirm Demotion"
       />

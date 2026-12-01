@@ -1,7 +1,14 @@
 import { jwtDecode } from 'jwt-decode';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { apiClient, getRouter, JWT_STORAGE_KEY } from '../api/client';
-import type { User } from '../types/user';
+import { client, getRouter, JWT_STORAGE_KEY } from '../api/client';
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  display_name: string;
+  avatar: string;
+  is_admin: boolean;
+}
 
 interface JwtPayload {
   sub: string;
@@ -11,7 +18,7 @@ interface JwtPayload {
 }
 
 interface AuthContextValue {
-  user: User | null;
+  user: AuthUser | null;
   token: string | null;
   isLoading: boolean;
   isAdmin: boolean;
@@ -24,7 +31,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 // ponytail: rebuild a User from a JWT payload. Mirrors the backend's GORM-to-JSON
 // claim shape (email, sub = user id).
-function userFromJwt(token: string): User | null {
+function userFromJwt(token: string): AuthUser | null {
   try {
     const payload = jwtDecode<JwtPayload & Record<string, any>>(token);
     if (!payload?.exp || payload.exp * 1000 < Date.now()) return null;
@@ -32,14 +39,8 @@ function userFromJwt(token: string): User | null {
       id: Number(payload.sub ?? payload.user_id ?? payload.ID ?? 0),
       email: payload.email ?? '',
       display_name: payload.display_name ?? payload.name ?? payload.email ?? '',
-      full_name: payload.full_name ?? payload.name ?? '',
       avatar: payload.avatar ?? payload.picture ?? '',
-      google_id: payload.google_id ?? '',
-      discoverable: Boolean(payload.discoverable),
       is_admin: Boolean(payload.is_admin),
-      created_at: payload.created_at ?? '',
-      updated_at: payload.updated_at ?? '',
-      last_login_at: payload.last_login_at ?? '',
     };
   } catch {
     return null;
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     }
   });
-  const [user, setUser] = useState<User | null>(() => {
+  const [user, setUser] = useState<AuthUser | null>(() => {
     try {
       const t = sessionStorage.getItem(JWT_STORAGE_KEY);
       return t ? userFromJwt(t) : null;
@@ -67,17 +68,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = useCallback(async (idToken: string, accessToken?: string) => {
     setIsLoading(true);
     try {
-      const response = await apiClient.post<{ token: string; user: User }>('/auth/google', {
-        id_token: idToken,
-        access_token: accessToken,
+      const { data, error } = await client.POST('/auth/google', {
+        body: { id_token: idToken, access_token: accessToken },
       });
+      if (!data) throw new Error(error?.error);
       try {
-        sessionStorage.setItem(JWT_STORAGE_KEY, response.token);
+        sessionStorage.setItem(JWT_STORAGE_KEY, data.token);
       } catch {
         // ignore
       }
-      setToken(response.token);
-      setUser(response.user);
+      setToken(data.token);
+      setUser({
+        id: data.user.ID,
+        email: data.user.email,
+        display_name: data.user.display_name,
+        avatar: data.user.avatar,
+        is_admin: data.user.is_admin,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -85,8 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkAdmin = useCallback(async (): Promise<boolean> => {
     try {
-      const { is_admin } = await apiClient.get<{ is_admin: boolean }>('/api/auth/check-admin');
-      return Boolean(is_admin);
+      const { data } = await client.GET('/api/auth/check-admin');
+      return Boolean(data?.is_admin);
     } catch {
       return false;
     }

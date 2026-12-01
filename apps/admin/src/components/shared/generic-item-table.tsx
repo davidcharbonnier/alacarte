@@ -1,3 +1,5 @@
+import type { components } from '@alacarte/api-client';
+import { displayValue, type SchemaField } from '@alacarte/domain';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Input } from '@alacarte/ui/components/input';
@@ -17,7 +19,6 @@ import {
   TableRow,
 } from '@alacarte/ui/components/table';
 import { cn } from '@alacarte/ui/lib/utils';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowDown,
@@ -31,29 +32,26 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dynamicItemApi } from '../../lib/api/schema-api';
+import { $api } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
 import { resolveIcon } from '../../lib/icons/icon-registry';
-import type { SchemaField } from '../../lib/types/schema';
 import { Spinner } from './spinner';
 
 const PAGE_SIZES = [10, 20, 50];
 
-function getFieldValue(item: any, fieldKey: string): any {
+type ItemOut = components['schemas']['ItemOut'];
+
+function getFieldValue(item: ItemOut, fieldKey: string) {
   if (fieldKey === 'image_url') return item.image_url;
   if (fieldKey === 'id') return item.id;
   if (fieldKey === 'name') return item.name ?? item.field_values?.name;
   return item.field_values?.[fieldKey];
 }
 
-function formatCellValue(field: SchemaField | undefined, value: any) {
+function formatCellValue(field: SchemaField, value: unknown) {
   if (value === null || value === undefined || value === '') return '—';
-  if (field?.field_type === 'checkbox') return value ? 'Yes' : 'No';
-  if (field?.field_type === 'select' || field?.field_type === 'enum') {
-    const option = field.options?.find((o) => o.value === value);
-    return option?.label || value;
-  }
-  return value.toString();
+  if (field.field_type === 'checkbox') return value ? 'Yes' : 'No';
+  return displayValue(field, value) || '—';
 }
 
 export function GenericItemTable({ itemType }: { itemType: string }) {
@@ -76,28 +74,24 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
 
   const sortParam = `${sort.desc ? '-' : ''}${sort.field}`;
 
-  const { data, isLoading: itemsLoading } = useQuery({
-    queryKey: [
-      'items',
-      itemType,
-      'list',
-      page,
-      pageSize,
-      debouncedSearch,
-      hasImageFilter,
-      sortParam,
-    ],
-    queryFn: () =>
-      dynamicItemApi.list(itemType, {
-        page,
-        page_size: pageSize,
-        search: debouncedSearch || undefined,
-        has_image: hasImageFilter,
-        sort: sortParam,
-      }),
+  const { data, isLoading: itemsLoading } = $api.useQuery(
+    'get',
+    '/api/items/{type}',
+    {
+      params: {
+        path: { type: itemType },
+        query: {
+          page,
+          per_page: pageSize,
+          search: debouncedSearch || undefined,
+          'filter[has_image]': hasImageFilter,
+          sort: sortParam,
+        },
+      },
+    },
     // ponytail: keep the previous page's data visible while the next page loads.
-    placeholderData: (prev) => prev,
-  });
+    { placeholderData: (prev) => prev },
+  );
 
   const items = data?.items || [];
   const total = data?.total ?? 0;
@@ -202,8 +196,8 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
                 </TableCell>
               </TableRow>
             )}
-            {items.map((item: any) => {
-              const itemName = getFieldValue(item, 'name') || `Item #${item.id}`;
+            {items.map((item) => {
+              const itemName = String(getFieldValue(item, 'name') || `Item #${item.id}`);
               return (
                 <TableRow key={item.id}>
                   <TableCell className="min-w-[220px]">

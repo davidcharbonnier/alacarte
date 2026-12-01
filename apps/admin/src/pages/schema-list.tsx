@@ -1,3 +1,4 @@
+import type { components } from '@alacarte/api-client';
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
@@ -28,13 +29,12 @@ import {
   TableRow,
 } from '@alacarte/ui/components/table';
 import { cn } from '@alacarte/ui/lib/utils';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { schemaApi } from '../lib/api/schema-api';
+import { $api, errorMessage } from '../lib/api/client';
 import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
-import type { ItemTypeSchema } from '../lib/types/schema';
 
 const COLOR_OPTIONS = [
   '#E67E22',
@@ -66,54 +66,36 @@ const COLOR_OPTIONS = [
 export function SchemaListPage() {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<ItemTypeSchema | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<components['schemas']['SchemaSummary'] | null>(
+    null,
+  );
 
-  const {
-    data: schemas = [],
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['schemas', 'all'],
-    queryFn: async () => {
-      try {
-        return (await schemaApi.list(true)) ?? [];
-      } catch {
-        return [];
-      }
-    },
+  const { data, isLoading, error } = $api.useQuery('get', '/api/schemas', {
+    params: { query: { include_inactive: 'true' } },
   });
+  // `schemas` is null when there is none to list
+  const schemas = data?.schemas ?? [];
 
-  const createMutation = useMutation({
-    mutationFn: (data: {
-      name: string;
-      display_name: string;
-      plural_name: string;
-      icon: string;
-      color: string;
-    }) => schemaApi.create({ ...data, is_active: true, fields: [] }),
+  // Prefix of both list queries (active only, all); the detail queries have another path.
+  const invalidateLists = () =>
+    queryClient.invalidateQueries({ queryKey: ['get', '/api/schemas'] });
+
+  const createMutation = $api.useMutation('post', '/admin/schemas', {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['schemas'], exact: true });
-      queryClient.invalidateQueries({ queryKey: ['schemas', 'all'], exact: true });
+      invalidateLists();
       setIsCreateOpen(false);
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (type: string) => schemaApi.delete(type),
+  const deleteMutation = $api.useMutation('delete', '/admin/schemas/{type}', {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['schemas'], exact: true });
-      queryClient.invalidateQueries({ queryKey: ['schemas', 'all'], exact: true });
+      invalidateLists();
       setDeleteTarget(null);
     },
   });
 
-  const toggleMutation = useMutation({
-    mutationFn: ({ type, isActive }: { type: string; isActive: boolean }) =>
-      schemaApi.update(type, { is_active: isActive }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['schemas'], exact: true });
-      queryClient.invalidateQueries({ queryKey: ['schemas', 'all'], exact: true });
-    },
+  const toggleMutation = $api.useMutation('put', '/admin/schemas/{type}', {
+    onSuccess: invalidateLists,
   });
 
   return (
@@ -136,7 +118,7 @@ export function SchemaListPage() {
         {error && (
           <div className="p-6">
             <Alert variant="destructive">
-              <AlertDescription>{(error as Error).message}</AlertDescription>
+              <AlertDescription>{errorMessage(error)}</AlertDescription>
             </Alert>
           </div>
         )}
@@ -193,7 +175,10 @@ export function SchemaListPage() {
                         aria-label={`${schema.is_active ? 'Deactivate' : 'Activate'} ${schema.name}`}
                         className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() =>
-                          toggleMutation.mutate({ type: schema.name, isActive: !schema.is_active })
+                          toggleMutation.mutate({
+                            params: { path: { type: schema.name } },
+                            body: { is_active: !schema.is_active },
+                          })
                         }
                       >
                         <Badge
@@ -246,7 +231,7 @@ export function SchemaListPage() {
             <DialogDescription className="sr-only">Define a new item type</DialogDescription>
           </DialogHeader>
           <CreateSchemaForm
-            onSubmit={(data) => createMutation.mutate(data)}
+            onSubmit={(data) => createMutation.mutate({ body: { ...data, fields: [] } })}
             isLoading={createMutation.isPending}
           />
         </DialogContent>
@@ -268,7 +253,10 @@ export function SchemaListPage() {
             <Button
               variant="destructive"
               disabled={deleteMutation.isPending}
-              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.name)}
+              onClick={() =>
+                deleteTarget &&
+                deleteMutation.mutate({ params: { path: { type: deleteTarget.name } } })
+              }
             >
               Delete
             </Button>

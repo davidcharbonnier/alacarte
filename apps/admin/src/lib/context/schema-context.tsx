@@ -1,13 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
+import type { components } from '@alacarte/api-client';
+import type { SchemaField } from '@alacarte/domain';
 import { createContext, type ReactNode, useContext } from 'react';
-import { schemaApi } from '../api/schema-api';
-import type { ItemTypeSchema, SchemaField } from '../types/schema';
+import { $api } from '../api/client';
+
+type SchemaSummary = components['schemas']['SchemaSummary'];
 
 interface SchemaContextValue {
-  schemas: ItemTypeSchema[];
+  schemas: SchemaSummary[];
   isLoading: boolean;
-  error: Error | null;
-  getSchema: (type: string) => ItemTypeSchema | undefined;
+  error: unknown;
+  getSchema: (type: string) => SchemaSummary | undefined;
   getFields: (type: string) => SchemaField[];
   refetchSchemas: () => void;
 }
@@ -15,30 +17,18 @@ interface SchemaContextValue {
 const SchemaContext = createContext<SchemaContextValue | null>(null);
 
 export function SchemaProvider({ children }: { children: ReactNode }) {
-  const {
-    data = [],
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ['schemas'],
-    queryFn: async () => {
-      try {
-        const result = await schemaApi.list();
-        return result ?? [];
-      } catch {
-        return [];
-      }
-    },
+  const { data, isLoading, error, refetch } = $api.useQuery('get', '/api/schemas', undefined, {
     staleTime: 5 * 60 * 1000,
   });
+  // `schemas` is null when there is none to list
+  const schemas = data?.schemas ?? [];
 
   const value: SchemaContextValue = {
-    schemas: data,
+    schemas,
     isLoading,
-    error: error as Error | null,
-    getSchema: (type: string) => data?.find((s) => s.name === type),
-    getFields: (type: string) => data?.find((s) => s.name === type)?.fields || [],
+    error,
+    getSchema: (type: string) => schemas.find((s) => s.name === type),
+    getFields: (type: string) => schemas.find((s) => s.name === type)?.fields || [],
     refetchSchemas: refetch,
   };
 

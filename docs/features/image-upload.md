@@ -308,7 +308,7 @@ STORAGE_USE_SSL=true
 
 ### API Client
 
-The admin API client (`src/lib/api/`) has no image upload/delete methods — image management is done from the Flutter client and the API directly. The admin displays images read-only: `generic-item-table.tsx` (thumbnails) and `generic-item-detail.tsx` (full-size, zoom). The item list can filter on images with `filter[has_image]` (see `schema-api.ts`).
+The admin makes no image upload/delete calls (the `$api` client could, the spec has the routes) — image management is done from the Flutter client and the API directly. The admin displays images read-only: `generic-item-table.tsx` (thumbnails) and `generic-item-detail.tsx` (full-size, zoom). The item list can filter on images with `filter[has_image]` (`generic-item-table.tsx`).
 
 ### Display Components
 

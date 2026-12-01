@@ -1,26 +1,18 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Card } from '@alacarte/ui/components/card';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatDistanceToNow } from 'date-fns';
 import { ArrowRight, CalendarDays, Mail, ShieldCheck, User } from 'lucide-react';
 import { PageSpinner } from '../components/shared/spinner';
-import { userApi } from '../lib/api/users';
+import { $api, errorMessage } from '../lib/api/client';
 
 export function UserListPage() {
-  const {
-    data: users,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['users', 'list'],
-    queryFn: userApi.getAll,
-  });
+  const { data: users, isLoading, error } = $api.useQuery('get', '/admin/users/all');
 
   if (isLoading) return <PageSpinner />;
   if (error) {
-    return <p className="text-destructive">Failed to load users: {(error as Error).message}</p>;
+    return <p className="text-destructive">Failed to load users: {errorMessage(error)}</p>;
   }
 
   const adminCount = users?.filter((u) => u.is_admin).length || 0;
@@ -39,10 +31,10 @@ export function UserListPage() {
         {users && users.length > 0 ? (
           <ul className="divide-y">
             {users.map((user) => (
-              <li key={user.id}>
+              <li key={user.ID}>
                 <Link
                   to="/users/$id"
-                  params={{ id: String(user.id) }}
+                  params={{ id: String(user.ID) }}
                   className="flex items-center gap-4 px-6 py-4 outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
                 >
                   <Avatar>

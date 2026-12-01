@@ -4,6 +4,7 @@ import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { GenericItemTable } from '../components/shared/generic-item-table';
+import { errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
 import { getAccentColor, resolveIcon } from '../lib/icons/icon-registry';
 
@@ -14,7 +15,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
   if (error)
     return (
       <Alert variant="destructive">
-        <AlertDescription>Failed to load schema: {error.message}</AlertDescription>
+        <AlertDescription>Failed to load schema: {errorMessage(error)}</AlertDescription>
       </Alert>
     );
   if (!schema)

@@ -586,11 +586,7 @@ export interface components {
         CreateBody: {
             color?: string | null;
             display_name?: string | null;
-            /**
-             * @description Field definitions: `key`, `label`, `field_type`, `required`, `validation`, `display`,
-             *     `options`, `group`. Their order is their `order`.
-             */
-            fields?: Record<string, never>[] | null;
+            fields?: components["schemas"]["FieldIn"][] | null;
             icon?: string | null;
             name?: string | null;
             plural_name?: string | null;
@@ -628,6 +624,22 @@ export interface components {
         /** @description Error body shared by every route, same shape as the Go API: `{"error": "..."}`. */
         ErrorBody: {
             error: string;
+        };
+        /**
+         * @description Documentation only: a field definition of a create or update body. An absent key is empty;
+         *     `order` is ignored, the position in the list is the order.
+         */
+        FieldIn: {
+            display?: unknown;
+            field_type?: string | null;
+            group?: string | null;
+            key?: string | null;
+            label?: string | null;
+            options?: components["schemas"]["OptionOut"][] | null;
+            /** Format: int64 */
+            order?: number | null;
+            required?: boolean | null;
+            validation?: unknown;
         };
         FieldOut: {
             /** @description Display hints, `{}` when none. */
@@ -668,7 +680,9 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /** @description The values as written, absent when the column is empty. */
-            field_values?: Record<string, never>;
+            field_values?: {
+                [key: string]: unknown;
+            };
             /** Format: int64 */
             id: number;
             image_url?: string | null;
@@ -805,7 +819,9 @@ export interface components {
         /** @description Documentation only: seed and validate take the items inline or by URL. */
         SeedBody: {
             /** @description `{"items": [{...}]}`; wins over `url`. */
-            data?: Record<string, never> | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
             /** @description A public `http(s)` URL of such a document (max 5 MiB, no redirects). */
             url?: string | null;
         };
@@ -850,7 +866,7 @@ export interface components {
         UpdateBody: {
             color?: string | null;
             display_name?: string | null;
-            fields?: Record<string, never>[] | null;
+            fields?: components["schemas"]["FieldIn"][] | null;
             icon?: string | null;
             is_active?: boolean | null;
             plural_name?: string | null;
@@ -914,7 +930,7 @@ export interface components {
         VersionDetail: {
             /** Format: date-time */
             created_at: string;
-            fields?: Record<string, never>[] | null;
+            fields?: components["schemas"]["FieldIn"][] | null;
             is_active: boolean;
             /** Format: int64 */
             version: number;
@@ -923,7 +939,7 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /** @description The field definitions as they were sent: an array, or `null` when none were. */
-            fields?: Record<string, never>[] | null;
+            fields?: components["schemas"]["FieldIn"][] | null;
             /** Format: int64 */
             id: number;
             is_active: boolean;
@@ -1692,6 +1708,8 @@ export interface operations {
                 search?: string;
                 /** @description `true`: only items the caller rated or was shared */
                 rated?: boolean;
+                /** @description `true`: only items with an image, `false`: only items without */
+                "filter[has_image]"?: boolean;
             };
             header?: never;
             path: {
@@ -2619,14 +2637,14 @@ export interface operations {
     };
     list: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
+            query?: {
                 /** @description `true` adds `item_count` to every schema. */
-                include_counts: string | null;
+                include_counts?: string;
                 /** @description `true` also lists inactive schemas. */
-                include_inactive: string | null;
+                include_inactive?: string;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

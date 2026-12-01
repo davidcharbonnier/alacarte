@@ -1,3 +1,5 @@
+import type { components } from '@alacarte/api-client';
+import { displayValue, type SchemaField } from '@alacarte/domain';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
@@ -12,26 +14,19 @@ import { ArrowLeft, CircleCheck, CircleX, Maximize2, Package, Trash2 } from 'luc
 import { useState } from 'react';
 import { useSchema } from '../../lib/context/schema-context';
 import { getAccentColor, resolveIcon } from '../../lib/icons/icon-registry';
-import type { SchemaField } from '../../lib/types/schema';
 
-function getFieldValue(item: any, fieldKey: string): any {
+type ItemOut = components['schemas']['ItemOut'];
+
+function getFieldValue(item: ItemOut, fieldKey: string) {
   return item.field_values?.[fieldKey];
 }
 
-function formatFieldValue(field: SchemaField, value: any) {
-  if (value === null || value === undefined || value === '') {
-    if (field.field_type === 'checkbox') return 'No';
-    return 'Not specified';
-  }
+function formatFieldValue(field: SchemaField, value: unknown) {
   if (field.field_type === 'checkbox') return value ? 'Yes' : 'No';
-  if (field.field_type === 'select' || field.field_type === 'enum') {
-    const option = field.options?.find((o) => o.value === value);
-    return option?.label || value;
-  }
-  return value.toString();
+  return displayValue(field, value) || 'Not specified';
 }
 
-export function GenericItemDetail({ itemType, item }: { itemType: string; item: any }) {
+export function GenericItemDetail({ itemType, item }: { itemType: string; item: ItemOut }) {
   const { schema, fields } = useSchema(itemType);
   const [zoomOpen, setZoomOpen] = useState(false);
 
@@ -47,7 +42,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
   );
   const descriptionField = sortedFields.find((f) => f.field_type === 'textarea');
   const checkboxFields = sortedFields.filter((f) => f.field_type === 'checkbox');
-  const itemName = getFieldValue(item, 'name') || `Item #${item.id}`;
+  const itemName = String(getFieldValue(item, 'name') || `Item #${item.id}`);
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,7 +110,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
             <CardContent className="p-6">
               <h2 className="mb-4 text-base font-medium">{descriptionField.label}</h2>
               <p className="text-sm">
-                {getFieldValue(item, descriptionField.key) || (
+                {String(getFieldValue(item, descriptionField.key) ?? '') || (
                   <span className="text-muted-foreground italic">No description available</span>
                 )}
               </p>
@@ -163,7 +158,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
         <DialogContent className="max-w-5xl overflow-hidden border-0 bg-black p-0 sm:max-w-5xl [&>button]:text-white">
           <DialogTitle className="sr-only">{itemName}</DialogTitle>
           <DialogDescription className="sr-only">Enlarged image</DialogDescription>
-          <img src={item.image_url} alt={itemName} className="block w-full" />
+          <img src={item.image_url ?? undefined} alt={itemName} className="block w-full" />
         </DialogContent>
       </Dialog>
     </div>

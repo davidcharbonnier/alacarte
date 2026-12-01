@@ -1,3 +1,5 @@
+import type { components } from '@alacarte/api-client';
+import type { SchemaField } from '@alacarte/domain';
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
@@ -14,7 +16,7 @@ import {
 } from '@alacarte/ui/components/select';
 import { Tabs, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
 import { cn } from '@alacarte/ui/lib/utils';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowLeft,
@@ -31,14 +33,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useState } from 'react';
-import { schemaApi } from '../lib/api/schema-api';
+import { $api } from '../lib/api/client';
 import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
-import type {
-  ItemTypeSchema,
-  SchemaField,
-  SchemaVersion,
-  UpdateSchemaRequest,
-} from '../lib/types/schema';
+
+type SchemaDetail = components['schemas']['SchemaDetail'];
+type UpdateBody = components['schemas']['UpdateBody'];
+type FieldIn = components['schemas']['FieldIn'];
 
 const COLOR_OPTIONS = [
   { value: '#E67E22', label: 'Orange' },
@@ -75,7 +75,7 @@ const FIELD_TYPES = [
   { value: 'enum', label: 'Enum' },
 ];
 
-type EditableField = Omit<SchemaField, 'id' | 'schema_id' | 'created_at' | 'updated_at'>;
+type EditableField = SchemaField;
 
 export function SchemaEditorPage({ type }: { type: string }) {
   const queryClient = useQueryClient();
@@ -92,20 +92,17 @@ export function SchemaEditorPage({ type }: { type: string }) {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['schemas', type],
-    queryFn: () => schemaApi.get(type),
-  });
+  const path = { params: { path: { type } } };
+  const { data: schema, isLoading, error } = $api.useQuery('get', '/api/schemas/{type}', path);
 
-  const updateMutation = useMutation({
-    mutationFn: (payload: UpdateSchemaRequest) => schemaApi.update(type, payload),
+  const updateMutation = $api.useMutation('put', '/admin/schemas/{type}', {
     onSuccess: (response) => {
-      queryClient.setQueryData(['schemas', type], {
-        schema: response.schema,
-        fields: response.schema.fields || [],
-      });
-      queryClient.invalidateQueries({ queryKey: ['schemas'], exact: true });
-      queryClient.invalidateQueries({ queryKey: ['schemas', 'all'], exact: true });
+      queryClient.setQueryData(
+        $api.queryOptions('get', '/api/schemas/{type}', path).queryKey,
+        response.schema,
+      );
+      // Prefix of both list queries (active only, all); the detail queries have another path.
+      queryClient.invalidateQueries({ queryKey: ['get', '/api/schemas'] });
       setToast({ open: true, message: response.message });
       if (response.updated) {
         setSaveCount((c) => c + 1);
@@ -113,15 +110,17 @@ export function SchemaEditorPage({ type }: { type: string }) {
     },
   });
 
+  const save = (body: UpdateBody) => updateMutation.mutate({ ...path, body });
+
   if (isLoading) return <p className="text-muted-foreground">Loading schema…</p>;
-  if (error || !data)
+  if (error || !schema)
     return (
       <Alert variant="destructive">
         <AlertDescription>Schema not found</AlertDescription>
       </Alert>
     );
 
-  const { schema, fields } = data;
+  const { fields } = schema;
   const SchemaIcon = resolveIcon(schema.icon);
 
   return (
@@ -146,7 +145,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
         </div>
         <Button
           variant="outline"
-          onClick={() => updateMutation.mutate({ is_active: !schema.is_active })}
+          onClick={() => save({ is_active: !schema.is_active })}
           disabled={updateMutation.isPending}
         >
           {schema.is_active ? <EyeOff /> : <Eye />}
@@ -166,7 +165,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
         <SchemaBuilder
           key={`builder-${saveCount}`}
           fields={fields}
-          onSave={(fieldsData) => updateMutation.mutate({ fields: fieldsData })}
+          onSave={(fieldsData) => save({ fields: fieldsData })}
           isSaving={updateMutation.isPending}
         />
       )}
@@ -175,7 +174,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
           key={`settings-${saveCount}`}
           schema={schema}
           fields={fields}
-          onSave={(settings) => updateMutation.mutate(settings)}
+          onSave={save}
           isSaving={updateMutation.isPending}
         />
       )}
@@ -423,9 +422,9 @@ function SchemaSettings({
   onSave,
   isSaving,
 }: {
-  schema: ItemTypeSchema;
+  schema: SchemaDetail;
   fields: SchemaField[];
-  onSave: (s: UpdateSchemaRequest) => void;
+  onSave: (s: UpdateBody) => void;
   isSaving: boolean;
 }) {
   const [displayName, setDisplayName] = useState(schema.display_name);
@@ -547,13 +546,12 @@ function SchemaSettings({
 }
 
 function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ['schemas', schemaType],
-    queryFn: () => schemaApi.get(schemaType),
+  const { data, isLoading } = $api.useQuery('get', '/api/schemas/{type}', {
+    params: { path: { type: schemaType } },
   });
 
   if (isLoading) return <p className="text-muted-foreground">Loading versions…</p>;
-  const versions = (data?.schema.versions || []) as SchemaVersion[];
+  const versions = data?.versions || [];
 
   return (
     <Card>
@@ -567,10 +565,7 @@ function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
         ) : (
           <div className="flex flex-col gap-4">
             {versions.map((version, i) => {
-              const prev =
-                i > 0 ? (Array.isArray(versions[i - 1].fields) ? versions[i - 1].fields : []) : [];
-              const cur = Array.isArray(version.fields) ? version.fields : [];
-              const diff = computeDiff(prev, cur);
+              const diff = computeDiff(i > 0 ? fieldsOf(versions[i - 1]) : [], fieldsOf(version));
               const totalChanges = diff.added.length + diff.removed.length + diff.modified.length;
               return (
                 <Card key={version.id} className={cn(version.is_active && 'border-primary')}>
@@ -636,7 +631,7 @@ function DiffRow({
 }: {
   icon: ReactNode;
   label: string;
-  fields: SchemaField[];
+  fields: FieldIn[];
   className?: string;
 }) {
   return (
@@ -656,12 +651,14 @@ function DiffRow({
   );
 }
 
-function computeDiff(prev: SchemaField[], cur: SchemaField[]) {
+const fieldsOf = (v: { fields?: FieldIn[] | null }) => (Array.isArray(v.fields) ? v.fields : []);
+
+function computeDiff(prev: FieldIn[], cur: FieldIn[]) {
   const prevMap = new Map(prev.map((f) => [f.key, f]));
   const curMap = new Map(cur.map((f) => [f.key, f]));
-  const added: SchemaField[] = [];
-  const removed: SchemaField[] = [];
-  const modified: SchemaField[] = [];
+  const added: FieldIn[] = [];
+  const removed: FieldIn[] = [];
+  const modified: FieldIn[] = [];
   for (const [k, c] of curMap) {
     if (!prevMap.has(k)) added.push(c);
     else {

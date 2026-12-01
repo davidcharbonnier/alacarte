@@ -171,6 +171,7 @@ async fn current_version(s: &AppState, schema: &Schema) -> Result<Option<i64>, F
         ("sort" = Option<String>, Query, description = "`name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; the stored text is compared"),
         ("search" = Option<String>, Query, description = "Case-insensitive match on the stored values"),
         ("rated" = Option<bool>, Query, description = "`true`: only items the caller rated or was shared"),
+        ("filter[has_image]" = Option<bool>, Query, description = "`true`: only items with an image, `false`: only items without"),
     ),
     responses((status = 200, body = ItemPage), (status = 401, body = ErrorBody),
               (status = 403, body = ErrorBody),
@@ -421,7 +422,7 @@ pub async fn item_delete_impact(
 #[allow(dead_code)]
 pub struct SeedBody {
     /// `{"items": [{...}]}`; wins over `url`.
-    #[schema(value_type = Option<Object>)]
+    #[schema(value_type = Option<HashMap<String, Value>>)]
     data: Option<Value>,
     /// A public `http(s)` URL of such a document (max 5 MiB, no redirects).
     url: Option<String>,
