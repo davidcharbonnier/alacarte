@@ -3,6 +3,7 @@ pub mod config;
 pub mod error;
 pub mod images;
 pub mod items;
+pub mod ratings;
 pub mod schemas;
 pub mod users;
 
@@ -84,6 +85,17 @@ impl AppState {
         items::item_delete_impact,
         items::seed_items,
         items::validate_items,
+        ratings::create,
+        ratings::by_author,
+        ratings::by_viewer,
+        ratings::by_item,
+        ratings::edit,
+        ratings::remove,
+        ratings::share,
+        ratings::hide,
+        ratings::bulk_private,
+        ratings::bulk_unshare,
+        ratings::community_stats,
     ),
     modifiers(&BearerAuth)
 )]
@@ -132,6 +144,23 @@ pub fn router(state: AppState) -> Router {
                 .delete(items::delete_item),
         )
         .route("/api/stats/type/{type}", get(items::type_stats))
+        .route("/api/stats/community/{id}", get(ratings::community_stats))
+        .route("/api/rating/new", post(ratings::create))
+        .route("/api/rating/author/{id}", get(ratings::by_author))
+        .route("/api/rating/viewer/{id}", get(ratings::by_viewer))
+        .route(
+            "/api/rating/{id}",
+            get(ratings::by_item)
+                .put(ratings::edit)
+                .delete(ratings::remove),
+        )
+        .route("/api/rating/{id}/share", put(ratings::share))
+        .route("/api/rating/{id}/hide", put(ratings::hide))
+        .route("/api/rating/bulk/private", put(ratings::bulk_private))
+        .route(
+            "/api/rating/bulk/unshare/{user_id}",
+            put(ratings::bulk_unshare),
+        )
         .route(
             "/api/items/{type}/{id}/image",
             post(images::upload_image)

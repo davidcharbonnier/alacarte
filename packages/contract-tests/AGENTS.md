@@ -16,7 +16,7 @@
 - Rust is a skeleton, so unmet Rust tests are listed in `src/rust-gaps.ts`. Key = suite name (first argument of `suite()`), value = exact test titles, or a prefix ending in `*` (`'*'` = the whole suite; `'PUT /api/rating/:id*'` = every test of one route)
 - On the Rust target a listed test runs as an expected failure. If it passes, the run fails with `now passes on rust: remove "<entry>"`. An entry that matches no test fails its suite (checked on both targets), so renames and deletions cannot leave dead entries
 - Phase 3 PRs: implement the route in `apps/api`, run `CONTRACT_TARGET=rust pnpm --filter @alacarte/contract-tests contract`, delete the entries that now fail with `now passes on rust`, and commit. Narrow a `'*'` entry to the remaining titles when only part of a suite is done. The list is empty when parity is reached; phase 4 then removes the Go target (`CONTRACT_TARGET`, the `go` matrix entry, `rust-gaps.ts`, `src/suite.ts`)
-- Tests use `suite(name, (test) => ...)` from `src/suite.ts`, not `describe`/`it`. The first argument names the gap key
+- Tests use `suite(name, (test) => ...)` from `src/suite.ts`, not `describe`/`it`. The first argument names the gap key. `test.rustOnly(title, fn)` pins a deliberate difference from Go: it runs on Rust and is skipped on Go (list the difference under "Not asserted")
 - Tests send raw HTTP with `call()` (`src/http.ts`). `packages/api-client` only describes `/health` so far: only the health test uses the typed client. Move tests to it as the Rust spec grows
 - Auth: HS256 JWTs are minted in the test with `JWT_SECRET_KEY` and the Go claims (`user_id`, `email`, `display_name`, issuer `alacarte-api`). Users are inserted directly in Postgres (`src/auth.ts`) because Google sign-in cannot run in a test. The suite therefore needs `DATABASE_URL`
 - Image tests create the schema through the API and insert the item in Postgres (`insertItem`), so they do not depend on the item routes; `image.test.ts` checks the stored object by fetching `image_url` (host `localhost:9000` must reach the RustFS port) and measures JPEG dimensions with `src/jpeg.ts`. `src/jpeg.ts` holds a 120x100 JPEG with EXIF orientation 6 for the orientation test
@@ -41,16 +41,17 @@
 Phase 3 decides these. Do not copy them into the Rust API without a decision.
 
 - `DELETE /admin/user/:id` returns 500 `Failed to delete user` for an existing user (checked on a user without data) and the user stays. Only the 404 for an unknown user is asserted. The Rust API deletes the user (decided in PR 3.1)
-- `POST /api/rating/new` with `grade: 0` returns 400 (Gin `required` binding) but the rating is persisted. Only the 400 is asserted
+- `POST /api/rating/new` with `grade: 0` returns 400 (Gin `required` binding) but the rating is persisted. Only the 400 is asserted. The Rust API writes nothing (decided in PR 3.4)
 - `PATCH /api/user/me` with a display name already taken returns 500 `Failed to update user` (unhandled unique violation; `POST /profile/complete` answers 409). Only an error status and an unchanged name are asserted. The Rust API answers 409 (decided in PR 3.1)
-- Re-rating an item after deleting the rating returns 400: the soft-deleted row still holds the `(user_id, item_id)` unique index
+- Re-rating an item after deleting the rating returns 400: the soft-deleted row still holds the `(user_id, item_id)` unique index. The Rust API keeps this (decided in PR 3.4)
 - `previous_connections` is `null` instead of `[]` when empty on `GET /api/users/shareable`: the test accepts both. The Rust API sends `[]`
 - Schema writes with a value too long for a column (name over 50 characters, color over 7...) fail in the database: 400 `Failed to create schema` on create, 500 `Failed to update schema` on update. The Rust API fails the same way; not asserted
 - `PUT /admin/schemas/:type` answers `Settings updated` for an unchanged `unique_fields` list of two or more (compares compact JSON with jsonb text), and `POST /admin/schemas` returns `ID: 0` next to `id`. Rust copies both; not asserted
 - `POST /api/items/:type/:id/image` with a WebP file returns 400 `failed to decode image: image: unknown format` (the decoder is not registered) although WebP is advertised as allowed. The Rust API stores it
 - A schema with a field named `image_url` lets item create/update write the `image_url` column (Go `query_builder.go`), and `DELETE /api/items/:type/:id/image` then deletes the object that URL names, owned by someone else or not. Not asserted; the Rust API never writes the column from the item routes (decided in PR 3.3)
 - Seed and validate `url` mode (Go reads a local path or fetches any URL) is not covered; only `data` mode is. The Rust API fetches only public `http(s)` hosts (decided in PR 3.3). Search through a `searchable` field (Go returns every item that has a value there) and the exact text of a seed validation error (Go prints a Go struct dump) are not asserted either
-- Item tests insert ratings and sharings with `insertRating`, not through `/api/rating/*`, so they pass on Rust before the rating routes exist (PR 3.4)
+- Item tests insert ratings and sharings with `insertRating`, not through `/api/rating/*`
+- `PUT /api/rating/:id/share` and `/hide` answer with full user rows (email, Google id, admin flag), share accepts any user id, and `PUT /api/rating/bulk/unshare/:userId` names any live user. The Rust API limits all three; deleting a rating also leaves its `rating_viewers` rows in Go, and Rust removes them (decided in PR 3.4): `test.rustOnly` pins them, so they are skipped on Go
 - Gin bind errors answer 400 with a JSON body under a `text/plain` content type
 - Google sign-in success (`POST /api/auth/google` with a real token) is not covered; its error paths are
 

@@ -94,7 +94,7 @@ async fn protected_routes_answer_401_without_a_valid_bearer_token() {
 }
 
 #[tokio::test]
-async fn item_and_image_routes_need_a_bearer_token() {
+async fn item_image_and_rating_routes_need_a_bearer_token() {
     for (method, uri) in [
         ("GET", "/api/items/cheese"),
         ("POST", "/api/items/cheese"),
@@ -104,6 +104,17 @@ async fn item_and_image_routes_need_a_bearer_token() {
         ("POST", "/api/items/cheese/1/image"),
         ("DELETE", "/api/items/cheese/1/image"),
         ("GET", "/api/stats/type/cheese"),
+        ("GET", "/api/stats/community/1"),
+        ("POST", "/api/rating/new"),
+        ("GET", "/api/rating/author/1"),
+        ("GET", "/api/rating/viewer/1"),
+        ("GET", "/api/rating/1"),
+        ("PUT", "/api/rating/1"),
+        ("DELETE", "/api/rating/1"),
+        ("PUT", "/api/rating/1/share"),
+        ("PUT", "/api/rating/1/hide"),
+        ("PUT", "/api/rating/bulk/private"),
+        ("PUT", "/api/rating/bulk/unshare/1"),
         ("GET", "/admin/items/cheese/1/delete-impact"),
         ("POST", "/admin/items/cheese/seed"),
         ("POST", "/admin/items/cheese/validate"),
