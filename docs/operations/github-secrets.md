@@ -40,7 +40,7 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
 
 6. **`CLOUDFLARE_API_TOKEN`** and **`CLOUDFLARE_ACCOUNT_ID`**
    - Cloudflare Pages deploy credentials (token permission: Account → Cloudflare Pages → Edit)
-   - Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin)
+   - Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin-and-web)
    - Used by: `deploy-admin.yml` (release deploys and PR previews)
 
 7. **`GITHUB_TOKEN`**
@@ -71,7 +71,7 @@ Variables to add:
    - Get from: Google Cloud Console → APIs & Services → Credentials
    - Used by: PR snapshot builds of Flutter client
 
-### Environment: `staging` (staging deploys, admin PR previews)
+### Environment: `staging` (staging deploys, admin and web PR previews)
 
 No protection rules or branch restrictions: PR previews run in it.
 
@@ -84,6 +84,8 @@ No protection rules or branch restrictions: PR previews run in it.
 | `CLOUD_RUN_SERVICE` | Staging Cloud Run service (`alacarte-api-staging`) |
 | `ADMIN_VITE_API_URL` | Staging API URL (baked into staging and preview admin builds) |
 | `ADMIN_VITE_GOOGLE_CLIENT_ID` | Admin Google OAuth Web Client ID |
+| `WEB_VITE_API_URL` | Staging API URL (baked into staging and preview web builds) |
+| `WEB_VITE_GOOGLE_CLIENT_ID` | Web app Google OAuth Web Client ID |
 
 ### Environment: `prod` (for production releases)
 
@@ -133,6 +135,7 @@ Variables to add:
 |---------------|-------------|
 | `RELEASE_APP_ID` | ID of the release GitHub App |
 | `CLOUDFLARE_PAGES_PROJECT` | Cloudflare Pages project name (used by the deploy workflows and by the PR snapshot comment, which builds the admin preview link from it; repository level only, not per environment) |
+| `CLOUDFLARE_PAGES_PROJECT_WEB` | Same for the web app's own Pages project (`web-preview.yml`, snapshot comment) |
 
 ### Variables (Environment Level)
 

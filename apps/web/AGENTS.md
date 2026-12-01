@@ -9,7 +9,7 @@ Browser app for end users, replacing the unsupported Flutter web build. Skeleton
 - Code: `apps/web/`
 - Docs: `docs/web/`
 - Release tag: `web-v*` (not wired into release-please yet; the first release comes with the feature PRs)
-- Deploy artifact: static `dist/` bundle with `VITE_*` baked in at build time, for Cloudflare Pages. The deploy workflows are not in the repo yet (they depend on PR #97): see `docs/web/README.md#deploy-cloudflare-pages`
+- Deploy artifact: static `dist/` bundle with `VITE_*` baked in at build time, for Cloudflare Pages: `.github/workflows/deploy-admin.yml` with `app: web` (PR previews and the `staging` alias via `web-preview.yml`; no prod deploy until web has a release job), see `docs/web/README.md#deploy-cloudflare-pages`
 
 ## Local Contracts
 

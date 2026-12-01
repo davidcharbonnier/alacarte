@@ -3,7 +3,7 @@ name: PR Snapshot
 # Builds only the apps the PR affects and keeps one sticky comment with every artifact link.
 # Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped.
 # The mobile APK is built here (expo prebuild + Gradle) and signed with the Flutter keystore secrets (owner PRs only; others use the debug keystore).
-# Admin and web have no build here: their Pages previews come from separate workflows (admin: #97; web: a follow-up, see docs/web/README.md and docs/operations/ci-cd-setup.md).
+# Admin and web have no build here: their Pages previews come from admin-preview.yml and web-preview.yml (see docs/operations/ci-cd-setup.md).
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -234,7 +234,7 @@ jobs:
           if (needs.changes.outputs.web === 'true') {
             const project = process.env.PAGES_PROJECT_WEB;
             rows.push(project
-              ? `**Web preview:** https://pr-${pr}.${project}.pages.dev (no sign-in)`
+              ? `**Web preview:** https://pr-${pr}.${project}.pages.dev (deployed by the Web Preview workflow, no sign-in)`
               : '**Web preview:** unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` is not set');
           }
 
