@@ -12,6 +12,7 @@
 - Plurals: ARB `{count, plural, =1{a} other{b}}` became `key_one` / `key_other`; call `t('key', { count })`; French treats 0 as singular (CLDR rules), unlike Flutter's `=1`, so 0 reads "0 évaluation"
 - Mobile: `apps/mobile` binds the package with `react-i18next` and picks the device language when French or English, else English. If Hermes lacks `Intl.PluralRules`, i18next falls back to `count === 1` (wrong for French 0); the first plural screen must check this on a device (see [docs/mobile](/docs/mobile/README.md#manual-checks-before-the-first-release-cannot-run-in-ci)) and load the `intl-pluralrules` polyfill before `createI18n` if needed
 - Usage: `createI18n('fr')` returns an i18next instance with all messages bundled and initialised synchronously (fallback `en`); bind it to the UI with `react-i18next` in the consumer
+- Web: `apps/web` binds the package with `react-i18next` and picks the browser language when French or English, else English (D-10)
 - Language detection and persistence stay in each app
 - Adding a message: add the key to both `en.json` and `fr.json` (same placeholders); `pnpm turbo test --filter=@alacarte/i18n` fails on a missing key or placeholder mismatch
 - Until `legacy/client-flutter` is deleted, a message added to the ARB files must be mirrored by hand; keys for strings Flutter hard-codes (decision D-08, e.g. `continueWithGoogle`, `signingIn`) exist in the JSON catalogs only
