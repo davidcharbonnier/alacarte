@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { createUser } from '../src/auth';
+import { db } from '../src/db';
 import { createRating, insertItem, type Rating } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 import { suite } from '../src/suite';
@@ -380,6 +381,203 @@ suite('rating', (test) => {
     );
     expectError(
       await call('PUT', `/api/rating/bulk/unshare/${unknownId}`, { token: u.token }),
+      404,
+      'Target user not found',
+    );
+  });
+
+  test('PUT /api/rating/:id/hide and DELETE /api/rating/:id take the rating away from viewers', async () => {
+    const author = await createUser();
+    const viewer = await createUser();
+    const itemId = await insertItem(author);
+    const hidden = await createRating(author, itemId);
+    const other = await createRating(author, await insertItem(author));
+    for (const r of [hidden, other]) {
+      await call('PUT', `/api/rating/${r.ID}/share`, {
+        token: author.token,
+        json: { user_ids: [viewer.id] },
+      });
+    }
+    const seen = async () =>
+      (
+        await call<Rating[]>('GET', `/api/rating/viewer/${viewer.id}`, { token: viewer.token })
+      ).body.map((r) => r.ID);
+    expect((await seen()).sort()).toEqual([hidden.ID, other.ID].sort());
+
+    await call('PUT', `/api/rating/${hidden.ID}/hide`, {
+      token: author.token,
+      json: { user_id: viewer.id },
+    });
+    expect(await seen()).toEqual([other.ID]);
+    expect(
+      (await call<Rating[]>('GET', `/api/rating/${itemId}`, { token: viewer.token })).body,
+    ).toEqual([]);
+
+    await call('DELETE', `/api/rating/${other.ID}`, { token: author.token });
+    expect(await seen()).toEqual([]);
+  });
+
+  test('a viewer cannot change a rating shared with them', async () => {
+    const author = await createUser();
+    const viewer = await createUser();
+    const itemId = await insertItem(author);
+    const rating = await createRating(author, itemId, 4, 'mine');
+    await call('PUT', `/api/rating/${rating.ID}/share`, {
+      token: author.token,
+      json: { user_ids: [viewer.id] },
+    });
+    const as = (method: string, path: string, json?: unknown) =>
+      call(method, `/api/rating/${rating.ID}${path}`, { token: viewer.token, json });
+    expect((await as('PUT', '', { grade: 1, note: 'x', item_id: itemId })).status).toBe(403);
+    expect((await as('PUT', '/share', { user_ids: [viewer.id] })).status).toBe(403);
+    expect((await as('PUT', '/hide', { user_id: viewer.id })).status).toBe(403);
+    expect((await as('DELETE', '')).status).toBe(403);
+    const list = await call<Rating[]>('GET', `/api/rating/author/${author.id}`, {
+      token: author.token,
+    });
+    expect(list.body[0]).toMatchObject({ grade: 4, note: 'mine' });
+    expect(list.body[0].viewers?.map((v) => v.ID)).toEqual([viewer.id]);
+  });
+
+  test('bulk routes only touch the ratings of the caller', async () => {
+    const u = await createUser();
+    const other = await createUser();
+    const viewer = await createUser();
+    const mine = await createRating(u, await insertItem(u));
+    const theirs = await createRating(other, await insertItem(other));
+    for (const [owner, r] of [
+      [u, mine],
+      [other, theirs],
+    ] as const) {
+      await call('PUT', `/api/rating/${r.ID}/share`, {
+        token: owner.token,
+        json: { user_ids: [viewer.id] },
+      });
+    }
+    const viewers = async (owner: typeof u) =>
+      (await call<Rating[]>('GET', `/api/rating/author/${owner.id}`, { token: owner.token }))
+        .body[0].viewers;
+
+    await call('PUT', `/api/rating/bulk/unshare/${viewer.id}`, { token: u.token });
+    expect(await viewers(u)).toBeUndefined();
+    expect((await viewers(other))?.map((v) => v.ID)).toEqual([viewer.id]);
+
+    await call('PUT', `/api/rating/${mine.ID}/share`, {
+      token: u.token,
+      json: { user_ids: [viewer.id] },
+    });
+    await call('PUT', '/api/rating/bulk/private', { token: u.token });
+    expect(await viewers(u)).toBeUndefined();
+    expect((await viewers(other))?.map((v) => v.ID)).toEqual([viewer.id]);
+  });
+
+  test('PUT /api/rating/:id keeps the note when it is empty and can move the rating', async () => {
+    const u = await createUser();
+    const first = await insertItem(u);
+    const second = await insertItem(u);
+    const rating = await createRating(u, first, 4, 'kept');
+    const res = await call<Rating>('PUT', `/api/rating/${rating.ID}`, {
+      token: u.token,
+      json: { grade: 3, note: '', item_id: second },
+    });
+    expect(res.body).toMatchObject({ grade: 3, note: 'kept', item_id: second });
+  });
+
+  test('a deleted rating can no longer be edited, shared or unshared', async () => {
+    const u = await createUser();
+    const itemId = await insertItem(u);
+    const rating = await createRating(u, itemId);
+    await call('DELETE', `/api/rating/${rating.ID}`, { token: u.token });
+    for (const [method, path, json] of [
+      ['PUT', '', { grade: 2, note: 'x', item_id: itemId }],
+      ['PUT', '/share', { user_ids: [u.id] }],
+      ['PUT', '/hide', { user_id: u.id }],
+      ['DELETE', '', undefined],
+    ] as const) {
+      expectError(
+        await call(method, `/api/rating/${rating.ID}${path}`, { token: u.token, json }),
+        404,
+        notFound,
+      );
+    }
+  });
+
+  test('PUT /api/rating/bulk/unshare/:userId is a no-op for a user who is not a recipient', async () => {
+    const u = await createUser();
+    const other = await createUser();
+    expect(
+      await call('PUT', `/api/rating/bulk/unshare/${other.id}`, { token: u.token }),
+    ).toMatchObject({
+      status: 200,
+      body: { ratings_affected: 0, removed_user: other.displayName },
+    });
+  });
+
+  test.rustOnly('DELETE /api/rating/:id removes the shares of the rating', async () => {
+    const u = await createUser();
+    const viewer = await createUser();
+    const rating = await createRating(u, await insertItem(u));
+    await call('PUT', `/api/rating/${rating.ID}/share`, {
+      token: u.token,
+      json: { user_ids: [viewer.id] },
+    });
+    await call('DELETE', `/api/rating/${rating.ID}`, { token: u.token });
+    const { rows } = await db().query('SELECT 1 FROM rating_viewers WHERE rating_id = $1', [
+      rating.ID,
+    ]);
+    expect(rows).toEqual([]);
+  });
+
+  test.rustOnly(
+    'PUT /api/rating/:id/share skips users the sharing list does not offer',
+    async () => {
+      const author = await createUser();
+      const visible = await createUser();
+      const hidden = await createUser({ discoverable: false });
+      const unfinished = await createUser({ profileCompleted: false });
+      const rating = await createRating(author, await insertItem(author));
+      const res = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
+        token: author.token,
+        json: { user_ids: [author.id, hidden.id, unfinished.id, visible.id, unknownId] },
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.viewers?.map((v) => v.ID)).toEqual([visible.id]);
+      // a hidden user who already shared with the author is a previous connection
+      const theirs = await createRating(hidden, await insertItem(hidden));
+      await call('PUT', `/api/rating/${theirs.ID}/share`, {
+        token: hidden.token,
+        json: { user_ids: [author.id] },
+      });
+      const again = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
+        token: author.token,
+        json: { user_ids: [hidden.id] },
+      });
+      expect(again.body.viewers?.map((v) => v.ID).sort()).toEqual([visible.id, hidden.id].sort());
+    },
+  );
+
+  test.rustOnly('PUT /api/rating/:id/share answers with limited user data only', async () => {
+    const author = await createUser();
+    const viewer = await createUser();
+    const rating = await createRating(author, await insertItem(author));
+    const res = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
+      token: author.token,
+      json: { user_ids: [viewer.id] },
+    });
+    expect(res.body.viewers?.[0]).toMatchObject({
+      ID: viewer.id,
+      display_name: viewer.displayName,
+      email: '',
+      google_id: '',
+      is_admin: false,
+    });
+  });
+
+  test.rustOnly('PUT /api/rating/bulk/unshare/:userId names only a current recipient', async () => {
+    const u = await createUser();
+    const stranger = await createUser({ discoverable: false });
+    expectError(
+      await call('PUT', `/api/rating/bulk/unshare/${stranger.id}`, { token: u.token }),
       404,
       'Target user not found',
     );

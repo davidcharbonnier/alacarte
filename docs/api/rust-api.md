@@ -1,6 +1,6 @@
 # Rust API (`apps/api`)
 
-Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images; ratings arrive with the rest of phase 3. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images, since PR 3.4 ratings, sharing and privacy. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
 
 ## Configuration
 
@@ -107,6 +107,39 @@ Differences from Go:
 - Clearing a field deletes its value row (Go soft-deletes it, so the field could never be set again: the unique index still holds the row); setting it revives a soft-deleted row. Create writes no row for a `null`
 - Writes of a schema run one at a time (a transaction-scoped advisory lock), so two requests cannot both pass the duplicate check; the list has an `id` tie-break so pages never overlap
 - The stats count of rated items ignores deleted items; delete-impact lists affected users by id (Go's order is random) and keeps the id of a deleted user (Go answers 0)
+
+## Ratings, sharing and privacy
+
+| Route | Guard |
+|---|---|
+| `POST /api/rating/new` | completed profile (any item, one rating per user and item) |
+| `PUT/DELETE /api/rating/:id`, `PUT /api/rating/:id/share\|hide` | completed profile, author only (403 otherwise) |
+| `GET /api/rating/author/:id`, `GET /api/rating/viewer/:id` | completed profile, `:id` must be the caller (403 `Access denied`) |
+| `GET /api/rating/:itemId` | completed profile; only ratings shared with the caller |
+| `PUT /api/rating/bulk/private`, `PUT /api/rating/bulk/unshare/:userId` | completed profile; only the caller's own ratings |
+| `GET /api/stats/community/:itemId` | completed profile; anonymous aggregate over every rating of the item |
+
+Same routes, payloads, status codes and error texts as the Go API (derived from `legacy/api-go/controllers/ratingController.go`, checked by the contract suite on both). A rating is private to its author; `rating_viewers` rows list who else can read it. Only the author can edit, delete, share or unshare (admins get no bypass). Every route is enforced server-side: anonymous callers get 401, other users 403 (or 404 for an unknown rating, checked first), and the lists never contain a rating the caller does not own or was not given. The decisions are pure functions (`apps/api/src/ratings/rules.rs`: `authorize_owner`, `is_own_list`, `shareable`); the SQL is in `db.rs` and only binds values.
+
+Go behaviours kept on purpose, because clients and tests see them:
+
+- Responses carry `user` (the author) and `viewers` with only the columns Go selects (`id`, `display_name`, `avatar`, `discoverable` for the author); the other user fields are zero values. `item` is always the zero item and `viewers` is omitted when empty. Create and edit answer with an empty `user`
+- `GET /api/rating/:itemId` lists only the ratings shared with the caller, never their own; a recipient also sees the other viewers of a rating shared with them
+- No range check on `grade` (only non-zero and finite; Go's `required`), `item_id` must reference an item (a deleted item still counts, only the foreign key is checked). A second rating of the same item is a 400, and so is re-rating after a delete: delete is a soft delete and the row keeps the `(user_id, item_id)` unique index taken
+- Edit can move a rating to another `item_id`, and an empty `note` keeps the old one (Go's `Updates` skips zero values). Share and hide ignore unknown user ids; hide with `user_ids` and `user_id` uses `user_ids` when it is not empty. Share bumps the rating's `updated_at`
+- Database refusals (unknown item, duplicate) answer 400 with `ERROR: ... (SQLSTATE ...)` like Go; the community stats count ratings of deleted items and users, and `ratings_affected` of the bulk-private route counts every rating of the caller, shared or not
+- A non-numeric `:id` is 400 with `strconv.Atoi: parsing ...` on the read and share/hide routes and 404 `Rating not found` on edit and delete (Go passes the segment to GORM)
+
+Differences from Go (privacy and safety, not reproduced on purpose):
+
+- Share only reaches users the caller's `GET /api/users/shareable` offers (completed profile, discoverable or a previous connection) and never the caller; any other id is skipped silently, like an unknown one. Go shares with any id, so a hidden user could be reached and probed by guessing ids. Existing shares keep working and can always be removed
+- Share and hide answer with the same limited user data as the lists. Go answers the author and every viewer with full user rows (email, Google id, admin flag, last login)
+- `PUT /api/rating/bulk/unshare/:userId` names (display name) only a current recipient of the caller's ratings or a user the sharing list offers them, else 404 `Target user not found`; Go names any live user id. A user who is no longer a recipient but is still offered (a stale client list, a double tap) gets 200 with `ratings_affected: 0`, like Go; one who is neither (for example hidden and never shared with the caller) gets 404
+- A bad body is a clean 400 `Invalid request body` and writes nothing. Go answers 400 for a zero grade on an existing item after already saving the rating (Gin binding does not stop the handler); the row stays
+- Deleting a rating also deletes its `rating_viewers` rows (Go leaves them behind the soft delete); hide also removes the rows of soft-deleted users (Go skips them)
+- A write that fails for a reason other than a refused value (connection, timeout) is 500 with a fixed message; Go answers 400 with the driver text
+- `GET /api/rating/0` is `[]`; Go drops the zero item id from its filter and returns every rating shared with the caller
+- The list order is by id (Go has no `ORDER BY`)
 
 ## Images
 
