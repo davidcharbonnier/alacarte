@@ -1,10 +1,11 @@
+import type { components } from '@alacarte/api-client';
 import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Input } from '@alacarte/ui/components/input';
 import { Label } from '@alacarte/ui/components/label';
 import { Tabs, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
   ArrowLeft,
@@ -16,22 +17,13 @@ import {
   Upload,
 } from 'lucide-react';
 import { useState } from 'react';
-import { apiClient } from '../../lib/api/client';
+import { $api, errorMessage } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
 import { Spinner } from './spinner';
 
 type Source = 'file' | 'url';
 
-interface ValidateResponse {
-  valid: boolean;
-  errors: string[];
-}
-
-interface SeedResponse {
-  added: number;
-  skipped: number;
-  errors: string[];
-}
+type SeedData = components['schemas']['SeedBody']['data'];
 
 export function GenericSeedForm({ itemType }: { itemType: string }) {
   const { schema, fields } = useSchema(itemType);
@@ -42,27 +34,21 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
   const [url, setUrl] = useState('');
   const [urlError, setUrlError] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [fileData, setFileData] = useState<any>(null);
+  const [fileData, setFileData] = useState<SeedData>(null);
   const [fileError, setFileError] = useState('');
   const [validated, setValidated] = useState(false);
 
-  const validateMutation = useMutation({
-    mutationFn: async (payload: { url?: string; data?: any }): Promise<ValidateResponse> => {
-      const body = payload.url ? { url: payload.url } : { data: payload.data };
-      return apiClient.post<ValidateResponse>(`/admin/items/${itemType}/validate`, body);
-    },
+  const path = { params: { path: { type: itemType } } };
+
+  const validateMutation = $api.useMutation('post', '/admin/items/{type}/validate', {
     onSuccess: (data) => {
       if (data.valid !== false) setValidated(true);
     },
   });
 
-  const seedMutation = useMutation({
-    mutationFn: async (payload: { url?: string; data?: any }): Promise<SeedResponse> => {
-      const body = payload.url ? { url: payload.url } : { data: payload.data };
-      return apiClient.post<SeedResponse>(`/admin/items/${itemType}/seed`, body);
-    },
+  const seedMutation = $api.useMutation('post', '/admin/items/{type}/seed', {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['items', itemType, 'list'] });
+      queryClient.invalidateQueries({ queryKey: ['get', '/api/items/{type}'] });
     },
   });
 
@@ -85,7 +71,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
       setUrlError('Please enter a valid URL');
       return;
     }
-    validateMutation.mutate({ url });
+    validateMutation.mutate({ ...path, body: { url } });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -115,7 +101,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
   };
 
   const handleSeed = () => {
-    seedMutation.mutate(tab === 'url' ? { url } : { data: fileData });
+    seedMutation.mutate({ ...path, body: tab === 'url' ? { url } : { data: fileData } });
   };
 
   const validateButton = (
@@ -124,7 +110,11 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
       variant="outline"
       size="lg"
       disabled={(tab === 'url' ? !url : !fileData) || validateMutation.isPending}
-      onClick={tab === 'file' ? () => validateMutation.mutate({ data: fileData }) : undefined}
+      onClick={
+        tab === 'file'
+          ? () => validateMutation.mutate({ ...path, body: { data: fileData } })
+          : undefined
+      }
     >
       {validateMutation.isPending ? <Spinner /> : <FileSearch />}
       Validate
@@ -270,17 +260,13 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
 
             {validateMutation.isError && (
               <Alert variant="destructive" className="mt-4">
-                <AlertDescription>
-                  {(validateMutation.error as Error).message || 'Validation failed'}
-                </AlertDescription>
+                <AlertDescription>{errorMessage(validateMutation.error)}</AlertDescription>
               </Alert>
             )}
 
             {seedMutation.isError && (
               <Alert variant="destructive" className="mt-4">
-                <AlertDescription>
-                  {(seedMutation.error as Error).message || 'Import failed'}
-                </AlertDescription>
+                <AlertDescription>{errorMessage(seedMutation.error)}</AlertDescription>
               </Alert>
             )}
           </CardContent>

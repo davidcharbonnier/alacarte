@@ -57,7 +57,7 @@ pub struct ItemOut {
     pub updated_at: DateTime<Utc>,
     /// The values as written, absent when the column is empty.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[schema(value_type = Option<Object>, nullable = false)]
+    #[schema(value_type = Option<HashMap<String, Value>>, nullable = false)]
     pub field_values: Option<Value>,
     /// One key per field that has a value, typed by the field (`number`, `checkbox`: text
     /// otherwise). A key above wins over a field of the same name.

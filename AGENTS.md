@@ -130,7 +130,7 @@ When the user requests a durable behavior change, record it here or in the relev
 - `apps/api/AGENTS.md` — Rust REST API (axum + sqlx), Go parity in progress: env config, tracing, `/health`, baseline migration, auth + users, schemas + validation engine, Dockerfile, turbo cargo wrapper
 - `apps/mobile/AGENTS.md` — Expo mobile app (skeleton): Expo Router, `@alacarte/api-client` + TanStack Query/MMKV, expo-secure-store JWT, Google sign-in, `src/theme.ts` colors, Gradle APK with the Flutter app ID + keystore
 - `apps/web/AGENTS.md` — Vite + React 19 SPA for end users (skeleton): Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@alacarte/i18n`, `@alacarte/api-client` + TanStack Query, Google sign-in adapter → JWT in sessionStorage, Cloudflare Pages
-- `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, Axios + React Query, dynamic schema system
+- `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, `packages/api-client` (openapi-fetch + React Query) + `packages/domain`, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)
 - `packages/ui/AGENTS.md` — shared shadcn/ui components, Tailwind v4 theme tokens (`@alacarte/ui`), consumed by web and admin
 - `packages/domain/AGENTS.md` — runtime validators (TS port of the Rust validation engine, pinned by the shared fixture `apps/api/tests/fixtures/validation.json`) and framework-neutral form/display helpers, for web, admin and mobile

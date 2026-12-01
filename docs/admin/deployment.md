@@ -100,7 +100,7 @@ No runtime env vars exist for the admin SPA — changing `VITE_*` requires a reb
 - Clear message explaining admin privileges required
 
 **Test with backend stopped:**
-- The login page alert shows the raw axios message (e.g. "Network Error")
+- The login page alert shows the raw `fetch` message (e.g. "Failed to fetch")
 - No redirect happens: the SPA redirects to `/login` only on an HTTP 401
 
 ### Set Initial Admin

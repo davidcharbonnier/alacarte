@@ -1,10 +1,9 @@
+import type { components } from '@alacarte/api-client';
 import { Card } from '@alacarte/ui/components/card';
 import { Skeleton } from '@alacarte/ui/components/skeleton';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Users } from 'lucide-react';
-import { dynamicItemApi } from '../../lib/api/schema-api';
-import { userApi } from '../../lib/api/users';
+import { $api } from '../../lib/api/client';
 import { useSchemaContext } from '../../lib/context/schema-context';
 import { ItemTypeCard } from './item-type-card';
 
@@ -23,10 +22,9 @@ export function DashboardStats() {
   );
 }
 
-function ItemTypeStatCard({ schema }: { schema: any }) {
-  const { data, isLoading } = useQuery({
-    queryKey: [schema.name, 'list'],
-    queryFn: () => dynamicItemApi.list(schema.name),
+function ItemTypeStatCard({ schema }: { schema: components['schemas']['SchemaSummary'] }) {
+  const { data, isLoading } = $api.useQuery('get', '/api/items/{type}', {
+    params: { path: { type: schema.name } },
   });
 
   return (
@@ -42,10 +40,7 @@ function ItemTypeStatCard({ schema }: { schema: any }) {
 }
 
 function UserStatCard() {
-  const { data: users, isLoading } = useQuery({
-    queryKey: ['users', 'list'],
-    queryFn: () => userApi.getAll(),
-  });
+  const { data: users, isLoading } = $api.useQuery('get', '/admin/users/all');
 
   return (
     <Card className="transition-colors hover:bg-muted">

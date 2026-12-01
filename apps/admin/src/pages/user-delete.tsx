@@ -4,12 +4,12 @@ import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Input } from '@alacarte/ui/components/input';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, MessageSquare, Share2, Trash2, TriangleAlert, User, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { PageSpinner, Spinner } from '../components/shared/spinner';
-import { userApi } from '../lib/api/users';
+import { $api, errorMessage } from '../lib/api/client';
 
 export function UserDeletePage({ id }: { id: string }) {
   const userId = parseInt(id, 10);
@@ -17,21 +17,14 @@ export function UserDeletePage({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const [confirmText, setConfirmText] = useState('');
 
-  const { data: user } = useQuery({
-    queryKey: ['users', id],
-    queryFn: () => userApi.getById(userId),
-  });
+  const path = { params: { path: { id: userId } } };
+  const { data: user } = $api.useQuery('get', '/admin/user/{id}', path);
+  const { data: impact, isLoading } = $api.useQuery('get', '/admin/user/{id}/delete-impact', path);
 
-  const { data: impact, isLoading } = useQuery({
-    queryKey: ['users', id, 'delete-impact'],
-    queryFn: () => userApi.getDeleteImpact(userId),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: () => userApi.delete(userId),
+  const deleteMutation = $api.useMutation('delete', '/admin/user/{id}', {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      queryClient.invalidateQueries({ queryKey: ['users', 'list'] });
+      queryClient.invalidateQueries({ queryKey: ['get', '/admin/users/all'] });
+      queryClient.invalidateQueries({ queryKey: ['get', '/admin/user/{id}'] });
       navigate({ to: '/users' });
     },
   });
@@ -161,7 +154,7 @@ export function UserDeletePage({ id }: { id: string }) {
           />
           {deleteMutation.isError && (
             <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{(deleteMutation.error as Error).message}</AlertDescription>
+              <AlertDescription>{errorMessage(deleteMutation.error)}</AlertDescription>
             </Alert>
           )}
           <div className="flex gap-4">
@@ -180,7 +173,7 @@ export function UserDeletePage({ id }: { id: string }) {
               variant="destructive"
               className="flex-1"
               disabled={!canDelete || deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => deleteMutation.mutate(path)}
             >
               {deleteMutation.isPending ? <Spinner /> : <Trash2 />}
               Delete User Permanently
