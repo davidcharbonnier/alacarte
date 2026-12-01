@@ -18,7 +18,7 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
 
 3. **`CLOUDFLARE_API_TOKEN`** and **`CLOUDFLARE_ACCOUNT_ID`**
    - Cloudflare Pages deploy credentials (token permission: Account → Cloudflare Pages → Edit)
-   - Used by: `deploy-admin.yml`. Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin)
+   - Used by: `deploy-admin.yml`. Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin-and-web)
 
 ### Environment Variables
 
@@ -26,7 +26,7 @@ Navigate to: `Settings` → `Environments`
 
 #### Create `staging` Environment
 
-Used by `deploy-api.yml`, `deploy-admin.yml` and the admin PR previews. No protection rules or branch restrictions (PR previews run in it). Variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_API_URL` (staging API), `ADMIN_VITE_GOOGLE_CLIENT_ID`. Full table and cloud-side setup: [deployment-setup.md](deployment-setup.md).
+Used by `deploy-api.yml`, `deploy-admin.yml` and the admin and web PR previews. No protection rules or branch restrictions (PR previews run in it). Variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_API_URL` (staging API), `ADMIN_VITE_GOOGLE_CLIENT_ID`, `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID`. Full table and cloud-side setup: [deployment-setup.md](deployment-setup.md).
 
 #### Create `dev` Environment
 
@@ -74,7 +74,7 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 - `build-client` (Flutter client affected, environment `dev`): debug APK with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID`, uploaded as artifact `alacarte-client-pr-{number}.{increment}` (30 days); the comment links the artifact directly.
 - `build-mobile` (Expo mobile affected, environment `dev`): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter `applicationId` and is signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). Details: [docs/mobile](/docs/mobile/README.md).
 - Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
-- Web (`apps/web`) has no build job, like the admin: `changes` outputs `web` when `@alacarte/web` is affected and `comment` links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT_WEB}.pages.dev`, or "unavailable" while the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` is not set. The workflow that deploys that preview is not in the repo yet: see [docs/web](/docs/web/README.md#deploy-cloudflare-pages).
+- Web (`apps/web`) has no build job, like the admin: `changes` outputs `web` when `@alacarte/web` is affected and `comment` links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT_WEB}.pages.dev`, or "unavailable" while the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` is not set. `web-preview.yml` deploys that preview (same alias scheme as the admin: `pr-{number}`).
 - `comment`: always runs after `changes` (even when a build failed). It creates or updates **one** comment per PR, identified by the hidden marker `<!-- pr-snapshot -->`, with version, commit, run link and one entry per affected artifact (failed builds show a link to the logs). Nothing affected and no earlier comment: no comment. Nothing affected now but an earlier comment exists: it is rewritten to "No app affected by this PR".
 
 **Admin preview URL (depends on PR #97 / issue #64):** the Pages project, `CLOUDFLARE_*` secrets and `admin-preview.yml` come from #97. Until it merges and `CLOUDFLARE_PAGES_PROJECT` is set as a **repository** variable, the comment shows "Admin preview: unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT` is not set". It is a repository variable, not a per-environment one: the `comment` job runs without an environment, and the deploy jobs read it too. The alias is `pr-{number}` (the branch name `admin-preview.yml` passes to Pages), so the link is stable; it answers once `Admin Preview` has finished deploying (it runs in parallel and may take a minute longer).
@@ -141,6 +141,8 @@ One-time cloud setup (Neon `staging` branch, WIF, Artifact Registry, Cloud Run, 
 **`deploy-api.yml`** (reusable, inputs `environment` + `version`, runs in the GitHub environment of that name): authenticates to GCP with Workload Identity Federation (`google-github-actions/auth`, no keys), copies the GHCR image to Artifact Registry (`docker buildx imagetools create`, Cloud Run cannot pull from ghcr.io), deploys it with `google-github-actions/deploy-cloudrun` (image only: env vars and secrets stay as set on the service), then `curl /health`. `release.yml` calls it for `staging`, then `prod` (`needs`), so a failed staging deploy or smoke test stops the rollout. It is the only job that knows about GCP: moving the API elsewhere means replacing this file.
 
 **`deploy-admin.yml`** (reusable, inputs `environment`, `branch`, `ref`): builds the SPA with that environment's `ADMIN_VITE_*` variables and runs `wrangler pages deploy` (`cloudflare/wrangler-action`). Pages branch `master` = production, `staging` = stable alias for auth tests against the staging API, `pr-<number>` = PR preview. `release.yml` deploys `staging` then `prod` on an admin release.
+
+**Web:** `deploy-admin.yml` takes an `app` input (`admin` default, or `web`): `web` has its own build step (`@alacarte/web`, `WEB_VITE_*` variables) and deploy step (project `CLOUDFLARE_PAGES_PROJECT_WEB`). `web-preview.yml` deploys PR previews (paths `apps/web/**`, `packages/**`, `pnpm-lock.yaml`, its workflow and `deploy-admin.yml`) and, on `workflow_dispatch`, the selected ref to the `staging` alias (auth tests; web has no release job yet, so no prod deploy). Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin-and-web).
 
 **`admin-preview.yml`**: PRs to `master` touching `apps/admin/**`, `packages/**`, `pnpm-lock.yaml` or the two admin workflows deploy a preview (`pr-<number>.<project>.pages.dev`, built with the `staging` variables). The URL shows as a GitHub deployment on the PR and in the job summary (the sticky comment is overhaul plan PR 1.4). Skipped for fork PRs (no secrets). Previews have no sign-in: Google OAuth origins are fixed, so test auth on the `staging` alias. Not a required check, hence the workflow-level `paths:` filter.
 
@@ -306,7 +308,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - **Gradle Cache:** Enabled for Flutter builds
 
 ### Environment Variables
-- **Staging / Prod:** `GCP_*`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_*` (see deployment-setup.md); repository variable `CLOUDFLARE_PAGES_PROJECT`
+- **Staging / Prod:** `GCP_*`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_*` (see deployment-setup.md); repository variable `CLOUDFLARE_PAGES_PROJECT`; web: `WEB_VITE_*` and repository variable `CLOUDFLARE_PAGES_PROJECT_WEB`
 - **Dev:** `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`
 - **Prod:** same plus `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID` (production values)
 
@@ -337,17 +339,17 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ## 🎯 Quick Reference
 
 **Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`) and `RELEASE_APP_PRIVATE_KEY` (see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
-**Repository Variables:** `RELEASE_APP_ID`, `CLOUDFLARE_PAGES_PROJECT`  
+**Repository Variables:** `RELEASE_APP_ID`, `CLOUDFLARE_PAGES_PROJECT`, `CLOUDFLARE_PAGES_PROJECT_WEB`  
 **Required Variables:** 6 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID in dev + prod; ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in prod), plus the deploy variables in `staging` and `prod`  
 **Deploy secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GCP uses WIF: no secret)  
-**Workflows:** 7 (ci, pr-title, pr-snapshot, release, deploy-api, deploy-admin, admin-preview)  
+**Workflows:** 8 (ci, pr-title, pr-snapshot, release, deploy-api, deploy-admin, admin-preview, web-preview)  
 **Environments:** 3 (dev, staging, prod)
 
 **Workflow Triggers:**
 - PR → CI (affected-only lint/typecheck/test/build) + PR title lint
 - PR commit → Snapshot builds of the affected apps + one sticky comment with the links
 - Master push → release-please (release PRs; builds and deploys staging → prod when a release PR was merged)
-- PR touching admin → Cloudflare Pages preview
+- PR touching admin → Cloudflare Pages preview; PR touching web → web preview
 
 **Artifact Retention:**
 - Snapshot client APK artifact: 30 days

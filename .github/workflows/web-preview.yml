@@ -1,0 +1,36 @@
+name: Web Preview
+
+# Not a required check, so a workflow-level `paths:` filter is fine here (see AGENTS.md).
+# Fork PRs get no secrets: skipped. Previews have no sign-in (OAuth origins are fixed): test auth on `staging`.
+# `workflow_dispatch` deploys the selected ref to the stable `staging` alias until web has releases (no prod deploy yet).
+on:
+  pull_request:
+    branches:
+    - master
+    paths:
+    - apps/web/**
+    - packages/**
+    - pnpm-lock.yaml
+    - .github/workflows/web-preview.yml
+    - .github/workflows/deploy-admin.yml
+  workflow_dispatch:
+
+concurrency:
+  group: web-preview-${{ github.event.pull_request.number || 'staging' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      app: web
+      environment: staging
+      branch: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'staging' }}
+    secrets: inherit

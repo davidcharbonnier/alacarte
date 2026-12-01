@@ -227,7 +227,8 @@ pr-{pr_number}.{increment}
 |---|---|---|
 | API | Docker image `ghcr.io/{owner}/{repo}-api:pr-{n}.{i}` + convenience tag `:pr-{n}-latest` | ghcr.io |
 | Client | Debug APK artifact `alacarte-client-pr-{n}.{i}` (30-day retention) | Workflow artifacts |
-| Admin | Cloudflare Pages preview `pr-{n}.{project}.pages.dev`, deployed by `admin-preview.yml` (needs PR #97) | Cloudflare Pages |
+| Admin | Cloudflare Pages preview `pr-{n}.{project}.pages.dev`, deployed by `admin-preview.yml` | Cloudflare Pages |
+| Web | Cloudflare Pages preview `pr-{n}.{web-project}.pages.dev`, deployed by `web-preview.yml` | Cloudflare Pages |
 
 **PR comment:** A single `github-actions[bot]` comment on the PR lists the snapshot version, commit, run link and one entry per affected artifact, plus one `docker pull` line for the API image. It is updated in place on each push; unaffected apps are not listed.
 

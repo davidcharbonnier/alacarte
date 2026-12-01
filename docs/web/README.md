@@ -43,36 +43,33 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 
 ## Deploy (Cloudflare Pages)
 
-The app is a static bundle; hosting is Cloudflare Pages like the admin ([plan](/docs/architecture/overhaul-plan.md): prod + per-PR previews, auth tested on the stable `staging` alias).
+The app is a static bundle hosted on Cloudflare Pages like the admin ([plan](/docs/architecture/overhaul-plan.md): prod + per-PR previews, auth tested on the stable `staging` alias).
 
-The deploy workflows are introduced by PR #97 (issue #64): `deploy-admin.yml` (reusable), `admin-preview.yml`, and the admin jobs in `release.yml`. They are not on `master` yet, so 8.1 ships **no web deploy workflow**: a new file would duplicate `deploy-admin.yml`, and a change to it cannot be made before it exists. What 8.1 does ship: the app, its `build` output (`apps/web/dist`) and the PR snapshot comment row (see below).
-
-### After #97 merges (follow-up, small)
-
-1. Make `deploy-admin.yml` generic: add an `app` input (`admin` | `web`) and use it in the concurrency group, the `--filter=@alacarte/<app>` build, the `VITE_*` variables (`vars.<APP>_VITE_API_URL`, `vars.<APP>_VITE_GOOGLE_CLIENT_ID`), the `dist` path and the Pages project (`vars.CLOUDFLARE_PAGES_PROJECT` for admin, `vars.CLOUDFLARE_PAGES_PROJECT_WEB` for web).
-2. Add `web-preview.yml` (copy of `admin-preview.yml`: paths `apps/web/**`, `packages/**`, `pnpm-lock.yaml`, the two workflows; `with: app: web`, `environment: staging`, `branch: pr-<number>`).
-3. Add `deploy-web-staging` → `deploy-web-prod` to `release.yml` (Pages branches `staging` then `master`) once `web` has a release-please entry and a build job (not part of 8.1: first release is `web-v1.0.0`, with the feature PRs).
+- `.github/workflows/deploy-admin.yml` (reusable, the only job that knows Pages) takes an `app` input: `admin` (default) or `web`. `web` has its own build step (`@alacarte/web`, `WEB_VITE_API_URL` / `WEB_VITE_GOOGLE_CLIENT_ID` from the GitHub environment) and deploy step (project `CLOUDFLARE_PAGES_PROJECT_WEB`); the admin steps are unchanged.
+- `.github/workflows/web-preview.yml`: PRs touching `apps/web/**`, `packages/**`, `pnpm-lock.yaml` or the two workflows deploy `pr-<number>.<web-project>.pages.dev` (built with the `staging` variables, no sign-in). *Run workflow* (`workflow_dispatch`) deploys the selected ref to the stable `staging` alias, where auth is tested against the staging API.
+- No prod deploy yet: it needs a release job. The first release (`web-v1.0.0`: release-please entry, build job, `deploy-web-staging` → `deploy-web-prod` in `release.yml`, calling `deploy-admin.yml` with `app: web`) comes with the 8.x feature PRs.
+- Not verified in CI from this repo: the workflows run only with the Cloudflare secrets and the variables below, so the first run happens after merge (see manual checks).
 
 ### What the owner creates
 
 | What | Name | Where |
 |---|---|---|
-| Cloudflare Pages project for the web app (separate from the admin's: each needs its own origin for Google OAuth), production branch `master` | value of `CLOUDFLARE_PAGES_PROJECT_WEB` | Cloudflare |
+| Cloudflare Pages project for the web app (separate from the admin's: each needs its own origin for Google OAuth), production branch `master` | value of `CLOUDFLARE_PAGES_PROJECT_WEB` | Cloudflare (`npx wrangler pages project create <name> --production-branch=master`) |
 | Repository variable: the web Pages project name | `CLOUDFLARE_PAGES_PROJECT_WEB` | GitHub → Settings → Variables (repository level: the snapshot `comment` job has no environment) |
-| Environment variables, `staging` and `prod` | `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID` | GitHub environments (staging: staging API; prod: prod API) |
-| Secrets | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | reused from #97, nothing new |
+| Environment variables in `staging` (and `prod`, for the later prod deploy) | `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID` | GitHub environments |
+| Secrets | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | already set for the admin, nothing new |
 | Authorized JavaScript origins on the Google web OAuth client | `https://staging.<web-project>.pages.dev` and the production origin | Google Cloud Console → Credentials |
-| CORS on the API | the same origins | API configuration |
+| API CORS (`ALLOWED_ORIGINS` on the Cloud Run services) | the same origins | Cloud Run |
 
-Previews (`pr-<number>.<web-project>.pages.dev`) cannot sign in: Google origins are fixed. Test auth on the `staging` alias.
+Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudflare-pages-admin-and-web). Previews cannot sign in (Google origins are fixed): test auth on the `staging` alias.
 
 ### PR snapshot
 
-`pr-snapshot.yml` detects `@alacarte/web` in the affected set and its sticky comment links `https://pr-<number>.<CLOUDFLARE_PAGES_PROJECT_WEB>.pages.dev`, or says the variable is not set. Set the variable only together with the follow-up workflows above, or the link will not answer.
+`pr-snapshot.yml` detects `@alacarte/web` in the affected set and its sticky comment links `https://pr-<number>.<CLOUDFLARE_PAGES_PROJECT_WEB>.pages.dev`, or says the variable is not set. The preview answers once `Web Preview` has finished deploying (it runs in parallel).
 
 ## Manual checks (need real credentials, cannot run in CI)
 
-1. Deploy to the `staging` alias (after the follow-up above) with the staging API URL and web client ID; add its origin to the OAuth client and the API CORS.
+1. Create the project, variable and environment variables above, add the staging origin to the OAuth client and the API CORS, then run *Web Preview* (Actions → Run workflow) on the branch to deploy the `staging` alias.
 2. Open the alias signed out: redirected to `/login`.
 3. Click *Sign in with Google*, pick an account: landing page shows the display name (or email) and avatar initial.
 4. Reload: still signed in. Close the tab, reopen: signed out (sessionStorage).
