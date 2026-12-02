@@ -93,16 +93,16 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 
 Source: `screens/auth/display_name_setup_screen.dart`.
 
-- M[x] W[ ] PROF-01 Shown to authenticated users with `profile_completed = false`; cannot be left (no back button); other routes redirect here (NAV-02).
-- M[x] W[ ] PROF-02 Header `completeYourProfile`, welcome text, greeting with the user's first name (`hiUserSetupProfile`).
-- M[x] W[ ] PROF-03 Display name is prefilled from the Google full name: `First L.` (first name + last initial) when there are two or more words, else the single word. The prefill is availability-checked immediately.
-- M[x] W[ ] PROF-04 Validation: required, minimum 2, maximum 50 characters (trimmed), localized messages.
-- M[x] W[ ] PROF-05 Availability check: `GET /profile/check-display-name?display_name=…` → `{available}`, 1 s after the last keystroke, only when the trimmed value has 2+ characters. Typing clears the previous result. Stale responses (value changed meanwhile) are ignored.
-- M[x] W[ ] PROF-06 Field suffix shows spinner while checking, green check when available, red error icon when taken; text below says available / taken / `couldNotCheckAvailability` (request failed). Flutter's provider returns `false` on any request error, so a failed check shows as taken and `couldNotCheckAvailability` is effectively unreachable **(decision D-16)**.
-- M[x] W[ ] PROF-07 The submit button (`completeProfile`, `settingUpProfile` while busy) is enabled only when the name is 2+ characters, confirmed available, and no check is pending.
-- M[x] W[ ] PROF-08 `Discoverable by others` switch, default on, with helper text, inside a privacy card.
-- M[x] W[ ] PROF-09 Submit: `POST /profile/complete {display_name, discoverable}`; success marks the profile complete and navigates to `/home`; errors show in a banner.
-- M[x] W[ ] PROF-10 `yourPrivacyMatters` explanation card at the bottom.
+- M[x] W[x] PROF-01 Shown to authenticated users with `profile_completed = false`; cannot be left (no back button); other routes redirect here (NAV-02).
+- M[x] W[x] PROF-02 Header `completeYourProfile`, welcome text, greeting with the user's first name (`hiUserSetupProfile`).
+- M[x] W[x] PROF-03 Display name is prefilled from the Google full name: `First L.` (first name + last initial) when there are two or more words, else the single word. The prefill is availability-checked immediately.
+- M[x] W[x] PROF-04 Validation: required, minimum 2, maximum 50 characters (trimmed), localized messages.
+- M[x] W[x] PROF-05 Availability check: `GET /profile/check-display-name?display_name=…` → `{available}`, 1 s after the last keystroke, only when the trimmed value has 2+ characters. Typing clears the previous result. Stale responses (value changed meanwhile) are ignored.
+- M[x] W[x] PROF-06 Field suffix shows spinner while checking, green check when available, red error icon when taken; text below says available / taken / `couldNotCheckAvailability` (request failed). Flutter's provider returns `false` on any request error, so a failed check shows as taken and `couldNotCheckAvailability` is effectively unreachable **(decision D-16)**.
+- M[x] W[x] PROF-07 The submit button (`completeProfile`, `settingUpProfile` while busy) is enabled only when the name is 2+ characters, confirmed available, and no check is pending.
+- M[x] W[x] PROF-08 `Discoverable by others` switch, default on, with helper text, inside a privacy card.
+- M[x] W[x] PROF-09 Submit: `POST /profile/complete {display_name, discoverable}`; success marks the profile complete and navigates to `/home`; errors show in a banner.
+- M[x] W[x] PROF-10 `yourPrivacyMatters` explanation card at the bottom.
 
 ## 6. Home hub
 

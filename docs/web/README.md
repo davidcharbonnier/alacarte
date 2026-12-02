@@ -39,6 +39,7 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 - Storage (decision D-06): `sessionStorage`, like the admin app: per tab, gone when the tab closes, readable by any script on the origin. A refresh strategy is a later decision.
 - Restore (D-02): `getToken()` decodes the JWT `exp` and drops an expired token. Any `401` (outside `/auth`) clears the token and reloads on `/auth` (AUTH-14), including a token that expired while the tab was open. The route guards call `GET /api/user/me` (startup shows the pending screen meanwhile), so a revoked token is caught at once.
 - Gates (NAV-02, `src/lib/auth/gate.ts`): signed out → `/auth`; an incomplete profile → `/setup`; a complete profile on `/auth` or `/setup` → `/home`. The API answers an incomplete profile with `403 "Profile setup required"` on every `/api/*` route, including `/api/user/me`, so the guard treats that 403 as "go to `/setup`", never as a sign-out; the query/mutation cache sends later occurrences there too (it first drops the cached user so the `/setup` guard asks again). Any other guard failure (API down, 5xx) shows the localized error screen with a retry.
+- Profile setup (`src/pages/setup.tsx`, `src/lib/profile.ts`, PROF-01..10): an incomplete profile cannot read `/api/user/me`, so sign-in also keeps the Google full name from the `/auth/google` response in `sessionStorage` (`full_name`, cleared on sign-out) for the greeting and the `First L.` prefill (`suggestedDisplayName`, `@alacarte/domain`). Availability is `GET /profile/check-display-name` through `createAvailabilityChecker` (`@alacarte/domain`; mobile has its own equivalent hook for now): 1 s after the last keystroke, trimmed value of 2 to 50 characters only, the prefill at once, stale answers dropped. A failed check shows `couldNotCheckAvailability` with a *Retry* link and keeps submit disabled (D-16). Submit is enabled only for a valid, available name; it posts `/profile/complete {display_name, discoverable}`, drops the cached user and navigates to `/home` (the guard reads the completed profile). Failures show a banner.
 - Sign-out (avatar menu → confirmation dialog) clears the token, ends Google's auto-select and reloads on `/auth`, which also drops every in-memory cache (APP-10).
 - Sign-in screen: Google renders the button (`text=continue_with`, `locale` = app language), so the mark is Google's real, branding-compliant one (D-14); copy comes from `@alacarte/i18n`. Errors show in a banner: no ID token, or the API's message (cleared on retry).
 - Isolation: `src/lib/auth/google.tsx` is the only file that imports Google's SDK; `sign-in.ts` holds the provider-specific exchange. Replacing the OAuth provider touches those two files.
@@ -49,7 +50,7 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 |---|---|---|---|
 | `/` | redirect to `/home` | | |
 | `/auth` | sign-in | | no |
-| `/setup` | stub | none | no |
+| `/setup` | profile setup | none | no |
 | `/home` | home hub | | yes |
 | `/items/$itemType` | stub | `/home` | yes |
 | `/items/$itemType/create` | stub | list (pop first) | no |
@@ -93,7 +94,7 @@ Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudfl
 
 1. Create the project, variable and environment variables above, add the staging origin to the OAuth client and the API CORS, then run *Web Preview* (Actions → Run workflow) on the branch to deploy the `staging` alias.
 2. Open the alias signed out: redirected to `/auth`, which shows the welcome copy, the Privacy First note and Google's *Continue with Google* button with the Google mark.
-3. Click it, pick an account with a complete profile: `/home`, the avatar shows the Google picture (or initials). A new account (incomplete profile) lands on `/setup` with no back button or avatar.
+3. Click it, pick an account with a complete profile: `/home`, the avatar shows the Google picture (or initials). A new account (incomplete profile) lands on `/setup` with no back button or avatar: the name field holds `First L.` and is checked at once (spinner, then green check), the privacy switch is on. Type a name already used by another account: red icon and *Display name is already taken*, submit disabled. Type a free name, *Complete Profile*: `/home`, and a reload stays on `/home`. Go offline while typing: *Could not check availability* with *Retry*, submit disabled; back online, *Retry* checks again. Reload on `/setup` keeps the prefill (same tab).
 4. Avatar click: 280 px popover under the avatar with display name, email, *Settings*, *Sign Out*; click outside or the avatar again closes it.
 5. *Sign Out*: confirmation dialog; *Cancel* keeps the session, *Sign Out* lands on `/auth`; browser back does not show `/home`.
 6. Reload: still signed in. Close the tab, reopen: signed out (sessionStorage).
@@ -101,7 +102,7 @@ Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudfl
 8. Unknown path (`/nope`): not-found screen with a *Home* link. `/items/cheese/abc`: invalid-ID screen.
 9. Refreshing a deep path (`/auth`) answers (Pages SPA fallback).
 
-Already checked locally against a mock API (not Google): redirects for signed-out / complete / incomplete profile, `403 "Profile setup required"` → `/setup`, `401` → sign-out on `/auth`, popover, sign-out confirmation, not-found, invalid ID, back to the parent.
+Already checked locally against a mock API (not Google): redirects for signed-out / complete / incomplete profile, `403 "Profile setup required"` → `/setup`, `401` → sign-out on `/auth`, popover, sign-out confirmation, not-found, invalid ID, back to the parent; `/setup` against the mock (prefill, debounce, taken, failed check and retry, submit to `/home`, refused submit banner).
 
 ## Related
 
