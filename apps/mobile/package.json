@@ -13,6 +13,7 @@
   "dependencies": {
     "@alacarte/api-client": "workspace:*",
     "@alacarte/i18n": "workspace:*",
+    "@expo/vector-icons": "^15.1.1",
     "@react-native-google-signin/google-signin": "^17.0.0",
     "@tanstack/query-sync-storage-persister": "^5.108.4",
     "@tanstack/react-query": "^5.108.4",
@@ -20,6 +21,7 @@
     "expo": "^57.0.34",
     "expo-build-properties": "~57.0.24",
     "expo-constants": "~57.0.25",
+    "expo-image": "~57.0.5",
     "expo-linking": "~57.0.14",
     "expo-localization": "~57.0.2",
     "expo-router": "~57.0.32",
@@ -30,6 +32,7 @@
     "react": "19.2.3",
     "react-i18next": "^18.0.3",
     "react-native": "0.86.3",
+    "react-native-gesture-handler": "~2.32.0",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-modules": "^0.37.2",
     "react-native-reanimated": "4.5.1",
