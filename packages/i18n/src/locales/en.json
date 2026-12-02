@@ -106,6 +106,7 @@
   "unknownItem": "Unknown Item",
   "item": "Item",
   "failedToLoadItem": "Failed to load item",
+  "failedToLoadItems": "Failed to load items",
   "invalidItemId": "Invalid item ID",
   "invalidRatingId": "Invalid rating ID",
   "pageNotFound": "Page not found",

@@ -133,20 +133,20 @@ Source: `utils/appbar_helper.dart`.
 Source: `screens/items/item_type_screen.dart`, `widgets/items/item_image.dart`, `models/dynamic_item.dart`, `providers/dynamic_item_provider.dart`.
 
 - M[ ] W[ ] LIST-01 App bar: back arrow (`backToHub`) to `/home`; title is a type switcher with the type icon, localized name and a dropdown arrow; avatar menu; two tabs `allItemsTab` (list icon) and `myItemsTab` (bookmark icon).
-- M[ ] W[ ] LIST-02 Type switcher offers cheese, gin, wine, coffee, chili-sauce with per-type icon, highlighting the current one; selecting another replaces the route. **(decision D-04: build it from active schemas, not a fixed list.)**
-- M[ ] W[ ] LIST-03 Inactive or unknown schema shows a `comingSoon` panel instead of the list. Adding an item for an unsupported schema returns to the hub.
+- M[x] W[ ] LIST-02 Type switcher offers cheese, gin, wine, coffee, chili-sauce with per-type icon, highlighting the current one; selecting another replaces the route. **(decision D-04: build it from active schemas, not a fixed list.)**
+- M[x] W[ ] LIST-03 Inactive or unknown schema shows a `comingSoon` panel instead of the list. Adding an item for an unsupported schema returns to the hub. Mobile: the comingSoon panel; returning to the hub from create for an unsupported schema is #130.
 - M[ ] W[ ] LIST-04 Search and filter card above both tabs (section 9).
-- M[ ] W[ ] LIST-05 Floating add button on the All tab only, tooltip `addItem(<type>)`, pushes the create form (section 11).
-- M[ ] W[ ] LIST-06 **All tab.** Items from `GET /api/items/:type`, 20 per page, in server order. Infinite scroll: load the next page when within 200 px of the end; spinner row while loading; `All items loaded` footer at the end (localize, D-08). Bottom padding of 96 px so the add button never covers the last card.
+- M[x] W[ ] LIST-05 Floating add button on the All tab only, tooltip `addItem(<type>)`, pushes the create form (section 11).
+- M[x] W[ ] LIST-06 **All tab.** Items from `GET /api/items/:type`, 20 per page, in server order. Infinite scroll: load the next page when within 200 px of the end; spinner row while loading; `All items loaded` footer at the end (localize, D-08). Bottom padding of 96 px so the add button never covers the last card.
 - M[ ] W[ ] LIST-07 **My list tab.** Items from `GET /api/items/:type?rated=true`, 20 per page, same infinite scroll. Loaded on first switch to the tab, and again when the tab is revisited while the list is empty or has more pages. Shows items the user rated first, then items only shared with the user (ordered personal first, then shared-only). It does not reload after a new rating once loaded with no more pages (the item shows after pull-to-refresh), and opening the screen with My list as the remembered tab loads nothing until the tab is changed.
-- M[ ] W[ ] LIST-08 Item card: image (60 px) or type icon placeholder; bold title; optional badge (the schema field flagged `display.badge`); subtitle (field flagged `display.secondary`, else `display.primary` when it is not `name`). Tap → item detail.
-- M[ ] W[ ] LIST-09 All-tab card right side: community badge `avg (count)` in orange (one decimal), `0` in grey when nobody rated, loading or failed (Flutter never shows `--` here). Stats are fetched for the visible item IDs only (see CACHE-03).
+- M[x] W[ ] LIST-08 Item card: image (60 px) or type icon placeholder; bold title; optional badge (the schema field flagged `display.badge`); subtitle (field flagged `display.secondary`, else `display.primary` when it is not `name`). Tap → item detail.
+- M[x] W[ ] LIST-09 All-tab card right side: community badge `avg (count)` in orange (one decimal), `0` in grey when nobody rated, loading or failed (Flutter never shows `--` here). Stats are fetched for the visible item IDs only (see CACHE-03).
 - M[ ] W[ ] LIST-10 My-list card right side: personal rating badge (person icon, grade to one decimal, deep purple) when the user rated; recommendation badge (count of ratings from others visible to the user, green) when applicable.
-- M[ ] W[ ] LIST-11 Empty All tab: `noItemsAvailable(type)`, `addFirstItem`, button `addFirstItemButton(type)` → create form.
+- M[x] W[ ] LIST-11 Empty All tab: `noItemsAvailable(type)`, `addFirstItem`, button `addFirstItemButton(type)` → create form.
 - M[ ] W[ ] LIST-12 Empty My list: `yourListEmpty(type)`, `rateItemsToBuild`, button `exploreItems(type)` → switches to the All tab.
 - M[ ] W[ ] LIST-13 Pull-to-refresh on the All tab clears the stats and ratings caches, refreshes the schema, reloads page 1, refreshes ratings. On My list it refreshes the schema, resets and reloads the rated list, refreshes ratings.
 - M[ ] W[ ] LIST-14 Ratings are refreshed when the screen opens (served from the 5-minute cache when fresh, D-28).
-- M[ ] W[ ] LIST-15 No sorting controls: order is whatever the API returns. (If the new API changes default order, record it as a change.)
+- M[x] W[ ] LIST-15 No sorting controls: order is whatever the API returns. (If the new API changes default order, record it as a change.)
 - M[ ] W[ ] LIST-16 The ratings used to build the badges come from the signed-in user's viewer ratings; Flutter's ratings carry only an item ID, so it must guess the type **(decision D-05: solved in the API by #116, each rating carries its item `id`, `name`, `schema_id` and `user_id`; match by `schema_id` mapped to the type through the schemas. Needs #116 merged.)**
 
 ## 9. Search and filters
@@ -301,9 +301,9 @@ Source: `services/schema_service.dart`, `services/rating_service.dart`, `service
 
 - M[ ] W[ ] CACHE-01 Schemas: in-memory 5-minute cache; pull-to-refresh and item-list refresh bypass it.
 - M[ ] W[ ] CACHE-02 User ratings (viewer list): in-memory 5-minute cache, cleared after create, update and delete.
-- M[ ] W[ ] CACHE-03 Community stats: one request per item ID, issued in parallel for the visible items, cached 5 minutes per item, cleared per item on rating mutation and fully on list pull-to-refresh. A failed request leaves that item without stats. (The new API may offer a batch endpoint; the visible behavior stays the same.)
-- M[ ] W[ ] CACHE-04 Item lists, pagination state, search and filters are kept per type in memory for the session; the load-once flag is a single boolean for all types, so after the first type loads, opening another type loads nothing until pull-to-refresh **(decision D-27)**.
-- M[ ] W[ ] CACHE-05 Request timeout 30 s (connect, send, receive). Default page size 20.
+- M[x] W[ ] CACHE-03 Community stats: one request per item ID, issued in parallel for the visible items, cached 5 minutes per item, cleared per item on rating mutation and fully on list pull-to-refresh. A failed request leaves that item without stats. (The new API may offer a batch endpoint; the visible behavior stays the same.) Mobile: per-item clear on rating mutation is #131 (`COMMUNITY_KEY`).
+- M[x] W[ ] CACHE-04 Item lists, pagination state, search and filters are kept per type in memory for the session; the load-once flag is a single boolean for all types, so after the first type loads, opening another type loads nothing until pull-to-refresh **(decision D-27)**. Mobile: lists and pagination per type via the Query key; search and filters per type are #128, reload after create is #130.
+- M[x] W[ ] CACHE-05 Request timeout 30 s (connect, send, receive). Default page size 20.
 - M[ ] W[ ] CACHE-06 Error mapping to user messages: timeouts → timeout message, connection errors and unknown transport errors → network message, HTTP errors → the response `message` field or `Server error occurred`; the Go API mostly answers with `error`, so the generic text usually shows **(decision D-19)**.
 - M[ ] W[ ] CACHE-07 The ETag from the schema list is stored but never sent back (no conditional requests). Not required for parity.
 

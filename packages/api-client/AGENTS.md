@@ -16,7 +16,7 @@
 - `pnpm turbo run generate` runs `@alacarte/api#openapi` (cargo, writes `openapi.json`), then `openapi-typescript` (writes `src/schema.d.ts`). Regenerating twice gives no diff
 - CI job `api` runs `generate` and fails if `packages/api-client` changes; it also triggers on edits to this package
 - Source-only package (no build): `main`/`types`/`exports` point to `src/index.ts`
-- API: `createApiClient(baseUrl)` returns `{ client, $api }` (openapi-fetch client, openapi-react-query hooks); types `paths`, `components`
+- API: `createApiClient(baseUrl)` returns `{ client, $api }` (openapi-fetch client, openapi-react-query hooks); types `paths`, `components`, `Middleware` (so apps can type `client.use` middleware without depending on `openapi-fetch`)
 - `@tanstack/react-query` is a peer dependency: the consumer provides the `QueryClientProvider`
 
 ## Work Guidance
