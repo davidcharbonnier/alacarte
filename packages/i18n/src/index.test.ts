@@ -30,6 +30,15 @@ describe('createI18n', () => {
     expect(createI18n('fr').t('ratingsCount', { count: 1_000_000 })).toBe('1000000 évaluations');
   });
 
+  it('resolves validation length plurals', () => {
+    expect(createI18n('en').t('validationMinLength', { count: 1 })).toBe(
+      'Minimum length is 1 character',
+    );
+    expect(createI18n('fr').t('validationMaxLength', { count: 50 })).toBe(
+      'La longueur maximale est de 50 caractères',
+    );
+  });
+
   it('falls back to EN for unsupported language', () => {
     expect(createI18n('de' as never).t('settings')).toBe('Settings');
   });
