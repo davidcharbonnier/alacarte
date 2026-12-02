@@ -9,14 +9,24 @@ use super::{RatingCore, RatingRow, ViewerRow, rules::Candidate};
 const CORE: &str = "r.id, COALESCE(r.created_at, TIMESTAMPTZ '0001-01-01 00:00:00+00') AS created_at, \
     COALESCE(r.updated_at, TIMESTAMPTZ '0001-01-01 00:00:00+00') AS updated_at, \
     COALESCE(r.grade, 0)::float4 AS grade, COALESCE(r.note, '') AS note, \
-    COALESCE(r.user_id, 0) AS user_id, COALESCE(r.item_id, 0) AS item_id";
+    COALESCE(r.user_id, 0) AS user_id, COALESCE(r.item_id, 0) AS item_id, \
+    COALESCE(i.created_at, TIMESTAMPTZ '0001-01-01 00:00:00+00') AS item_created_at, \
+    COALESCE(i.updated_at, TIMESTAMPTZ '0001-01-01 00:00:00+00') AS item_updated_at, \
+    i.deleted_at AS item_deleted_at, \
+    CASE WHEN i.deleted_at IS NULL THEN COALESCE(i.name, '') ELSE '' END AS item_name, \
+    COALESCE(i.schema_id, 0) AS item_schema_id, \
+    CASE WHEN i.deleted_at IS NULL THEN COALESCE(i.user_id, 0) ELSE 0 END AS item_user_id";
+
+// The item is joined on every read. A soft-deleted item keeps its `id`, `schema_id` and
+// `deleted_at` but its `name` and `user_id` are blanked: no item route shows deleted items, and
+// create/edit accept any item id, so the rating must not become a way to read them.
+const ITEM_JOIN: &str = "LEFT JOIN items i ON i.id = r.item_id";
 
 // The author is joined with the columns the lists expose, nothing more. A deleted author
 // leaves them at their zero values (Go's `Preload` skips soft-deleted users).
 const LIST: &str = "COALESCE(u.id, 0) AS author_id, COALESCE(u.display_name, '') AS author_name, \
     COALESCE(u.avatar, '') AS author_avatar, COALESCE(u.discoverable, false) AS author_discoverable \
-    FROM ratings r LEFT JOIN users u ON u.id = r.user_id AND u.deleted_at IS NULL \
-    WHERE r.deleted_at IS NULL";
+    FROM ratings r";
 
 const SHARED_WITH: &str = "r.id IN (SELECT rating_id FROM rating_viewers WHERE user_id = $1)";
 
@@ -64,7 +74,10 @@ async fn list(
     second: Option<i64>,
 ) -> sqlx::Result<(Vec<RatingRow>, Vec<ViewerRow>)> {
     // `filter` is one of the constant fragments above, never request text.
-    let sql = format!("SELECT {CORE}, {LIST} AND {filter} ORDER BY r.id");
+    let sql = format!(
+        "SELECT {CORE}, {LIST} {ITEM_JOIN} LEFT JOIN users u ON u.id = r.user_id \
+         AND u.deleted_at IS NULL WHERE r.deleted_at IS NULL AND {filter} ORDER BY r.id"
+    );
     let mut q = sqlx::query_as::<_, RatingRow>(AssertSqlSafe(sql)).bind(first);
     if let Some(second) = second {
         q = q.bind(second);
@@ -93,7 +106,7 @@ pub async fn create(
 ) -> sqlx::Result<RatingCore> {
     sqlx::query_as(AssertSqlSafe(format!(
         "WITH r AS (INSERT INTO ratings (created_at, updated_at, grade, note, user_id, item_id) \
-         VALUES (now(), now(), $1, $2, $3, $4) RETURNING *) SELECT {CORE} FROM r"
+         VALUES (now(), now(), $1, $2, $3, $4) RETURNING *) SELECT {CORE} FROM r {ITEM_JOIN}"
     )))
     .bind(f64::from(grade))
     .bind(note)
@@ -127,7 +140,7 @@ pub async fn update(
     sqlx::query_as(AssertSqlSafe(format!(
         "WITH r AS (UPDATE ratings SET grade = $3, item_id = $4, \
          note = COALESCE(NULLIF($5, ''), note), updated_at = now() \
-         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING *) SELECT {CORE} FROM r"
+         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING *) SELECT {CORE} FROM r {ITEM_JOIN}"
     )))
     .bind(id)
     .bind(author)

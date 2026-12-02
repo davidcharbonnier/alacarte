@@ -3441,7 +3441,7 @@
       },
       "ItemStub": {
         "type": "object",
-        "description": "Go's `item` field of a rating: the association is never loaded, so it is always the zero\n`Item`.",
+        "description": "The item a rating points at, in Go's `Item` shape. Go never loads the association, so its\n`item` is always the zero value; the Rust API fills it (a soft-deleted item keeps only its\nids, `schema_id` and `DeletedAt`; `name` is empty and `user_id` 0) so a client can name the\nitem and map `schema_id` through `GET /schemas`.",
         "required": [
           "ID",
           "CreatedAt",

@@ -18,12 +18,25 @@ export type User = {
   last_login_at: string;
 };
 
+/** `Rating.item`: Go always sends the zero stub, Rust the real item. */
+export type ItemStub = {
+  ID: number;
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt: string | null;
+  id: number;
+  name: string;
+  schema_id: number;
+  user_id: number;
+};
+
 export type Rating = {
   ID: number;
   grade: number;
   note: string;
   user_id: number;
   item_id: number;
+  item: ItemStub;
   user: Partial<User>;
   viewers?: Partial<User>[];
 };
@@ -73,6 +86,23 @@ export async function insertItem(owner: TestUser, schemaName?: string) {
     [schema[0].id, owner.id],
   );
   return Number(rows[0].id);
+}
+
+/** What `Rating.item` must hold on Rust for an item made by `insertItem`. */
+export async function expectedItem(itemId: number) {
+  const { rows } = await db().query<{ name: string; schema_id: string; user_id: string }>(
+    'SELECT name, schema_id, user_id FROM items WHERE id = $1',
+    [itemId],
+  );
+  const [r] = rows;
+  return {
+    ID: itemId,
+    id: itemId,
+    name: r.name,
+    schema_id: Number(r.schema_id),
+    user_id: Number(r.user_id),
+    DeletedAt: null,
+  };
 }
 
 export const itemFields = [
