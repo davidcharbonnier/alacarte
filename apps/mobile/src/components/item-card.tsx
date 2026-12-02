@@ -1,11 +1,11 @@
 import { itemDisplay, ratingBadges } from '@alacarte/domain';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { $api } from '../lib/api';
 import { materialIconName } from '../lib/icons';
-import { type Item, STALE_TIME } from '../lib/items';
+import { type Item, type Rating, STALE_TIME } from '../lib/items';
 import { type SchemaSummary, schemaColor } from '../lib/schemas';
 import { radii, spacing, useTheme } from '../theme';
 import { Card } from './card';
@@ -44,26 +44,74 @@ function Thumb({ item, schema }: { item: Item; schema: SchemaSummary }) {
   );
 }
 
-/** All-tab card (LIST-08/09). Mounted only for rendered rows, so stats load for visible items only (CACHE-03). */
+/** All-tab right side (LIST-09): community badge, grey `0` while loading, failed or unrated. */
+export function CommunityBadge({ itemId }: { itemId: number }) {
+  const theme = useTheme();
+  const { data: stats } = $api.useQuery(
+    'get',
+    '/api/stats/community/{id}',
+    { params: { path: { id: itemId } } },
+    { staleTime: STALE_TIME },
+  );
+  const { community } = ratingBadges([], itemId, 0, stats);
+  return (
+    <Text
+      style={{
+        color: community.count > 0 ? theme.community : theme.mutedForeground,
+        fontWeight: '600',
+      }}
+    >
+      {community.text}
+    </Text>
+  );
+}
+
+/** My-list right side (LIST-10): own grade (purple) and recommendation count (green), when any. */
+export function RatingAside({
+  item,
+  ratings,
+  userId,
+}: {
+  item: Item;
+  ratings: Rating[];
+  userId: number;
+}) {
+  const theme = useTheme();
+  const { personal, recommendation } = ratingBadges(ratings, item.id, userId);
+  return (
+    <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
+      {personal && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <Icon name="person" size={16} color={theme.personal} />
+          <Text style={{ color: theme.personal, fontWeight: '600' }}>{personal.text}</Text>
+        </View>
+      )}
+      {recommendation && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <Icon name="group" size={16} color={theme.recommendation} />
+          <Text style={{ color: theme.recommendation, fontWeight: '600' }}>
+            {recommendation.count}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Card of both tabs (LIST-08); `aside` is the tab's right side. Mounted only for rendered rows (CACHE-03). */
 export function ItemCard({
   item,
   schema,
+  aside,
   onPress,
 }: {
   item: Item;
   schema: SchemaSummary;
+  aside: ReactNode;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  // A failed or pending request leaves `data` undefined: badge `0` (LIST-09).
-  const { data: stats } = $api.useQuery(
-    'get',
-    '/api/stats/community/{id}',
-    { params: { path: { id: item.id } } },
-    { staleTime: STALE_TIME },
-  );
-  const { community } = ratingBadges([], item.id, 0, stats);
   const { badge, subtitle } = itemDisplay(schema, item);
   const text = (v: string | boolean) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   return (
@@ -88,14 +136,7 @@ export function ItemCard({
             </Text>
           )}
         </View>
-        <Text
-          style={{
-            color: community.count > 0 ? theme.community : theme.mutedForeground,
-            fontWeight: '600',
-          }}
-        >
-          {community.text}
-        </Text>
+        {aside}
       </View>
     </Card>
   );

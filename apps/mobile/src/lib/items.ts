@@ -3,6 +3,7 @@ import type { components } from '@alacarte/api-client';
 type Schemas = components['schemas'];
 export type Item = Schemas['ItemOut'];
 export type ItemPage = Schemas['ItemPage'];
+export type Rating = Schemas['Rating'];
 
 /** Page size of the item list (CACHE-05). */
 export const PAGE_SIZE = 20;
@@ -10,9 +11,10 @@ export const PAGE_SIZE = 20;
 export const STALE_TIME = 5 * 60 * 1000;
 
 // Query key prefixes. Item create/update/delete (D-27) must invalidate ITEMS_KEY and the type
-// stats; rating mutations must invalidate the item's community stats (CACHE-03).
+// stats; rating mutations must invalidate the item's community stats (CACHE-03) and VIEWER_RATINGS_KEY (D-28).
 export const ITEMS_KEY = ['get', '/api/items/{type}'] as const;
 export const COMMUNITY_KEY = ['get', '/api/stats/community/{id}'] as const;
+export const VIEWER_RATINGS_KEY = ['get', '/api/rating/viewer/{id}'] as const;
 export const SCHEMAS_KEY = ['get', '/api/schemas'] as const;
 
 /** Next page number for `getNextPageParam`, `undefined` after the last page (LIST-06). */
@@ -26,4 +28,15 @@ export function mergePages(pages: ItemPage[] | undefined): Item[] {
   return (pages ?? [])
     .flatMap((p) => p.items ?? [])
     .filter((i) => !seen.has(i.id) && seen.add(i.id));
+}
+
+export type ItemTab = 'all' | 'mine';
+// NAV-08: the tab choice per item type, for the session (module memory, gone on app restart).
+const tabs = new Map<string, ItemTab>();
+export const rememberedTab = (type: string): ItemTab => tabs.get(type) ?? 'all';
+export const rememberTab = (type: string, tab: ItemTab) => tabs.set(type, tab);
+
+/** LIST-07: items the user rated first, then the shared-only ones, each group in server order. */
+export function personalFirst(items: Item[], ratedIds: Set<number>): Item[] {
+  return [...items.filter((i) => ratedIds.has(i.id)), ...items.filter((i) => !ratedIds.has(i.id))];
 }

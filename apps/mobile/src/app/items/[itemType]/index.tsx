@@ -1,25 +1,17 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { AllItems } from '../../../components/all-items';
-import { Button } from '../../../components/button';
+import { ActivityIndicator, Pressable } from 'react-native';
 import { Icon } from '../../../components/icon';
+import { ItemTabs } from '../../../components/item-tabs';
 import { Screen } from '../../../components/screen';
+import { StatePanel } from '../../../components/state-panel';
 import { TypeSwitcher } from '../../../components/type-switcher';
 import { $api } from '../../../lib/api';
 import { STALE_TIME } from '../../../lib/items';
 import { activeSchemas } from '../../../lib/schemas';
 import { spacing, useTheme } from '../../../theme';
 
-// The screen is full bleed (APP-03): the list pads its own content, the panels pad themselves.
-const panel = {
-  alignItems: 'center',
-  gap: spacing.md,
-  padding: spacing.md,
-  paddingTop: spacing.xl,
-} as const;
-
-/** Item list of a type (section 8): header with back arrow and type switcher, then the All tab. */
+/** Item list of a type (section 8): header with back arrow and type switcher, then the All / My list tabs. */
 export default function ItemList() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -40,11 +32,12 @@ export default function ItemList() {
   let body: React.ReactNode;
   if (!active) {
     body = isError ? (
-      <View style={panel}>
-        <Icon name="error-outline" size={64} color={theme.destructive} />
-        <Text style={{ color: theme.foreground }}>{t('failedToLoadItemTypes')}</Text>
-        <Button label={t('retry')} onPress={() => refetch()} />
-      </View>
+      <StatePanel
+        error
+        icon="error-outline"
+        title={t('failedToLoadItemTypes')}
+        action={{ label: t('retry'), onPress: () => refetch() }}
+      />
     ) : (
       <ActivityIndicator
         testID="items-spinner"
@@ -54,16 +47,9 @@ export default function ItemList() {
       />
     );
   } else if (!schema) {
-    body = (
-      <View style={panel}>
-        <Icon name="lock" size={64} color={theme.mutedForeground} />
-        <Text style={{ color: theme.foreground, fontSize: 18, fontWeight: '600' }}>
-          {t('comingSoon', { itemType: label })}
-        </Text>
-      </View>
-    );
+    body = <StatePanel icon="lock" title={t('comingSoon', { itemType: label })} />;
   } else {
-    body = <AllItems key={schema.name} schema={schema} />;
+    body = <ItemTabs key={schema.name} schema={schema} />;
   }
 
   return (

@@ -1,4 +1,11 @@
-import { type ItemPage, mergePages, nextPage } from './items';
+import {
+  type ItemPage,
+  mergePages,
+  nextPage,
+  personalFirst,
+  rememberedTab,
+  rememberTab,
+} from './items';
 
 const page = (n: number, ids: number[], totalPages = 3): ItemPage => ({
   items: ids.map((id) => ({ id, name: `i${id}` })) as ItemPage['items'],
@@ -20,5 +27,22 @@ describe('item pages', () => {
     ]);
     expect(mergePages(undefined)).toEqual([]);
     expect(mergePages([{ ...page(1, []), items: null } as unknown as ItemPage])).toEqual([]);
+  });
+});
+
+describe('my list', () => {
+  const ids = (items: { id: number }[]) => items.map((i) => i.id);
+  const items = [1, 2, 3, 4].map((id) => ({ id, name: `i${id}` })) as ItemPage['items'];
+
+  it('puts rated items first and keeps server order inside each group (LIST-07)', () => {
+    expect(ids(personalFirst(items, new Set([4, 2])))).toEqual([2, 4, 1, 3]);
+    expect(ids(personalFirst(items, new Set()))).toEqual([1, 2, 3, 4]);
+  });
+
+  it('remembers the tab per type, All by default (NAV-08)', () => {
+    expect(rememberedTab('wine')).toBe('all');
+    rememberTab('wine', 'mine');
+    expect(rememberedTab('wine')).toBe('mine');
+    expect(rememberedTab('gin')).toBe('all');
   });
 });

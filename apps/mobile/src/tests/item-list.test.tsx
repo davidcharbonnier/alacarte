@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import ItemList from '../app/items/[itemType]';
 import { i18n } from '../lib/i18n';
+import { rememberTab } from '../lib/items';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
@@ -31,11 +32,16 @@ const mockFetchNext = jest.fn();
 const mockSchemas = jest.fn();
 const mockItems = jest.fn();
 const mockStats = jest.fn();
+const mockRatings = jest.fn();
 jest.mock('../lib/api', () => ({
   $api: {
-    useQuery: (_m: string, path: string, init: unknown) =>
-      path === '/api/schemas' ? mockSchemas() : mockStats(init),
-    useInfiniteQuery: () => mockItems(),
+    useQuery: (_m: string, path: string, init: unknown, opts: unknown) => {
+      if (path === '/api/schemas') return mockSchemas();
+      if (path === '/api/user/me') return { data: { ID: 7 } };
+      if (path === '/api/rating/viewer/{id}') return mockRatings(init, opts);
+      return mockStats(init);
+    },
+    useInfiniteQuery: (_m: string, _p: string, init: unknown) => mockItems(init),
     queryOptions: () => ({ queryKey: ['get', '/api/items/{type}', 'k'] }),
   },
 }));
@@ -119,6 +125,9 @@ beforeEach(() => {
     refetch: jest.fn(),
   });
   mockStats.mockReturnValue({ data: undefined });
+  mockRatings.mockReturnValue({ data: [] });
+  rememberTab('cheese', 'all');
+  rememberTab('gin', 'all');
   withItems([page([item(1), item(2, { type: '' })])]);
 });
 
@@ -244,6 +253,117 @@ describe('item list', () => {
     expect(mockRefetch).toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/schemas'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/stats/community/{id}'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/rating/viewer/{id}'] });
+  });
+
+  it('loads the viewer ratings of the signed-in user on open (LIST-14, D-28)', async () => {
+    await mount();
+    const [init, opts] = mockRatings.mock.calls[0];
+    expect(init).toEqual({ params: { path: { id: 7 } } });
+    expect(opts).toEqual({ enabled: true, staleTime: 5 * 60 * 1000 });
+  });
+});
+
+const rating = (item_id: number, user_id: number, grade: number, viewers: object[] = []) => ({
+  item_id,
+  user_id,
+  grade,
+  viewers,
+});
+const openMine = async () => {
+  await mount();
+  mockStats.mockClear(); // the All tab mounted first
+  await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+};
+
+describe('my list tab', () => {
+  it('shows both tabs with All selected by default (LIST-01)', async () => {
+    await mount();
+    expect(screen.getByRole('tab', { name: t('allItemsTab') }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.getByRole('tab', { name: t('myItemsTab') }).props.accessibilityState).toEqual({
+      selected: false,
+    });
+  });
+
+  it('asks for the rated items only on My list (LIST-07)', async () => {
+    await mount();
+    expect(mockItems.mock.calls.at(-1)?.[0].params.query).toEqual({ per_page: 20 });
+    await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+    expect(mockItems.mock.calls.at(-1)?.[0].params.query).toEqual({ per_page: 20, rated: true });
+  });
+
+  it('shows own and recommendation badges, no community stats or add button (LIST-10, 16)', async () => {
+    withItems([page([item(1), item(2), item(3)])]);
+    mockRatings.mockReturnValue({
+      data: [
+        rating(1, 7, 4.5),
+        rating(1, 8, 3, [{ ID: 7 }]),
+        rating(2, 8, 2, [{ ID: 7 }]),
+        rating(2, 9, 5, [{ id: 7 }]),
+        rating(3, 8, 1, [{ ID: 99 }]), // shared with someone else: not visible to me
+      ],
+    });
+    await openMine();
+    expect(screen.getByText('4.5')).toBeTruthy();
+    expect(screen.getAllByText('1')).toHaveLength(1);
+    expect(screen.getAllByText('2')).toHaveLength(1);
+    expect(screen.queryByText('0')).toBeNull();
+    expect(mockStats).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: t('addItem', { itemType: 'CHEESE' }) })).toBeNull();
+  });
+
+  it('lists the rated items before the shared-only ones (LIST-07)', async () => {
+    withItems([page([item(1), item(2), item(3)])]);
+    mockRatings.mockReturnValue({ data: [rating(3, 7, 4), rating(1, 8, 2, [{ ID: 7 }])] });
+    await openMine();
+    expect(screen.getByTestId('items-list').props.data.map((i: { id: number }) => i.id)).toEqual([
+      3, 1, 2,
+    ]);
+  });
+
+  it('shows the empty My list and Explore goes back to All (LIST-12)', async () => {
+    withItems([page([])]);
+    await openMine();
+    expect(screen.getByText(t('yourListEmpty', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('rateItemsToBuild', { itemType: 'CHEESE' }))).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: t('exploreItems', { itemType: 'CHEESE' }) }),
+    );
+    expect(screen.getByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeTruthy();
+  });
+
+  it('refreshes schemas and ratings, not the community stats (LIST-13)', async () => {
+    await openMine();
+    await act(() => screen.getByTestId('items-list').props.refreshControl.props.onRefresh());
+    expect(mockRefetch).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/schemas'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/rating/viewer/{id}'] });
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['get', '/api/stats/community/{id}'] });
+  });
+
+  it('shows an error with Retry when the rated list fails (LIST-13)', async () => {
+    mockItems.mockReturnValue({ data: undefined, isError: true, refetch: mockRefetch });
+    await openMine();
+    await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('remembers the tab per type for the session (NAV-08)', async () => {
+    const { unmount } = await mount();
+    await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+    await unmount();
+    await mount();
+    expect(screen.getByRole('tab', { name: t('myItemsTab') }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    await unmount();
+    mockParams = { itemType: 'gin' };
+    await mount();
+    expect(screen.getByRole('tab', { name: t('allItemsTab') }).props.accessibilityState).toEqual({
+      selected: true,
+    });
   });
 });
 
