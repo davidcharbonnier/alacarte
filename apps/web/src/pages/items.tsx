@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { ratingBadges } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import {
   DropdownMenu,
@@ -7,14 +8,24 @@ import {
   DropdownMenuTrigger,
 } from '@alacarte/ui/components/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Bookmark, Check, ChevronDown, List, Lock, Plus } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, List, Lock, Plus, RefreshCw } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CommunityBadge, ItemCard } from '../components/item-card';
+import { CommunityBadge, ItemCard, MyListBadges } from '../components/item-card';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
+import { $api } from '../lib/api';
 import { accentColor, resolveIcon } from '../lib/icons';
-import { mergePages, useItems, useNearEnd } from '../lib/items';
+import {
+  itemsKey,
+  mergePages,
+  rememberedTab,
+  rememberTab,
+  useItems,
+  useNearEnd,
+} from '../lib/items';
 import { useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
@@ -103,11 +114,46 @@ function AddButton({ schema, name }: { schema: Schema; name: string }) {
   );
 }
 
-/** LIST-06/11: the All tab, 20 per page in server order, next page near the end. */
-function AllItems({ schema }: { schema: Schema }) {
+/** LIST-11/12: empty list panel with one call to action. */
+function EmptyPanel({
+  schema,
+  title,
+  message,
+  action,
+}: {
+  schema: Schema;
+  title: string;
+  message: string;
+  action: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center">
+      <TypeIcon schema={schema} />
+      <p className="text-lg font-semibold">{title}</p>
+      <p className="text-muted-foreground">{message}</p>
+      {action}
+    </div>
+  );
+}
+
+/**
+ * LIST-06/07/11/12: one tab, 20 per page in server order, next page near the end. `mine` is the `rated=true`
+ * list with the viewer's rating badges (LIST-10, LIST-16: ratings match items by id, ids are global).
+ */
+function ItemsTab({
+  schema,
+  mine,
+  onExplore,
+}: {
+  schema: Schema;
+  mine: boolean;
+  onExplore: () => void;
+}) {
   const { t } = useTranslation();
   const name = useTypeName()(schema);
-  const q = useItems(schema.name);
+  const q = useItems(schema.name, mine);
+  const { data: user } = $api.useQuery('get', '/api/user/me');
+  const ratings = useViewerRatings().data ?? [];
   const sentinel = useNearEnd(
     q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError,
     q.fetchNextPage,
@@ -117,17 +163,26 @@ function AllItems({ schema }: { schema: Schema }) {
   if (q.isPending) return <Spinner />;
   if (!q.data) return <LoadError message={t('failedToLoadItems')} onRetry={() => q.refetch()} />;
   if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <TypeIcon schema={schema} />
-        <p className="text-lg font-semibold">{t('noItemsAvailable', { itemType: name })}</p>
-        <p className="text-muted-foreground">{t('addFirstItem', { itemType: name })}</p>
-        <Button asChild>
-          <Link to="/items/$itemType/create" params={{ itemType: schema.name }}>
-            {t('addFirstItemButton', { itemType: name })}
-          </Link>
-        </Button>
-      </div>
+    return mine ? (
+      <EmptyPanel
+        schema={schema}
+        title={t('yourListEmpty', { itemType: name })}
+        message={t('rateItemsToBuild', { itemType: name })}
+        action={<Button onClick={onExplore}>{t('exploreItems', { itemType: name })}</Button>}
+      />
+    ) : (
+      <EmptyPanel
+        schema={schema}
+        title={t('noItemsAvailable', { itemType: name })}
+        message={t('addFirstItem', { itemType: name })}
+        action={
+          <Button asChild>
+            <Link to="/items/$itemType/create" params={{ itemType: schema.name }}>
+              {t('addFirstItemButton', { itemType: name })}
+            </Link>
+          </Button>
+        }
+      />
     );
   }
   return (
@@ -138,7 +193,13 @@ function AllItems({ schema }: { schema: Schema }) {
             key={item.id}
             item={item}
             schema={schema}
-            aside={<CommunityBadge itemId={item.id} />}
+            aside={
+              mine ? (
+                <MyListBadges badges={ratingBadges(ratings, item.id, user?.ID ?? 0)} />
+              ) : (
+                <CommunityBadge itemId={item.id} />
+              )
+            }
           />
         ))}
       </div>
@@ -150,8 +211,66 @@ function AllItems({ schema }: { schema: Schema }) {
       {!q.hasNextPage && (
         <p className="py-4 text-center text-sm text-muted-foreground">{t('allItemsLoaded')}</p>
       )}
-      <AddButton schema={schema} name={name} />
+      {!mine && <AddButton schema={schema} name={name} />}
     </>
+  );
+}
+
+/** LIST-01/13, NAV-08: All / My list tabs (the choice is remembered per type) and the refresh button. */
+function ListTabs({ schema }: { schema: Schema }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const schemas = useSchemas();
+  const ratings = useViewerRatings();
+  const [tab, setTab] = useState(rememberedTab(schema.name));
+  const [refreshing, setRefreshing] = useState(false);
+  const choose = (value: string) => {
+    const next = value === 'mine' ? 'mine' : 'all';
+    rememberTab(schema.name, next);
+    setTab(next);
+  };
+  // LIST-13: schema, the active list from page 1, community stats and viewer ratings.
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.allSettled([
+      schemas.refetch(),
+      qc.resetQueries({ queryKey: itemsKey(schema.name, tab === 'mine'), exact: true }),
+      qc.invalidateQueries({ queryKey: ['get', '/api/stats/community/{id}'] }),
+      ratings.refetch(),
+    ]);
+    setRefreshing(false);
+  };
+  return (
+    <Tabs value={tab} onValueChange={choose}>
+      <div className="mb-4 flex items-center gap-2">
+        <TabsList className="flex-1">
+          <TabsTrigger value="all" className="flex-1">
+            <List aria-hidden />
+            {t('allItemsTab')}
+          </TabsTrigger>
+          <TabsTrigger value="mine" className="flex-1">
+            <Bookmark aria-hidden />
+            {t('myItemsTab')}
+          </TabsTrigger>
+        </TabsList>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('refresh')}
+          title={t('refresh')}
+          disabled={refreshing}
+          onClick={refresh}
+        >
+          <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
+        </Button>
+      </div>
+      <TabsContent value="all">
+        <ItemsTab schema={schema} mine={false} onExplore={() => choose('all')} />
+      </TabsContent>
+      <TabsContent value="mine">
+        <ItemsTab schema={schema} mine onExplore={() => choose('all')} />
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -182,21 +301,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
       ) : !schema ? (
         <ComingSoon name={name} />
       ) : (
-        <Tabs defaultValue="all">
-          <TabsList className="mb-4 w-full">
-            <TabsTrigger value="all" className="flex-1">
-              <List aria-hidden />
-              {t('allItemsTab')}
-            </TabsTrigger>
-            <TabsTrigger value="mine" className="flex-1" disabled>
-              <Bookmark aria-hidden />
-              {t('myItemsTab')}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="all">
-            <AllItems schema={schema} />
-          </TabsContent>
-        </Tabs>
+        <ListTabs key={schema.name} schema={schema} />
       )}
     </Screen>
   );

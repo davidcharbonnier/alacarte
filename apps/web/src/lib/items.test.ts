@@ -1,6 +1,6 @@
 import type { components } from '@alacarte/api-client';
 import { describe, expect, it } from 'vitest';
-import { mergePages, nextPage } from './items';
+import { itemsKey, mergePages, nextPage, rememberedTab, rememberTab } from './items';
 
 type ItemPage = components['schemas']['ItemPage'];
 const item = (id: number) => ({ id, name: `n${id}`, schema_type: 'wine', user_id: 1 }) as never;
@@ -31,5 +31,21 @@ describe('nextPage', () => {
     expect(nextPage(page(1, [1, 2]))).toBe(2);
     expect(nextPage(page(3, [5, 6]))).toBeUndefined();
     expect(nextPage(page(1, [], 0))).toBeUndefined();
+  });
+});
+
+describe('NAV-08 remembered tab', () => {
+  it('defaults to All and remembers the choice per type', () => {
+    expect(rememberedTab('wine')).toBe('all');
+    rememberTab('wine', 'mine');
+    expect(rememberedTab('wine')).toBe('mine');
+    expect(rememberedTab('gin')).toBe('all');
+  });
+});
+
+describe('LIST-07 list keys', () => {
+  it('keeps the rated list apart from the all list', () => {
+    expect(itemsKey('wine', true)[2]).toMatchObject({ params: { query: { rated: true } } });
+    expect(itemsKey('wine', false)[2]).not.toHaveProperty('params.query.rated');
   });
 });
