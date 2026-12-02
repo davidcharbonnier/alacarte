@@ -56,7 +56,7 @@ Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigat
 - M[x] W[x] NAV-05 Unknown routes show an error screen with the error text. Flutter shows a developer placeholder here; the rewrite needs a real user-facing not-found screen (**decision D-12**).
 - M[ ] W[x] NAV-06 Back behavior: pop when the stack allows, otherwise go to a fixed parent. Parents: item list → hub; item detail → item list; create/edit item → pop; rating create/edit/delete → item detail (fallback item list); settings → hub; privacy → hub (Settings opens it with `go`, so there is nothing to pop; the rewrite may choose Settings).
 - M[ ] W[ ] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces.
-- M[ ] W[ ] NAV-08 Tab choice on the item list (All / My list) is remembered per item type for the session.
+- M[x] W[ ] NAV-08 Tab choice on the item list (All / My list) is remembered per item type for the session.
 
 ## 3. Startup
 
@@ -132,22 +132,22 @@ Source: `utils/appbar_helper.dart`.
 
 Source: `screens/items/item_type_screen.dart`, `widgets/items/item_image.dart`, `models/dynamic_item.dart`, `providers/dynamic_item_provider.dart`.
 
-- M[ ] W[x] LIST-01 App bar: back arrow (`backToHub`) to `/home`; title is a type switcher with the type icon, localized name and a dropdown arrow; avatar menu; two tabs `allItemsTab` (list icon) and `myItemsTab` (bookmark icon).
+- M[x] W[x] LIST-01 App bar: back arrow (`backToHub`) to `/home`; title is a type switcher with the type icon, localized name and a dropdown arrow; avatar menu; two tabs `allItemsTab` (list icon) and `myItemsTab` (bookmark icon).
 - M[x] W[x] LIST-02 Type switcher offers cheese, gin, wine, coffee, chili-sauce with per-type icon, highlighting the current one; selecting another replaces the route. **(decision D-04: build it from active schemas, not a fixed list.)**
 - M[x] W[x] LIST-03 Inactive or unknown schema shows a `comingSoon` panel instead of the list. Adding an item for an unsupported schema returns to the hub. Mobile: the comingSoon panel; returning to the hub from create for an unsupported schema is #130.
 - M[ ] W[ ] LIST-04 Search and filter card above both tabs (section 9).
 - M[x] W[x] LIST-05 Floating add button on the All tab only, tooltip `addItem(<type>)`, pushes the create form (section 11).
 - M[x] W[x] LIST-06 **All tab.** Items from `GET /api/items/:type`, 20 per page, in server order. Infinite scroll: load the next page when within 200 px of the end; spinner row while loading; `All items loaded` footer at the end (localize, D-08). Bottom padding of 96 px so the add button never covers the last card.
-- M[ ] W[ ] LIST-07 **My list tab.** Items from `GET /api/items/:type?rated=true`, 20 per page, same infinite scroll. Loaded on first switch to the tab, and again when the tab is revisited while the list is empty or has more pages. Shows items the user rated first, then items only shared with the user (ordered personal first, then shared-only). It does not reload after a new rating once loaded with no more pages (the item shows after pull-to-refresh), and opening the screen with My list as the remembered tab loads nothing until the tab is changed.
+- M[x] W[ ] LIST-07 **My list tab.** Items from `GET /api/items/:type?rated=true`, 20 per page, same infinite scroll. Loaded on first switch to the tab, and again when the tab is revisited while the list is empty or has more pages. Shows items the user rated first, then items only shared with the user (ordered personal first, then shared-only). It does not reload after a new rating once loaded with no more pages (the item shows after pull-to-refresh), and opening the screen with My list as the remembered tab loads nothing until the tab is changed. **Decision (default, mobile):** load My list when it is the remembered tab at open; Flutter's empty start is a defect.
 - M[x] W[x] LIST-08 Item card: image (60 px) or type icon placeholder; bold title; optional badge (the schema field flagged `display.badge`); subtitle (field flagged `display.secondary`, else `display.primary` when it is not `name`). Tap → item detail.
 - M[x] W[x] LIST-09 All-tab card right side: community badge `avg (count)` in orange (one decimal), `0` in grey when nobody rated, loading or failed (Flutter never shows `--` here). Stats are fetched for the visible item IDs only (see CACHE-03).
-- M[ ] W[ ] LIST-10 My-list card right side: personal rating badge (person icon, grade to one decimal, deep purple) when the user rated; recommendation badge (count of ratings from others visible to the user, green) when applicable.
+- M[x] W[ ] LIST-10 My-list card right side: personal rating badge (person icon, grade to one decimal, deep purple) when the user rated; recommendation badge (count of ratings from others visible to the user, green) when applicable.
 - M[x] W[x] LIST-11 Empty All tab: `noItemsAvailable(type)`, `addFirstItem`, button `addFirstItemButton(type)` → create form.
-- M[ ] W[ ] LIST-12 Empty My list: `yourListEmpty(type)`, `rateItemsToBuild`, button `exploreItems(type)` → switches to the All tab.
-- M[ ] W[ ] LIST-13 Pull-to-refresh on the All tab clears the stats and ratings caches, refreshes the schema, reloads page 1, refreshes ratings. On My list it refreshes the schema, resets and reloads the rated list, refreshes ratings.
-- M[ ] W[x] LIST-14 Ratings are refreshed when the screen opens (served from the 5-minute cache when fresh, D-28).
+- M[x] W[ ] LIST-12 Empty My list: `yourListEmpty(type)`, `rateItemsToBuild`, button `exploreItems(type)` → switches to the All tab.
+- M[x] W[ ] LIST-13 Pull-to-refresh on the All tab clears the stats and ratings caches, refreshes the schema, reloads page 1, refreshes ratings. On My list it refreshes the schema, resets and reloads the rated list, refreshes ratings.
+- M[x] W[x] LIST-14 Ratings are refreshed when the screen opens (served from the 5-minute cache when fresh, D-28).
 - M[x] W[x] LIST-15 No sorting controls: order is whatever the API returns. (If the new API changes default order, record it as a change.)
-- M[ ] W[ ] LIST-16 The ratings used to build the badges come from the signed-in user's viewer ratings; Flutter's ratings carry only an item ID, so it must guess the type **(decision D-05: solved in the API by #116, each rating carries its item `id`, `name`, `schema_id` and `user_id`; match by `schema_id` mapped to the type through the schemas. Needs #116 merged.)**
+- M[x] W[ ] LIST-16 The ratings used to build the badges come from the signed-in user's viewer ratings; Flutter's ratings carry only an item ID, so it must guess the type **(decision D-05: solved in the API by #116, each rating carries its item `id`, `name`, `schema_id` and `user_id`; match by `schema_id` mapped to the type through the schemas. Needs #116 merged.)**
 
 ## 9. Search and filters
 

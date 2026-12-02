@@ -11,42 +11,70 @@ import {
   mergePages,
   nextPage,
   PAGE_SIZE,
+  personalFirst,
   SCHEMAS_KEY,
   STALE_TIME,
+  VIEWER_RATINGS_KEY,
 } from '../lib/items';
+import { useViewerRatings } from '../lib/ratings';
 import type { SchemaSummary } from '../lib/schemas';
 import { spacing, useTheme } from '../theme';
 import { Button } from './button';
 import { Icon } from './icon';
-import { ItemCard } from './item-card';
+import { CommunityBadge, ItemCard, RatingAside } from './item-card';
+import { StatePanel } from './state-panel';
 
 // LIST-05/06: the add button never covers the last card.
 const ADD_BUTTON_PADDING = 96;
 
 const Gap = () => <View style={{ height: spacing.md }} />;
 
-/** All tab of the item list (LIST-05, 06, 09, 11, 13): paged items, add button, states. */
-export function AllItems({ schema }: { schema: SchemaSummary }) {
+/**
+ * A tab of the item list: All (LIST-05, 06, 09, 11, 13: paged items, community badges, add
+ * button) or, with `rated`, My list (LIST-07, 10, 12, 13: `rated=true` items, own and
+ * recommendation badges, `onExplore` leads back to All, no add button).
+ */
+export function AllItems({
+  schema,
+  rated,
+  onExplore,
+}: {
+  schema: SchemaSummary;
+  rated?: boolean;
+  onExplore?: () => void;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const type = schema.name;
-  const init = { params: { path: { type }, query: { per_page: PAGE_SIZE } } };
+  const init = {
+    params: { path: { type }, query: { per_page: PAGE_SIZE, ...(rated && { rated: true }) } },
+  };
   const query = $api.useInfiniteQuery('get', '/api/items/{type}', init, {
     pageParamName: 'page',
     initialPageParam: 1,
     getNextPageParam: nextPage,
     staleTime: STALE_TIME,
   });
-  const items = useMemo(() => mergePages(query.data?.pages), [query.data]);
+  // LIST-14: reading the viewer ratings here warms their cache on open (and badges My list).
+  const { ratings, userId } = useViewerRatings();
+  const items = useMemo(() => {
+    const merged = mergePages(query.data?.pages);
+    if (!rated) return merged;
+    // shortcut: personal-first only reorders the loaded pages, so a later page can move rows up; upgrade when the API sorts it.
+    return personalFirst(
+      merged,
+      new Set(ratings.filter((r) => r.user_id === userId).map((r) => r.item_id)),
+    );
+  }, [query.data, rated, ratings, userId]);
   const itemLabel = schema.display_name;
   const create = () =>
     router.push({ pathname: '/items/[itemType]/create', params: { itemType: type } });
 
-  // LIST-13: clear the stats, refresh the schemas and reload page 1 only (the other pages reload
-  // as the user scrolls again).
+  // LIST-13: reload page 1 only (the other pages reload as the user scrolls again), refresh the
+  // schemas and the ratings, and on the All tab the community stats.
   async function refresh() {
     setRefreshing(true);
     const { queryKey } = $api.queryOptions('get', '/api/items/{type}', init);
@@ -57,25 +85,20 @@ export function AllItems({ schema }: { schema: SchemaSummary }) {
     await Promise.all([
       query.refetch(),
       queryClient.invalidateQueries({ queryKey: SCHEMAS_KEY }),
-      queryClient.invalidateQueries({ queryKey: COMMUNITY_KEY }),
+      queryClient.invalidateQueries({ queryKey: VIEWER_RATINGS_KEY }),
+      !rated && queryClient.invalidateQueries({ queryKey: COMMUNITY_KEY }),
     ]);
     setRefreshing(false);
   }
 
   if (!query.data) {
     return query.isError ? (
-      <View
-        style={{
-          alignItems: 'center',
-          gap: spacing.md,
-          padding: spacing.md,
-          paddingTop: spacing.xl,
-        }}
-      >
-        <Icon name="error-outline" size={64} color={theme.destructive} />
-        <Text style={{ color: theme.foreground }}>{t('failedToLoadItems')}</Text>
-        <Button label={t('retry')} onPress={() => query.refetch()} />
-      </View>
+      <StatePanel
+        error
+        icon="error-outline"
+        title={t('failedToLoadItems')}
+        action={{ label: t('retry'), onPress: () => query.refetch() }}
+      />
     ) : (
       <ActivityIndicator
         testID="items-spinner"
@@ -96,6 +119,13 @@ export function AllItems({ schema }: { schema: SchemaSummary }) {
           <ItemCard
             item={item}
             schema={schema}
+            aside={
+              rated ? (
+                <RatingAside item={item} ratings={ratings} userId={userId} />
+              ) : (
+                <CommunityBadge itemId={item.id} />
+              )
+            }
             onPress={() =>
               router.push({
                 pathname: '/items/[itemType]/[itemId]',
@@ -122,16 +152,24 @@ export function AllItems({ schema }: { schema: SchemaSummary }) {
         }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListEmptyComponent={
-          <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.xl }}>
-            <Icon name="inbox" size={64} color={theme.mutedForeground} />
-            <Text style={{ color: theme.foreground, fontSize: 18, fontWeight: '600' }}>
-              {t('noItemsAvailable', { itemType: itemLabel })}
-            </Text>
-            <Text style={{ color: theme.mutedForeground, textAlign: 'center' }}>
-              {t('addFirstItem', { itemType: itemLabel })}
-            </Text>
-            <Button label={t('addFirstItemButton', { itemType: itemLabel })} onPress={create} />
-          </View>
+          rated ? (
+            <StatePanel
+              icon="bookmark-border"
+              title={t('yourListEmpty', { itemType: itemLabel })}
+              message={t('rateItemsToBuild', { itemType: itemLabel })}
+              action={{
+                label: t('exploreItems', { itemType: itemLabel }),
+                onPress: () => onExplore?.(),
+              }}
+            />
+          ) : (
+            <StatePanel
+              icon="inbox"
+              title={t('noItemsAvailable', { itemType: itemLabel })}
+              message={t('addFirstItem', { itemType: itemLabel })}
+              action={{ label: t('addFirstItemButton', { itemType: itemLabel }), onPress: create }}
+            />
+          )
         }
         ListFooterComponent={
           items.length === 0 ? null : (
@@ -147,24 +185,26 @@ export function AllItems({ schema }: { schema: SchemaSummary }) {
           )
         }
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('addItem', { itemType: itemLabel })}
-        onPress={create}
-        style={{
-          position: 'absolute',
-          right: spacing.md,
-          bottom: spacing.md,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.primary,
-        }}
-      >
-        <Icon name="add" color={theme.primaryForeground} />
-      </Pressable>
+      {!rated && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('addItem', { itemType: itemLabel })}
+          onPress={create}
+          style={{
+            position: 'absolute',
+            right: spacing.md,
+            bottom: spacing.md,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.primary,
+          }}
+        >
+          <Icon name="add" color={theme.primaryForeground} />
+        </Pressable>
+      )}
     </View>
   );
 }
