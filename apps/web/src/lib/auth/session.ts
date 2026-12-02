@@ -27,12 +27,12 @@ export function setToken(token: string) {
   sessionStorage.setItem(KEY, token);
 }
 
-/** Drops the JWT and reloads on the sign-in page, which also clears every in-memory cache. */
+/** Drops the JWT and reloads on /auth, which also clears every in-memory cache. */
 export function signOut() {
   try {
     sessionStorage.removeItem(KEY);
   } catch {
     // storage unavailable: nothing to remove
   }
-  location.assign('/login');
+  location.assign('/auth');
 }

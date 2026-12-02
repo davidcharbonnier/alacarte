@@ -11,8 +11,8 @@ client.use({
     if (token) request.headers.set('Authorization', `Bearer ${token}`);
     return request;
   },
-  // An expired or revoked JWT ends the session (AUTH-14). On /login a 401 is a failed sign-in: no reload loop.
+  // An expired or revoked JWT ends the session (AUTH-14). On /auth a 401 is a failed sign-in: no reload loop.
   onResponse({ response }) {
-    if (response.status === 401 && location.pathname !== '/login') signOut();
+    if (response.status === 401 && location.pathname !== '/auth') signOut();
   },
 });

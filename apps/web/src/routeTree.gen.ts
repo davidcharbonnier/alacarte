@@ -9,54 +9,213 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as R404RouteImport } from './routes/404'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as SetupRouteImport } from './routes/setup'
+import { Route as AppHomeRouteImport } from './routes/_app.home'
+import { Route as AppPrivacyRouteImport } from './routes/_app.privacy'
+import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppItemsItemTypeIndexRouteImport } from './routes/_app.items.$itemType.index'
+import { Route as AppItemsItemTypeItemIdRouteImport } from './routes/_app.items.$itemType.$itemId'
+import { Route as AppItemsItemTypeCreateRouteImport } from './routes/_app.items.$itemType.create'
+import { Route as AppRatingEditRatingIdRouteImport } from './routes/_app.rating.edit.$ratingId'
+import { Route as AppItemsItemTypeEditItemIdRouteImport } from './routes/_app.items.$itemType.edit.$itemId'
+import { Route as AppRatingCreateItemTypeItemIdRouteImport } from './routes/_app.rating.create.$itemType.$itemId'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R404Route = R404RouteImport.update({
+  id: '/404',
+  path: '/404',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPrivacyRoute = AppPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppItemsItemTypeIndexRoute = AppItemsItemTypeIndexRouteImport.update({
+  id: '/items/$itemType/',
+  path: '/items/$itemType/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppItemsItemTypeItemIdRoute = AppItemsItemTypeItemIdRouteImport.update({
+  id: '/items/$itemType/$itemId',
+  path: '/items/$itemType/$itemId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppItemsItemTypeCreateRoute = AppItemsItemTypeCreateRouteImport.update({
+  id: '/items/$itemType/create',
+  path: '/items/$itemType/create',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRatingEditRatingIdRoute = AppRatingEditRatingIdRouteImport.update({
+  id: '/rating/edit/$ratingId',
+  path: '/rating/edit/$ratingId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppItemsItemTypeEditItemIdRoute =
+  AppItemsItemTypeEditItemIdRouteImport.update({
+    id: '/items/$itemType/edit/$itemId',
+    path: '/items/$itemType/edit/$itemId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRatingCreateItemTypeItemIdRoute =
+  AppRatingCreateItemTypeItemIdRouteImport.update({
+    id: '/rating/create/$itemType/$itemId',
+    path: '/rating/create/$itemType/$itemId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
-  '/login': typeof LoginRoute
+  '/': typeof IndexRoute
+  '/404': typeof R404Route
+  '/auth': typeof AuthRoute
+  '/setup': typeof SetupRoute
+  '/home': typeof AppHomeRoute
+  '/privacy': typeof AppPrivacyRoute
+  '/settings': typeof AppSettingsRoute
+  '/items/$itemType/$itemId': typeof AppItemsItemTypeItemIdRoute
+  '/items/$itemType/create': typeof AppItemsItemTypeCreateRoute
+  '/rating/edit/$ratingId': typeof AppRatingEditRatingIdRoute
+  '/items/$itemType/': typeof AppItemsItemTypeIndexRoute
+  '/items/$itemType/edit/$itemId': typeof AppItemsItemTypeEditItemIdRoute
+  '/rating/create/$itemType/$itemId': typeof AppRatingCreateItemTypeItemIdRoute
 }
 export interface FileRoutesByTo {
-  '/login': typeof LoginRoute
-  '/': typeof AppIndexRoute
+  '/': typeof IndexRoute
+  '/404': typeof R404Route
+  '/auth': typeof AuthRoute
+  '/setup': typeof SetupRoute
+  '/home': typeof AppHomeRoute
+  '/privacy': typeof AppPrivacyRoute
+  '/settings': typeof AppSettingsRoute
+  '/items/$itemType/$itemId': typeof AppItemsItemTypeItemIdRoute
+  '/items/$itemType/create': typeof AppItemsItemTypeCreateRoute
+  '/rating/edit/$ratingId': typeof AppRatingEditRatingIdRoute
+  '/items/$itemType': typeof AppItemsItemTypeIndexRoute
+  '/items/$itemType/edit/$itemId': typeof AppItemsItemTypeEditItemIdRoute
+  '/rating/create/$itemType/$itemId': typeof AppRatingCreateItemTypeItemIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/404': typeof R404Route
   '/_app': typeof AppRouteWithChildren
-  '/login': typeof LoginRoute
-  '/_app/': typeof AppIndexRoute
+  '/auth': typeof AuthRoute
+  '/setup': typeof SetupRoute
+  '/_app/home': typeof AppHomeRoute
+  '/_app/privacy': typeof AppPrivacyRoute
+  '/_app/settings': typeof AppSettingsRoute
+  '/_app/items/$itemType/$itemId': typeof AppItemsItemTypeItemIdRoute
+  '/_app/items/$itemType/create': typeof AppItemsItemTypeCreateRoute
+  '/_app/rating/edit/$ratingId': typeof AppRatingEditRatingIdRoute
+  '/_app/items/$itemType/': typeof AppItemsItemTypeIndexRoute
+  '/_app/items/$itemType/edit/$itemId': typeof AppItemsItemTypeEditItemIdRoute
+  '/_app/rating/create/$itemType/$itemId': typeof AppRatingCreateItemTypeItemIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths:
+    | '/'
+    | '/404'
+    | '/auth'
+    | '/setup'
+    | '/home'
+    | '/privacy'
+    | '/settings'
+    | '/items/$itemType/$itemId'
+    | '/items/$itemType/create'
+    | '/rating/edit/$ratingId'
+    | '/items/$itemType/'
+    | '/items/$itemType/edit/$itemId'
+    | '/rating/create/$itemType/$itemId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/'
-  id: '__root__' | '/_app' | '/login' | '/_app/'
+  to:
+    | '/'
+    | '/404'
+    | '/auth'
+    | '/setup'
+    | '/home'
+    | '/privacy'
+    | '/settings'
+    | '/items/$itemType/$itemId'
+    | '/items/$itemType/create'
+    | '/rating/edit/$ratingId'
+    | '/items/$itemType'
+    | '/items/$itemType/edit/$itemId'
+    | '/rating/create/$itemType/$itemId'
+  id:
+    | '__root__'
+    | '/'
+    | '/404'
+    | '/_app'
+    | '/auth'
+    | '/setup'
+    | '/_app/home'
+    | '/_app/privacy'
+    | '/_app/settings'
+    | '/_app/items/$itemType/$itemId'
+    | '/_app/items/$itemType/create'
+    | '/_app/rating/edit/$ratingId'
+    | '/_app/items/$itemType/'
+    | '/_app/items/$itemType/edit/$itemId'
+    | '/_app/rating/create/$itemType/$itemId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  R404Route: typeof R404Route
   AppRoute: typeof AppRouteWithChildren
-  LoginRoute: typeof LoginRoute
+  AuthRoute: typeof AuthRoute
+  SetupRoute: typeof SetupRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/404': {
+      id: '/404'
+      path: '/404'
+      fullPath: '/404'
+      preLoaderRoute: typeof R404RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -64,36 +223,118 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/privacy': {
+      id: '/_app/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof AppPrivacyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/items/$itemType/': {
+      id: '/_app/items/$itemType/'
+      path: '/items/$itemType'
+      fullPath: '/items/$itemType/'
+      preLoaderRoute: typeof AppItemsItemTypeIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/items/$itemType/$itemId': {
+      id: '/_app/items/$itemType/$itemId'
+      path: '/items/$itemType/$itemId'
+      fullPath: '/items/$itemType/$itemId'
+      preLoaderRoute: typeof AppItemsItemTypeItemIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/items/$itemType/create': {
+      id: '/_app/items/$itemType/create'
+      path: '/items/$itemType/create'
+      fullPath: '/items/$itemType/create'
+      preLoaderRoute: typeof AppItemsItemTypeCreateRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rating/edit/$ratingId': {
+      id: '/_app/rating/edit/$ratingId'
+      path: '/rating/edit/$ratingId'
+      fullPath: '/rating/edit/$ratingId'
+      preLoaderRoute: typeof AppRatingEditRatingIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/items/$itemType/edit/$itemId': {
+      id: '/_app/items/$itemType/edit/$itemId'
+      path: '/items/$itemType/edit/$itemId'
+      fullPath: '/items/$itemType/edit/$itemId'
+      preLoaderRoute: typeof AppItemsItemTypeEditItemIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rating/create/$itemType/$itemId': {
+      id: '/_app/rating/create/$itemType/$itemId'
+      path: '/rating/create/$itemType/$itemId'
+      fullPath: '/rating/create/$itemType/$itemId'
+      preLoaderRoute: typeof AppRatingCreateItemTypeItemIdRouteImport
       parentRoute: typeof AppRoute
     }
   }
 }
 
 interface AppRouteChildren {
-  AppIndexRoute: typeof AppIndexRoute
+  AppHomeRoute: typeof AppHomeRoute
+  AppPrivacyRoute: typeof AppPrivacyRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppItemsItemTypeItemIdRoute: typeof AppItemsItemTypeItemIdRoute
+  AppItemsItemTypeCreateRoute: typeof AppItemsItemTypeCreateRoute
+  AppRatingEditRatingIdRoute: typeof AppRatingEditRatingIdRoute
+  AppItemsItemTypeIndexRoute: typeof AppItemsItemTypeIndexRoute
+  AppItemsItemTypeEditItemIdRoute: typeof AppItemsItemTypeEditItemIdRoute
+  AppRatingCreateItemTypeItemIdRoute: typeof AppRatingCreateItemTypeItemIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppIndexRoute: AppIndexRoute,
+  AppHomeRoute: AppHomeRoute,
+  AppPrivacyRoute: AppPrivacyRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppItemsItemTypeItemIdRoute: AppItemsItemTypeItemIdRoute,
+  AppItemsItemTypeCreateRoute: AppItemsItemTypeCreateRoute,
+  AppRatingEditRatingIdRoute: AppRatingEditRatingIdRoute,
+  AppItemsItemTypeIndexRoute: AppItemsItemTypeIndexRoute,
+  AppItemsItemTypeEditItemIdRoute: AppItemsItemTypeEditItemIdRoute,
+  AppRatingCreateItemTypeItemIdRoute: AppRatingCreateItemTypeItemIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  R404Route: R404Route,
   AppRoute: AppRouteWithChildren,
-  LoginRoute: LoginRoute,
+  AuthRoute: AuthRoute,
+  SetupRoute: SetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

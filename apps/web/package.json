@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@alacarte/api-client": "workspace:*",
+    "@alacarte/domain": "workspace:*",
     "@alacarte/i18n": "workspace:*",
     "@alacarte/ui": "workspace:*",
     "@react-oauth/google": "^0.12.2",
