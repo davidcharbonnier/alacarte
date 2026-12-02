@@ -50,7 +50,7 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 | `/` | redirect to `/home` | | |
 | `/auth` | sign-in | | no |
 | `/setup` | stub | none | no |
-| `/home` | placeholder | | yes |
+| `/home` | home hub | | yes |
 | `/items/$itemType` | stub | `/home` | yes |
 | `/items/$itemType/create` | stub | list (pop first) | no |
 | `/items/$itemType/edit/$itemId` | stub | detail | no |
