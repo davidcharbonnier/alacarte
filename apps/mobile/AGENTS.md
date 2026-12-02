@@ -19,7 +19,9 @@ Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`.
 - Variants: `APP_VARIANT=debug` at `expo prebuild` / `expo config` time → `applicationId` `com.alacarte.alc_client.debug`, label `À la carte (Debug)` (Flutter's debug build). Unset → release identity, unchanged. The variant is baked into the generated `android/` project, so re-run prebuild (`--clean`) when switching. Each variant needs its own Android OAuth client: [`docs/mobile/README.md`](../../docs/mobile/README.md#debug-and-release-variants)
 - Signing: `plugins/with-release-signing.js` reads `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` at Gradle time (CI maps them from the `CLIENT_KEYSTORE_*` / `CLIENT_KEY_*` secrets); unset → debug keystore
 - Config: `EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_GOOGLE_CLIENT_ID` (web client ID), read only in `src/lib/config.ts`, which throws when one is missing. `process.env.EXPO_PUBLIC_*` accesses must stay literal (Metro inlines them)
-- UI kit: hand-rolled primitives on plain React Native and the `theme.ts` tokens; no `react-native-paper` or other component library (inventory DSN-09)
+- UI kit: hand-rolled primitives in `src/components/` on plain React Native and the `theme.ts` tokens; no `react-native-paper` or other component library (inventory DSN-09). Primitives: `Screen`, `Card`, `Button`, `TextField`, `Avatar`, `Icon`, `ToastProvider`/`useToast`, `ConfirmDialog`. List and usage: [`docs/mobile/README.md`](../../docs/mobile/README.md#ui-primitives)
+- Theme: `ThemeProvider` (root layout) holds the `system`/`light`/`dark` preference in memory; `useTheme()` for colors, `useThemePreference()` for the override; the settings slice persists it (SET-02). Spacing, radii and the 600 px / 500 px widths are exported from `theme.ts`
+- Icons: `@expo/vector-icons` MaterialIcons through `Icon`; API schema icon names go through `materialIconName` (`src/lib/icons.ts`); images use `expo-image`
 - Routing: Expo Router in `src/app/`; the root layout gates screens with `Stack.Protected` on the token from `useAuth()`
 - Data: one `$api`/`client` pair from `@alacarte/api-client` in `src/lib/api.ts`; queries are persisted to MMKV (`src/lib/storage.ts`) and cleared on sign-out. The persisted cache only speeds up startup: the app is blocked whenever it is offline or the server is unreachable (OFF-05, decision D-03; blocking is a later feature PR)
 - Auth: Google ID token + access token → `POST /auth/google` → JWT in `expo-secure-store` (`src/lib/token.ts`) only; a 401 response signs the user out. Google SDK calls stay in `src/lib/google.ts`
@@ -27,7 +29,7 @@ Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`.
 
 ## Work Guidance
 
-- Add a screen: file in `src/app/`, text via `useTranslation()`, colors via `useTheme()`
+- Add a screen: file in `src/app/`, wrapped in `Screen`, text via `useTranslation()`, colors via `useTheme()`, user feedback via `useToast()` and `ConfirmDialog`
 - Add a message: both catalogs in `packages/i18n` (see its AGENTS.md)
 - Needs a new native module: add it as a dependency and, if it has one, its config plugin to `app.config.ts`; mock it in `jest.setup.js`
 - Dependency versions follow the Expo SDK: use `pnpm exec expo install <pkg>`; `react-native-reanimated` and `react-native-worklets` are direct dependencies only to pin the Expo-compatible versions (pnpm would auto-install the latest peers and the Gradle build fails on the version check)

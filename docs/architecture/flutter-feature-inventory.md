@@ -18,8 +18,8 @@ Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of
 Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.dart`, [`android/app/build.gradle.kts`](../../legacy/client-flutter/android/app/build.gradle.kts), [`android/app/src/main/AndroidManifest.xml`](../../legacy/client-flutter/android/app/src/main/AndroidManifest.xml).
 
 - M[x] W[ ] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`.
-- M[ ] W[ ] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
-- M[ ] W[ ] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
+- M[x] W[ ] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
+- M[x] W[ ] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
 - [ ] APP-04 [M] Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16). Web has no connectivity gate (**decision D-W1**).
 - [x] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`.
 - [ ] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
@@ -325,25 +325,25 @@ Source: `l10n/app_en.arb`, `l10n/app_fr.arb`, `providers/locale_provider.dart`, 
 
 Source: `utils/notification_helper.dart`, [`docs/client/features/notification-system.md`](../client/features/notification-system.md).
 
-- M[ ] W[ ] FEED-01 Success toast: green, check icon, 2 s, floating.
-- M[ ] W[ ] FEED-02 Error toast: orange, 3 s, `Dismiss` action.
-- M[ ] W[ ] FEED-03 Loading toast: blue with spinner, stays until replaced or cleared (30 s cap).
-- M[ ] W[ ] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image).
+- M[x] W[ ] FEED-01 Success toast: green, check icon, 2 s, floating.
+- M[x] W[ ] FEED-02 Error toast: orange, 3 s, `Dismiss` action.
+- M[x] W[ ] FEED-03 Loading toast: blue with spinner, stays until replaced or cleared (30 s cap).
+- M[x] W[ ] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image).
 - M[ ] W[ ] FEED-05 Every failing network action shows a user-readable message; none fail silently except where noted (Google sign-out, community stats, avatar images, image delete, item-detail share/delete (D-24), token validation errors at startup that sign the user out, D-15).
 
 ## 20. Design tokens and presentation
 
 Source: `utils/constants.dart`, `utils/schema_icon_utils.dart`, `models/rateable_item.dart`.
 
-- M[ ] W[ ] DSN-01 Semantic colors: personal rating = deep purple, recommendation = green, community = orange, error = red, success = green, warning = orange.
-- M[ ] W[ ] DSN-02 Spacing scale 4 / 8 / 16 / 24 / 32 / 48, radii 2 / 4 / 8 / 12 / 16, content max width 600. (Visual values may be translated to the shared `packages/ui` tokens; the hierarchy must stay.)
+- M[x] W[ ] DSN-01 Semantic colors: personal rating = deep purple, recommendation = green, community = orange, error = red, success = green, warning = orange.
+- M[x] W[ ] DSN-02 Spacing scale 4 / 8 / 16 / 24 / 32 / 48, radii 2 / 4 / 8 / 12 / 16, content max width 600. (Visual values may be translated to the shared `packages/ui` tokens; the hierarchy must stay.)
 - M[ ] W[ ] DSN-03 Schema icon and color: `icon` is a Material-style name from the API (about 60 supported names, e.g. `LocalPizza`, `LocalBar`, `WineBar`, `LocalCafe`, `Whatshot`; unknown → default help icon); `color` is a hex string, falling back to grey when unparsable. Per-type icons/colors from the type helper are used (not the schema's) on the item list title and switcher, list empty state, rating-create context card, image placeholders and the image picker; only home cards and the form header use the schema's icon and color, so a new schema looks like the default in lists (D-04, HOME-09). Per-type values: cheese pizza/orange, gin bar/teal, wine wine-bar/purple, beer/amber, coffee/brown, chili-sauce fire/red, default category/grey. The Expo and web apps need an icon-name mapping table covering at least the names used by the seeded schemas.
 - M[ ] W[ ] DSN-04 Category label map: see I18N-06.
 - M[ ] W[ ] DSN-05 Light and dark variants for every screen.
-- M[ ] W[ ] DSN-06 Responsive: single-column phone layout; wide screens center the 600 px column; dialogs cap at 500 px.
+- M[x] W[ ] DSN-06 Responsive: single-column phone layout; wide screens center the 600 px column; dialogs cap at 500 px.
 - M[ ] W[ ] DSN-07 Pull-to-refresh on home, item list tabs and item detail.
 - M[ ] W[ ] DSN-08 Accessibility is not specified by Flutter beyond tooltips on icon buttons (`backToHub`, `editItemTooltip`, `showFilters`, …); keep those as accessible labels.
-- [ ] DSN-09 [M] UI kit: hand-rolled primitives on plain React Native and the `src/theme.ts` tokens (**decision, owner**). No `react-native-paper` or other component library.
+- [x] DSN-09 [M] UI kit: hand-rolled primitives on plain React Native and the `src/theme.ts` tokens (**decision, owner**). No `react-native-paper` or other component library.
 
 ## 21. API calls the client makes
 

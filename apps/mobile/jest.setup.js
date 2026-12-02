@@ -11,3 +11,8 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
   isSuccessResponse: jest.fn(),
   statusCodes: { SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED' },
 }));
+require('react-native-gesture-handler/jestSetup');
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);

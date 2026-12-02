@@ -1,30 +1,48 @@
 import { Pressable, Text } from 'react-native';
-import { useTheme } from '../theme';
+import { radii, spacing, useTheme } from '../theme';
+
+type Variant = 'primary' | 'destructive' | 'outline' | 'text';
 
 export function Button({
   label,
   onPress,
   disabled,
+  variant = 'primary',
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  variant?: Variant;
 }) {
   const theme = useTheme();
+  const filled = variant === 'primary' || variant === 'destructive';
+  const fill = variant === 'destructive' ? theme.destructive : theme.primary;
+  const onFill = variant === 'destructive' ? theme.destructiveForeground : theme.primaryForeground;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={{
-        backgroundColor: theme.primary,
-        opacity: disabled ? 0.5 : 1,
-        borderRadius: 24,
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-      }}
+      style={({ pressed }) => ({
+        backgroundColor: filled ? fill : 'transparent',
+        borderColor: theme.input,
+        borderWidth: variant === 'outline' ? 1 : 0,
+        opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+        borderRadius: radii.xl + radii.md,
+        paddingHorizontal: spacing.lg,
+        paddingVertical: spacing.sm + spacing.xs,
+        alignItems: 'center',
+      })}
     >
-      <Text style={{ color: theme.primaryForeground, fontWeight: '600' }}>{label}</Text>
+      <Text
+        style={{
+          color: filled ? onFill : variant === 'text' ? theme.primary : theme.foreground,
+          fontWeight: '600',
+        }}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

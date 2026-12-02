@@ -11,9 +11,10 @@
 | Data / startup cache | TanStack Query v5 persisted to MMKV (`src/lib/storage.ts`), 24 h `maxAge`; wiped on sign-out; speeds up startup only, the app is blocked offline (D-03) |
 | Auth | `@react-native-google-signin/google-signin` (ID token + access token) → `POST /auth/google` → JWT in `expo-secure-store` |
 | i18n | `@alacarte/i18n` + `react-i18next`; device language when `fr`/`en`, else `en` |
-| Theme | `src/theme.ts` only (mirrors the M3 tokens of `packages/ui/src/styles.css`). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |
+| Theme | `src/theme.ts` only (mirrors the M3 tokens of `packages/ui/src/styles.css`, plus the mobile-only semantic colors). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |
+| UI kit | Hand-rolled primitives on plain React Native (DSN-09), see [UI primitives](#ui-primitives); icons from `@expo/vector-icons` (MaterialIcons), images from `expo-image`, `react-native-gesture-handler` at the root |
 | Build | `expo prebuild` + Gradle in GitHub Actions. No EAS, no OTA |
-| Tests | Jest (`jest-expo`) + React Native Testing Library for auth and sign-in logic |
+| Tests | Jest (`jest-expo`) + React Native Testing Library for auth, sign-in, theme, icon mapping and toast logic |
 
 ## Configuration
 
@@ -55,6 +56,23 @@ cd apps/mobile
 pnpm exec expo config --json --type public | jq '{name, package: .android.package}'                  # release
 APP_VARIANT=debug pnpm exec expo config --json --type public | jq '{name, package: .android.package}' # debug
 ```
+
+## UI primitives
+
+Components in `src/components/`; colors, spacing and radii only from `src/theme.ts`.
+
+| Primitive | Use |
+|---|---|
+| `Screen` | Safe-area page with the centered 600 px column (APP-03); `fullBleed` for lists |
+| `Card` | Bordered surface; `onPress` makes it a button |
+| `Button` | `primary` (default), `destructive`, `outline`, `text` |
+| `TextField` | Label, `error` text, `right` suffix slot, all `TextInput` props |
+| `Avatar` | Image via `expo-image`, initials when missing or failing |
+| `Icon` | MaterialIcons glyph, themed. API schema icon names (PascalCase): `materialIconName(name)` from `src/lib/icons.ts`, unknown → `help-outline` (DSN-03) |
+| `ToastProvider` / `useToast()` | `success` 2 s, `error` 3 s with Dismiss, `loading` until replaced or `clear()` (30 s cap); one toast at a time (FEED-01..03) |
+| `ConfirmDialog` | Modal with cancel + action, 500 px cap (FEED-04, DSN-06) |
+
+Theme: `ThemeProvider` wraps the root layout; `useTheme()` returns the palette, `useThemePreference()` returns `{ preference, setPreference, scheme }` for `system` (default), `light`, `dark` (SET-02). The preference is in memory until the settings slice persists it. Semantic colors: `personal`, `recommendation`, `community`, `success`, `warning`, `info` (loading toast).
 
 ## Build an APK locally
 
