@@ -1,0 +1,302 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import ItemList from '../app/items/[itemType]';
+import { i18n } from '../lib/i18n';
+
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
+let mockParams: { itemType: string } = { itemType: 'cheese' };
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
+  useLocalSearchParams: () => mockParams,
+  Stack: {
+    // Renders the header slots the screen declares.
+    Screen: ({
+      options,
+    }: {
+      options: { headerLeft: () => ReactNode; headerTitle: () => ReactNode };
+    }) => (
+      <>
+        {options.headerLeft()}
+        {options.headerTitle()}
+      </>
+    ),
+  },
+}));
+
+const mockRefetch = jest.fn();
+const mockFetchNext = jest.fn();
+const mockSchemas = jest.fn();
+const mockItems = jest.fn();
+const mockStats = jest.fn();
+jest.mock('../lib/api', () => ({
+  $api: {
+    useQuery: (_m: string, path: string, init: unknown) =>
+      path === '/api/schemas' ? mockSchemas() : mockStats(init),
+    useInfiniteQuery: () => mockItems(),
+    queryOptions: () => ({ queryKey: ['get', '/api/items/{type}', 'k'] }),
+  },
+}));
+
+const t = (key: string, vars?: Record<string, string>) => i18n.t(key, vars ?? {});
+const schema = (name: string, extra: object = {}) => ({
+  name,
+  display_name: name.toUpperCase(),
+  icon: 'LocalPizza',
+  color: '#ff9800',
+  is_active: true,
+  fields: [
+    {
+      key: 'name',
+      label: 'Name',
+      field_type: 'text',
+      order: 1,
+      options: [],
+      display: { primary: true },
+    },
+    {
+      key: 'type',
+      label: 'Type',
+      field_type: 'text',
+      order: 2,
+      options: [],
+      display: { badge: true },
+    },
+    {
+      key: 'origin',
+      label: 'Origin',
+      field_type: 'text',
+      order: 3,
+      options: [],
+      display: { secondary: true },
+    },
+  ],
+  ...extra,
+});
+const item = (id: number, extra: object = {}) => ({
+  id,
+  name: `Item ${id}`,
+  type: 'Hard',
+  origin: 'France',
+  image_url: null,
+  ...extra,
+});
+const page = (items: object[], extra: object = {}) => ({
+  items,
+  page: 1,
+  per_page: 20,
+  total: items.length,
+  total_pages: 1,
+  ...extra,
+});
+const withItems = (pages: object[], extra: object = {}) =>
+  mockItems.mockReturnValue({
+    data: { pages, pageParams: pages.map((_, i) => i + 1) },
+    hasNextPage: false,
+    refetch: mockRefetch,
+    fetchNextPage: mockFetchNext,
+    ...extra,
+  });
+
+const queryClient = new QueryClient();
+const invalidate = jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+const mount = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <I18nextProvider i18n={i18n}>
+        <ItemList />
+      </I18nextProvider>
+    </QueryClientProvider>,
+  );
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = { itemType: 'cheese' };
+  mockSchemas.mockReturnValue({
+    data: { schemas: [schema('cheese'), schema('gin'), schema('beta', { is_active: false })] },
+    refetch: jest.fn(),
+  });
+  mockStats.mockReturnValue({ data: undefined });
+  withItems([page([item(1), item(2, { type: '' })])]);
+});
+
+describe('item list', () => {
+  it('shows cards with badge, subtitle and a grey 0 without stats (LIST-08/09)', async () => {
+    await mount();
+    expect(screen.getByText('Item 1')).toBeTruthy();
+    expect(screen.getAllByText('Hard')).toHaveLength(1);
+    expect(screen.getAllByText('France')).toHaveLength(2);
+    expect(screen.getAllByText('0')).toHaveLength(2);
+  });
+
+  it('shows the community badge from the stats (LIST-09)', async () => {
+    mockStats.mockImplementation((init: { params: { path: { id: number } } }) => ({
+      data: init.params.path.id === 1 ? { average_rating: 4.25, total_ratings: 8 } : undefined,
+    }));
+    await mount();
+    expect(screen.getByText('4.3 (8)')).toBeTruthy();
+    expect(screen.getAllByText('0')).toHaveLength(1);
+  });
+
+  it('asks for stats of the rendered items only (CACHE-03)', async () => {
+    withItems([page(Array.from({ length: 60 }, (_, i) => item(i + 1)))]);
+    await mount();
+    const ids = mockStats.mock.calls.map(([init]) => init.params.path.id);
+    expect(ids).toContain(1);
+    expect(ids).not.toContain(60);
+  });
+
+  it('opens the item detail on a card tap', async () => {
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: 'Item 2' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/items/[itemType]/[itemId]',
+      params: { itemType: 'cheese', itemId: '2' },
+    });
+  });
+
+  it('loads the next page near the end and shows the spinner row (LIST-06)', async () => {
+    withItems([page([item(1)], { total_pages: 2 })], { hasNextPage: true });
+    await mount();
+    expect(screen.getByTestId('items-next-spinner')).toBeTruthy();
+    await fireEvent(screen.getByTestId('items-list'), 'endReached');
+    expect(mockFetchNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not page while fetching or after a page error, and Retry loads it', async () => {
+    withItems([page([item(1)])], { hasNextPage: true, isFetchNextPageError: true });
+    await mount();
+    await fireEvent(screen.getByTestId('items-list'), 'endReached');
+    expect(mockFetchNext).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(mockFetchNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not page while a fetch or refresh is running', async () => {
+    withItems([page([item(1)])], { hasNextPage: true, isFetching: true });
+    await mount();
+    await fireEvent(screen.getByTestId('items-list'), 'endReached');
+    expect(mockFetchNext).not.toHaveBeenCalled();
+  });
+
+  it('shows the end footer when everything is loaded (LIST-06)', async () => {
+    await mount();
+    expect(screen.getByText(t('allItemsLoaded'))).toBeTruthy();
+  });
+
+  it('pads the list 96 px under the last card and offers the add button (LIST-05/06)', async () => {
+    await mount();
+    expect(screen.getByTestId('items-list').props.contentContainerStyle.paddingBottom).toBe(96);
+    await fireEvent.press(
+      screen.getByRole('button', { name: t('addItem', { itemType: 'CHEESE' }) }),
+    );
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/items/[itemType]/create',
+      params: { itemType: 'cheese' },
+    });
+  });
+
+  it('shows the empty state with a create button (LIST-11)', async () => {
+    withItems([page([])]);
+    await mount();
+    expect(screen.getByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('addFirstItem', { itemType: 'CHEESE' }))).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: t('addFirstItemButton', { itemType: 'CHEESE' }) }),
+    );
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/items/[itemType]/create',
+      params: { itemType: 'cheese' },
+    });
+  });
+
+  it('shows a spinner while loading and an error with Retry when nothing loaded', async () => {
+    mockItems.mockReturnValue({ data: undefined, refetch: mockRefetch });
+    const { unmount } = await mount();
+    expect(screen.getByTestId('items-spinner')).toBeTruthy();
+    await unmount();
+    mockItems.mockReturnValue({ data: undefined, isError: true, refetch: mockRefetch });
+    await mount();
+    expect(screen.getByText(t('failedToLoadItems'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('keeps the list when a refetch fails', async () => {
+    withItems([page([item(1)])], { isError: true });
+    await mount();
+    expect(screen.getByText('Item 1')).toBeTruthy();
+    expect(screen.queryByText(t('failedToLoadItems'))).toBeNull();
+  });
+
+  it('pull-to-refresh keeps page 1, refetches it and clears schemas and stats (LIST-13)', async () => {
+    const setData = jest.spyOn(queryClient, 'setQueryData');
+    await mount();
+    await act(() => screen.getByTestId('items-list').props.refreshControl.props.onRefresh());
+    const trim = setData.mock.calls[0][1] as (d: unknown) => unknown;
+    expect(trim({ pages: ['p1', 'p2'], pageParams: [1, 2] })).toEqual({
+      pages: ['p1'],
+      pageParams: [1],
+    });
+    expect(trim(undefined)).toBeUndefined();
+    expect(mockRefetch).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/schemas'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/stats/community/{id}'] });
+  });
+});
+
+describe('item list screen', () => {
+  it('goes back to the hub (LIST-01)', async () => {
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: t('backToHub') }));
+    expect(mockReplace).toHaveBeenCalledWith('/home');
+  });
+
+  it('lists the active schemas in the switcher and replaces the route (LIST-02, D-04)', async () => {
+    // measureInWindow has no layout under Jest: report a fixed anchor.
+    jest
+      .spyOn(require('react-native').View.prototype, 'measureInWindow' as never)
+      .mockImplementation(((cb: (...n: number[]) => void) => cb(60, 20, 120, 40)) as never);
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: 'CHEESE' }));
+    expect(screen.getByRole('menuitem', { name: 'GIN' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'BETA' })).toBeNull();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'GIN' }));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/items/[itemType]',
+      params: { itemType: 'gin' },
+    });
+    mockReplace.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'CHEESE' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'CHEESE' }));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('shows comingSoon for an inactive type and no list (LIST-03)', async () => {
+    mockParams = { itemType: 'beta' };
+    await mount();
+    expect(screen.getByText(t('comingSoon', { itemType: 'BETA' }))).toBeTruthy();
+    expect(screen.queryByTestId('items-list')).toBeNull();
+  });
+
+  it('shows comingSoon for an unknown type with the raw name', async () => {
+    mockParams = { itemType: 'mead' };
+    await mount();
+    expect(screen.getByText(t('comingSoon', { itemType: 'mead' }))).toBeTruthy();
+  });
+
+  it('shows a spinner then the type error with Retry while schemas fail (HOME-05 style)', async () => {
+    const refetch = jest.fn();
+    mockSchemas.mockReturnValue({ data: undefined });
+    const { unmount } = await mount();
+    expect(screen.getByTestId('items-spinner')).toBeTruthy();
+    await unmount();
+    mockSchemas.mockReturnValue({ data: undefined, isError: true, refetch });
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(refetch).toHaveBeenCalled();
+    expect(screen.getByText(t('failedToLoadItemTypes'))).toBeTruthy();
+  });
+});

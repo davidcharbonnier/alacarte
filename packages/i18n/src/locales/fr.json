@@ -106,6 +106,7 @@
   "unknownItem": "Article inconnu",
   "item": "Article",
   "failedToLoadItem": "Impossible de charger l'article",
+  "failedToLoadItems": "Impossible de charger les articles",
   "invalidItemId": "Identifiant d'article invalide",
   "invalidRatingId": "Identifiant d'évaluation invalide",
   "pageNotFound": "Page introuvable",
