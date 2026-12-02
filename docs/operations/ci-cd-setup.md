@@ -72,7 +72,7 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 - `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin` and `@alacarte/mobile`. Legacy apps (outside the pnpm workspace): `git diff` on `legacy/api-go/` and `legacy/client-flutter/`; editing `pr-snapshot.yml` itself affects both, and the mobile app. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
 - `build-api` (API affected): Docker image to GHCR as `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` and `:pr-{number}-latest`. Docker layer cache in GHA.
 - `build-client` (Flutter client affected, environment `dev`): debug APK with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID`, uploaded as artifact `alacarte-client-pr-{number}.{increment}` (30 days); the comment links the artifact directly.
-- `build-mobile` (Expo mobile affected, environment `dev`): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter `applicationId` and is signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). Details: [docs/mobile](/docs/mobile/README.md).
+- `build-mobile` (Expo mobile affected, environment `dev`): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17, arm64-v8a only: it will not install on 32-bit phones or x86_64 emulators), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter `applicationId` and is signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). The Gradle home/build cache (`setup-gradle`) and a ccache of the native C++ build are cached per PR (owner PRs only, so bot PRs always build cold): GitHub only lets a PR read its own caches and the base branch's, and nothing runs on `master`, so the first build of a PR is cold and later pushes are faster. Details: [docs/mobile](/docs/mobile/README.md).
 - Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
 - Web (`apps/web`) has no build job, like the admin: `changes` outputs `web` when `@alacarte/web` is affected and `comment` links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT_WEB}.pages.dev`, or "unavailable" while the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` is not set. `web-preview.yml` deploys that preview (same alias scheme as the admin: `pr-{number}`).
 - `comment`: always runs after `changes` (even when a build failed). It creates or updates **one** comment per PR, identified by the hidden marker `<!-- pr-snapshot -->`, with version, commit, run link and one entry per affected artifact (failed builds show a link to the logs). Nothing affected and no earlier comment: no comment. Nothing affected now but an earlier comment exists: it is rewritten to "No app affected by this PR".
@@ -286,7 +286,8 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - `actions/setup-node@v4` (admin jobs: `.node-version`)
 - `pnpm/action-setup@v6` (version from `packageManager`)
 - `actions/setup-go@v5` (`ci.yml` reads `legacy/api-go/go.mod`)
-- `actions/cache@v4` (`.turbo/cache` in `ci.yml`)
+- `actions/cache@v4` (`.turbo/cache` in `ci.yml`, ccache in `pr-snapshot.yml`)
+- `gradle/actions/setup-gradle@v4` (`pr-snapshot.yml`, after `expo prebuild`)
 - `actions/setup-java@v3` in `release.yml`, `@v4` in `pr-snapshot.yml` (Java 17, Zulu)
 - `actions/upload-artifact@v4`
 - `actions/create-github-app-token@v2`
@@ -305,7 +306,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - **Node:** 20.x
 - **Go:** 1.21
 - **Docker Platform:** linux/amd64
-- **Gradle Cache:** Enabled for Flutter builds
+- **Gradle Cache:** Enabled for Flutter builds (`release.yml` and `build-client`, `setup-java`) and for the mobile snapshot (`setup-gradle`)
 
 ### Environment Variables
 - **Staging / Prod:** `GCP_*`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_*` (see deployment-setup.md); repository variable `CLOUDFLARE_PAGES_PROJECT`; web: `WEB_VITE_*` and repository variable `CLOUDFLARE_PAGES_PROJECT_WEB`
