@@ -287,6 +287,9 @@ importers:
       '@alacarte/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@alacarte/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@alacarte/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

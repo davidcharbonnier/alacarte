@@ -26,13 +26,13 @@ Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.
 - [x] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
 - [x] APP-08 [M] Release builds are minified and resource-shrunk.
 - M[ ] W[ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/client/setup/`](../client/setup/google-oauth-setup.md).
-- M[ ] W[x] APP-10 Shared in-memory state (auth, ratings, item lists, schemas) is cleared on sign-out and account deletion (Flutter resets auth state; rating state resets when the user changes).
+- M[x] W[x] APP-10 Shared in-memory state (auth, ratings, item lists, schemas) is cleared on sign-out and account deletion (Flutter resets auth state; rating state resets when the user changes).
 
 ## 2. Routing and navigation
 
 Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigation.dart`.
 
-- M[ ] W[x] NAV-01 Route table. Keep these paths so web URLs and any stored links stay stable: **Decision (owner):** the web skeleton uses `/login` and `/`; the first web feature PR renames them to `/auth` and `/home` to match this table (mobile paths already follow it).
+- M[x] W[x] NAV-01 Route table. Keep these paths so web URLs and any stored links stay stable: **Decision (owner):** the web skeleton uses `/login` and `/`; the first web feature PR renames them to `/auth` and `/home` to match this table (mobile paths already follow it).
 
 | Path | Screen | Section |
 |---|---|---|
@@ -50,10 +50,10 @@ Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigat
 | `/privacy` | Privacy settings | 14 |
 | `/404` | Not found | NAV-05 |
 
-- M[ ] W[x] NAV-02 Redirect rules, evaluated on every navigation except `/initialization`: not authenticated → `/auth`; authenticated with incomplete profile → `/setup`; authenticated and complete but on `/auth` or `/setup` → `/home`.
-- M[ ] W[x] NAV-03 `create` and `edit` routes are matched before the item detail route so `create` is never read as an item ID.
-- M[ ] W[x] NAV-04 Non-numeric `itemId` or `ratingId` shows an error screen, not a crash.
-- M[ ] W[x] NAV-05 Unknown routes show an error screen with the error text. Flutter shows a developer placeholder here; the rewrite needs a real user-facing not-found screen (**decision D-12**).
+- M[x] W[x] NAV-02 Redirect rules, evaluated on every navigation except `/initialization`: not authenticated → `/auth`; authenticated with incomplete profile → `/setup`; authenticated and complete but on `/auth` or `/setup` → `/home`.
+- M[x] W[x] NAV-03 `create` and `edit` routes are matched before the item detail route so `create` is never read as an item ID.
+- M[x] W[x] NAV-04 Non-numeric `itemId` or `ratingId` shows an error screen, not a crash.
+- M[x] W[x] NAV-05 Unknown routes show an error screen with the error text. Flutter shows a developer placeholder here; the rewrite needs a real user-facing not-found screen (**decision D-12**).
 - M[ ] W[x] NAV-06 Back behavior: pop when the stack allows, otherwise go to a fixed parent. Parents: item list → hub; item detail → item list; create/edit item → pop; rating create/edit/delete → item detail (fallback item list); settings → hub; privacy → hub (Settings opens it with `go`, so there is nothing to pop; the rewrite may choose Settings).
 - M[ ] W[ ] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces.
 - M[ ] W[ ] NAV-08 Tab choice on the item list (All / My list) is remembered per item type for the session.
@@ -63,29 +63,29 @@ Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigat
 Source: `screens/initialization/app_initialization_screen.dart`, `screens/common/loading_screen.dart`.
 
 - M[ ] W[x] START-01 Startup screen shows a loading indicator and a status line. Default message, then `settingUpPreferenceHub` after 2 s, `verifyingAccount` after 4 s. **Decision (default):** not ported literally: show the loading indicator and one status line that follows the real phase (restoring session, then the outcome message); no 2 s / 4 s timers.
-- M[ ] W[x] START-02 Polls every 500 ms for auth to finish loading, up to 20 attempts (10 s), then proceeds with whatever auth state exists. **Decision (default):** not ported literally: no 500 ms polling or 10 s attempt cap; proceed as soon as session restore resolves (bounded by the request timeout, CACHE-05).
+- M[x] W[x] START-02 Polls every 500 ms for auth to finish loading, up to 20 attempts (10 s), then proceeds with whatever auth state exists. **Decision (default):** not ported literally: no 500 ms polling or 10 s attempt cap; proceed as soon as session restore resolves (bounded by the request timeout, CACHE-05).
 - [ ] START-03 [M] While offline the startup screen is covered by the offline panel (OFF-05), so `checkingConnection` is never visible; Flutter's 10 s attempt counter keeps running underneath (not ported, see START-02).
 - M[ ] W[x] START-04 Outcome after a 300 ms confirmation message: authenticated + profile incomplete → `/setup` (`profileSetupRequired`); authenticated → `/home` (`readyWelcomeBack`); otherwise → `/auth` (`signInRequired`). **Decision (default, web):** no 300 ms confirmation message; the outcome is the route redirect (NAV-02) after the pending screen.
-- M[ ] W[x] START-05 Messages are localized (EN/FR).
+- M[x] W[x] START-05 Messages are localized (EN/FR).
 
 ## 4. Authentication
 
 Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/token_storage.dart`, `screens/auth/auth_screen.dart`, `utils/appbar_helper.dart`, `models/user.dart`. Cross-app behavior: [`docs/features/authentication.md`](../features/authentication.md).
 
-- M[ ] W[x] AUTH-01 Sign-in screen: restaurant icon, `Welcome to À la carte`, tagline, one `Continue with Google` button, and a `Privacy First` note (`Your ratings are private by default…`). All copy localized (**D-08**). The Google logo asset never loads in Flutter (**D-14**).
-- M[ ] W[x] AUTH-02 Button shows a spinner and `Signing in...` while busy and is disabled.
+- M[x] W[x] AUTH-01 Sign-in screen: restaurant icon, `Welcome to À la carte`, tagline, one `Continue with Google` button, and a `Privacy First` note (`Your ratings are private by default…`). All copy localized (**D-08**). The Google logo asset never loads in Flutter (**D-14**).
+- M[x] W[x] AUTH-02 Button shows a spinner and `Signing in...` while busy and is disabled.
 - M[x] W[ ] AUTH-03 Google flow requests an ID token and an access token (scopes `email`, `profile`, server client ID = web client ID) and exchanges both: `POST /auth/google {id_token, access_token}` → `{user, token}`.
 - M[x] W[ ] AUTH-04 User cancelling the Google dialog is not an error (no banner).
-- M[ ] W[x] AUTH-05 Errors show in a banner above the button: missing ID token (`Failed to get Google ID token`), missing authorization, backend error message (see D-19), generic failure. Banner clears when sign-in is retried.
+- M[x] W[x] AUTH-05 Errors show in a banner above the button: missing ID token (`Failed to get Google ID token`), missing authorization, backend error message (see D-19), generic failure. Banner clears when sign-in is retried.
 - M[x] W[ ] AUTH-06 The JWT is stored in platform secure storage (encrypted preferences on Android, Keychain with first-unlock accessibility on iOS; mobile ticks Android only); never in plain preferences. Flutter also purges a legacy plain-preferences copy once (`secure_storage_cleanup_done`); not needed in a fresh app. [W] web storage choice is a decision (**D-06**).
-- M[ ] W[x] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
-- M[ ] W[ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)** The offline branch is mobile only (**decision D-W1**).
-- M[ ] W[ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.
+- M[x] W[x] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
+- M[x] W[ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)** The offline branch is mobile only (**decision D-W1**).
+- M[x] W[ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.
 - M[ ] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity tracking, **decision D-W1**).
-- M[ ] W[ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
-- M[ ] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
+- M[x] W[ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
+- M[x] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
 - M[ ] W[ ] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
-- M[ ] W[x] AUTH-14 A 401/expired-token response from the API forces sign-out and a return to `/auth` **(decision D-02: Flutter has the handler but never calls it)**.
+- M[x] W[x] AUTH-14 A 401/expired-token response from the API forces sign-out and a return to `/auth` **(decision D-02: Flutter has the handler but never calls it)**.
 - [ ] AUTH-15 [M] Google sign-in works on Android.
 - [ ] AUTH-16 [W] Web Google sign-in is new work (Flutter does not support it).
 
@@ -122,11 +122,11 @@ Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `util
 
 Source: `utils/appbar_helper.dart`.
 
-- M[ ] W[x] BAR-01 Authenticated screens show a circular avatar: the Google picture, falling back to initials (first letter of first and last word of display name, else full name). A broken picture leaves an empty tinted circle (no initials).
-- M[ ] W[x] BAR-02 Tapping the avatar opens a 280 px popover aligned under the button, clamped to the screen edges, dismissed by tapping outside or the avatar again.
-- M[ ] W[x] BAR-03 Popover content: avatar, display name (email if empty), email (when a display name exists), divider, `Settings` (→ `/settings`), `Sign out` (destructive style, AUTH-12).
-- M[ ] W[ ] BAR-04 Avatar hidden on: sign-in, profile setup, item create/edit, rating create/edit, settings, privacy, item detail while loading.
-- M[ ] W[x] BAR-05 Avatar shown on: home, item list, item detail.
+- M[x] W[x] BAR-01 Authenticated screens show a circular avatar: the Google picture, falling back to initials (first letter of first and last word of display name, else full name). A broken picture leaves an empty tinted circle (no initials).
+- M[x] W[x] BAR-02 Tapping the avatar opens a 280 px popover aligned under the button, clamped to the screen edges, dismissed by tapping outside or the avatar again.
+- M[x] W[x] BAR-03 Popover content: avatar, display name (email if empty), email (when a display name exists), divider, `Settings` (→ `/settings`), `Sign out` (destructive style, AUTH-12).
+- M[x] W[ ] BAR-04 Avatar hidden on: sign-in, profile setup, item create/edit, rating create/edit, settings, privacy, item detail while loading.
+- M[x] W[x] BAR-05 Avatar shown on: home, item list, item detail.
 
 ## 8. Item list
 
