@@ -47,7 +47,10 @@ const setNet = (state: string) => {
   mockNet = state;
   for (const l of mockNetListeners) l();
 };
-jest.mock('../lib/api', () => ({ $api: { useQuery: () => ({ data: undefined }) } }));
+jest.mock('../lib/api', () => ({
+  client: { GET: jest.fn(), POST: jest.fn() },
+  $api: { useQuery: () => ({ data: undefined }), queryOptions: () => ({ queryKey: ['me'] }) },
+}));
 
 beforeEach(() => {
   mockNet = 'online';
@@ -74,6 +77,14 @@ describe('route guards (NAV-02)', () => {
     setAuth({ token: null });
     await mount('/settings');
     expect(await screen.findByText(t('continueWithGoogle'))).toBeTruthy();
+  });
+
+  it('leaves /setup for /home when the profile is completed (PROF-09)', async () => {
+    setAuth({ token: 't', setupRequired: true });
+    await mount('/setup');
+    expect(await screen.findByText(t('completeYourProfile'))).toBeTruthy();
+    await act(async () => setAuth({ token: 't', setupRequired: false }));
+    expect(await screen.findByText(t('yourPreferenceLists'))).toBeTruthy();
   });
 
   it('sends a signed-in user with an incomplete profile to /setup', async () => {
