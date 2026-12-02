@@ -106,7 +106,7 @@ describe('itemDisplay', () => {
       subtitle: '',
       rows: [
         { key: 'year', label: 'year', value: '1999' },
-        { key: 'organic', label: 'organic', value: 'false' },
+        { key: 'organic', label: 'organic', value: false },
       ],
     });
     expect(itemDisplay(schema, { name: 'Chinon', producer: 'Joguet' }).subtitle).toBe('Joguet');

@@ -39,5 +39,18 @@ Framework-neutral data, following the Flutter client:
 
 - `formFields(schema)`: fields in `order`, `{ key, label, input, required, group?, options, constraints }`; `enum` is a select, an unknown `field_type` is a text input. `constraints` are hints for the input (keyboard, maxLength); the engine judges
 - `initialValues(fields, item?)` and `toPayload(fields, values)`: blank inputs become `null`, number inputs become numbers when they parse, checkboxes are booleans
-- `itemDisplay(schema, fields)`: `badge` (field with `display.badge`), `subtitle` (`display.secondary`, else `display.primary` unless it is `name`) and detail `rows` (schema order, no blank values, no `name`, `description` or badge field). `description` is not a row: the app renders `fields.description` itself, last, as Flutter does
-- Labels shown by the UI (checkbox `true`/`false`, errors) are the API's English text; translate in the app if needed
+- `displayValue(field, value)`: text (select values show their option label), `''` when blank, and a real `boolean` for a checkbox (D-25). Never the strings `true`/`false`: the app renders localized Yes/No with a check or empty-circle icon
+- `itemDisplay(schema, fields)`: `badge` (field with `display.badge`), `subtitle` (`display.secondary`, else `display.primary` unless it is `name`) and detail `rows` (schema order, no blank values, no `name`, `description` or badge field). `description` is not a row: the app renders `fields.description` itself, last, as Flutter does. `value`, `badge` and `subtitle` may be a `boolean` (checkbox): test `typeof value === 'boolean'` before rendering, because JSX draws nothing for `true`/`false`
+- Labels shown by the UI (errors) are the API's English text; translate in the app if needed. Checkbox rows carry a boolean, the app localizes Yes/No
+
+## Client view helpers
+
+Pure helpers shared by web and mobile (`src/client.ts`), behaviour from the feature inventory; strings are returned raw, the app localizes. No `Intl`: ordering folds with `normalize('NFD')` and a regex, then compares code units. `œ æ ø ł ß` are not split by NFD, so they fold to `oe ae o l ss`.
+
+- `suggestedDisplayName(fullName)` (PROF-03): `First L.` for two or more words, else the single word, `''` when blank
+- `initials({display_name, full_name})` (BAR-01): first letters of the first and last word of the display name, full name when it is blank
+- `filterOptions(field)` and `filterChips(fields, labels?)` (FIL-04): options sorted by label ignoring case and diacritics; one chip per `select`/`enum` field with options, labelled by `labels[key]`, then the schema label, then the key (D-11)
+- `ratingBadges(ratings, itemId, userId, stats?)` (LIST-09/10): `personal` (own grade, one decimal), `recommendation` (ratings by others that list the user as a viewer) and `community` (`avg (count)`, or `0` with `count: 0`)
+- `mergeShareableUsers({previous_connections, discoverable})` (SHARE-03): previous connections first, then discoverable, sorted by display name (full name fallback) ignoring case
+- `shareDiff(original, selected)` (SHARE-08): `{share, hide}` user ids; the app calls share first, then hide
+- `privacySummary(ratings, userId)` (PRIV-02): `{sharedRatings, recipients}` over the user's own ratings with a viewer other than the author; recipients are counted by user id, so two users with one display name count twice
