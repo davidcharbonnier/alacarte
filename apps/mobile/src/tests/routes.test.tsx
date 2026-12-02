@@ -23,6 +23,7 @@ jest.mock('../lib/auth', () => {
 jest.mock('../lib/config', () => ({ config: { apiBaseUrl: 'http://x', googleWebClientId: 'x' } }));
 jest.mock('../lib/google', () => ({ configureGoogle: jest.fn() }));
 jest.mock('../lib/storage', () => ({
+  prefs: { getString: jest.fn(), set: jest.fn() },
   persister: {
     persistClient: jest.fn(),
     restoreClient: jest.fn().mockResolvedValue(undefined),

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { DIALOG_MAX_WIDTH, radii, spacing, useTheme } from '../theme';
@@ -10,6 +11,9 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   destructive,
+  confirmDisabled,
+  hideCancel,
+  children,
   onConfirm,
   onCancel,
 }: {
@@ -18,6 +22,11 @@ export function ConfirmDialog({
   message?: string;
   confirmLabel: string;
   destructive?: boolean;
+  confirmDisabled?: boolean;
+  /** Info dialogs and a busy state: the action is the only button. */
+  hideCancel?: boolean;
+  /** Extra body below the message, e.g. a typed confirmation field (D-13). */
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -56,6 +65,7 @@ export function ConfirmDialog({
             {title}
           </Text>
           {message ? <Text style={{ color: theme.mutedForeground }}>{message}</Text> : null}
+          {children}
           <View
             style={{
               flexDirection: 'row',
@@ -64,9 +74,10 @@ export function ConfirmDialog({
               gap: spacing.sm,
             }}
           >
-            <Button variant="text" label={t('cancel')} onPress={onCancel} />
+            {hideCancel ? null : <Button variant="text" label={t('cancel')} onPress={onCancel} />}
             <Button
               variant={destructive ? 'destructive' : 'primary'}
+              disabled={confirmDisabled}
               label={confirmLabel}
               onPress={onConfirm}
             />

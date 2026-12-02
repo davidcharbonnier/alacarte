@@ -84,7 +84,7 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 - M[x] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity tracking, **decision D-W1**).
 - M[x] W[ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
 - M[x] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
-- M[ ] W[ ] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
+- M[x] W[ ] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
 - M[x] W[x] AUTH-14 A 401/expired-token response from the API forces sign-out and a return to `/auth` **(decision D-02: Flutter has the handler but never calls it)**.
 - [ ] AUTH-15 [M] Google sign-in works on Android.
 - [ ] AUTH-16 [W] Web Google sign-in is new work (Flutter does not support it).
@@ -269,16 +269,16 @@ Source: `widgets/rating/share_rating_dialog.dart`, `widgets/items/my_rating_sect
 
 Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `providers/app_provider.dart`, `providers/locale_provider.dart`, [`docs/client/features/settings-system.md`](../client/features/settings-system.md).
 
-- M[ ] W[ ] SET-01 Settings screen: back arrow to hub, no avatar menu. Sections: App preferences, Profile and account, About.
-- M[ ] W[ ] SET-02 Theme row (`darkMode`): `system`, `light` or `dark`, default `system`; persisted and restored at launch. **Decision (owner):** replaces Flutter's dark mode switch (`dark_mode`, always light by default); the choice follows the OS until the user picks one.
-- M[ ] W[ ] SET-03 Language row opens a radio dialog: automatic (shows detected language: `automaticLanguage(<lang>)`, helper `followsDeviceLanguage`), `french`, `english`; persisted (`user_locale_preference`: `auto|french|english`); applied immediately.
-- M[ ] W[ ] SET-04 Profile row (signed-in): avatar or initials, display name (email prefix if empty), email, pencil to edit.
-- M[ ] W[ ] SET-05 Inline display-name edit: text field (max 50, autofocus), save (disabled while empty or busy) and cancel; no change → silently closes; success `displayNameUpdated`; errors map to `invalidDisplayName`, `featureNotImplementedOnServer` or else `errorUpdatingDisplayName`; the mapping searches the error text for "400"/"404", not the status code, so the generic message usually shows. `PATCH /api/user/me {display_name}`. Flutter does not run the availability check here (**D-13**).
-- M[ ] W[ ] SET-06 `privacySettings` row → `/privacy`.
-- M[ ] W[ ] SET-07 `deleteAccount` row (destructive) opens a non-dismissible dialog: warning, consequences box, `typeDisplayNameToConfirm(name)`, text field; the confirm button enables only when the typed text equals the display name exactly (after trim); `thisActionCannotBeUndone`.
-- M[ ] W[ ] SET-08 Deletion: blocking progress dialog (`deletingAccount`, `deletionMayTakeTime`), `DELETE /api/user/me`, then sign-out cleanup (AUTH-13) and green `accountDeleted`. Failure closes the progress dialog and shows a 5 s snackbar `errorDeletingAccount: <error>` with a `retry` action.
-- M[ ] W[ ] SET-09 About: `appVersion` (from `APP_VERSION`), `privacyPolicy` row opening a scrollable dialog with the localized `privacyPolicyContent`.
-- M[ ] W[ ] SET-10 Sign out is only in the avatar menu, not on this screen.
+- M[x] W[ ] SET-01 Settings screen: back arrow to hub, no avatar menu. Sections: App preferences, Profile and account, About.
+- M[x] W[ ] SET-02 Theme row (`darkMode`): `system`, `light` or `dark`, default `system`; persisted and restored at launch. **Decision (owner):** replaces Flutter's dark mode switch (`dark_mode`, always light by default); the choice follows the OS until the user picks one.
+- M[x] W[ ] SET-03 Language row opens a radio dialog: automatic (shows detected language: `automaticLanguage(<lang>)`, helper `followsDeviceLanguage`), `french`, `english`; persisted (`user_locale_preference`: `auto|french|english`); applied immediately.
+- M[x] W[ ] SET-04 Profile row (signed-in): avatar or initials, display name (email prefix if empty), email, pencil to edit.
+- M[x] W[ ] SET-05 Inline display-name edit: text field (max 50, autofocus), save (disabled while empty or busy) and cancel; no change → silently closes; success `displayNameUpdated`; errors map to `invalidDisplayName`, `featureNotImplementedOnServer` or else `errorUpdatingDisplayName`; the mapping searches the error text for "400"/"404", not the status code, so the generic message usually shows. `PATCH /api/user/me {display_name}`. Flutter does not run the availability check here (**D-13**).
+- M[x] W[ ] SET-06 `privacySettings` row → `/privacy`.
+- M[x] W[ ] SET-07 `deleteAccount` row (destructive) opens a non-dismissible dialog: warning, consequences box, `typeDisplayNameToConfirm(name)`, text field; the confirm button enables only when the typed text equals the display name exactly (after trim); `thisActionCannotBeUndone`.
+- M[x] W[ ] SET-08 Deletion: blocking progress dialog (`deletingAccount`, `deletionMayTakeTime`), `DELETE /api/user/me`, then sign-out cleanup (AUTH-13) and green `accountDeleted`. Failure closes the progress dialog and shows a 5 s snackbar `errorDeletingAccount: <error>` with a `retry` action.
+- M[x] W[ ] SET-09 About: `appVersion` (from `APP_VERSION`), `privacyPolicy` row opening a scrollable dialog with the localized `privacyPolicyContent`.
+- M[x] W[ ] SET-10 Sign out is only in the avatar menu, not on this screen.
 
 ## 16. Connectivity and offline
 
@@ -313,8 +313,8 @@ Source: `l10n/app_en.arb`, `l10n/app_fr.arb`, `providers/locale_provider.dart`, 
 
 - M[ ] W[ ] I18N-01 Two locales, English and French, with identical key sets (513 keys in each ARB at the time of writing, including 10 ICU plural keys such as `ratingsCount` and `sharedWithCount`). No key may exist in one language only.
 - M[ ] W[ ] I18N-02 Plural messages keep correct singular/plural forms in both languages.
-- M[ ] W[ ] I18N-03 Locale resolution: saved preference, else device language when French or English, else English. The initial locale before preferences load is French. [W] Flutter web always starts in English; the rewrite should follow the browser language **(decision D-10)**.
-- M[ ] W[ ] I18N-04 Switching the language updates all visible text immediately and persists (SET-03).
+- M[x] W[ ] I18N-03 Locale resolution: saved preference, else device language when French or English, else English. The initial locale before preferences load is French. [W] Flutter web always starts in English; the rewrite should follow the browser language **(decision D-10)**.
+- M[x] W[ ] I18N-04 Switching the language updates all visible text immediately and persists (SET-03).
 - M[ ] W[ ] I18N-05 Item type names are localized for cheese, gin, wine, coffee, chili-sauce; the localized name is used in the item list title, add-button tooltip, empty states, search hint, the detail `rateThisItem` button, the rating-edit fallback title and the privacy screen; the home hub shows the raw API `display_name`. Other types fall back to the capitalized key **(D-20)**. **Decision D-20:** keep the map for these five types in all places including the hub; other types fall back to the schema `display_name`.
 - M[ ] W[ ] I18N-06 Category filter labels are localized for these keys: `type`, `origin`, `producer`, `profile`, `color`, `country`, `region`, `roaster`, `processing_method`, `roast_level`; any other key is shown as-is (**decision D-11**). **Decision D-11:** keep the map for these ten keys; any other key falls back to the schema field `label`, then the key.
 - M[ ] W[ ] I18N-07 Schema-provided strings (display names, field labels, option values) come from the API untranslated.
@@ -396,7 +396,7 @@ Defects and gaps found in the Flutter code. For each, the rewrite must pick a be
   **Decision (default):** keep the i18n map for the ten known keys, fall back to the schema `label`, then the key (I18N-06).
 - **D-12 Not-found screen.** Flutter shows a developer placeholder with route chips. Default: a real not-found screen.
   **Decision (default):** real not-found screen (NAV-05).
-- **D-13 Profile edit availability.** Changing the display name in Settings skips the availability check used on setup. Default: apply the same check.
+- **D-13 Profile edit availability.** Changing the display name in Settings skips the availability check used on setup. Default: apply the same check. **Mobile:** applied (settings reuses `useAvailability`, skipped while the name is unchanged).
   **Decision (default):** apply the setup availability check to the Settings edit (SET-05).
 - **D-14 Google logo asset.** The sign-in button references `assets/images/google_logo.png`, which is not declared in `pubspec.yaml`, so Flutter always shows the fallback login icon. Default: ship a real Google mark per Google branding guidelines.
   **Decision (default):** ship a real Google mark per branding guidelines (AUTH-01).
