@@ -1,10 +1,8 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
-import { AppShell } from '../components/app-shell';
-import { getToken } from '../lib/auth/session';
+import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { requireProfile } from '../lib/auth/gate';
 
+// Signed-in screens with a complete profile: otherwise /auth or /setup (lib/auth/gate.ts).
 export const Route = createFileRoute('/_app')({
-  beforeLoad: () => {
-    if (!getToken()) throw redirect({ to: '/login' });
-  },
-  component: AppShell,
+  beforeLoad: ({ context }) => requireProfile(context.queryClient),
+  component: Outlet,
 });

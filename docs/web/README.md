@@ -1,6 +1,6 @@
 # Web App Documentation
 
-`apps/web` is the browser app for end users (desktop; the Expo app covers Android). Phase 8.1 ships the skeleton: shell, routing, auth, i18n, API client wiring and an authenticated landing page. Feature screens follow in 8.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
+`apps/web` is the browser app for end users (desktop; the Expo app covers Android). Phase 8.1 shipped the skeleton; 8.x.1 adds the route table, session gates, avatar menu, not-found page and sign-in screen (other screens are stubs). Feature screens follow in 8.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
 
 ## Stack
 
@@ -12,7 +12,7 @@
 | API | `@alacarte/api-client` (`createApiClient(VITE_API_URL)`) with TanStack Query; Bearer middleware in `src/lib/api.ts` |
 | Auth | `@react-oauth/google` button → ID token → `POST /auth/google` → JWT in `sessionStorage`; all in `src/lib/auth/` |
 | i18n | `@alacarte/i18n` + `react-i18next`; browser language when `fr`/`en`, else `en` |
-| Tests | vitest for the session and API-client logic (`src/lib/auth/session.test.ts`); no UI e2e yet |
+| Tests | vitest for the session, API-client and gate logic (`src/lib/auth/*.test.ts`); no UI e2e yet |
 
 ## Configuration
 
@@ -37,9 +37,31 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 
 - Sign-in: Google's button returns an ID token; `src/lib/auth/sign-in.ts` posts it to `/auth/google` and stores the returned JWT. The Flutter and mobile clients also send an access token; the API only requires `id_token`.
 - Storage (decision D-06): `sessionStorage`, like the admin app: per tab, gone when the tab closes, readable by any script on the origin. A refresh strategy is a later decision.
-- Restore (D-02): `getToken()` decodes the JWT `exp` and drops an expired token. Any `401` (outside `/login`) clears the token and reloads on `/login` (AUTH-14), including a token that expired while the tab was open. The `_app` layout calls `GET /api/user/me` on load, so a revoked token is caught at once.
-- Sign-out clears the token and reloads on `/login`, which also drops every in-memory cache.
+- Restore (D-02): `getToken()` decodes the JWT `exp` and drops an expired token. Any `401` (outside `/auth`) clears the token and reloads on `/auth` (AUTH-14), including a token that expired while the tab was open. The route guards call `GET /api/user/me` (startup shows the pending screen meanwhile), so a revoked token is caught at once.
+- Gates (NAV-02, `src/lib/auth/gate.ts`): signed out → `/auth`; an incomplete profile → `/setup`; a complete profile on `/auth` or `/setup` → `/home`. The API answers an incomplete profile with `403 "Profile setup required"` on every `/api/*` route, including `/api/user/me`, so the guard treats that 403 as "go to `/setup`", never as a sign-out; the query/mutation cache sends later occurrences there too (it first drops the cached user so the `/setup` guard asks again). Any other guard failure (API down, 5xx) shows the localized error screen with a retry.
+- Sign-out (avatar menu → confirmation dialog) clears the token, ends Google's auto-select and reloads on `/auth`, which also drops every in-memory cache (APP-10).
+- Sign-in screen: Google renders the button (`text=continue_with`, `locale` = app language), so the mark is Google's real, branding-compliant one (D-14); copy comes from `@alacarte/i18n`. Errors show in a banner: no ID token, or the API's message (cleared on retry).
 - Isolation: `src/lib/auth/google.tsx` is the only file that imports Google's SDK; `sign-in.ts` holds the provider-specific exchange. Replacing the OAuth provider touches those two files.
+
+## Routes
+
+| Path | Screen | Back parent (NAV-06) | Avatar (BAR-04/05) |
+|---|---|---|---|
+| `/` | redirect to `/home` | | |
+| `/auth` | sign-in | | no |
+| `/setup` | stub | none | no |
+| `/home` | placeholder | | yes |
+| `/items/$itemType` | stub | `/home` | yes |
+| `/items/$itemType/create` | stub | list (pop first) | no |
+| `/items/$itemType/edit/$itemId` | stub | detail | no |
+| `/items/$itemType/$itemId` | stub | list | yes |
+| `/rating/create/$itemType/$itemId` | stub | detail | no |
+| `/rating/edit/$ratingId` | stub | `/home` until the screen resolves the item | no |
+| `/settings` | stub | `/home` | no |
+| `/privacy` | stub | `/settings` | no |
+| `/404` and any unknown path | not found | `Home` link | |
+
+Back pops while the in-app history allows it and otherwise replaces with the parent. A non-numeric `itemId` or `ratingId` shows the not-found screen with the invalid-ID message (NAV-04); `create`/`edit` are static segments, so `$itemId` never matches them (NAV-03).
 
 ## Deploy (Cloudflare Pages)
 
@@ -70,12 +92,16 @@ Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudfl
 ## Manual checks (need real credentials, cannot run in CI)
 
 1. Create the project, variable and environment variables above, add the staging origin to the OAuth client and the API CORS, then run *Web Preview* (Actions → Run workflow) on the branch to deploy the `staging` alias.
-2. Open the alias signed out: redirected to `/login`.
-3. Click *Sign in with Google*, pick an account: landing page shows the display name (or email) and avatar initial.
-4. Reload: still signed in. Close the tab, reopen: signed out (sessionStorage).
-5. *Sign out*: back on `/login`; browser back does not show the landing page.
-6. Browser language French: texts in French.
-7. Refreshing a deep path (`/login`) answers (Pages SPA fallback).
+2. Open the alias signed out: redirected to `/auth`, which shows the welcome copy, the Privacy First note and Google's *Continue with Google* button with the Google mark.
+3. Click it, pick an account with a complete profile: `/home`, the avatar shows the Google picture (or initials). A new account (incomplete profile) lands on `/setup` with no back button or avatar.
+4. Avatar click: 280 px popover under the avatar with display name, email, *Settings*, *Sign Out*; click outside or the avatar again closes it.
+5. *Sign Out*: confirmation dialog; *Cancel* keeps the session, *Sign Out* lands on `/auth`; browser back does not show `/home`.
+6. Reload: still signed in. Close the tab, reopen: signed out (sessionStorage).
+7. Browser language French: texts in French, including Google's button.
+8. Unknown path (`/nope`): not-found screen with a *Home* link. `/items/cheese/abc`: invalid-ID screen.
+9. Refreshing a deep path (`/auth`) answers (Pages SPA fallback).
+
+Already checked locally against a mock API (not Google): redirects for signed-out / complete / incomplete profile, `403 "Profile setup required"` → `/setup`, `401` → sign-out on `/auth`, popover, sign-out confirmation, not-found, invalid ID, back to the parent.
 
 ## Related
 

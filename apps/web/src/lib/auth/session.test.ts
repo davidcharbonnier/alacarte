@@ -61,11 +61,11 @@ describe('session', () => {
     expect(getToken()).toBeNull();
   });
 
-  it('signOut clears the token and goes to /login', () => {
+  it('signOut clears the token and goes to /auth', () => {
     setToken(jwt(inOneHour()));
     signOut();
     expect(getToken()).toBeNull();
-    expect(assign).toHaveBeenCalledWith('/login');
+    expect(assign).toHaveBeenCalledWith('/auth');
   });
 });
 
@@ -81,11 +81,11 @@ describe('api client', () => {
   it('signs out on a 401', async () => {
     respond(401, { error: 'expired' });
     await client.GET('/api/user/me');
-    expect(assign).toHaveBeenCalledWith('/login');
+    expect(assign).toHaveBeenCalledWith('/auth');
   });
 
-  it('does not sign out on a 401 while on /login', async () => {
-    vi.stubGlobal('location', { assign, pathname: '/login' });
+  it('does not sign out on a 401 while on /auth', async () => {
+    vi.stubGlobal('location', { assign, pathname: '/auth' });
     respond(401, { error: 'nope' });
     await client.GET('/api/user/me');
     expect(assign).not.toHaveBeenCalled();

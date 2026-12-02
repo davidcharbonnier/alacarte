@@ -47,7 +47,7 @@ All three apps share this flow. Only the Google-side sign-in UI and token storag
 |-----|---------|------------------|
 | Flutter client | `flutter_secure_storage` (platform-encrypted) | Session survives app restarts until `GET /api/user/me` first fails with a 401 (real JWT expiry is not decoded client-side); token revalidated with `GET /api/user/me` on connectivity restore |
 | Expo mobile | `expo-secure-store` (Android Keystore-backed) | Google ID + access token → `POST /auth/google`; JWT read at start, `GET /api/user/me` revalidates it (offline: persisted user from the MMKV query cache keeps the session); a 401 response signs out and wipes the cache. See [docs/mobile](/docs/mobile/README.md) |
-| Web SPA | `sessionStorage` (`jwt_token` key) | Google ID token → `POST /auth/google`; real JWT `exp` checked on read; any 401 outside `/login` signs out. See [docs/web](/docs/web/README.md) |
+| Web SPA | `sessionStorage` (`jwt_token` key) | Google ID token → `POST /auth/google`; real JWT `exp` checked on read; any 401 outside `/auth` signs out; a `403 "Profile setup required"` goes to `/setup`. See [docs/web](/docs/web/README.md) |
 | Admin SPA | `sessionStorage` (`jwt_token` key) | Session scoped to the browser tab; cleared on sign-out and on 401 |
 | Backend | — | Stateless; no server-side sessions |
 
