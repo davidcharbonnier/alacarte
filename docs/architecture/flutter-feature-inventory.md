@@ -173,17 +173,17 @@ Source: `widgets/common/item_search_filter.dart`, `utils/item_filter_helper.dart
 
 Source: `screens/items/item_detail_screen.dart`, `widgets/items/*`, `models/dynamic_item.dart`.
 
-- M[ ] W[ ] DET-01 Loads the item from `GET /api/items/:type/:id` and the user's viewer ratings filtered to this item. Spinner while loading (app bar title `loading`). Not found → `itemNotFound` with `goBack`.
-- M[ ] W[ ] DET-02 Pull-to-refresh: evict the cached image, invalidate and reload the item and ratings.
-- M[ ] W[ ] DET-03 Header card: item name, optional badge, edit button (pencil, tooltip `editItemTooltip`) → edit form (button shown to every signed-in user; the Go API rejects non-owners with 403 and the form then shows the generic error; **decision D-09**).
-- M[ ] W[ ] DET-04 Field rows follow schema order, skip empty values, `name`, `description` and the badge field. Each row has a label, value and an icon by field type (text, number, list, checkbox). Checkbox values are stored as booleans but render as raw `true`/`false` text; the check/empty-circle icon only appears when the text is literally `Yes`/`No`/`Oui`/`Non` (**decision D-25**).
-- M[ ] W[ ] DET-05 Description renders last, under its own labeled divider.
-- M[ ] W[ ] DET-06 Image (when present) below the fields, max height 250 px, contained. Tap opens a full-screen black viewer with pinch-zoom (0.5×–4×) and an animated transition; no image → the detail view shows nothing (the typed placeholder appears only in lists and on the form).
-- M[ ] W[ ] DET-07 Community ratings card: average (one decimal) with stars, `ratingsCount(n)`, `averageRating(x)`; no ratings → `noRatingsYet` / `beFirstToRate(name)`; loading spinner. A failed stats request is dropped and shows `noRatingsYet`; the `Unable to load community statistics` text is unreachable in practice (D-08).
+- M[x] W[ ] DET-01 Loads the item from `GET /api/items/:type/:id` and the user's viewer ratings filtered to this item. Spinner while loading (app bar title `loading`). Not found → `itemNotFound` with `goBack`.
+- M[x] W[ ] DET-02 Pull-to-refresh: evict the cached image, invalidate and reload the item and ratings.
+- M[x] W[ ] DET-03 Header card: item name, optional badge, edit button (pencil, tooltip `editItemTooltip`) → edit form (button shown to every signed-in user; the Go API rejects non-owners with 403 and the form then shows the generic error; **decision D-09**).
+- M[x] W[ ] DET-04 Field rows follow schema order, skip empty values, `name`, `description` and the badge field. Each row has a label, value and an icon by field type (text, number, list, checkbox). Checkbox values are stored as booleans but render as raw `true`/`false` text; the check/empty-circle icon only appears when the text is literally `Yes`/`No`/`Oui`/`Non` (**decision D-25**).
+- M[x] W[ ] DET-05 Description renders last, under its own labeled divider.
+- M[x] W[ ] DET-06 Image (when present) below the fields, max height 250 px, contained. Tap opens a full-screen black viewer with pinch-zoom (0.5×–4×) and an animated transition; no image → the detail view shows nothing (the typed placeholder appears only in lists and on the form).
+- M[x] W[ ] DET-07 Community ratings card: average (one decimal) with stars, `ratingsCount(n)`, `averageRating(x)`; no ratings → `noRatingsYet` / `beFirstToRate(name)`; loading spinner. A failed stats request is dropped and shows `noRatingsYet`; the `Unable to load community statistics` text is unreachable in practice (D-08).
 - M[ ] W[ ] DET-08 My rating card: stars and grade chip, edit / share / delete icon buttons (tooltips `editRating`, `shareRating`, `deleteRating`), the note or `noNotesAdded` in italics. Not rated → `haventRatedYet(name)`, `addRatingToBuild`, button `rateThisItem(<type>)` → rating create.
-- M[ ] W[ ] DET-09 Recommendations card (`recommendations`): ratings by other users that are visible to the user, each with avatar initial, author display name (`anonymousUser` when unknown), stars, grade, note. Empty → `noSharedRatings` / `noSharedRatingsMessage(name)`.
+- M[x] W[ ] DET-09 Recommendations card (`recommendations`): ratings by other users that are visible to the user, each with avatar initial, author display name (`anonymousUser` when unknown), stars, grade, note. Empty → `noSharedRatings` / `noSharedRatingsMessage(name)`.
 - M[ ] W[ ] DET-10 After sharing changes the screen reloads its data (see D-24: Flutter often skips it).
-- M[ ] W[ ] DET-11 Item detail for an inactive or unsupported schema never leaves the loading spinner (Flutter returns before clearing the loading flag). The rewrite shows `comingSoon` or not-found instead **(decision D-05, D-24)**.
+- M[x] W[ ] DET-11 Item detail for an inactive or unsupported schema never leaves the loading spinner (Flutter returns before clearing the loading flag). The rewrite shows `comingSoon` or not-found instead **(decision D-05, D-24)**.
 
 ## 11. Item create and edit
 
@@ -215,7 +215,7 @@ Source: `widgets/items/item_image_picker.dart`, `widgets/items/item_image.dart`,
 - M[ ] W[ ] IMG-05 Save order in Flutter: (1) edit mode with the image removed → `DELETE /api/items/:type/:id/image` before the item is saved (result ignored, success is status 200 exactly); (2) create or update the item; (3) upload a chosen image via `POST /api/items/:type/:id/image` as multipart field `image` (success is status 200 exactly), response `{image_url}`. If the item save then fails, the old image is already gone **(decision D-22)**.
 - M[ ] W[ ] IMG-06 Upload failure after a successful item save keeps the item and shows an orange `Item saved, but image upload failed` snackbar (the user is not blocked).
 - M[ ] W[ ] IMG-07 After a successful upload or removal the local image cache entry for the old URL is evicted and the item is reloaded.
-- M[ ] W[ ] IMG-08 List images use a disk-cached network image with a loading placeholder and fall back to the typed icon on error. Detail view caches up to 1200 px high.
+- M[x] W[ ] IMG-08 List images use a disk-cached network image with a loading placeholder and fall back to the typed icon on error. Detail view caches up to 1200 px high.
 - M[ ] W[ ] IMG-09 Images are served from `image_url` on the item; the new API/storage (S3-compatible) can change the URL shape, but the client must treat the URL as opaque.
 - [ ] IMG-10 [W] The Flutter picker uses a file path API that does not work on web **(decision D-07)**.
 - M[ ] W[ ] IMG-11 EXIF orientation handling and server-side resize are API responsibilities in the new stack (plan 3.5); the client must display uploaded images upright.

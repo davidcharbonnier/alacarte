@@ -11,8 +11,9 @@ export const PAGE_SIZE = 20;
 export const STALE_TIME = 5 * 60 * 1000;
 
 // Query key prefixes. Item create/update/delete (D-27) must invalidate ITEMS_KEY and the type
-// stats; rating mutations must invalidate the item's community stats (CACHE-03) and VIEWER_RATINGS_KEY (D-28).
+// stats (and ITEM_KEY, the detail read by `useItem`); rating mutations must invalidate the item's community stats (CACHE-03) and VIEWER_RATINGS_KEY (D-28).
 export const ITEMS_KEY = ['get', '/api/items/{type}'] as const;
+export const ITEM_KEY = ['get', '/api/items/{type}/{id}'] as const;
 export const COMMUNITY_KEY = ['get', '/api/stats/community/{id}'] as const;
 export const VIEWER_RATINGS_KEY = ['get', '/api/rating/viewer/{id}'] as const;
 export const SCHEMAS_KEY = ['get', '/api/schemas'] as const;
