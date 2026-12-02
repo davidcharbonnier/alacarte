@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { client } from './api';
 import { AuthProvider, useAuth } from './auth';
+import { connection } from './connection';
 import { signInWithGoogle, signOutOfGoogle } from './google';
 import { SignInError } from './sign-in-error';
 import { persister } from './storage';
@@ -12,6 +13,22 @@ jest.mock('./api', () => ({
   client: { GET: jest.fn(), POST: jest.fn(), use: jest.fn(), eject: jest.fn() },
   $api: { queryOptions: () => ({ queryKey: ['me'] }) },
 }));
+let mockNet = 'online';
+const mockNetListeners = new Set<() => void>();
+jest.mock('./connection', () => ({
+  connection: {
+    getState: () => mockNet,
+    subscribe: (l: () => void) => {
+      mockNetListeners.add(l);
+      return () => mockNetListeners.delete(l);
+    },
+    transportError: jest.fn(),
+  },
+}));
+const setNet = (state: string) => {
+  mockNet = state;
+  for (const l of mockNetListeners) l();
+};
 jest.mock('./google', () => ({ signInWithGoogle: jest.fn(), signOutOfGoogle: jest.fn() }));
 jest.mock('./token', () => ({ getToken: jest.fn(), setToken: jest.fn(), deleteToken: jest.fn() }));
 jest.mock('./storage', () => ({ persister: { removeClient: jest.fn() } }));
@@ -41,6 +58,7 @@ async function setup(stored: string | null = null) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockNet = 'online';
   (signOutOfGoogle as jest.Mock).mockResolvedValue(undefined);
   get.mockResolvedValue({ data: { ID: 1 }, response: { status: 200 } });
 });
@@ -81,6 +99,38 @@ describe('AuthProvider', () => {
     await act(async () => jest.advanceTimersByTimeAsync(30_000));
     jest.useRealTimers();
     await waitFor(() => expect(hook.result.current.token).toBe(VALID));
+    expect(connection.transportError).toHaveBeenCalledTimes(1); // OFF-04
+  });
+
+  it('re-validates when connectivity returns while signed in (AUTH-10)', async () => {
+    await act(async () => setNet('serverOffline'));
+    const { result } = await setup(VALID);
+    get.mockClear();
+    await act(async () => setNet('online'));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    expect(result.current.token).toBe(VALID);
+  });
+
+  it('signs out when the re-validation after reconnecting answers 401 (AUTH-10)', async () => {
+    const { result } = await setup(VALID);
+    await act(async () => setNet('networkOffline'));
+    get.mockImplementation(async () => {
+      await middleware().onResponse({ response: jsonResponse(401, null) });
+      return { response: { status: 401 } };
+    });
+    await act(async () => setNet('online'));
+    await waitFor(() => expect(result.current.token).toBeNull());
+  });
+
+  it('does not re-validate on the first online report or while signed out (AUTH-10)', async () => {
+    await act(async () => setNet('checking'));
+    await setup(VALID);
+    get.mockClear();
+    await act(async () => setNet('online'));
+    expect(get).not.toHaveBeenCalled();
+    await act(async () => setNet('serverOffline'));
+    await act(async () => setNet('online'));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
   });
 
   it('signs out when validation answers 401', async () => {

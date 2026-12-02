@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { i18n } from '../lib/i18n';
 
@@ -29,7 +29,30 @@ jest.mock('../lib/storage', () => ({
     removeClient: jest.fn(),
   },
 }));
+// Connectivity store the gate reads; tests flip it with `setNet`.
+let mockNet = 'online';
+const mockNetListeners = new Set<() => void>();
+const mockRecheck = jest.fn().mockResolvedValue(undefined);
+jest.mock('../lib/connection', () => ({
+  connection: {
+    getState: () => mockNet,
+    subscribe: (l: () => void) => {
+      mockNetListeners.add(l);
+      return () => mockNetListeners.delete(l);
+    },
+    recheck: () => mockRecheck(),
+  },
+}));
+const setNet = (state: string) => {
+  mockNet = state;
+  for (const l of mockNetListeners) l();
+};
 jest.mock('../lib/api', () => ({ $api: { useQuery: () => ({ data: undefined }) } }));
+
+beforeEach(() => {
+  mockNet = 'online';
+  mockRecheck.mockClear();
+});
 
 const setAuth = (auth: Partial<MockAuth> & Pick<MockAuth, 'token'>) => {
   mockAuth = { setupRequired: false, ...auth };
@@ -89,5 +112,35 @@ describe('route guards (NAV-02)', () => {
     setAuth({ token: 't' });
     await mount('/items/cheese/create');
     expect(await screen.findByText(i18n.t('createItem', { itemType: 'cheese' }))).toBeTruthy();
+  });
+});
+
+describe('connectivity gate (OFF-05, D-03)', () => {
+  it('covers sign-in while the network is down and restores the screen when it returns', async () => {
+    setAuth({ token: null });
+    setNet('networkOffline');
+    await mount('/auth');
+    expect(await screen.findByText(t('noInternetConnectionTitle'))).toBeTruthy();
+    await act(async () => setNet('online'));
+    expect(screen.queryByText(t('noInternetConnectionTitle'))).toBeNull();
+    expect(await screen.findByText(t('continueWithGoogle'))).toBeTruthy();
+  });
+
+  it('shows the server-unavailable panel and retries on demand', async () => {
+    setAuth({ token: 't' });
+    setNet('serverOffline');
+    await mount('/home');
+    expect(await screen.findByText(t('serverUnavailableTitle'))).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByText(t('retry'))));
+    expect(mockRecheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no text, only a spinner, during the first check (START-03)', async () => {
+    setAuth({ token: null });
+    setNet('checking');
+    await mount('/auth');
+    expect(screen.queryByText(t('checkingConnection'))).toBeNull();
+    expect(screen.queryByText(t('noInternetConnectionTitle'))).toBeNull();
+    expect(screen.queryByText(t('serverUnavailableTitle'))).toBeNull();
   });
 });
