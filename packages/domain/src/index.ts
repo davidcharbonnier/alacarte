@@ -28,6 +28,7 @@ export {
 export { type FormField, formFields, type InputType, initialValues, toPayload } from './form';
 export {
   type Availability,
+  confirmsDeletion,
   createAvailabilityChecker,
   displayNameError,
 } from './profile';

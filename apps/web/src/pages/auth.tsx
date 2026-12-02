@@ -1,11 +1,13 @@
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
+import { toast } from '@alacarte/ui/components/sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CircleAlert, Loader2, ShieldCheck, Utensils } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { takeAccountDeleted } from '../lib/account';
 import { GoogleSignInButton } from '../lib/auth/google';
 import { SignInError, signInWithIdToken } from '../lib/auth/sign-in';
 
@@ -15,6 +17,10 @@ export function AuthPage() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (takeAccountDeleted()) toast.success(t('accountDeleted')); // SET-08
+  }, [t]);
 
   async function onIdToken(idToken: string) {
     setBusy(true);

@@ -1,7 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { deleteAccount, flagAccountDeleted, takeAccountDeleted } from './account';
 import { $api } from './api';
-import { checkDisplayName, completeProfile } from './profile';
+import { checkDisplayName, completeProfile, updateDisplayName } from './profile';
 
 // openapi-fetch captures `fetch` when the client is created: install the mock before ./api loads.
 const fetchMock = vi.hoisted(() => {
@@ -58,5 +59,66 @@ describe('completeProfile', () => {
     queryClient.setQueryData(queryKey, { display_name: '' });
     await expect(completeProfile(queryClient, body)).rejects.toThrow('Invalid profile data');
     expect(queryClient.getQueryData(queryKey)).toBeDefined();
+  });
+});
+
+describe('updateDisplayName (SET-05)', () => {
+  const queryKey = $api.queryOptions('get', '/api/user/me').queryKey;
+
+  it('patches the name and caches the returned user', async () => {
+    respond(200, { user: { display_name: 'Ann B.' } });
+    const queryClient = new QueryClient();
+    expect(await updateDisplayName(queryClient, 'Ann B.')).toBeNull();
+    const request: Request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe('PATCH');
+    expect(new URL(request.url).pathname).toBe('/api/user/me');
+    expect(await request.json()).toEqual({ display_name: 'Ann B.' });
+    expect(queryClient.getQueryData(queryKey)).toEqual({ display_name: 'Ann B.' });
+  });
+
+  it('returns the failing status and keeps the cache', async () => {
+    respond(400, { error: 'bad' });
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKey, { display_name: 'Old' });
+    expect(await updateDisplayName(queryClient, 'x')).toBe(400);
+    expect(queryClient.getQueryData(queryKey)).toEqual({ display_name: 'Old' });
+  });
+
+  it('returns 0 on a network failure', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    expect(await updateDisplayName(new QueryClient(), 'x')).toBe(0);
+  });
+});
+
+describe('deleteAccount (SET-08)', () => {
+  it('sends DELETE /api/user/me and reports success', async () => {
+    respond(200, { message: 'ok' });
+    expect(await deleteAccount()).toBe(true);
+    const request: Request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe('DELETE');
+    expect(new URL(request.url).pathname).toBe('/api/user/me');
+  });
+
+  it('is false on an error response or a network failure', async () => {
+    respond(500, { error: 'boom' });
+    expect(await deleteAccount()).toBe(false);
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    expect(await deleteAccount()).toBe(false);
+  });
+});
+
+describe('account-deleted flag', () => {
+  it('is shown once', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    });
+    expect(takeAccountDeleted()).toBe(false);
+    flagAccountDeleted();
+    expect(takeAccountDeleted()).toBe(true);
+    expect(takeAccountDeleted()).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

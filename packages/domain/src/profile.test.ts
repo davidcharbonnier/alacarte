@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Availability, createAvailabilityChecker, displayNameError } from './index';
+import {
+  type Availability,
+  confirmsDeletion,
+  createAvailabilityChecker,
+  displayNameError,
+} from './index';
 
 describe('PROF-04 displayNameError', () => {
   it.each([
@@ -132,5 +137,19 @@ describe('PROF-05/06 createAvailabilityChecker', () => {
     c.dispose();
     await advance(0);
     expect(states.slice(n)).toEqual(['idle', 'checking']);
+  });
+});
+
+describe('D-13 confirmsDeletion', () => {
+  it('needs the exact name, trimmed', () => {
+    expect(confirmsDeletion('Alice B.', 'Alice B.')).toBe(true);
+    expect(confirmsDeletion('  Alice B. ', 'Alice B.')).toBe(true);
+    expect(confirmsDeletion('alice b.', 'Alice B.')).toBe(false);
+    expect(confirmsDeletion('Alice', 'Alice B.')).toBe(false);
+    expect(confirmsDeletion('', 'Alice B.')).toBe(false);
+  });
+  it('never confirms against an empty name', () => {
+    expect(confirmsDeletion('', '')).toBe(false);
+    expect(confirmsDeletion('  ', '')).toBe(false);
   });
 });

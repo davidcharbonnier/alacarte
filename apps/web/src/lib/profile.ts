@@ -19,3 +19,13 @@ export async function completeProfile(
   if (error) throw new Error(error.error);
   queryClient.removeQueries({ queryKey: $api.queryOptions('get', '/api/user/me').queryKey });
 }
+
+/** SET-05: `PATCH /api/user/me`; caches the updated user and returns null, else the failing HTTP status (0: network). */
+export async function updateDisplayName(queryClient: QueryClient, name: string) {
+  const res = await client
+    .PATCH('/api/user/me', { body: { display_name: name } })
+    .catch(() => null);
+  if (!res?.data) return res?.response.status ?? 0;
+  queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, res.data.user);
+  return null;
+}

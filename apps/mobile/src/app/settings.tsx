@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { initials } from '@alacarte/domain';
+import { confirmsDeletion, initials } from '@alacarte/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
@@ -15,7 +15,6 @@ import { RadioGroup } from '../components/radio-group';
 import { Screen } from '../components/screen';
 import { TextField } from '../components/text-field';
 import { useToast } from '../components/toast';
-import { confirmsDeletion } from '../lib/account';
 import { $api, client } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chars, MAX_LENGTH, MIN_LENGTH, useAvailability } from '../lib/availability';
