@@ -1,12 +1,12 @@
 # Mobile (Expo) Documentation
 
-`apps/mobile` is the Expo (Android) replacement for `legacy/client-flutter`. This PR (7.1) ships the skeleton; features follow in 7.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
+`apps/mobile` is the Expo (Android) replacement for `legacy/client-flutter`. The skeleton (7.1), UI primitives (7.0.x) and the navigation shell (7.x.1, #122) are in; features follow in 7.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
 
 ## Stack
 
 | Concern | Choice |
 |---|---|
-| Routing | Expo Router (file-based, `src/app/`), `Stack.Protected` guards on the stored token |
+| Routing | Expo Router (file-based, `src/app/`), `Stack.Protected` guards on the session, see [Navigation and session](#navigation-and-session) |
 | API | `@alacarte/api-client` (`createApiClient(EXPO_PUBLIC_API_BASE_URL)`), Bearer JWT added by a client middleware |
 | Data / startup cache | TanStack Query v5 persisted to MMKV (`src/lib/storage.ts`), 24 h `maxAge`; wiped on sign-out; speeds up startup only, the app is blocked offline (D-03) |
 | Auth | `@react-native-google-signin/google-signin` (ID token + access token) → `POST /auth/google` → JWT in `expo-secure-store` |
@@ -14,7 +14,7 @@
 | Theme | `src/theme.ts` only (mirrors the M3 tokens of `packages/ui/src/styles.css`, plus the mobile-only semantic colors). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |
 | UI kit | Hand-rolled primitives on plain React Native (DSN-09), see [UI primitives](#ui-primitives); icons from `@expo/vector-icons` (MaterialIcons), images from `expo-image`, `react-native-gesture-handler` at the root |
 | Build | `expo prebuild` + Gradle in GitHub Actions. No EAS, no OTA |
-| Tests | Jest (`jest-expo`) + React Native Testing Library for auth, sign-in, theme, icon mapping and toast logic |
+| Tests | Jest (`jest-expo`) + React Native Testing Library for session logic (JWT `exp`, 401/403 routing), auth, sign-in, route guards (`expo-router/testing-library`), theme, icon mapping and toasts |
 
 ## Configuration
 
@@ -74,6 +74,28 @@ Components in `src/components/`; colors, spacing and radii only from `src/theme.
 
 Theme: `ThemeProvider` wraps the root layout; `useTheme()` returns the palette, `useThemePreference()` returns `{ preference, setPreference, scheme }` for `system` (default), `light`, `dark` (SET-02). The preference is in memory until the settings slice persists it. Semantic colors: `personal`, `recommendation`, `community`, `success`, `warning`, `info` (loading toast).
 
+## Navigation and session
+
+Routes follow the NAV-01 table of the inventory (`src/app/`):
+
+| File | Path | State |
+|---|---|---|
+| `index.tsx` | `/` | redirects to `/initialization` |
+| `initialization.tsx` | `/initialization` | startup spinner (`restoringSession`), then routes by session |
+| `auth.tsx` | `/auth` | sign-in (icon, title, tagline, Google button with the Google mark, privacy note, error banner) |
+| `setup.tsx` | `/setup` | stub (display-name setup) |
+| `home.tsx` | `/home` | stub (item type hub), header + avatar menu |
+| `items/[itemType]/index.tsx`, `create.tsx`, `edit/[itemId].tsx`, `[itemId].tsx` | `/items/:itemType[/create \| /edit/:itemId \| /:itemId]` | stubs; list and detail have the avatar header; a non-numeric id shows the not-found screen |
+| `rating/create/[itemType]/[itemId].tsx`, `rating/edit/[ratingId].tsx` | `/rating/…` | stubs |
+| `settings.tsx`, `privacy.tsx` | `/settings`, `/privacy` | stubs |
+| `+not-found.tsx` | any other path | not-found screen (D-12) |
+
+Session states (`useAuth()`): `token === undefined` while the stored token is restored and validated (startup screen); `null` signed out (only `/auth`); a token with `setupRequired` (only `/setup`); otherwise the app screens. The three `Stack.Protected` groups in `_layout.tsx` hide the screens of the other states, and Expo Router falls back to `/initialization`, which redirects to the right place (NAV-02).
+
+- Restore: no token or unreadable → signed out. JWT `exp` in the past (or not a JWT) → signed out, caches wiped (D-02). Otherwise `GET /api/user/me`: 401 → signed out; setup 403 → `/setup`; success → user cached; network error or timeout → session kept (D-15; the offline gate is #123).
+- Incomplete profile: the API answers **`403 {"error":"Profile setup required"}` on every `/api/*` route**, including `/api/user/me`, not a 401. The client middleware in `AuthProvider` routes that body to `/setup`; any other 403 is left to the caller. A 401 on any call signs out (AUTH-14).
+- Avatar menu (`UserMenu`): popover of 280 px under the avatar, clamped to the screen; Settings (`/settings`) and Sign out (confirmation through `ConfirmDialog`, then token, Google session and caches are cleared).
+
 ## Build an APK locally
 
 Needs JDK 17 (or 21) and the Android SDK (`ANDROID_HOME`).
@@ -107,10 +129,14 @@ The PR snapshot flow builds the APK only when the mobile app or a package it dep
 ## Manual checks before the first release (cannot run in CI)
 
 1. Download the APK from the PR comment and install it over a Flutter build from the `client-v*` release: it must update in place (same `applicationId`, same signature, higher `versionCode`).
-2. Sign in with Google against the staging API (`CLIENT_API_BASE_URL` of the `dev` environment). Requires the Android OAuth client for `com.alacarte.alc_client` with the release keystore SHA-1 (a debug build needs its own `com.alacarte.alc_client.debug` client, see [Debug and release variants](#debug-and-release-variants)), and the web client ID in `CLIENT_GOOGLE_CLIENT_ID`. Check: user shown on the home screen, sign out returns to the sign-in screen.
-3. Kill and reopen the app: still signed in. Airplane mode, reopen: still signed in, user still shown (persisted cache).
+2. Sign in with Google against the staging API (`CLIENT_API_BASE_URL` of the `dev` environment). Requires the Android OAuth client for `com.alacarte.alc_client` with the release keystore SHA-1 (a debug build needs its own `com.alacarte.alc_client.debug` client, see [Debug and release variants](#debug-and-release-variants)), and the web client ID in `CLIENT_GOOGLE_CLIENT_ID`. Check: the home screen opens with the avatar in the header, sign out (avatar menu) returns to the sign-in screen.
+3. Kill and reopen the app: still signed in. Airplane mode, reopen: still signed in, avatar still shown (persisted cache).
 4. Check the SHA-1 of the signed APK: `apksigner verify --print-certs app-release.apk` must match the Flutter release certificate.
-5. Hermes `Intl.PluralRules`: switch the device to French and check a plural message once the screens that use plurals exist (7.x).
+5. Navigation shell (needs a real Google account on the staging API): cold start shows the spinner and `Restoring your session...`, then `/auth` when signed out. Sign in with an account that has no display name: the app opens `/setup` (stub) and never `/home`. Sign in with a completed profile: `/home` with the avatar in the header. Tap the avatar: popover with the name, email, Settings and Sign out; tap outside or the avatar again dismisses it. Sign out asks for confirmation (Cancel keeps the session), confirming returns to `/auth`.
+6. Session expiry: with a token past its `exp` (or the staging `JWT_SECRET_KEY` rotated), reopening the app returns to `/auth`. Airplane mode with a valid token: the app stays signed in (no sign-out on network errors).
+7. Signed in with a complete profile, deep link `adb shell am start -a android.intent.action.VIEW -d alacarte://nope` shows the not-found screen with a Home button; `alacarte://items/cheese/abc` too.
+8. Sign-in screen in French and in dark mode: all text translated, Google mark visible on the purple button, error banner readable (turn the network off and tap the button).
+9. Hermes `Intl.PluralRules`: switch the device to French and check a plural message once the screens that use plurals exist (7.x).
 
 ## Related
 

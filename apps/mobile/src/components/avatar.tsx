@@ -7,10 +7,13 @@ import { useTheme } from '../theme';
 export function Avatar({
   name,
   uri,
+  initials,
   size = 40,
 }: {
   name: string;
   uri?: string | null;
+  /** Fallback text (BAR-01); defaults to the first letter of `name`. */
+  initials?: string;
   size?: number;
 }) {
   const theme = useTheme();
@@ -39,7 +42,7 @@ export function Avatar({
       }}
     >
       <Text style={{ color: theme.primaryForeground, fontWeight: '600', fontSize: size / 2.5 }}>
-        {name.trim().charAt(0).toUpperCase()}
+        {initials ?? name.trim().charAt(0).toUpperCase()}
       </Text>
     </View>
   );

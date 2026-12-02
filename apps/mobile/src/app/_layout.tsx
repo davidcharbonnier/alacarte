@@ -2,14 +2,15 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '../components/toast';
+import { UserMenu } from '../components/user-menu';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { configureGoogle } from '../lib/google';
 import { i18n } from '../lib/i18n';
 import { persister } from '../lib/storage';
-import { ThemeProvider, useThemePreference } from '../theme';
+import { ThemeProvider, useTheme, useThemePreference } from '../theme';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -18,16 +19,43 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: DAY }
 
 configureGoogle();
 
+// Screens with the avatar menu (BAR-05); every other screen has no header (BAR-04).
+const withAvatar = { headerShown: true, headerRight: () => <UserMenu /> };
+
+// Guards (NAV-02): `initialization` is the entry and the fallback route when a guard hides the
+// current screen, so it re-routes after sign-in, sign-out, a setup 403 and profile completion.
 function Routes() {
-  const { token } = useAuth();
-  if (token === undefined) return null; // stored token not read yet
+  const { token, setupRequired } = useAuth();
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const ready = !!token && !setupRequired;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!token}>
-        <Stack.Screen name="index" />
-      </Stack.Protected>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        title: t('appTitle'),
+        headerStyle: { backgroundColor: theme.background },
+        headerTintColor: theme.foreground,
+        headerShadowVisible: false,
+      }}
+    >
+      <Stack.Screen name="initialization" />
       <Stack.Protected guard={!token}>
-        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="auth" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!token && setupRequired}>
+        <Stack.Screen name="setup" />
+      </Stack.Protected>
+      <Stack.Protected guard={ready}>
+        <Stack.Screen name="home" options={withAvatar} />
+        <Stack.Screen name="items/[itemType]/index" options={withAvatar} />
+        <Stack.Screen name="items/[itemType]/create" />
+        <Stack.Screen name="items/[itemType]/edit/[itemId]" />
+        <Stack.Screen name="items/[itemType]/[itemId]" options={withAvatar} />
+        <Stack.Screen name="rating/create/[itemType]/[itemId]" />
+        <Stack.Screen name="rating/edit/[ratingId]" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="privacy" />
       </Stack.Protected>
     </Stack>
   );

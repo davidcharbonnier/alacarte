@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`. Skeleton: Expo Router, i18n, Query + MMKV startup cache, secure-store JWT, Google sign-in, Gradle APK in CI. Feature screens come in 7.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
+Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`. Skeleton: Expo Router tree and session gates, i18n, Query + MMKV startup cache, secure-store JWT, Google sign-in, Gradle APK in CI. Feature screens come in 7.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
 
 ## Ownership
 
@@ -22,14 +22,15 @@ Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`.
 - UI kit: hand-rolled primitives in `src/components/` on plain React Native and the `theme.ts` tokens; no `react-native-paper` or other component library (inventory DSN-09). Primitives: `Screen`, `Card`, `Button`, `TextField`, `Avatar`, `Icon`, `ToastProvider`/`useToast`, `ConfirmDialog`. List and usage: [`docs/mobile/README.md`](../../docs/mobile/README.md#ui-primitives)
 - Theme: `ThemeProvider` (root layout) holds the `system`/`light`/`dark` preference in memory; `useTheme()` for colors, `useThemePreference()` for the override; the settings slice persists it (SET-02). Spacing, radii and the 600 px / 500 px widths are exported from `theme.ts`
 - Icons: `@expo/vector-icons` MaterialIcons through `Icon`; API schema icon names go through `materialIconName` (`src/lib/icons.ts`); images use `expo-image`
-- Routing: Expo Router in `src/app/`; the root layout gates screens with `Stack.Protected` on the token from `useAuth()`
+- Routing: Expo Router in `src/app/`, file names follow the NAV-01 table (`/initialization`, `/auth`, `/setup`, `/home`, `/items/[itemType]/…`, `/rating/…`, `/settings`, `/privacy`, `+not-found`); `/` only redirects to `/initialization`. The root layout gates screens with three `Stack.Protected` groups (signed out: `auth`; signed in with `setupRequired`: `setup`; otherwise the app screens). `initialization` is unprotected and first, so it is both the startup screen (spinner while `token` is `undefined`) and the fallback route Expo Router lands on when a guard hides the current screen: it re-routes after sign-in, sign-out, a setup 403 and profile completion, so screens never navigate to `/auth` or `/home` themselves. Screens other than `initialization`, `auth`, `+not-found` and the avatar-menu stubs are placeholders for later 7.x slices; a screen with a numeric id param renders `NotFound` for a non-numeric id (NAV-04)
+- Header: only `home`, item list and item detail show the header with `UserMenu` (avatar popover: Settings, Sign out through `ConfirmDialog`; initials from `initials()` of `@alacarte/domain`); every other screen has no header (BAR-04/05)
 - Data: one `$api`/`client` pair from `@alacarte/api-client` in `src/lib/api.ts`; queries are persisted to MMKV (`src/lib/storage.ts`) and cleared on sign-out. The persisted cache only speeds up startup: the app is blocked whenever it is offline or the server is unreachable (OFF-05, decision D-03; blocking is a later feature PR)
-- Auth: Google ID token + access token → `POST /auth/google` → JWT in `expo-secure-store` (`src/lib/token.ts`) only; a 401 response signs the user out. Google SDK calls stay in `src/lib/google.ts`
+- Auth: Google ID token + access token → `POST /auth/google` → JWT in `expo-secure-store` (`src/lib/token.ts`) only. Google SDK calls stay in `src/lib/google.ts`. `AuthProvider` (`src/lib/auth.tsx`) restores the token on start: an expired JWT (`exp` decoded in `src/lib/session.ts`, D-02) is a sign-out; otherwise `GET /api/user/me` validates it, and a network failure keeps the session (D-15). `token` stays `undefined` until that finishes. A client middleware turns responses into session effects (`sessionEffect`): `401` signs out (AUTH-14); `403` with the body `{"error":"Profile setup required"}` (the API sends it on EVERY `/api/*` route, `/api/user/me` included, for an incomplete profile) sets `setupRequired`, which routes to `/setup`. The setup screen calls `profileCompleted()` after `POST /profile/complete`. Sign-in errors reach the banner as `SignInError` (backend message) or `GoogleError` (i18n key); anything else shows the generic `signInFailed` (`src/lib/sign-in-error.ts`)
 - i18n: `@alacarte/i18n` via `react-i18next` (`src/lib/i18n.ts`); no hard-coded user-facing strings
 
 ## Work Guidance
 
-- Add a screen: file in `src/app/`, wrapped in `Screen`, text via `useTranslation()`, colors via `useTheme()`, user feedback via `useToast()` and `ConfirmDialog`
+- Add a screen: file in `src/app/` (declared in the matching `Stack.Protected` group of `_layout.tsx`), wrapped in `Screen`, text via `useTranslation()`, colors via `useTheme()`, user feedback via `useToast()` and `ConfirmDialog`
 - Add a message: both catalogs in `packages/i18n` (see its AGENTS.md)
 - Needs a new native module: add it as a dependency and, if it has one, its config plugin to `app.config.ts`; mock it in `jest.setup.js`
 - Dependency versions follow the Expo SDK: use `pnpm exec expo install <pkg>`; `react-native-reanimated` and `react-native-worklets` are direct dependencies only to pin the Expo-compatible versions (pnpm would auto-install the latest peers and the Gradle build fails on the version check)

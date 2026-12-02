@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@alacarte/api-client": "workspace:*",
+    "@alacarte/domain": "workspace:*",
     "@alacarte/i18n": "workspace:*",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-google-signin/google-signin": "^17.0.0",

@@ -5,6 +5,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { config } from './config';
+import { GoogleError } from './sign-in-error';
 
 export type GoogleTokens = { idToken: string; accessToken: string | null };
 
@@ -18,8 +19,10 @@ export async function signInWithGoogle(): Promise<GoogleTokens | null> {
     const response = await GoogleSignin.signIn();
     if (!isSuccessResponse(response)) return null;
     const idToken = response.data.idToken;
-    if (!idToken) throw new Error('Failed to get Google ID token');
-    const { accessToken } = await GoogleSignin.getTokens();
+    if (!idToken) throw new GoogleError('googleIdTokenFailed');
+    const { accessToken } = await GoogleSignin.getTokens().catch(() => {
+      throw new GoogleError('googleAuthorizationFailed');
+    });
     return { idToken, accessToken: accessToken || null };
   } catch (error) {
     if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) return null;
