@@ -1,5 +1,14 @@
 // Native modules have no JS fallback under Jest.
-jest.mock('react-native-mmkv', () => ({ createMMKV: () => ({}) }));
+jest.mock('react-native-mmkv', () => ({
+  createMMKV: () => {
+    const data = new Map();
+    return {
+      getString: (k) => data.get(k),
+      set: (k, v) => data.set(k, v),
+      remove: (k) => data.delete(k),
+    };
+  },
+}));
 jest.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
     configure: jest.fn(),

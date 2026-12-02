@@ -1,6 +1,19 @@
-import { createI18n, type Language, languages } from '@alacarte/i18n';
+import { createI18n } from '@alacarte/i18n';
 import { getLocales } from 'expo-localization';
+import {
+  type LanguagePreference,
+  readLanguage,
+  resolveLanguage,
+  saveLanguage,
+} from './preferences';
 
-// Device language when French or English, else English (I18N-03); a saved preference comes with settings.
 const device = getLocales()[0]?.languageCode;
-export const i18n = createI18n(languages.find((l: Language) => l === device) ?? 'en');
+/** What `auto` resolves to (SET-03 label). */
+export const deviceLanguage = resolveLanguage('auto', device);
+export const i18n = createI18n(resolveLanguage(readLanguage(), device));
+
+/** SET-03/I18N-04: persist and switch at once. */
+export function setLanguage(pref: LanguagePreference) {
+  saveLanguage(pref);
+  void i18n.changeLanguage(resolveLanguage(pref, device));
+}

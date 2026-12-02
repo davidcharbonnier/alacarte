@@ -10,6 +10,7 @@ import { UserMenu } from '../components/user-menu';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { configureGoogle } from '../lib/google';
 import { i18n } from '../lib/i18n';
+import { readTheme } from '../lib/preferences';
 import { persister } from '../lib/storage';
 import { ThemeProvider, useTheme, useThemePreference } from '../theme';
 
@@ -19,6 +20,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: DAY } } });
 
 configureGoogle();
+
+// Saved theme, read synchronously before the first render (no flash, SET-02).
+const initialTheme = readTheme();
 
 // Screens with the avatar menu (BAR-05); every other screen has no header (BAR-04).
 const withAvatar = { headerShown: true, headerRight: () => <UserMenu /> };
@@ -71,7 +75,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider>
+        <ThemeProvider initial={initialTheme}>
           <PersistQueryClientProvider
             client={queryClient}
             persistOptions={{ persister, maxAge: DAY }}

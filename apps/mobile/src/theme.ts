@@ -75,7 +75,7 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-// In-memory for now: the settings slice (SET-02) persists the choice and passes it as `initial`.
+// Seeded by the root layout from the saved preference (`readTheme()`, SET-02); the settings screen saves changes.
 export function ThemeProvider({
   initial = 'system',
   children,

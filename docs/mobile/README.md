@@ -70,9 +70,10 @@ Components in `src/components/`; colors, spacing and radii only from `src/theme.
 | `Avatar` | Image via `expo-image`, initials when missing or failing |
 | `Icon` | MaterialIcons glyph, themed. API schema icon names (PascalCase): `materialIconName(name)` from `src/lib/icons.ts`, unknown → `help-outline` (DSN-03) |
 | `ToastProvider` / `useToast()` | `success` 2 s, `error` 3 s with Dismiss, `loading` until replaced or `clear()` (30 s cap); one toast at a time (FEED-01..03) |
-| `ConfirmDialog` | Modal with cancel + action, 500 px cap (FEED-04, DSN-06) |
+| `ConfirmDialog` | Modal with cancel + action, 500 px cap (FEED-04, DSN-06); optional `children` body, `confirmDisabled`, `hideCancel` |
+| `RadioGroup` | Single choice list with optional hint per option (settings theme and language) |
 
-Theme: `ThemeProvider` wraps the root layout; `useTheme()` returns the palette, `useThemePreference()` returns `{ preference, setPreference, scheme }` for `system` (default), `light`, `dark` (SET-02). The preference is in memory until the settings slice persists it. Semantic colors: `personal`, `recommendation`, `community`, `success`, `warning`, `info` (loading toast).
+Theme: `ThemeProvider` wraps the root layout; `useTheme()` returns the palette, `useThemePreference()` returns `{ preference, setPreference, scheme }` for `system` (default), `light`, `dark` (SET-02). The root layout seeds the preference from MMKV (`readTheme()`, default `system`) and the settings screen saves changes, so the first paint already uses the saved theme. Semantic colors: `personal`, `recommendation`, `community`, `success`, `warning`, `info` (loading toast).
 
 ## Navigation and session
 
@@ -87,7 +88,8 @@ Routes follow the NAV-01 table of the inventory (`src/app/`):
 | `home.tsx` | `/home` | item type hub: active schema cards with counts, loading/error/empty states, pull-to-refresh; header + avatar menu |
 | `items/[itemType]/index.tsx`, `create.tsx`, `edit/[itemId].tsx`, `[itemId].tsx` | `/items/:itemType[/create \| /edit/:itemId \| /:itemId]` | stubs; list and detail have the avatar header; a non-numeric id shows the not-found screen |
 | `rating/create/[itemType]/[itemId].tsx`, `rating/edit/[ratingId].tsx` | `/rating/…` | stubs |
-| `settings.tsx`, `privacy.tsx` | `/settings`, `/privacy` | stubs |
+| `settings.tsx` | `/settings` | settings and account (below) |
+| `privacy.tsx` | `/privacy` | stub (linked from settings) |
 | `+not-found.tsx` | any other path | not-found screen (D-12) |
 
 Session states (`useAuth()`): `token === undefined` while the stored token is restored and validated (startup screen); `null` signed out (only `/auth`); a token with `setupRequired` (only `/setup`); otherwise the app screens. The three `Stack.Protected` groups in `_layout.tsx` hide the screens of the other states, and Expo Router falls back to `/initialization`, which redirects to the right place (NAV-02).
@@ -112,6 +114,13 @@ Strict parity with Flutter (OFF-01..07, decision D-03): the app does nothing off
 - When connectivity returns while signed in, `AuthProvider` re-validates `GET /api/user/me` (AUTH-10).
 - Queries pause while blocked and refetch on reconnect: `connection.ts` feeds the state to TanStack's `onlineManager` (OFF-07).
 - Known limits, not checked on a device: Android back button still acts on the hidden stack, and a native `Modal` (avatar menu, confirm dialog) opened before the drop stays above the panel.
+## Settings and preferences
+
+`/settings` (SET-01..10): back arrow to `/home`, no avatar menu, no sign out. Sections:
+
+- App preferences: theme (`system` default, `light`, `dark`) and language (`auto`, French, English) as inline radio groups (not a dialog). Both persist in the `preferences` MMKV store (`src/lib/preferences.ts`) and apply at once; the saved values are read synchronously at startup (theme in `_layout.tsx`, language in `src/lib/i18n.ts`), so there is no flash of the wrong theme or language inside the JS app. Native splash and system bars still follow the OS until JS runs.
+- Profile and account: profile row with inline display-name edit (same 1 s debounced availability check as profile setup, `useAvailability` from `src/lib/availability.ts`; `PATCH /api/user/me`), privacy settings row (`/privacy`), delete account. Deletion asks for the exact display name (trimmed), calls `DELETE /api/user/me`, then runs the sign-out cleanup and shows `accountDeleted`. A failure keeps the dialog open (error toast, confirm retries); while the request runs the dialog has no cancel.
+- About: version from `expo-constants` (`package.json` version) and the privacy policy dialog (`privacyPolicyContent`).
 
 ## Build an APK locally
 
@@ -156,6 +165,7 @@ The PR snapshot flow builds the APK only when the mobile app or a package it dep
 9. Hermes `Intl.PluralRules`: switch the device to French and check a plural message once the screens that use plurals exist (7.x).
 10. Home hub (staging API, device): one card per active schema in API order with its Material icon and color, `N items available` / `N in your list`; tap opens `/items/<name>` (stub until #126). Pull down: spinner, schemas and counts reload. Airplane mode before first load: error with Retry. Light and dark, French and English.
 11. Profile setup (7.x.3, needs a Google account whose profile is incomplete, on staging): `/setup` shows `Complete Your Profile`, the greeting with the first name and the name prefilled as `First L.` (single word when the Google name has one); the spinner shows, then the green check and `Display name is available` without waiting 1 s. Type: the result clears at once, the check runs 1 s after the last keystroke, 1 character shows the too-short message and no request. A name another user holds shows the red icon and `Display name is already taken`. Airplane mode, then edit the name: red icon, `Could not check availability`, a Retry button, submit stays disabled; back online, Retry re-checks. Turn the switch off and tap `Complete Profile`: the button reads `Setting up profile...`, then `/home` opens with the avatar showing the chosen name; the user has `discoverable = false` and `profile_completed = true` server side. Kill the app mid-setup and reopen: `/setup` again (the name may not be prefilled: the API answers 403 on `/api/user/me`, so a restored session without the sign-in cache has no Google name). Android back on `/setup` leaves the app, never reaches `/home`.
+12. Settings (needs a real account): Settings shows the Theme radios on System; choose Dark, kill and relaunch the app: it opens dark with no light flash. Choose French: text switches at once and survives a relaunch; Auto shows the device language. Edit the display name: Save stays disabled until the availability check says available; saving updates the avatar menu. Delete account: the confirm button enables only when the exact display name is typed; confirming signs out to `/auth` (use a throwaway account).
 
 ## Related
 
