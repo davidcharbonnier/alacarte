@@ -16,6 +16,9 @@
 - Exports: `@alacarte/ui/styles.css`, `@alacarte/ui/lib/utils` (`cn`), `@alacarte/ui/components/<name>` (one file per shadcn component in `src/components/`)
 - `src/styles.css` is the Tailwind "preset" (v4 is CSS-first): `@import 'tailwindcss'`, `@source` for this package, shadcn semantic tokens (`--background`, `--primary`, …) on `:root` and `.dark`, mapped by `@theme inline`. Palette = M3 tokens from the deep purple seed (primary/surface/outline, plus M3 container roles). Dark mode = `.dark` class on `<html>`
 - Consumer setup: depend on `tailwindcss` and `@tailwindcss/vite` (plugin in `vite.config.ts`), then `import '@alacarte/ui/styles.css'` once in the entry. Tailwind is a peer dependency, never bundled here
+- Components: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `input`, `label`, `popover`, `radio-group`, `select`, `separator`, `skeleton`, `sonner`, `switch`, `table`, `tabs`, `textarea`, `tooltip`
+- Radix primitives come from the single `radix-ui` dependency; `sonner` is the only non-Radix component library
+- `sonner` exports `Toaster` and `toast`: mount `<Toaster />` once in the app root, surface colors come from the CSS tokens (no `next-themes`); `theme` defaults to `system` (matches web), pass `theme` when `.dark` is toggled by hand. Wrap the app in `TooltipProvider` (from `tooltip`) once so tooltips work
 - Icons: components use `lucide-react` (a dependency here); consumers add it too when they render icons
 - Components import `cn` by relative path (`../lib/utils`), never `@/…`: consumers map `@` to their own `src`
 
