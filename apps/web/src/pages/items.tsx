@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@alacarte/ui/components/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
-import { useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Bookmark, Check, ChevronDown, List, Lock, Plus, RefreshCw } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -21,6 +21,7 @@ import { accentColor, resolveIcon } from '../lib/icons';
 import {
   itemsKey,
   mergePages,
+  personalFirst,
   rememberedTab,
   rememberTab,
   useItems,
@@ -30,6 +31,7 @@ import { useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
 type Schema = components['schemas']['SchemaSummary'];
+type ItemPage = components['schemas']['ItemPage'];
 
 function useTypeName() {
   const { t } = useTranslation();
@@ -147,7 +149,7 @@ function ItemsTab({
 }: {
   schema: Schema;
   mine: boolean;
-  onExplore: () => void;
+  onExplore?: () => void;
 }) {
   const { t } = useTranslation();
   const name = useTypeName()(schema);
@@ -158,7 +160,14 @@ function ItemsTab({
     q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError,
     q.fetchNextPage,
   );
-  const items = mergePages(q.data?.pages ?? []);
+  const merged = mergePages(q.data?.pages ?? []);
+  const userId = user?.ID ?? 0;
+  const items = mine
+    ? personalFirst(
+        merged,
+        new Set(ratings.filter((r) => r.user_id === userId).map((r) => r.item_id)),
+      )
+    : merged;
 
   if (q.isPending) return <Spinner />;
   if (!q.data) return <LoadError message={t('failedToLoadItems')} onRetry={() => q.refetch()} />;
@@ -168,7 +177,9 @@ function ItemsTab({
         schema={schema}
         title={t('yourListEmpty', { itemType: name })}
         message={t('rateItemsToBuild', { itemType: name })}
-        action={<Button onClick={onExplore}>{t('exploreItems', { itemType: name })}</Button>}
+        action={
+          <Button onClick={() => onExplore?.()}>{t('exploreItems', { itemType: name })}</Button>
+        }
       />
     ) : (
       <EmptyPanel
@@ -195,7 +206,7 @@ function ItemsTab({
             schema={schema}
             aside={
               mine ? (
-                <MyListBadges badges={ratingBadges(ratings, item.id, user?.ID ?? 0)} />
+                <MyListBadges badges={ratingBadges(ratings, item.id, userId)} />
               ) : (
                 <CommunityBadge itemId={item.id} />
               )
@@ -229,13 +240,19 @@ function ListTabs({ schema }: { schema: Schema }) {
     rememberTab(schema.name, next);
     setTab(next);
   };
-  // LIST-13: schema, the active list from page 1, community stats and viewer ratings.
+  // LIST-13: schema, the active list from page 1, viewer ratings and, on All, the community stats.
   const refresh = async () => {
     setRefreshing(true);
+    const key = itemsKey(schema.name, tab === 'mine');
+    // Trim to page 1 and refetch: a failed refresh keeps the list on screen.
+    qc.setQueryData<InfiniteData<ItemPage>>(
+      key,
+      (d) => d && { pages: d.pages.slice(0, 1), pageParams: d.pageParams.slice(0, 1) },
+    );
     await Promise.allSettled([
       schemas.refetch(),
-      qc.resetQueries({ queryKey: itemsKey(schema.name, tab === 'mine'), exact: true }),
-      qc.invalidateQueries({ queryKey: ['get', '/api/stats/community/{id}'] }),
+      qc.refetchQueries({ queryKey: key, exact: true }),
+      tab === 'all' && qc.invalidateQueries({ queryKey: ['get', '/api/stats/community/{id}'] }),
       ratings.refetch(),
     ]);
     setRefreshing(false);
@@ -265,7 +282,7 @@ function ListTabs({ schema }: { schema: Schema }) {
         </Button>
       </div>
       <TabsContent value="all">
-        <ItemsTab schema={schema} mine={false} onExplore={() => choose('all')} />
+        <ItemsTab schema={schema} mine={false} />
       </TabsContent>
       <TabsContent value="mine">
         <ItemsTab schema={schema} mine onExplore={() => choose('all')} />

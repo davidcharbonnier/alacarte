@@ -13,6 +13,12 @@ export function mergePages(pages: ItemPage[]) {
   return pages.flatMap((p) => p.items).filter((i) => !seen.has(i.id) && seen.add(i.id));
 }
 
+/** LIST-07: items the user rated first, then the shared-only ones, each group in server order. */
+// shortcut: reorders the loaded pages only, so a later page can move rows up; upgrade when the API sorts it.
+export function personalFirst<T extends { id: number }>(items: T[], ratedIds: Set<number>): T[] {
+  return [...items.filter((i) => ratedIds.has(i.id)), ...items.filter((i) => !ratedIds.has(i.id))];
+}
+
 /** The page after `last`, if any. */
 export const nextPage = (last: ItemPage) =>
   last.page < last.total_pages ? last.page + 1 : undefined;

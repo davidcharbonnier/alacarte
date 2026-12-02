@@ -3,7 +3,7 @@ import { type DisplayValue, itemDisplay, type RatingBadges, ratingBadges } from 
 import { Badge } from '@alacarte/ui/components/badge';
 import { Card } from '@alacarte/ui/components/card';
 import { Link } from '@tanstack/react-router';
-import { User } from 'lucide-react';
+import { User, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { $api, STALE_TIME } from '../lib/api';
@@ -65,6 +65,7 @@ export function MyListBadges({
           className="border-recommendation text-recommendation"
           title={t('recommendationsFromFriends', { count: recommendation.count })}
         >
+          <Users aria-hidden />
           {recommendation.count}
         </Badge>
       )}
