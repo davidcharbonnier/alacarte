@@ -1,0 +1,95 @@
+import type { components } from '@alacarte/api-client';
+import { type DisplayValue, itemDisplay, ratingBadges } from '@alacarte/domain';
+import { Badge } from '@alacarte/ui/components/badge';
+import { Card } from '@alacarte/ui/components/card';
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { $api, STALE_TIME } from '../lib/api';
+import { accentColor, resolveIcon } from '../lib/icons';
+
+type Item = components['schemas']['ItemOut'];
+type Schema = components['schemas']['SchemaSummary'];
+
+/** LIST-09: `avg (count)` in the community colour, `0` in grey when nobody rated, while loading and when the request failed. */
+export function StatsBadge({
+  itemId,
+  stats,
+}: {
+  itemId: number;
+  stats?: Partial<components['schemas']['CommunityStats']>;
+}) {
+  // The All tab has no user ratings: only `community` is read.
+  const { community } = ratingBadges([], itemId, 0, stats);
+  return (
+    <Badge
+      variant="outline"
+      className={community.count > 0 ? 'border-community text-community' : 'text-muted-foreground'}
+    >
+      {community.text}
+    </Badge>
+  );
+}
+
+/** CACHE-03: one request per card, so only loaded items fetch; a failed one shows no stats. */
+export function CommunityBadge({ itemId }: { itemId: number }) {
+  const { data } = $api.useQuery(
+    'get',
+    '/api/stats/community/{id}',
+    { params: { path: { id: itemId } } },
+    { staleTime: STALE_TIME, retry: false },
+  );
+  return <StatsBadge itemId={itemId} stats={data} />;
+}
+
+/** LIST-08: image or type icon, title, schema badge field, subtitle; `aside` is the right side (community badge, later the My list ones). Tap opens the detail. */
+export function ItemCard({
+  item,
+  schema,
+  aside,
+}: {
+  item: Item;
+  schema: Schema;
+  aside?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { badge, subtitle } = itemDisplay(schema, item.field_values ?? {});
+  const show = (v: DisplayValue) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
+  const Icon = resolveIcon(schema.icon);
+  const color = accentColor(schema.color) ?? 'var(--muted-foreground)';
+  return (
+    <Link
+      to="/items/$itemType/$itemId"
+      params={{ itemType: schema.name, itemId: String(item.id) }}
+      className="block"
+    >
+      <Card className="flex items-center gap-3 p-3 transition-colors hover:bg-accent">
+        {item.image_url ? (
+          <img
+            src={item.image_url}
+            alt=""
+            loading="lazy"
+            className="size-[60px] shrink-0 rounded-lg object-cover"
+          />
+        ) : (
+          <span
+            className="flex size-[60px] shrink-0 items-center justify-center rounded-lg"
+            style={{ color, backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}
+          >
+            <Icon className="size-7" aria-hidden />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="truncate font-semibold">{item.name}</p>
+            {badge !== undefined && <Badge variant="secondary">{show(badge)}</Badge>}
+          </div>
+          {subtitle !== '' && (
+            <p className="truncate text-sm text-muted-foreground">{show(subtitle)}</p>
+          )}
+        </div>
+        {aside}
+      </Card>
+    </Link>
+  );
+}

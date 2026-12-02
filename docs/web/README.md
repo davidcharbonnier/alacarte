@@ -43,6 +43,7 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 - Sign-out (avatar menu → confirmation dialog) clears the token, ends Google's auto-select and reloads on `/auth`, which also drops every in-memory cache (APP-10).
 - Sign-in screen: Google renders the button (`text=continue_with`, `locale` = app language), so the mark is Google's real, branding-compliant one (D-14); copy comes from `@alacarte/i18n`. Errors show in a banner: no ID token, or the API's message (cleared on retry).
 - Isolation: `src/lib/auth/google.tsx` is the only file that imports Google's SDK; `sign-in.ts` holds the provider-specific exchange. Replacing the OAuth provider touches those two files.
+- Item list (`src/pages/items.tsx`, LIST-01..03/05/06/08/09/11/14/15, CACHE-03..05, D-04, D-27): the app bar title is a type switcher built from the active schemas (`GET /api/schemas`, 5-minute cache shared with the hub); an inactive or unknown type shows `comingSoon`. The All tab reads `GET /api/items/{type}` 20 per page (`useInfiniteQuery`, `src/lib/items.ts`) and loads the next page when a sentinel nears the viewport (`IntersectionObserver`, 200 px margin); one cache entry per type, so each type loads on its first visit. Each card fetches `GET /api/stats/community/{id}` (5-minute cache per item, no retry; failed or loading shows a grey `0`), so only loaded items cost a request. Badge text comes from `ratingBadges` (`@alacarte/domain`). The viewer ratings are fetched on open (LIST-14) for the My list badges. The My list tab is present but disabled until its slice (LIST-07); search and filters (LIST-04) are not built yet. A create or rating mutation must invalidate the `['get', '/api/items/{type}']` and `['get', '/api/stats/type/{type}']` prefixes (D-27) and the community stats of the rated item (not built yet). Every API request aborts after 30 s (CACHE-05).
 
 ## Routes
 
@@ -52,7 +53,7 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 | `/auth` | sign-in | | no |
 | `/setup` | profile setup | none | no |
 | `/home` | home hub | | yes |
-| `/items/$itemType` | stub | `/home` | yes |
+| `/items/$itemType` | item list (All tab) | `/home` | yes |
 | `/items/$itemType/create` | stub | list (pop first) | no |
 | `/items/$itemType/edit/$itemId` | stub | detail | no |
 | `/items/$itemType/$itemId` | stub | list | yes |
@@ -101,6 +102,7 @@ Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudfl
 7. Browser language French: texts in French, including Google's button.
 8. Unknown path (`/nope`): not-found screen with a *Home* link. `/items/cheese/abc`: invalid-ID screen.
 9. Refreshing a deep path (`/auth`) answers (Pages SPA fallback).
+10. Item list (needs an API with more than 20 items of a type): `/items/<type>` shows 20 cards; scrolling to the end loads the next page until *All items loaded*. On a tall window with a short first page it keeps loading pages until the end of the list is out of view. The type switcher lists the active types only; an inactive type shows *Coming Soon*.
 
 Already checked locally against a mock API (not Google): redirects for signed-out / complete / incomplete profile, `403 "Profile setup required"` → `/setup`, `401` → sign-out on `/auth`, popover, sign-out confirmation, not-found, invalid ID, back to the parent; `/setup` against the mock (prefill, debounce, taken, failed check and retry, submit to `/home`, refused submit banner).
 

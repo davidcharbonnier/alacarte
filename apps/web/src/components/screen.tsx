@@ -6,10 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { useBack } from '../lib/navigation';
 import { UserMenu } from './user-menu';
 
-function BackButton({ to }: { to: NavigateOptions }) {
+function BackButton({ to, label }: { to: NavigateOptions; label?: string }) {
   const { t } = useTranslation();
   return (
-    <Button variant="ghost" size="icon" aria-label={t('back')} onClick={useBack(to)}>
+    <Button variant="ghost" size="icon" aria-label={label ?? t('back')} onClick={useBack(to)}>
       <ArrowLeft />
     </Button>
   );
@@ -19,18 +19,20 @@ function BackButton({ to }: { to: NavigateOptions }) {
 export function Screen({
   title,
   back,
+  backLabel,
   avatar = false,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   back?: NavigateOptions;
+  backLabel?: string;
   avatar?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div className="flex min-h-full flex-col bg-background text-foreground">
       <header className="flex h-14 items-center gap-2 border-b bg-card px-4">
-        {back && <BackButton to={back} />}
+        {back && <BackButton to={back} label={backLabel} />}
         <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
         {avatar && <UserMenu />}
       </header>

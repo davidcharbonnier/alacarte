@@ -10,7 +10,8 @@ import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
-import { ComingSoonCard, type HubType, TypeCard, typeName } from './home';
+import { typeName } from '../lib/schemas';
+import { ComingSoonCard, type HubType, TypeCard } from './home';
 
 async function html(ui: ReactElement) {
   const root = createRootRoute({ component: () => ui });
