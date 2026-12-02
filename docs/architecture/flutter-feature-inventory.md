@@ -147,7 +147,7 @@ Source: `screens/items/item_type_screen.dart`, `widgets/items/item_image.dart`, 
 - M[x] W[x] LIST-13 Pull-to-refresh on the All tab clears the stats and ratings caches, refreshes the schema, reloads page 1, refreshes ratings. On My list it refreshes the schema, resets and reloads the rated list, refreshes ratings.
 - M[x] W[x] LIST-14 Ratings are refreshed when the screen opens (served from the 5-minute cache when fresh, D-28).
 - M[x] W[x] LIST-15 No sorting controls: order is whatever the API returns. (If the new API changes default order, record it as a change.)
-- M[x] W[x] LIST-16 The ratings used to build the badges come from the signed-in user's viewer ratings; Flutter's ratings carry only an item ID, so it must guess the type **(decision D-05: solved in the API by #116, each rating carries its item `id`, `name`, `schema_id` and `user_id`; match by `schema_id` mapped to the type through the schemas. Needs #116 merged.)**
+- M[x] W[x] LIST-16 The ratings used to build the badges come from the signed-in user's viewer ratings; Flutter's ratings carry only an item ID, so it must guess the type **(decision D-05: solved in the API by #116, each rating carries its item `id`, `name`, `schema_id` and `user_id`; match by `schema_id` mapped to the type through the schemas. Needs #116 merged. Both clients match by `item_id` instead: item ids are global, so no type guess is needed.)**
 
 ## 9. Search and filters
 

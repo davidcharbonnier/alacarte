@@ -1,6 +1,6 @@
 import type { components } from '@alacarte/api-client';
 import { describe, expect, it } from 'vitest';
-import { itemsKey, mergePages, nextPage, rememberedTab, rememberTab } from './items';
+import { itemsKey, mergePages, nextPage, personalFirst, rememberedTab, rememberTab } from './items';
 
 type ItemPage = components['schemas']['ItemPage'];
 const item = (id: number) => ({ id, name: `n${id}`, schema_type: 'wine', user_id: 1 }) as never;
@@ -47,5 +47,15 @@ describe('LIST-07 list keys', () => {
   it('keeps the rated list apart from the all list', () => {
     expect(itemsKey('wine', true)[2]).toMatchObject({ params: { query: { rated: true } } });
     expect(itemsKey('wine', false)[2]).not.toHaveProperty('params.query.rated');
+  });
+});
+
+describe('LIST-07 personalFirst', () => {
+  it('puts rated items first, each group in server order', () => {
+    const ids = personalFirst(
+      [1, 2, 3, 4].map((id) => ({ id })),
+      new Set([3, 1]),
+    ).map((i) => i.id);
+    expect(ids).toEqual([1, 3, 2, 4]);
   });
 });
