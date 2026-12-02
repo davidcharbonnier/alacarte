@@ -19,6 +19,7 @@
 - Components: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `input`, `label`, `popover`, `radio-group`, `select`, `separator`, `skeleton`, `sonner`, `switch`, `table`, `tabs`, `textarea`, `tooltip`
 - Radix primitives come from the single `radix-ui` dependency; `sonner` is the only non-Radix component library
 - `sonner` exports `Toaster` and `toast`: mount `<Toaster />` once in the app root, surface colors come from the CSS tokens (no `next-themes`); `theme` defaults to `system` (matches web), pass `theme` when `.dark` is toggled by hand. Wrap the app in `TooltipProvider` (from `tooltip`) once so tooltips work
+- `DialogContent` takes `closeLabel` (default `Close`) for the localized aria-label of its close button
 - Icons: components use `lucide-react` (a dependency here); consumers add it too when they render icons
 - Components import `cn` by relative path (`../lib/utils`), never `@/…`: consumers map `@` to their own `src`
 

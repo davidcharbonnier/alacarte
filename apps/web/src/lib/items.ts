@@ -1,6 +1,8 @@
 import type { components } from '@alacarte/api-client';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { $api, STALE_TIME } from './api';
+import { $api, client, STALE_TIME } from './api';
+import { isSetupRequired } from './auth/gate';
 
 type ItemPage = components['schemas']['ItemPage'];
 
@@ -70,3 +72,30 @@ const tabs = new Map<string, ListTab>();
 /** NAV-08: the tab last chosen for a type, kept for the session (in memory: a reload forgets it). */
 export const rememberedTab = (type: string): ListTab => tabs.get(type) ?? 'all';
 export const rememberTab = (type: string, tab: ListTab) => void tabs.set(type, tab);
+
+/** The error body plus the HTTP status, so the detail page can tell a 404 from a failure (DET-01). */
+export type ItemError = components['schemas']['ErrorBody'] & { status: number };
+
+/**
+ * DET-01: `GET /api/items/{type}/{id}`, 5-minute cache. Same key as `$api.useQuery` (invalidate the
+ * `['get', '/api/items/{type}/{id}']` prefix after an edit, FORM-11); a 404 is not retried.
+ */
+export function itemQuery(type: string, id: number) {
+  const init = { params: { path: { type, id } } };
+  return {
+    queryKey: $api.queryOptions('get', '/api/items/{type}/{id}', init).queryKey,
+    queryFn: async ({ signal }: { signal?: AbortSignal }) => {
+      const { data, error, response } = await client.GET('/api/items/{type}/{id}', {
+        ...init,
+        signal,
+      });
+      if (data) return data;
+      throw { ...error, status: response.status } satisfies ItemError;
+    },
+    staleTime: STALE_TIME,
+    retry: (count: number, error: unknown) =>
+      (error as Partial<ItemError>).status !== 404 && !isSetupRequired(error) && count < 3,
+  };
+}
+
+export const useItem = (type: string, id: number) => useQuery(itemQuery(type, id));
