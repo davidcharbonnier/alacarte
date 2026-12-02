@@ -1,4 +1,21 @@
-export { type DisplayRow, displayValue, type ItemDisplay, itemDisplay } from './display';
+export {
+  filterChips,
+  filterOptions,
+  initials,
+  mergeShareableUsers,
+  privacySummary,
+  type RatingBadges,
+  ratingBadges,
+  shareDiff,
+  suggestedDisplayName,
+} from './client';
+export {
+  type DisplayRow,
+  type DisplayValue,
+  displayValue,
+  type ItemDisplay,
+  itemDisplay,
+} from './display';
 export {
   type ItemSchema,
   type Mode,

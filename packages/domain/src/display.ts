@@ -1,12 +1,15 @@
 import { type ItemSchema, own, type SchemaField } from './engine';
 
-export type DisplayRow = { key: string; label: string; value: string };
+/** Text, or a `boolean` for a checkbox (D-25): the app renders localized Yes/No with an icon. */
+export type DisplayValue = string | boolean;
+
+export type DisplayRow = { key: string; label: string; value: DisplayValue };
 
 export type ItemDisplay = {
   /** Value of the field flagged `display.badge`. */
-  badge?: string;
+  badge?: DisplayValue;
   /** Value of `display.secondary`, else of `display.primary` unless that is `name`; `''` when none. */
-  subtitle: string;
+  subtitle: DisplayValue;
   /** Detail rows in schema order: skips blank values, `name`, `description` and the badge field. */
   rows: DisplayRow[];
 };
@@ -14,9 +17,10 @@ export type ItemDisplay = {
 const flagged = (f: SchemaField, hint: 'badge' | 'primary' | 'secondary') =>
   (f.display as Record<string, unknown> | null)?.[hint] === true;
 
-/** A stored value as text; `''` when blank. Checkboxes show `true`/`false`, selects their option label. */
-export function displayValue(field: SchemaField, value: unknown): string {
+/** A stored value as text; `''` when blank. Checkboxes stay booleans, selects show their option label. */
+export function displayValue(field: SchemaField, value: unknown): DisplayValue {
   if (value == null) return '';
+  if (field.field_type === 'checkbox' && typeof value === 'boolean') return value;
   if (typeof value === 'string') {
     return field.options.find((o) => o.value === value)?.label ?? value;
   }
@@ -29,15 +33,16 @@ export function itemDisplay(
   fields: Record<string, unknown>,
 ): ItemDisplay {
   const sorted = [...schema.fields].sort((a, b) => a.order - b.order);
-  const text = (f?: SchemaField) => (f ? displayValue(f, own(fields, f.key)) : '');
+  const text = (f?: SchemaField): DisplayValue => (f ? displayValue(f, own(fields, f.key)) : '');
   const badge = sorted.find((f) => flagged(f, 'badge'));
   const primary = sorted.find((f) => flagged(f, 'primary'));
   const secondary = sorted.find((f) => flagged(f, 'secondary'));
   return {
-    ...(text(badge) && { badge: text(badge) }),
-    subtitle: text(secondary) || (primary?.key === 'name' ? '' : text(primary)),
+    ...(text(badge) !== '' && { badge: text(badge) }),
+    subtitle:
+      text(secondary) !== '' ? text(secondary) : primary?.key === 'name' ? '' : text(primary),
     rows: sorted
-      .filter((f) => f !== badge && f.key !== 'name' && f.key !== 'description' && text(f))
+      .filter((f) => f !== badge && f.key !== 'name' && f.key !== 'description' && text(f) !== '')
       .map((f) => ({ key: f.key, label: f.label, value: text(f) })),
   };
 }

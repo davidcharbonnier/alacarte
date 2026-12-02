@@ -1,0 +1,127 @@
+import type { components } from '@alacarte/api-client';
+import type { SchemaField } from './engine';
+
+type Schemas = components['schemas'];
+
+/** A user reference as the API returns it: the Go API sends `ID` or `id` (RATE-14). */
+type UserRef = { ID?: number; id?: number };
+type Names = Pick<Schemas['User'], 'display_name' | 'full_name'>;
+/** The slice of a rating the helpers read; `Schemas['Rating']` fits. */
+type RatingLike = Pick<Schemas['Rating'], 'item_id' | 'user_id' | 'grade'> & {
+  viewers?: UserRef[];
+};
+
+const idOf = (u: UserRef) => u.ID ?? u.id;
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
+const initial = (w: string) => (Array.from(w)[0] ?? '').toUpperCase();
+const ligatures: Record<string, string> = { œ: 'oe', æ: 'ae', ø: 'o', ł: 'l', ß: 'ss' };
+/** Lowercase and strip diacritics (no `Intl`, which this package bans). NFD does not split `œæøłß`, so they are mapped. */
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[œæøłß]/g, (c) => ligatures[c]);
+const byKey =
+  <T>(key: (t: T) => string) =>
+  (a: T, b: T) => {
+    const [x, y] = [key(a), key(b)];
+    return x < y ? -1 : x > y ? 1 : 0;
+  };
+
+/** PROF-03: `First L.` from two or more words of the Google full name, else the single word. */
+export function suggestedDisplayName(fullName: string): string {
+  const w = words(fullName);
+  return w.length > 1 ? `${w[0]} ${initial(w[w.length - 1])}.` : (w[0] ?? '');
+}
+
+/** BAR-01: first letters of the first and last word of the display name (full name when blank). */
+export function initials({ display_name, full_name }: Names): string {
+  const w = words(display_name.trim() || full_name);
+  return w.length > 1 ? initial(w[0]) + initial(w[w.length - 1]) : initial(w[0] ?? '');
+}
+
+/** FIL-04: options sorted by label, ignoring case and diacritics. */
+export function filterOptions(field: Pick<SchemaField, 'options'>) {
+  return [...field.options].sort(byKey((o) => fold(o.label)));
+}
+
+/**
+ * FIL-04: one chip per `select`/`enum` field with options. Label: `labels[key]` (the app's category
+ * map, DSN-04), then the schema label, then the key (D-11).
+ */
+export function filterChips(fields: SchemaField[], labels: Record<string, string> = {}) {
+  return fields
+    .filter((f) => (f.field_type === 'select' || f.field_type === 'enum') && f.options.length > 0)
+    .sort((a, b) => a.order - b.order)
+    .map((f) => ({
+      key: f.key,
+      label: (Object.hasOwn(labels, f.key) && labels[f.key]) || f.label || f.key,
+      options: filterOptions(f),
+    }));
+}
+
+export type RatingBadges = {
+  /** LIST-10: the user's own grade, `text` to one decimal. */
+  personal?: { grade: number; text: string };
+  /** LIST-10: ratings by others that are visible to the user. */
+  recommendation?: { count: number };
+  /** LIST-09: `count` 0 means nobody rated (`text` `'0'`, grey badge); else `text` is `avg (count)`. */
+  community: { average: number; count: number; text: string };
+};
+
+/** LIST-09/10: badges of one item. `ratings` are the user's visible ratings, `stats` the community aggregate. */
+export function ratingBadges(
+  ratings: RatingLike[],
+  itemId: number,
+  userId: number,
+  stats?: Partial<Pick<Schemas['CommunityStats'], 'average_rating' | 'total_ratings'>> | null,
+): RatingBadges {
+  const ofItem = ratings.filter((r) => r.item_id === itemId);
+  const mine = ofItem.find((r) => r.user_id === userId);
+  const others = ofItem.filter(
+    (r) => r.user_id !== userId && r.viewers?.some((v) => idOf(v) === userId),
+  );
+  const count = stats?.total_ratings ?? 0;
+  const average = count > 0 ? (stats?.average_rating ?? 0) : 0;
+  return {
+    ...(mine && { personal: { grade: mine.grade, text: mine.grade.toFixed(1) } }),
+    ...(others.length > 0 && { recommendation: { count: others.length } }),
+    community: { average, count, text: count > 0 ? `${average.toFixed(1)} (${count})` : '0' },
+  };
+}
+
+/** SHARE-03: previous connections first, then discoverable users, sorted by display name (full name fallback) ignoring case. */
+export function mergeShareableUsers<U extends Names>(s: {
+  previous_connections: U[];
+  discoverable: U[];
+}): U[] {
+  return [...s.previous_connections, ...s.discoverable].sort(
+    byKey((u) => (u.display_name || u.full_name).toLowerCase()),
+  );
+}
+
+/** SHARE-08: ids to share (selected, not shared before) and to hide (shared before, no longer selected). */
+export function shareDiff(original: number[], selected: number[]) {
+  const [before, after] = [new Set(original), new Set(selected)];
+  return {
+    share: [...after].filter((id) => !before.has(id)),
+    hide: [...before].filter((id) => !after.has(id)),
+  };
+}
+
+/** PRIV-02: own ratings with a viewer other than the author, and the distinct recipients (by user id). */
+export function privacySummary(ratings: Pick<RatingLike, 'user_id' | 'viewers'>[], userId: number) {
+  const recipients = new Set<number>();
+  let sharedRatings = 0;
+  for (const r of ratings) {
+    if (r.user_id !== userId) continue;
+    const ids = (r.viewers ?? [])
+      .map(idOf)
+      .filter((id): id is number => id != null && id !== userId);
+    if (ids.length === 0) continue;
+    sharedRatings++;
+    for (const id of ids) recipients.add(id);
+  }
+  return { sharedRatings, recipients: recipients.size };
+}
