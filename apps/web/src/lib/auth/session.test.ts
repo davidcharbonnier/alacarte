@@ -80,6 +80,14 @@ describe('api client', () => {
     expect(fetchMock.mock.calls[0][0].headers.get('Authorization')).toBe(`Bearer ${token}`);
   });
 
+  it('aborts a request after the 30 s timeout (CACHE-05)', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    respond(200, {});
+    await client.GET('/api/user/me');
+    expect(timeout).toHaveBeenCalledWith(30_000);
+    expect(fetchMock.mock.calls[0][0].signal.aborted).toBe(false);
+  });
+
   it('signs out on a 401', async () => {
     respond(401, { error: 'expired' });
     await client.GET('/api/user/me');

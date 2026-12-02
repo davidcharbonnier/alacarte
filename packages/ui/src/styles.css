@@ -27,6 +27,7 @@
   --border: #cac4d0;
   --input: #79747e;
   --ring: #673ab7;
+  --community: #bf360c;
   --radius: 0.75rem;
 }
 
@@ -50,6 +51,7 @@
   --border: #49454f;
   --input: #938f99;
   --ring: #d0bcff;
+  --community: #ffb74d;
 }
 
 @theme inline {
@@ -72,6 +74,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-community: var(--community);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

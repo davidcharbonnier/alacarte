@@ -1,0 +1,102 @@
+import type { components } from '@alacarte/api-client';
+import { createI18n } from '@alacarte/i18n';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import type { ReactElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
+import { describe, expect, it } from 'vitest';
+import { ItemCard, StatsBadge } from './item-card';
+
+async function html(ui: ReactElement) {
+  const root = createRootRoute({ component: () => ui });
+  const router = createRouter({
+    routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/x' })]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  await router.load();
+  return renderToString(
+    <I18nextProvider i18n={createI18n('en')}>
+      <RouterProvider router={router} />
+    </I18nextProvider>,
+  );
+}
+
+const field = (key: string, order: number, display: object, field_type = 'text') => ({
+  key,
+  label: key,
+  field_type,
+  required: false,
+  order,
+  options: [],
+  validation: [],
+  display,
+});
+const schema = {
+  id: 1,
+  name: 'wine',
+  display_name: 'Wine',
+  plural_name: 'Wines',
+  icon: 'WineBar',
+  color: '#9C27B0',
+  is_active: true,
+  unique_fields: [],
+  fields: [
+    field('name', 0, {}),
+    field('kind', 1, { badge: true }),
+    field('region', 2, { secondary: true }),
+  ],
+} as components['schemas']['SchemaSummary'];
+const item = {
+  id: 7,
+  name: 'Chianti',
+  schema_type: 'wine',
+  user_id: 1,
+  created_at: '',
+  updated_at: '',
+  image_url: null,
+  field_values: { kind: 'Red', region: 'Tuscany' },
+} as components['schemas']['ItemOut'];
+
+describe('StatsBadge (LIST-09)', () => {
+  it('shows average and count in the community colour', async () => {
+    const out = await html(
+      <StatsBadge itemId={7} stats={{ average_rating: 4.5, total_ratings: 2 }} />,
+    );
+    expect(out).toContain('4.5 (2)');
+    expect(out).toContain('text-community');
+  });
+  it.each([
+    ['loading or failed', undefined],
+    ['nobody rated', { average_rating: 0, total_ratings: 0 }],
+  ])('shows a grey 0 when %s', async (_name, stats) => {
+    const out = await html(<StatsBadge itemId={7} stats={stats} />);
+    expect(out).toContain('>0<');
+    expect(out).toContain('text-muted-foreground');
+    expect(out).not.toContain('text-community');
+  });
+});
+
+describe('ItemCard (LIST-08)', () => {
+  it('shows title, badge field, subtitle, placeholder icon and the detail link', async () => {
+    const out = await html(<ItemCard item={item} schema={schema} aside={<i>aside</i>} />);
+    expect(out).toContain('Chianti');
+    expect(out).toContain('Red');
+    expect(out).toContain('Tuscany');
+    expect(out).toContain('#9C27B0');
+    expect(out).toContain('aside');
+    expect(out).toContain('href="/items/wine/7"');
+    expect(out).not.toContain('<img');
+  });
+  it('shows the image when the item has one', async () => {
+    const out = await html(
+      <ItemCard item={{ ...item, image_url: 'https://img.test/a.jpg' }} schema={schema} />,
+    );
+    expect(out).toContain('src="https://img.test/a.jpg"');
+  });
+});

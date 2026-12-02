@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Stub } from '../components/stub';
+import { ItemListPage } from '../pages/items';
 
 export const Route = createFileRoute('/_app/items/$itemType/')({
-  component: () => <Stub titleKey="item" back={{ to: '/home' }} avatar />,
+  component: () => <ItemListPage itemType={Route.useParams().itemType} />,
 });

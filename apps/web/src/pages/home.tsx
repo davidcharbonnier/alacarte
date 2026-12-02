@@ -2,25 +2,13 @@ import { Button } from '@alacarte/ui/components/button';
 import { Card } from '@alacarte/ui/components/card';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, CircleAlert, Loader2, Lock, RefreshCw } from 'lucide-react';
+import { ChevronRight, Lock, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/screen';
+import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { accentColor, resolveIcon } from '../lib/icons';
-
-// D-20: the five known types use the i18n names everywhere; any other schema shows its `display_name`.
-const TYPE_NAME_KEY: Record<string, string> = {
-  cheese: 'cheese',
-  gin: 'gin',
-  wine: 'wine',
-  coffee: 'coffee',
-  'chili-sauce': 'chiliSauce',
-};
-
-export function typeName(name: string, displayName: string, t: (key: string) => string) {
-  const key = TYPE_NAME_KEY[name];
-  return key ? t(key) : displayName;
-}
+import { typeName, useSchemas } from '../lib/schemas';
 
 export interface HubType {
   name: string;
@@ -77,7 +65,7 @@ export function ComingSoonCard() {
 export function HomePage() {
   const { t } = useTranslation();
   // CACHE-01: 5-minute schema cache; the refresh button bypasses it.
-  const schemas = $api.useQuery('get', '/api/schemas', {}, { staleTime: 5 * 60 * 1000 });
+  const schemas = useSchemas();
   const active = (schemas.data?.schemas ?? []).filter((s) => s.is_active);
   // HOME-03: counts reload on every hub visit; a failed or pending stats request shows 0.
   const stats = useQueries({
@@ -120,17 +108,9 @@ export function HomePage() {
           )}
         </div>
       ) : schemas.isError ? (
-        <div className="flex flex-col items-center gap-4 py-16 text-center">
-          <CircleAlert className="size-12 text-destructive" aria-hidden />
-          <p>{t('failedToLoadItemTypes')}</p>
-          <Button onClick={() => schemas.refetch()}>{t('retry')}</Button>
-        </div>
+        <LoadError message={t('failedToLoadItemTypes')} onRetry={() => schemas.refetch()} />
       ) : (
-        <Loader2
-          role="status"
-          aria-label={t('loading')}
-          className="mx-auto my-16 size-8 animate-spin text-muted-foreground"
-        />
+        <Spinner />
       )}
     </Screen>
   );
