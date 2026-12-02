@@ -4,8 +4,12 @@ import pkg from './package.json';
 // versionCode grows with the package version (release-please wiring comes with the first mobile release); Flutter builds ship versionCode 1.
 const [major = 0, minor = 0, patch = 0] = pkg.version.split('.').map(Number);
 
+// APP_VARIANT=debug mirrors the Flutter debug build: `.debug` applicationId suffix and a distinct label,
+// so it installs beside the release app. Unset (or anything else) is the release identity.
+const debug = process.env.APP_VARIANT === 'debug';
+
 const config: ExpoConfig = {
-  name: 'À la carte',
+  name: debug ? 'À la carte (Debug)' : 'À la carte',
   slug: 'alacarte',
   version: pkg.version,
   scheme: 'alacarte',
@@ -14,7 +18,7 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     // Same applicationId as the Flutter client so the APK installs as an update.
-    package: 'com.alacarte.alc_client',
+    package: debug ? 'com.alacarte.alc_client.debug' : 'com.alacarte.alc_client',
     versionCode: major * 10000 + minor * 100 + patch,
     // Same permissions as the Flutter client; Expo adds storage, vibrate and overlay by default,
     // expo-secure-store adds biometric ones.
