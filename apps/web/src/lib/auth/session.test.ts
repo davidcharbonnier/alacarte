@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '../api';
-import { getToken, setToken, signOut } from './session';
+import { getFullName, getToken, setFullName, setToken, signOut } from './session';
 import { signInWithIdToken } from './sign-in';
 
 // openapi-fetch captures `fetch` when the client is created: install the mock before ../api loads.
@@ -63,8 +63,10 @@ describe('session', () => {
 
   it('signOut clears the token and goes to /auth', () => {
     setToken(jwt(inOneHour()));
+    setFullName('Ann Brown');
     signOut();
     expect(getToken()).toBeNull();
+    expect(getFullName()).toBe('');
     expect(assign).toHaveBeenCalledWith('/auth');
   });
 });
@@ -95,12 +97,13 @@ describe('api client', () => {
 describe('signInWithIdToken', () => {
   it('stores the JWT returned by /auth/google', async () => {
     const token = jwt(inOneHour());
-    respond(200, { token, user: { ID: 1 } });
+    respond(200, { token, user: { ID: 1, full_name: 'Ann Brown' } });
     await signInWithIdToken('google-id-token');
     const request: Request = fetchMock.mock.calls[0][0];
     expect(request.url).toBe('http://api.test/auth/google');
     expect(await request.json()).toEqual({ id_token: 'google-id-token' });
     expect(getToken()).toBe(token);
+    expect(getFullName()).toBe('Ann Brown');
   });
 
   it('throws the API error message and stores nothing', async () => {

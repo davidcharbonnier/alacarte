@@ -58,7 +58,7 @@ All three apps share this flow. Only the Google-side sign-in UI and token storag
 After first Google sign-in, a user completes their profile:
 
 - **Display name** (unique, user-chosen — real identity is never exposed)
-- **Discoverable toggle** — controls visibility in sharing
+- **Discoverable toggle** — controls visibility in sharing (on by default)
 - **Private by default** — ratings only visible to the author
 - **Explicit sharing** — users choose exactly who sees ratings
 

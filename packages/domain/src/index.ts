@@ -26,4 +26,9 @@ export {
   validateUpdate,
 } from './engine';
 export { type FormField, formFields, type InputType, initialValues, toPayload } from './form';
+export {
+  type Availability,
+  createAvailabilityChecker,
+  displayNameError,
+} from './profile';
 export { fieldSchema, issueParams, itemSchema } from './zod';
