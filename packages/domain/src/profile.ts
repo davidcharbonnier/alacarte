@@ -16,6 +16,10 @@ export function displayNameError(
   return n > MAX ? 'displayNameTooLong' : null;
 }
 
+/** D-13/SET-07: account deletion needs the exact display name typed back (trimmed). */
+export const confirmsDeletion = (typed: string, name: string) =>
+  name.trim() !== '' && typed.trim() === name.trim();
+
 /**
  * PROF-05/06 and D-16: debounced availability check. Typing clears the previous result, results
  * for a value that changed meanwhile are dropped, a failed `check` is `error` (never `taken`).

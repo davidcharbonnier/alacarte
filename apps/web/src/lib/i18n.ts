@@ -1,5 +1,24 @@
-import { createI18n, type Language, languages } from '@alacarte/i18n';
+import { createI18n } from '@alacarte/i18n';
+import {
+  type LanguagePreference,
+  readLanguage,
+  resolveLanguage,
+  saveLanguage,
+} from './preferences';
 
-// Browser language when French or English, else English (I18N-03, D-10).
 const browser = navigator.language.slice(0, 2);
-export const i18n = createI18n(languages.find((l: Language) => l === browser) ?? 'en');
+/** What `auto` resolves to (SET-03 label). */
+export const browserLanguage = resolveLanguage('auto', browser);
+export const i18n = createI18n(resolveLanguage(readLanguage(), browser));
+
+const syncHtmlLang = (lng: string) => {
+  document.documentElement.lang = lng;
+};
+syncHtmlLang(i18n.language);
+i18n.on('languageChanged', syncHtmlLang);
+
+/** SET-03/I18N-04: persist and switch at once. */
+export function setLanguage(pref: LanguagePreference) {
+  saveLanguage(pref);
+  void i18n.changeLanguage(resolveLanguage(pref, browser));
+}

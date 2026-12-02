@@ -1,6 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Stub } from '../components/stub';
+import { SettingsPage } from '../pages/settings';
 
-export const Route = createFileRoute('/_app/settings')({
-  component: () => <Stub titleKey="settings" back={{ to: '/home' }} />,
-});
+export const Route = createFileRoute('/_app/settings')({ component: SettingsPage });
