@@ -108,15 +108,15 @@ Source: `screens/auth/display_name_setup_screen.dart`.
 
 Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `utils/schema_icon_utils.dart`.
 
-- M[x] W[ ] HOME-01 App bar title is the hard-coded `À la carte`; body heading `yourPreferenceLists`; one card per **active** schema (`is_active`), in API order.
-- M[x] W[ ] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` as the API sends it (Flutter does not localize it; **decision D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`.
-- M[x] W[ ] HOME-03 Counts come from `GET /api/stats/type/:type` (`total_items`, `user_rated_count`), loaded per schema after schemas load on every hub visit (the hub is entered with `go`) and again on pull-to-refresh; missing stats show 0.
-- M[x] W[ ] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
-- M[x] W[ ] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
-- M[x] W[ ] HOME-06 No active schemas (and not loading): disabled `moreCategoriesTitle` / `moreCategoriesSubtitle` card with a lock icon.
+- M[x] W[x] HOME-01 App bar title is the hard-coded `À la carte`; body heading `yourPreferenceLists`; one card per **active** schema (`is_active`), in API order.
+- M[x] W[x] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` as the API sends it (Flutter does not localize it; **decision D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`.
+- M[x] W[x] HOME-03 Counts come from `GET /api/stats/type/:type` (`total_items`, `user_rated_count`), loaded per schema after schemas load on every hub visit (the hub is entered with `go`) and again on pull-to-refresh; missing stats show 0.
+- M[x] W[x] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
+- M[x] W[x] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
+- M[x] W[x] HOME-06 No active schemas (and not loading): disabled `moreCategoriesTitle` / `moreCategoriesSubtitle` card with a lock icon.
 - M[ ] W[ ] HOME-07 Pull-to-refresh: force-refresh schemas, reload type stats, refresh ratings.
-- M[x] W[ ] HOME-08 App bar with title and the avatar menu (section 7).
-- M[x] W[ ] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
+- M[x] W[x] HOME-08 App bar with title and the avatar menu (section 7).
+- M[x] W[x] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
 
 ## 7. App bar and user menu
 
@@ -337,7 +337,7 @@ Source: `utils/constants.dart`, `utils/schema_icon_utils.dart`, `models/rateable
 
 - M[x] W[ ] DSN-01 Semantic colors: personal rating = deep purple, recommendation = green, community = orange, error = red, success = green, warning = orange.
 - M[x] W[ ] DSN-02 Spacing scale 4 / 8 / 16 / 24 / 32 / 48, radii 2 / 4 / 8 / 12 / 16, content max width 600. (Visual values may be translated to the shared `packages/ui` tokens; the hierarchy must stay.)
-- M[ ] W[ ] DSN-03 Schema icon and color: `icon` is a Material-style name from the API (about 60 supported names, e.g. `LocalPizza`, `LocalBar`, `WineBar`, `LocalCafe`, `Whatshot`; unknown → default help icon); `color` is a hex string, falling back to grey when unparsable. Per-type icons/colors from the type helper are used (not the schema's) on the item list title and switcher, list empty state, rating-create context card, image placeholders and the image picker; only home cards and the form header use the schema's icon and color, so a new schema looks like the default in lists (D-04, HOME-09). Per-type values: cheese pizza/orange, gin bar/teal, wine wine-bar/purple, beer/amber, coffee/brown, chili-sauce fire/red, default category/grey. The Expo and web apps need an icon-name mapping table covering at least the names used by the seeded schemas.
+- M[ ] W[x] DSN-03 Schema icon and color: `icon` is a Material-style name from the API (about 60 supported names, e.g. `LocalPizza`, `LocalBar`, `WineBar`, `LocalCafe`, `Whatshot`; unknown → default help icon); `color` is a hex string, falling back to grey when unparsable. Per-type icons/colors from the type helper are used (not the schema's) on the item list title and switcher, list empty state, rating-create context card, image placeholders and the image picker; only home cards and the form header use the schema's icon and color, so a new schema looks like the default in lists (D-04, HOME-09). Per-type values: cheese pizza/orange, gin bar/teal, wine wine-bar/purple, beer/amber, coffee/brown, chili-sauce fire/red, default category/grey. The Expo and web apps need an icon-name mapping table covering at least the names used by the seeded schemas.
 - M[ ] W[ ] DSN-04 Category label map: see I18N-06.
 - M[ ] W[ ] DSN-05 Light and dark variants for every screen.
 - M[x] W[ ] DSN-06 Responsive: single-column phone layout; wide screens center the 600 px column; dialogs cap at 500 px.
