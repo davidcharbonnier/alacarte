@@ -24,6 +24,7 @@ Browser app for end users, replacing the unsupported Flutter web build. Skeleton
 ## Work Guidance
 
 - Add a screen: `src/pages/<name>.tsx`, a route file in `src/routes/` (authenticated: `_app.<segment>.tsx`), text via `useTranslation()`
+- The first 8.x feature PR renames the routes `/login` → `/auth` and `/` → `/home` (inventory NAV-01); update this file, `docs/web/README.md`, the redirects and the 401 handler with it. Offline handling is only a light server-unavailable panel (OFF-08, D-W1)
 - Add a message: both catalogs in `packages/i18n` (see its AGENTS.md)
 - Change the auth flow or provider: only `src/lib/auth/`, and update `docs/web/README.md` and `docs/features/authentication.md`
 

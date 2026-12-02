@@ -8,7 +8,7 @@
 |---|---|
 | Routing | Expo Router (file-based, `src/app/`), `Stack.Protected` guards on the stored token |
 | API | `@alacarte/api-client` (`createApiClient(EXPO_PUBLIC_API_BASE_URL)`), Bearer JWT added by a client middleware |
-| Data / offline | TanStack Query v5 persisted to MMKV (`src/lib/storage.ts`), 24 h `maxAge`; wiped on sign-out |
+| Data / startup cache | TanStack Query v5 persisted to MMKV (`src/lib/storage.ts`), 24 h `maxAge`; wiped on sign-out; speeds up startup only, the app is blocked offline (D-03) |
 | Auth | `@react-native-google-signin/google-signin` (ID token + access token) → `POST /auth/google` → JWT in `expo-secure-store` |
 | i18n | `@alacarte/i18n` + `react-i18next`; device language when `fr`/`en`, else `en` |
 | Theme | `src/theme.ts` only (mirrors the M3 tokens of `packages/ui/src/styles.css`). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |

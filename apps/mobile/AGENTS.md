@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`. Skeleton: Expo Router, i18n, Query + MMKV offline cache, secure-store JWT, Google sign-in, Gradle APK in CI. Feature screens come in 7.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
+Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`. Skeleton: Expo Router, i18n, Query + MMKV startup cache, secure-store JWT, Google sign-in, Gradle APK in CI. Feature screens come in 7.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
 
 ## Ownership
 
@@ -18,8 +18,9 @@ Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`.
 - Android identity: `applicationId` `com.alacarte.alc_client` (Flutter's, so the APK installs as an update), `versionCode` derived from `package.json` `version` (`major*10000 + minor*100 + patch`, must stay above Flutter's 1 and grow with each release)
 - Signing: `plugins/with-release-signing.js` reads `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` at Gradle time (CI maps them from the `CLIENT_KEYSTORE_*` / `CLIENT_KEY_*` secrets); unset → debug keystore
 - Config: `EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_GOOGLE_CLIENT_ID` (web client ID), read only in `src/lib/config.ts`, which throws when one is missing. `process.env.EXPO_PUBLIC_*` accesses must stay literal (Metro inlines them)
+- UI kit: hand-rolled primitives on plain React Native and the `theme.ts` tokens; no `react-native-paper` or other component library (inventory DSN-09)
 - Routing: Expo Router in `src/app/`; the root layout gates screens with `Stack.Protected` on the token from `useAuth()`
-- Data: one `$api`/`client` pair from `@alacarte/api-client` in `src/lib/api.ts`; queries are persisted to MMKV (`src/lib/storage.ts`) and cleared on sign-out. Offline blocking behavior (OFF-05) is a later feature PR
+- Data: one `$api`/`client` pair from `@alacarte/api-client` in `src/lib/api.ts`; queries are persisted to MMKV (`src/lib/storage.ts`) and cleared on sign-out. The persisted cache only speeds up startup: the app is blocked whenever it is offline or the server is unreachable (OFF-05, decision D-03; blocking is a later feature PR)
 - Auth: Google ID token + access token → `POST /auth/google` → JWT in `expo-secure-store` (`src/lib/token.ts`) only; a 401 response signs the user out. Google SDK calls stay in `src/lib/google.ts`
 - i18n: `@alacarte/i18n` via `react-i18next` (`src/lib/i18n.ts`); no hard-coded user-facing strings
 

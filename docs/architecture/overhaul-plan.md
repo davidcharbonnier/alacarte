@@ -51,7 +51,7 @@ Root: `Cargo.toml` (workspace, members `["apps/api"]`), `pnpm-workspace.yaml`, `
 | PR snapshots | `turbo --affected` only: API image `pr-N.M` to GHCR, APK, Pages preview URLs, one sticky PR comment | Today every app builds on any change |
 | Mobile build | `expo prebuild` + Gradle in GitHub Actions; no EAS, no OTA | No external quota |
 | Mobile identity | Reuse Flutter `applicationId` + keystore (already in GitHub secrets), higher `versionCode` | Installs as update; existing Android OAuth client keeps working (same SHA-1) |
-| Mobile stack | Expo Router, `@react-native-google-signin/google-signin` (ID token to `/auth/google`), `expo-secure-store` (JWT), TanStack Query + MMKV persister (offline), i18next | Replaces Flutter offline cache and auth |
+| Mobile stack | Expo Router, `@react-native-google-signin/google-signin` (ID token to `/auth/google`), `expo-secure-store` (JWT), TanStack Query + MMKV persister (startup speed only; the app is blocked offline, inventory D-03), i18next | Replaces Flutter auth; the cache is new |
 | Targets | Android (Expo), desktop browsers (web). Linux native dropped. iOS later, config kept ready | Web covers desktop |
 | Web router | TanStack Router (file-based), same as admin | One mental model |
 | UI | Tailwind + shadcn/ui in shared `packages/ui` for web and admin | One design system |
