@@ -51,6 +51,8 @@ export type Theme = typeof light;
 /** DSN-02. */
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 export const radii = { xs: 2, sm: 4, md: 8, lg: 12, xl: 16 } as const;
+/** Flutter's `Colors.grey`, for a schema color that does not parse (DSN-03); same in both schemes. */
+export const SCHEMA_FALLBACK_COLOR = '#9e9e9e';
 export const MAX_WIDTH = 600;
 export const DIALOG_MAX_WIDTH = 500;
 
