@@ -20,7 +20,7 @@ Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.
 - M[x] W[ ] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`.
 - M[x] W[x] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
 - M[x] W[x] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
-- [x] APP-04 [M] Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16). Web has no connectivity gate (**decision D-W1**).
+- [x] APP-04 [M] Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16). Web has only the lighter server-unavailable gate (OFF-08, **decision D-W1**).
 - [x] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`.
 - [ ] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
 - [x] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
@@ -81,7 +81,7 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 - M[x] W[x] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
 - M[x] W[ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)** The offline branch is mobile only (**decision D-W1**).
 - M[x] W[ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.
-- M[x] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity tracking, **decision D-W1**).
+- M[x] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity states, **decision D-W1**).
 - M[x] W[ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
 - M[x] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
 - M[x] W[x] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
@@ -291,7 +291,7 @@ Source: `services/api_service.dart` (connectivity section), `providers/connectiv
 - [x] OFF-05 [M] When not online, a full-screen blocking panel replaces the whole app (every route): icon and color per state (wifi-off/red, cloud-off/orange), title and description (`noInternetConnectionTitle/Description`, `serverUnavailableTitle/Description`), and a `retry` button that re-runs the check. A restored connection brings the app back where it was.
 - [x] OFF-06 [M] Offline there is no read or write capability: whenever the state is not `online` the blocking panel (OFF-05) covers every route. **Decision D-03 (owner):** strict parity. The persisted Query cache (plan 7.1, MMKV) only speeds up startup (screens render at once when the first check reports `online`); its data is never shown or used while offline or server-unreachable.
 - [x] OFF-07 [M] While offline the rating list is cleared and not requested; auth restore uses the token without validation (AUTH-08). Mobile: met by the panel and Query paused while blocked; the rating list slice (7.x) must not render while blocked.
-- [ ] OFF-08 [W] Server-unavailable panel: when the API cannot be reached (request network error or failed `GET /health`), show a light panel with a `retry` button. No connectivity states, no probe polling, no app-wide block (**decision D-W1**).
+- [x] OFF-08 [W] Server-unavailable panel (**decision D-W1**, lighter than mobile): `navigator.onLine` plus `GET <API_BASE_URL>/health` (3 s timeout), checked at startup, on the browser `online`/`offline` events and when a request fails with a network error, then re-probed every 30 s while down. A full-page blocking panel with a `retry` button covers every route, `/auth` included. No connectivity states, no debounce, no offline auth restore.
 
 ## 17. Caching and data freshness
 
@@ -431,7 +431,7 @@ Defects and gaps found in the Flutter code. For each, the rewrite must pick a be
 - **D-29 Empty results with filters.** Server-side search or filters that match nothing show the empty-type screen with the add button instead of `noResultsFound`. Default: show no-results whenever search or filters are active.
   **Decision (default):** show no-results whenever search or filters are active.
 - **D-W1 Web offline.** Flutter blocks the whole app when offline (section 16); a browser tab does not need the same treatment.
-  **Decision (default):** web gets only a light server-unavailable panel (OFF-08). Connectivity states, probing, the blocking panel and offline auth restore are mobile only.
+  **Decision (default):** web gets a lighter server-unavailable panel (OFF-08): `navigator.onLine` plus a `/health` probe drive a blocking full-page panel with retry. The three connectivity states, debounce and offline auth restore are mobile only.
 
 ## 23. Flutter code with no UI caller (do not port)
 

@@ -1,6 +1,7 @@
 import { createApiClient } from '@alacarte/api-client';
 import { getToken, signOut } from './auth/session';
 import { config } from './config';
+import { connection } from './connection';
 
 export const { client, $api } = createApiClient(config.apiUrl);
 
@@ -22,5 +23,13 @@ client.use({
   // An expired or revoked JWT ends the session (AUTH-14). On /auth a 401 is a failed sign-in: no reload loop.
   onResponse({ response }) {
     if (response.status === 401 && location.pathname !== '/auth') signOut();
+  },
+});
+
+// OFF-08: a transport failure (no response) re-checks the server at once. Aborts are ours
+// (cancelled queries), not a sign the server is down. The probe uses plain `fetch`, so no loop.
+client.use({
+  onError({ error }) {
+    if (!(error instanceof Error && error.name === 'AbortError')) connection.transportError();
   },
 });

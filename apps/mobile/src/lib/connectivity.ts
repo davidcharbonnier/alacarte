@@ -4,6 +4,7 @@ export const DEBOUNCE_MS = 500;
 export const PROBE_TIMEOUT_MS = 3000;
 export const RETRY_MS = 30_000;
 
+// Copied in apps/web/src/lib/server-status.ts (with the timings above): change both together.
 /** OFF-02: only HTTP 200 from `GET <base>/health` within the timeout is online. */
 export async function probeHealth(
   baseUrl: string,
