@@ -26,7 +26,8 @@ use crate::{
 };
 use rules::Action;
 
-/// The `rating` columns the routes return.
+/// The `rating` columns the routes return, plus the item they point at (joined, not a second
+/// query).
 #[derive(FromRow)]
 pub struct RatingCore {
     pub id: i64,
@@ -36,6 +37,12 @@ pub struct RatingCore {
     pub note: String,
     pub user_id: i64,
     pub item_id: i64,
+    pub item_created_at: DateTime<Utc>,
+    pub item_updated_at: DateTime<Utc>,
+    pub item_deleted_at: Option<DateTime<Utc>>,
+    pub item_name: String,
+    pub item_schema_id: i64,
+    pub item_user_id: i64,
 }
 
 #[derive(FromRow)]
@@ -56,8 +63,10 @@ pub struct ViewerRow {
     pub avatar: String,
 }
 
-/// Go's `item` field of a rating: the association is never loaded, so it is always the zero
-/// `Item`.
+/// The item a rating points at, in Go's `Item` shape. Go never loads the association, so its
+/// `item` is always the zero value; the Rust API fills it (a soft-deleted item keeps only its
+/// ids, `schema_id` and `DeletedAt`; `name` is empty and `user_id` 0) so a client can name the
+/// item and map `schema_id` through `GET /schemas`.
 #[derive(Serialize, ToSchema)]
 pub struct ItemStub {
     #[serde(rename = "ID")]
@@ -69,7 +78,7 @@ pub struct ItemStub {
     #[serde(rename = "DeletedAt")]
     deleted_at: Option<DateTime<Utc>>,
     id: i64,
-    name: &'static str,
+    name: String,
     schema_id: i64,
     user_id: i64,
 }

@@ -148,22 +148,22 @@ pub fn limited_user(id: i64, display_name: String, avatar: String, discoverable:
 }
 
 impl ItemStub {
-    fn zero() -> Self {
+    fn of(c: &RatingCore) -> Self {
         Self {
-            big_id: 0,
-            created_at: zero_time(),
-            updated_at: zero_time(),
-            deleted_at: None,
-            id: 0,
-            name: "",
-            schema_id: 0,
-            user_id: 0,
+            big_id: c.item_id,
+            created_at: c.item_created_at,
+            updated_at: c.item_updated_at,
+            deleted_at: c.item_deleted_at,
+            id: c.item_id,
+            name: c.item_name.clone(),
+            schema_id: c.item_schema_id,
+            user_id: c.item_user_id,
         }
     }
 }
 
 impl Rating {
-    /// What create and edit answer: the row with an empty author and no viewers.
+    /// What create and edit answer: the row and its item, with an empty author and no viewers.
     pub fn bare(c: RatingCore) -> Self {
         Self::build(
             c,
@@ -173,6 +173,7 @@ impl Rating {
     }
 
     fn build(c: RatingCore, user: User, viewers: Vec<User>) -> Self {
+        let item = ItemStub::of(&c);
         Self {
             id: c.id,
             created_at: c.created_at,
@@ -183,7 +184,7 @@ impl Rating {
             user_id: c.user_id,
             user,
             item_id: c.item_id,
-            item: ItemStub::zero(),
+            item,
             viewers,
         }
     }
@@ -228,6 +229,12 @@ mod tests {
             note: "n".into(),
             user_id: 7,
             item_id: 9,
+            item_created_at: zero_time(),
+            item_updated_at: zero_time(),
+            item_deleted_at: None,
+            item_name: "Brie".into(),
+            item_schema_id: 4,
+            item_user_id: 8,
         }
     }
 
@@ -421,8 +428,8 @@ mod tests {
         assert_eq!(v["user"]["CreatedAt"], json!("0001-01-01T00:00:00Z"));
         assert_eq!(
             v["item"],
-            json!({"ID": 0, "CreatedAt": "0001-01-01T00:00:00Z", "UpdatedAt": "0001-01-01T00:00:00Z",
-                   "DeletedAt": null, "id": 0, "name": "", "schema_id": 0, "user_id": 0})
+            json!({"ID": 9, "CreatedAt": "0001-01-01T00:00:00Z", "UpdatedAt": "0001-01-01T00:00:00Z",
+                   "DeletedAt": null, "id": 9, "name": "Brie", "schema_id": 4, "user_id": 8})
         );
     }
 
@@ -444,6 +451,8 @@ mod tests {
         ];
         let out = assemble(vec![row(1), row(2)], viewers);
         let v = serde_json::to_value(&out).unwrap();
+        assert_eq!(v[0]["item"]["name"], json!("Brie"));
+        assert_eq!(v[1]["item"]["schema_id"], json!(4));
         assert_eq!(v[0]["user"]["ID"], json!(7));
         assert_eq!(v[0]["user"]["display_name"], json!("Ann"));
         assert_eq!(v[0]["user"]["discoverable"], json!(true));

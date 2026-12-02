@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { createUser } from '../src/auth';
 import { db } from '../src/db';
-import { createRating, insertItem, type Rating } from '../src/fixtures';
+import { createRating, expectedItem, insertItem, type Rating } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 import { suite } from '../src/suite';
 
@@ -17,6 +17,16 @@ const ratingKeys = [
   'item_id',
   'item',
 ];
+const itemKeys = [
+  'ID',
+  'CreatedAt',
+  'UpdatedAt',
+  'DeletedAt',
+  'id',
+  'name',
+  'schema_id',
+  'user_id',
+];
 const notFound = 'Rating not found';
 const unknownId = 2_000_000_000;
 
@@ -30,6 +40,8 @@ suite('rating', (test) => {
     });
     expect(res.status).toBe(200);
     expect(Object.keys(res.body)).toEqual(ratingKeys);
+    // Go sends a zero stub, Rust the real item (rustOnly tests below): the shape is shared
+    expect(Object.keys(res.body.item)).toEqual(itemKeys);
     expect(res.body).toMatchObject({ grade: 4.5, note: 'creamy', user_id: u.id, item_id: itemId });
     expect(res.body.ID).toBeGreaterThan(0);
   });
@@ -582,6 +594,74 @@ suite('rating', (test) => {
       'Target user not found',
     );
   });
+
+  test.rustOnly('every route that returns a rating fills in the item', async () => {
+    const author = await createUser();
+    const viewer = await createUser();
+    const itemId = await insertItem(author);
+    const item = await expectedItem(itemId);
+    const created = await call<Rating>('POST', '/api/rating/new', {
+      token: author.token,
+      json: { grade: 4, item_id: itemId },
+    });
+    expect(created.body.item).toMatchObject(item);
+    const id = created.body.ID;
+
+    const edited = await call<Rating>('PUT', `/api/rating/${id}`, {
+      token: author.token,
+      json: { grade: 3, item_id: itemId },
+    });
+    expect(edited.body.item).toMatchObject(item);
+
+    const shared = await call<Rating>('PUT', `/api/rating/${id}/share`, {
+      token: author.token,
+      json: { user_ids: [viewer.id] },
+    });
+    expect(shared.body.item).toMatchObject(item);
+
+    const byViewer = await call<Rating[]>('GET', `/api/rating/viewer/${viewer.id}`, {
+      token: viewer.token,
+    });
+    expect(byViewer.body.map((r) => r.item)).toMatchObject([item]);
+    const byItem = await call<Rating[]>('GET', `/api/rating/${itemId}`, { token: viewer.token });
+    expect(byItem.body.map((r) => r.item)).toMatchObject([item]);
+    const byAuthor = await call<Rating[]>('GET', `/api/rating/author/${author.id}`, {
+      token: author.token,
+    });
+    expect(byAuthor.body.map((r) => r.item)).toMatchObject([item]);
+
+    const hidden = await call<Rating>('PUT', `/api/rating/${id}/hide`, {
+      token: author.token,
+      json: { user_id: viewer.id },
+    });
+    expect(hidden.body.item).toMatchObject(item);
+  });
+
+  test.rustOnly('PUT /api/rating/:id answers with the item it moved to', async () => {
+    const u = await createUser();
+    const first = await insertItem(u);
+    const second = await insertItem(u);
+    const rating = await createRating(u, first);
+    const res = await call<Rating>('PUT', `/api/rating/${rating.ID}`, {
+      token: u.token,
+      json: { grade: 2, item_id: second },
+    });
+    expect(res.body.item).toMatchObject(await expectedItem(second));
+  });
+
+  test.rustOnly(
+    'a soft-deleted item keeps its ids, schema_id and DeletedAt on its ratings',
+    async () => {
+      const u = await createUser();
+      const itemId = await insertItem(u);
+      await createRating(u, itemId);
+      await db().query('UPDATE items SET deleted_at = now() WHERE id = $1', [itemId]);
+      const res = await call<Rating[]>('GET', `/api/rating/author/${u.id}`, { token: u.token });
+      expect(res.body[0].item).toMatchObject({ id: itemId, name: '', user_id: 0 });
+      expect(res.body[0].item.schema_id).toBeGreaterThan(0);
+      expect(res.body[0].item.DeletedAt).not.toBeNull();
+    },
+  );
 
   test('GET /api/stats/community/:itemId aggregates every rating of an item', async () => {
     const a = await createUser();

@@ -52,6 +52,7 @@ Phase 3 decides these. Do not copy them into the Rust API without a decision.
 - Seed and validate `url` mode (Go reads a local path or fetches any URL) is not covered; only `data` mode is. The Rust API fetches only public `http(s)` hosts (decided in PR 3.3). Search through a `searchable` field (Go returns every item that has a value there) and the exact text of a seed validation error (Go prints a Go struct dump) are not asserted either
 - Item tests insert ratings and sharings with `insertRating`, not through `/api/rating/*`
 - `PUT /api/rating/:id/share` and `/hide` answer with full user rows (email, Google id, admin flag), share accepts any user id, and `PUT /api/rating/bulk/unshare/:userId` names any live user. The Rust API limits all three; deleting a rating also leaves its `rating_viewers` rows in Go, and Rust removes them (decided in PR 3.4): `test.rustOnly` pins them, so they are skipped on Go
+- `Rating.item` is always the zero stub in Go (`ID: 0`, empty `name`). Rust fills it with the real item on every route that returns a rating (decided in #116, decision D-05): the shared tests assert only the key shape, `test.rustOnly` tests assert the values and are skipped on Go. Remove the shape-only wording with the Go target
 - Gin bind errors answer 400 with a JSON body under a `text/plain` content type
 - Google sign-in success (`POST /api/auth/google` with a real token) is not covered; its error paths are
 
