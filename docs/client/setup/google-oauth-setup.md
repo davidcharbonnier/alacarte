@@ -61,10 +61,10 @@ Complete guide for setting up Google OAuth authentication for À la carte across
 1. Click **Create Credentials** → **OAuth 2.0 Client ID**
 2. **Application type**: Android
 3. **Name**: "À la carte Android App"
-4. **Package name**: `com.alacarte.alc_client`
-5. **SHA-1 certificate fingerprint**: 
+4. **Package name**: `com.alacarte.alc_client` (release). Debug builds use `com.alacarte.alc_client.debug`: create a second Android client for it with the debug SHA-1 (see [Android OAuth setup](/docs/client/setup/android-oauth-setup.md#-expo-client-appsmobile))
+5. **SHA-1 certificate fingerprint**: release keystore for the release client (see Step 4), debug keystore for the `.debug` client (Flutter: `~/.android/debug.keystore` below; Expo: `apps/mobile/android/app/debug.keystore`, see [Android OAuth setup](/docs/client/setup/android-oauth-setup.md#-expo-client-appsmobile)):
    ```bash
-   # Get your debug SHA-1 fingerprint
+   # Get your Flutter debug SHA-1 fingerprint
    keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android
    
    # Look for: SHA1: AA:BB:CC:DD:EE:FF...

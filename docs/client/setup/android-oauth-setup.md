@@ -11,6 +11,8 @@ Complete guide for configuring Google OAuth specifically for Android development
 
 ## 🔧 Android Development Setup
 
+> The Flutter steps below use `~/.android/debug.keystore`; the Expo client uses its own debug keystore (see [Expo client](#-expo-client-appsmobile)). The debug build uses the application ID `com.alacarte.alc_client.debug` (Flutter `applicationIdSuffix = ".debug"`, and the Expo client with `APP_VARIANT=debug`). Google matches an Android client on package name **and** SHA-1, so debug needs its own client: package `com.alacarte.alc_client.debug` + debug SHA-1. The release client (`com.alacarte.alc_client` + release SHA-1) does not cover it. See [Expo client](#-expo-client-appsmobile).
+
 ### **Step 1: Get Your SHA-1 Certificate Fingerprint**
 
 #### **Debug Certificate (Development)**
@@ -46,8 +48,8 @@ keytool -list -v -alias your-release-alias -keystore path/to/your-release.keysto
 3. **Application type**: Select **"Android"**
 4. **Configuration**:
    - **Name**: "À la carte Android App"
-   - **Package name**: `com.alacarte.alc_client` (from your build.gradle.kts)
-   - **SHA-1 certificate fingerprint**: Paste your debug SHA-1 from Step 1
+   - **Package name**: `com.alacarte.alc_client.debug` for the debug SHA-1 from Step 1, or `com.alacarte.alc_client` for the release SHA-1 (one client per package)
+   - **SHA-1 certificate fingerprint**: Paste the matching SHA-1
 
 5. Click **"CREATE"**
 6. **Note**: You'll also need your existing web client ID for serverClientId configuration
@@ -91,6 +93,17 @@ android {
 
 ### **Permissions**
 The app manifest declares `INTERNET` and `ACCESS_NETWORK_STATE` itself (see [android-setup.md](/docs/client/setup/android-setup.md)).
+
+## 📲 Expo client (`apps/mobile`)
+
+The Expo app uses the same Google setup (Android client for the native UI, web client ID as `serverClientId` via `EXPO_PUBLIC_GOOGLE_CLIENT_ID`; the backend only knows the web client). The Android identity comes from `apps/mobile/app.config.ts`:
+
+| Variant | Package name | SHA-1 | Run |
+|---|---|---|---|
+| debug | `com.alacarte.alc_client.debug` | the Expo template debug keystore, `apps/mobile/android/app/debug.keystore` after prebuild (not `~/.android/debug.keystore`, which is the Flutter debug key): `keytool -list -v -alias androiddebugkey -keystore android/app/debug.keystore -storepass android -keypass android` in `apps/mobile` | `APP_VARIANT=debug pnpm exec expo prebuild --platform android --no-install --clean`, then `APP_VARIANT=debug pnpm exec expo run:android` |
+| release | `com.alacarte.alc_client` | the Flutter release keystore (CI signs with the `CLIENT_KEYSTORE_*` secrets) | `pnpm exec expo prebuild --platform android --no-install --clean`, then `cd android && ./gradlew assembleRelease` with the `ANDROID_KEYSTORE_*` variables set |
+
+Debug and release can be installed side by side. Full variant table and the APK commands: [docs/mobile/README.md](/docs/mobile/README.md#debug-and-release-variants). Without `ANDROID_KEYSTORE_PATH` a release build is signed with the template debug keystore, so it only signs in when that SHA-1 is registered on the `com.alacarte.alc_client` client. The template debug key is public: keep the `.debug` client in a dev/test Google project or the consent screen in testing mode.
 
 ## 🚀 Testing Android OAuth
 
@@ -142,12 +155,12 @@ keytool -list -v -alias alacarte -keystore ~/alacarte-release.keystore
 ```
 
 ### **Update Google Console for Production**
-1. **Edit your Android OAuth client**
-2. **Add production SHA-1**: Release keystore fingerprint
-3. **Keep debug SHA-1**: For continued development
+1. **Create (or edit) the release Android OAuth client**: package `com.alacarte.alc_client`
+2. **Add production SHA-1**: Release keystore fingerprint (to the release client only)
+3. **Keep the debug client**: a separate client for `com.alacarte.alc_client.debug` with the debug SHA-1
 4. **Final configuration**:
-   - **Package name**: `com.alacarte.alc_client`
-   - **SHA-1 fingerprints**: Both debug AND release
+   - **Release client**: package `com.alacarte.alc_client`, release SHA-1
+   - **Debug client**: package `com.alacarte.alc_client.debug`, debug SHA-1
 
 ### **Build Production APK**
 ```bash
@@ -186,7 +199,7 @@ iOS App (future) → Uses serverClientId → Backend validates ✅
 ### **Google Cloud Console**
 - [ ] OAuth consent screen configured and published
 - [ ] Web application client created
-- [ ] Android application client created with correct package name
+- [ ] Android application client created with correct package name (one for `com.alacarte.alc_client` + release SHA-1, one for `com.alacarte.alc_client.debug` + debug SHA-1)
 - [ ] SHA-1 certificate fingerprint(s) added
 - [ ] Test users added for development
 
