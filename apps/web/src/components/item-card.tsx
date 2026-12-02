@@ -6,8 +6,8 @@ import { Link } from '@tanstack/react-router';
 import { User, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { $api, STALE_TIME } from '../lib/api';
 import { accentColor, resolveIcon } from '../lib/icons';
+import { useCommunityStats } from '../lib/ratings';
 
 type Item = components['schemas']['ItemOut'];
 type Schema = components['schemas']['SchemaSummary'];
@@ -34,13 +34,7 @@ export function StatsBadge({
 
 /** CACHE-03: one request per card, so only loaded items fetch; a failed one shows no stats. */
 export function CommunityBadge({ itemId }: { itemId: number }) {
-  const { data } = $api.useQuery(
-    'get',
-    '/api/stats/community/{id}',
-    { params: { path: { id: itemId } } },
-    { staleTime: STALE_TIME, retry: false },
-  );
-  return <StatsBadge itemId={itemId} stats={data} />;
+  return <StatsBadge itemId={itemId} stats={useCommunityStats(itemId).data} />;
 }
 
 /** LIST-10: own grade (purple, person icon) and, when others shared ratings with the user, their count (green). Nothing when neither applies. */

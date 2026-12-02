@@ -20,12 +20,15 @@ export function Screen({
   title,
   back,
   backLabel,
+  actions,
   avatar = false,
   children,
 }: {
   title: ReactNode;
   back?: NavigateOptions;
   backLabel?: string;
+  /** Icon buttons between the title and the avatar. */
+  actions?: ReactNode;
   avatar?: boolean;
   children?: ReactNode;
 }) {
@@ -34,6 +37,7 @@ export function Screen({
       <header className="flex h-14 items-center gap-2 border-b bg-card px-4">
         {back && <BackButton to={back} label={backLabel} />}
         <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
+        {actions}
         {avatar && <UserMenu />}
       </header>
       <main className="mx-auto w-full max-w-[600px] flex-1 p-4">{children}</main>
