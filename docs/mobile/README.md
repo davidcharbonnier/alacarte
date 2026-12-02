@@ -14,7 +14,7 @@
 | Theme | `src/theme.ts` only (mirrors the M3 tokens of `packages/ui/src/styles.css`, plus the mobile-only semantic colors). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |
 | UI kit | Hand-rolled primitives on plain React Native (DSN-09), see [UI primitives](#ui-primitives); icons from `@expo/vector-icons` (MaterialIcons), images from `expo-image`, `react-native-gesture-handler` at the root |
 | Build | `expo prebuild` + Gradle in GitHub Actions. No EAS, no OTA |
-| Tests | Jest (`jest-expo`) + React Native Testing Library for session logic (JWT `exp`, 401/403 routing), auth, sign-in, route guards (`expo-router/testing-library`), theme, icon mapping and toasts |
+| Tests | Jest (`jest-expo`) + React Native Testing Library for session logic (JWT `exp`, 401/403 routing), auth, sign-in, route guards and the connectivity gate (`expo-router/testing-library`), the connectivity state machine (fake timers), theme, icon mapping and toasts |
 
 ## Configuration
 
@@ -92,9 +92,26 @@ Routes follow the NAV-01 table of the inventory (`src/app/`):
 
 Session states (`useAuth()`): `token === undefined` while the stored token is restored and validated (startup screen); `null` signed out (only `/auth`); a token with `setupRequired` (only `/setup`); otherwise the app screens. The three `Stack.Protected` groups in `_layout.tsx` hide the screens of the other states, and Expo Router falls back to `/initialization`, which redirects to the right place (NAV-02).
 
-- Restore: no token or unreadable → signed out. JWT `exp` in the past (or not a JWT) → signed out, caches wiped (D-02). Otherwise `GET /api/user/me`: 401 → signed out; setup 403 → `/setup`; success → user cached; network error or timeout → session kept (D-15; the offline gate is #123).
+- Restore: no token or unreadable → signed out. JWT `exp` in the past (or not a JWT) → signed out, caches wiped (D-02). Otherwise `GET /api/user/me`: 401 → signed out; setup 403 → `/setup`; success → user cached; network error or timeout → session kept (D-15). Coming back online while signed in re-runs this validation (AUTH-10).
 - Incomplete profile: the API answers **`403 {"error":"Profile setup required"}` on every `/api/*` route**, including `/api/user/me`, not a 401. The client middleware in `AuthProvider` routes that body to `/setup`; any other 403 is left to the caller. A 401 on any call signs out (AUTH-14).
 - Avatar menu (`UserMenu`): popover of 280 px under the avatar, clamped to the screen; Settings (`/settings`) and Sign out (confirmation through `ConfirmDialog`, then token, Google session and caches are cleared).
+
+## Connectivity gate
+
+Strict parity with Flutter (OFF-01..07, decision D-03): the app does nothing offline. `src/lib/connectivity.ts` is the state machine; `src/lib/connection.ts` starts it at import.
+
+| State | Meaning | Panel |
+|---|---|---|
+| `checking` | first check running | spinner only |
+| `online` | network up and `GET <API_BASE_URL>/health` answered 200 | none |
+| `networkOffline` | no network interface (`@react-native-community/netinfo`) | wifi-off, red |
+| `serverOffline` | network up, probe failed or timed out | cloud-off, orange |
+
+- Network changes are debounced 500 ms; the probe times out after 3 s; while `serverOffline` it repeats every 30 s; a failed API call at transport level (no response; aborts are ignored except the `/api/user/me` validation timeout) re-checks at once; the `retry` button re-checks at once.
+- `ConnectivityGate` wraps the router in `src/app/_layout.tsx`, so the panel covers every route, sign-in included. The app stays mounted underneath: a restored connection returns to the same screen. The persisted Query cache is never shown while blocked.
+- When connectivity returns while signed in, `AuthProvider` re-validates `GET /api/user/me` (AUTH-10).
+- Queries pause while blocked and refetch on reconnect: `connection.ts` feeds the state to TanStack's `onlineManager` (OFF-07).
+- Known limits, not checked on a device: Android back button still acts on the hidden stack, and a native `Modal` (avatar menu, confirm dialog) opened before the drop stays above the panel.
 
 ## Build an APK locally
 

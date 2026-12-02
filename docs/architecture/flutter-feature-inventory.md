@@ -20,7 +20,7 @@ Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.
 - M[x] W[ ] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`.
 - M[x] W[x] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
 - M[x] W[x] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
-- [ ] APP-04 [M] Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16). Web has no connectivity gate (**decision D-W1**).
+- [x] APP-04 [M] Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16). Web has no connectivity gate (**decision D-W1**).
 - [x] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`.
 - [ ] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
 - [x] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
@@ -64,7 +64,7 @@ Source: `screens/initialization/app_initialization_screen.dart`, `screens/common
 
 - M[ ] W[x] START-01 Startup screen shows a loading indicator and a status line. Default message, then `settingUpPreferenceHub` after 2 s, `verifyingAccount` after 4 s. **Decision (default):** not ported literally: show the loading indicator and one status line that follows the real phase (restoring session, then the outcome message); no 2 s / 4 s timers.
 - M[x] W[x] START-02 Polls every 500 ms for auth to finish loading, up to 20 attempts (10 s), then proceeds with whatever auth state exists. **Decision (default):** not ported literally: no 500 ms polling or 10 s attempt cap; proceed as soon as session restore resolves (bounded by the request timeout, CACHE-05).
-- [ ] START-03 [M] While offline the startup screen is covered by the offline panel (OFF-05), so `checkingConnection` is never visible; Flutter's 10 s attempt counter keeps running underneath (not ported, see START-02).
+- [x] START-03 [M] While offline the startup screen is covered by the offline panel (OFF-05), so `checkingConnection` is never visible; Flutter's 10 s attempt counter keeps running underneath (not ported, see START-02).
 - M[ ] W[x] START-04 Outcome after a 300 ms confirmation message: authenticated + profile incomplete → `/setup` (`profileSetupRequired`); authenticated → `/home` (`readyWelcomeBack`); otherwise → `/auth` (`signInRequired`). **Decision (default, web):** no 300 ms confirmation message; the outcome is the route redirect (NAV-02) after the pending screen.
 - M[x] W[x] START-05 Messages are localized (EN/FR).
 
@@ -81,7 +81,7 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 - M[x] W[x] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
 - M[x] W[ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)** The offline branch is mobile only (**decision D-W1**).
 - M[x] W[ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.
-- M[ ] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity tracking, **decision D-W1**).
+- M[x] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity tracking, **decision D-W1**).
 - M[x] W[ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
 - M[x] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
 - M[ ] W[ ] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
@@ -284,13 +284,13 @@ Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `pro
 
 Source: `services/api_service.dart` (connectivity section), `providers/connectivity_provider.dart`, `screens/common/fullscreen_offline_screen.dart`, `main.dart`, [`docs/features/offline-handling.md`](../features/offline-handling.md).
 
-- [ ] OFF-01 [M] Three states: `online`, `networkOffline` (no network interface), `serverOffline` (network present, API unreachable).
-- [ ] OFF-02 [M] Detection: network changes are debounced 500 ms; when a network exists, the API is probed with `GET <API_BASE_URL>/health` (3 s timeout); HTTP 200 → online, anything else or error → serverOffline; no network → networkOffline.
-- [ ] OFF-03 [M] While server-offline the probe repeats every 30 s until online; it stops when online or network-offline.
-- [ ] OFF-04 [M] Any API timeout or connection error triggers an immediate re-check.
-- [ ] OFF-05 [M] When not online, a full-screen blocking panel replaces the whole app (every route): icon and color per state (wifi-off/red, cloud-off/orange), title and description (`noInternetConnectionTitle/Description`, `serverUnavailableTitle/Description`), and a `retry` button that re-runs the check. A restored connection brings the app back where it was.
-- [ ] OFF-06 [M] Offline there is no read or write capability: whenever the state is not `online` the blocking panel (OFF-05) covers every route. **Decision D-03 (owner):** strict parity. The persisted Query cache (plan 7.1, MMKV) only speeds up startup (screens render at once when the first check reports `online`); its data is never shown or used while offline or server-unreachable.
-- [ ] OFF-07 [M] While offline the rating list is cleared and not requested; auth restore uses the token without validation (AUTH-08).
+- [x] OFF-01 [M] Three states: `online`, `networkOffline` (no network interface), `serverOffline` (network present, API unreachable).
+- [x] OFF-02 [M] Detection: network changes are debounced 500 ms; when a network exists, the API is probed with `GET <API_BASE_URL>/health` (3 s timeout); HTTP 200 → online, anything else or error → serverOffline; no network → networkOffline.
+- [x] OFF-03 [M] While server-offline the probe repeats every 30 s until online; it stops when online or network-offline.
+- [x] OFF-04 [M] Any API timeout or connection error triggers an immediate re-check.
+- [x] OFF-05 [M] When not online, a full-screen blocking panel replaces the whole app (every route): icon and color per state (wifi-off/red, cloud-off/orange), title and description (`noInternetConnectionTitle/Description`, `serverUnavailableTitle/Description`), and a `retry` button that re-runs the check. A restored connection brings the app back where it was.
+- [x] OFF-06 [M] Offline there is no read or write capability: whenever the state is not `online` the blocking panel (OFF-05) covers every route. **Decision D-03 (owner):** strict parity. The persisted Query cache (plan 7.1, MMKV) only speeds up startup (screens render at once when the first check reports `online`); its data is never shown or used while offline or server-unreachable.
+- [x] OFF-07 [M] While offline the rating list is cleared and not requested; auth restore uses the token without validation (AUTH-08). Mobile: met by the panel and Query paused while blocked; the rating list slice (7.x) must not render while blocked.
 - [ ] OFF-08 [W] Server-unavailable panel: when the API cannot be reached (request network error or failed `GET /health`), show a light panel with a `retry` button. No connectivity states, no probe polling, no app-wide block (**decision D-W1**).
 
 ## 17. Caching and data freshness

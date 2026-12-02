@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ConnectivityGate } from '../components/connectivity-gate';
 import { ToastProvider } from '../components/toast';
 import { UserMenu } from '../components/user-menu';
 import { AuthProvider, useAuth } from '../lib/auth';
@@ -78,7 +79,9 @@ export default function RootLayout() {
             <AuthProvider>
               <ToastProvider>
                 <Status />
-                <Routes />
+                <ConnectivityGate>
+                  <Routes />
+                </ConnectivityGate>
               </ToastProvider>
             </AuthProvider>
           </PersistQueryClientProvider>

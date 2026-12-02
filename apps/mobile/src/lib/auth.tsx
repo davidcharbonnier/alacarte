@@ -6,9 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { $api, client } from './api';
+import { connection } from './connection';
 import { signInWithGoogle, signOutOfGoogle } from './google';
 import { isExpired, sessionEffect } from './session';
 import { SignInError } from './sign-in-error';
@@ -65,24 +68,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => client.eject(middleware);
   }, [signOut]);
 
+  // AUTH-08/09: validate on start and, for AUTH-10, again when connectivity returns. 401 and the
+  // setup 403 are handled by the middleware; any other failure (offline, timeout) keeps the
+  // session (D-15). React Native's HTTP client has no timeout: bound the wait (CACHE-05).
+  const validate = useCallback(async () => {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), VALIDATE_TIMEOUT_MS);
+    const me = await client.GET('/api/user/me', { signal: abort.signal }).catch(() => null);
+    clearTimeout(timer);
+    if (abort.signal.aborted) connection.transportError(); // OFF-04: a timed-out call re-checks
+    if (me?.data)
+      queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, me.data);
+    return me?.response.status !== 401;
+  }, [queryClient]);
+
   useEffect(() => {
     (async () => {
       const stored = await getToken().catch(() => null); // unreadable (lost Keystore key): signed out
       if (!stored) return setTokenState(null);
       if (isExpired(stored)) return signOut(); // D-02
-      // AUTH-08/09: validate on start. 401 and the setup 403 are handled by the middleware; any
-      // other failure (offline, timeout) keeps the session (D-15).
-      // React Native's HTTP client has no timeout: bound the startup wait (CACHE-05).
-      const abort = new AbortController();
-      const timer = setTimeout(() => abort.abort(), VALIDATE_TIMEOUT_MS);
-      const me = await client.GET('/api/user/me', { signal: abort.signal }).catch(() => null);
-      clearTimeout(timer);
-      if (me?.response.status === 401) return; // the middleware signs out
-      if (me?.data)
-        queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, me.data);
-      setTokenState(stored);
+      if (await validate()) setTokenState(stored); // false: 401, the middleware signs out
     })();
-  }, [queryClient, signOut]);
+  }, [signOut, validate]);
+
+  // AUTH-10: coming back online while signed in re-validates the same way.
+  const net = useSyncExternalStore(connection.subscribe, connection.getState);
+  const prevNet = useRef(net);
+  useEffect(() => {
+    const was = prevNet.current;
+    prevNet.current = net;
+    if (net === 'online' && (was === 'networkOffline' || was === 'serverOffline') && token)
+      void validate();
+  }, [net, token, validate]);
 
   const signIn = useCallback(async () => {
     const google = await signInWithGoogle();
