@@ -84,7 +84,7 @@ Routes follow the NAV-01 table of the inventory (`src/app/`):
 | `initialization.tsx` | `/initialization` | startup spinner (`restoringSession`), then routes by session |
 | `auth.tsx` | `/auth` | sign-in (icon, title, tagline, Google button with the Google mark, privacy note, error banner) |
 | `setup.tsx` | `/setup` | stub (display-name setup) |
-| `home.tsx` | `/home` | stub (item type hub), header + avatar menu |
+| `home.tsx` | `/home` | item type hub: active schema cards with counts, loading/error/empty states, pull-to-refresh; header + avatar menu |
 | `items/[itemType]/index.tsx`, `create.tsx`, `edit/[itemId].tsx`, `[itemId].tsx` | `/items/:itemType[/create \| /edit/:itemId \| /:itemId]` | stubs; list and detail have the avatar header; a non-numeric id shows the not-found screen |
 | `rating/create/[itemType]/[itemId].tsx`, `rating/edit/[ratingId].tsx` | `/rating/…` | stubs |
 | `settings.tsx`, `privacy.tsx` | `/settings`, `/privacy` | stubs |
@@ -154,6 +154,7 @@ The PR snapshot flow builds the APK only when the mobile app or a package it dep
 7. Signed in with a complete profile, deep link `adb shell am start -a android.intent.action.VIEW -d alacarte://nope` shows the not-found screen with a Home button; `alacarte://items/cheese/abc` too.
 8. Sign-in screen in French and in dark mode: all text translated, Google mark visible on the purple button, error banner readable (turn the network off and tap the button).
 9. Hermes `Intl.PluralRules`: switch the device to French and check a plural message once the screens that use plurals exist (7.x).
+10. Home hub (staging API, device): one card per active schema in API order with its Material icon and color, `N items available` / `N in your list`; tap opens `/items/<name>` (stub until #126). Pull down: spinner, schemas and counts reload. Airplane mode before first load: error with Retry. Light and dark, French and English.
 
 ## Related
 

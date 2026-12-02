@@ -108,15 +108,15 @@ Source: `screens/auth/display_name_setup_screen.dart`.
 
 Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `utils/schema_icon_utils.dart`.
 
-- M[ ] W[ ] HOME-01 App bar title is the hard-coded `À la carte`; body heading `yourPreferenceLists`; one card per **active** schema (`is_active`), in API order.
-- M[ ] W[ ] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` as the API sends it (Flutter does not localize it; **decision D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`.
-- M[ ] W[ ] HOME-03 Counts come from `GET /api/stats/type/:type` (`total_items`, `user_rated_count`), loaded per schema after schemas load on every hub visit (the hub is entered with `go`) and again on pull-to-refresh; missing stats show 0.
-- M[ ] W[ ] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
-- M[ ] W[ ] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
-- M[ ] W[ ] HOME-06 No active schemas (and not loading): disabled `moreCategoriesTitle` / `moreCategoriesSubtitle` card with a lock icon.
+- M[x] W[ ] HOME-01 App bar title is the hard-coded `À la carte`; body heading `yourPreferenceLists`; one card per **active** schema (`is_active`), in API order.
+- M[x] W[ ] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` as the API sends it (Flutter does not localize it; **decision D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`.
+- M[x] W[ ] HOME-03 Counts come from `GET /api/stats/type/:type` (`total_items`, `user_rated_count`), loaded per schema after schemas load on every hub visit (the hub is entered with `go`) and again on pull-to-refresh; missing stats show 0.
+- M[x] W[ ] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
+- M[x] W[ ] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
+- M[x] W[ ] HOME-06 No active schemas (and not loading): disabled `moreCategoriesTitle` / `moreCategoriesSubtitle` card with a lock icon.
 - M[ ] W[ ] HOME-07 Pull-to-refresh: force-refresh schemas, reload type stats, refresh ratings.
-- M[ ] W[ ] HOME-08 App bar with title and the avatar menu (section 7).
-- M[ ] W[ ] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
+- M[x] W[ ] HOME-08 App bar with title and the avatar menu (section 7).
+- M[x] W[ ] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
 
 ## 7. App bar and user menu
 
