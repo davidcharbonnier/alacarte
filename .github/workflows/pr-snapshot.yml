@@ -160,16 +160,6 @@ jobs:
     - uses: gradle/actions/setup-gradle@v4
       with:
         cache-read-only: ${{ github.event.pull_request.user.login != github.repository_owner }}
-    - name: Install ccache
-      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ccache
-    # CMake reads CMAKE_<LANG>_COMPILER_LAUNCHER from the environment, so the React Native C++ build goes through ccache
-    # owner PRs only, like the Gradle cache: bot PRs would fill the shared cache budget
-    - uses: actions/cache@v4
-      if: github.event.pull_request.user.login == github.repository_owner
-      with:
-        path: ${{ runner.temp }}/ccache
-        key: ccache-${{ runner.os }}-${{ github.sha }}
-        restore-keys: ccache-${{ runner.os }}-
     # Same keystore as the Flutter release builds, so the APK installs over the Flutter app.
     # Only the repository owner's PRs get it: the Gradle build runs node_modules code, and a bot
     # (Renovate) PR must never see the signing key. Other PRs fall back to the debug keystore.
@@ -190,17 +180,8 @@ jobs:
         ANDROID_KEYSTORE_PASSWORD: ${{ steps.keystore.outputs.path && secrets.CLIENT_KEYSTORE_PASSWORD || '' }}
         ANDROID_KEY_ALIAS: ${{ steps.keystore.outputs.path && secrets.CLIENT_KEY_ALIAS || '' }}
         ANDROID_KEY_PASSWORD: ${{ steps.keystore.outputs.path && secrets.CLIENT_KEY_PASSWORD || '' }}
-        CCACHE_DIR: ${{ runner.temp }}/ccache
-        CCACHE_MAXSIZE: 500M
-        CMAKE_C_COMPILER_LAUNCHER: ccache
-        CMAKE_CXX_COMPILER_LAUNCHER: ccache
       # arm64-v8a only: PR snapshots install on a phone; building 4 ABIs quadruples the native compile
       run: ./gradlew assembleRelease --build-cache -PreactNativeArchitectures=arm64-v8a
-    - name: ccache stats
-      if: always()
-      env:
-        CCACHE_DIR: ${{ runner.temp }}/ccache
-      run: ccache -s
     - name: Upload APK artifact
       id: apk
       uses: actions/upload-artifact@v4
