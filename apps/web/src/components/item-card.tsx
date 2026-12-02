@@ -1,8 +1,9 @@
 import type { components } from '@alacarte/api-client';
-import { type DisplayValue, itemDisplay, ratingBadges } from '@alacarte/domain';
+import { type DisplayValue, itemDisplay, type RatingBadges, ratingBadges } from '@alacarte/domain';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Card } from '@alacarte/ui/components/card';
 import { Link } from '@tanstack/react-router';
+import { User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { $api, STALE_TIME } from '../lib/api';
@@ -42,7 +43,36 @@ export function CommunityBadge({ itemId }: { itemId: number }) {
   return <StatsBadge itemId={itemId} stats={data} />;
 }
 
-/** LIST-08: image or type icon, title, schema badge field, subtitle; `aside` is the right side (community badge, later the My list ones). Tap opens the detail. */
+/** LIST-10: own grade (purple, person icon) and, when others shared ratings with the user, their count (green). Nothing when neither applies. */
+export function MyListBadges({
+  badges,
+}: {
+  badges: Pick<RatingBadges, 'personal' | 'recommendation'>;
+}) {
+  const { t } = useTranslation();
+  const { personal, recommendation } = badges;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {personal && (
+        <Badge variant="outline" className="border-personal text-personal" title={t('yourRating')}>
+          <User aria-hidden />
+          {personal.text}
+        </Badge>
+      )}
+      {recommendation && (
+        <Badge
+          variant="outline"
+          className="border-recommendation text-recommendation"
+          title={t('recommendationsFromFriends', { count: recommendation.count })}
+        >
+          {recommendation.count}
+        </Badge>
+      )}
+    </div>
+  );
+}
+
+/** LIST-08: image or type icon, title, schema badge field, subtitle; `aside` is the right side (community badge on All, rating badges on My list). Tap opens the detail. */
 export function ItemCard({
   item,
   schema,

@@ -17,22 +17,26 @@ export function mergePages(pages: ItemPage[]) {
 export const nextPage = (last: ItemPage) =>
   last.page < last.total_pages ? last.page + 1 : undefined;
 
+const listInit = (type: string, rated: boolean) => ({
+  params: { path: { type }, query: { per_page: PAGE_SIZE, ...(rated && { rated }) } },
+});
+
+/** Cache key of one list, for LIST-13 resets. */
+export const itemsKey = (type: string, rated: boolean) =>
+  $api.queryOptions('get', '/api/items/{type}', listInit(type, rated)).queryKey;
+
 /**
- * LIST-06: `GET /api/items/{type}`, 20 per page. One cache entry per type (CACHE-04, D-27), so a type loads on
- * its first visit. A create must invalidate the `['get', '/api/items/{type}']` prefix and the type stats.
+ * LIST-06/07: `GET /api/items/{type}`, 20 per page; `rated` is the My list variant (`rated=true`: items the
+ * user rated or was shared). One cache entry per type and variant (CACHE-04, D-27), loaded when its tab first
+ * shows. A create must invalidate the `['get', '/api/items/{type}']` prefix and the type stats.
  */
-export function useItems(type: string) {
-  return $api.useInfiniteQuery(
-    'get',
-    '/api/items/{type}',
-    { params: { path: { type }, query: { per_page: PAGE_SIZE } } },
-    {
-      staleTime: STALE_TIME,
-      initialPageParam: 1,
-      pageParamName: 'page',
-      getNextPageParam: nextPage,
-    },
-  );
+export function useItems(type: string, rated = false) {
+  return $api.useInfiniteQuery('get', '/api/items/{type}', listInit(type, rated), {
+    staleTime: STALE_TIME,
+    initialPageParam: 1,
+    pageParamName: 'page',
+    getNextPageParam: nextPage,
+  });
 }
 
 /**
@@ -52,3 +56,11 @@ export function useNearEnd(active: boolean, onNear: () => void) {
   }, [active, onNear]);
   return ref;
 }
+
+export type ListTab = 'all' | 'mine';
+
+const tabs = new Map<string, ListTab>();
+
+/** NAV-08: the tab last chosen for a type, kept for the session (in memory: a reload forgets it). */
+export const rememberedTab = (type: string): ListTab => tabs.get(type) ?? 'all';
+export const rememberTab = (type: string, tab: ListTab) => void tabs.set(type, tab);

@@ -28,6 +28,8 @@
   --input: #79747e;
   --ring: #673ab7;
   --community: #bf360c;
+  --personal: #673ab7;
+  --recommendation: #2e7d32;
   --radius: 0.75rem;
 }
 
@@ -52,6 +54,8 @@
   --input: #938f99;
   --ring: #d0bcff;
   --community: #ffb74d;
+  --personal: #d0bcff;
+  --recommendation: #81c784;
 }
 
 @theme inline {
@@ -75,6 +79,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-community: var(--community);
+  --color-personal: var(--personal);
+  --color-recommendation: var(--recommendation);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

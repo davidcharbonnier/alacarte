@@ -11,7 +11,7 @@ import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
-import { ItemCard, StatsBadge } from './item-card';
+import { ItemCard, MyListBadges, StatsBadge } from './item-card';
 
 async function html(ui: ReactElement) {
   const root = createRootRoute({ component: () => ui });
@@ -98,5 +98,24 @@ describe('ItemCard (LIST-08)', () => {
       <ItemCard item={{ ...item, image_url: 'https://img.test/a.jpg' }} schema={schema} />,
     );
     expect(out).toContain('src="https://img.test/a.jpg"');
+  });
+});
+
+describe('MyListBadges (LIST-10)', () => {
+  it('shows the own grade in the personal colour and the recommendation count in green', async () => {
+    const out = await html(
+      <MyListBadges
+        badges={{ personal: { grade: 4, text: '4.0' }, recommendation: { count: 2 } }}
+      />,
+    );
+    expect(out).toContain('4.0');
+    expect(out).toContain('text-personal');
+    expect(out).toContain('>2<');
+    expect(out).toContain('text-recommendation');
+  });
+  it('shows only the badge that applies', async () => {
+    const out = await html(<MyListBadges badges={{ recommendation: { count: 1 } }} />);
+    expect(out).not.toContain('text-personal');
+    expect(out).toContain('text-recommendation');
   });
 });
