@@ -90,10 +90,11 @@ The rules live in `commitlint.config.js` and are checked by a lefthook `commit-m
 - `BREAKING CHANGE:` footer or `!` → major bump (0.3.1 → 1.0.0)
 - Other types (`docs`, `chore`, `test`, `build`, `ci`, `refactor`, `style`) never release
 
-Each app (api, client, admin) is versioned independently with tags:
+Each app (api, client, admin, web) is versioned independently with tags:
 - `api-v1.2.3` - API releases
 - `client-v1.2.3` - Client releases
 - `admin-v1.2.3` - Admin releases
+- `web-v1.2.3` - Web releases
 
 See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for complete details (including the one-time release GitHub App setup).
 

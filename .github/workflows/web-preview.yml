@@ -2,7 +2,7 @@ name: Web Preview
 
 # Not a required check, so a workflow-level `paths:` filter is fine here (see AGENTS.md).
 # Fork PRs get no secrets: skipped. Previews have no sign-in (OAuth origins are fixed): test auth on `staging`.
-# `workflow_dispatch` deploys the selected ref to the stable `staging` alias until web has releases (no prod deploy yet).
+# `workflow_dispatch` deploys the selected ref to the stable `staging` alias (prod deploys come from `release.yml`).
 on:
   pull_request:
     branches:

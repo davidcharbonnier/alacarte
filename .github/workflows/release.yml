@@ -1,6 +1,6 @@
 name: Release
 
-# release-please opens one release PR per app (api, client, admin). Merging it tags and
+# release-please opens one release PR per app (api, client, admin, web). Merging it tags and
 # publishes the GitHub Release, and the matching build job runs in the same run.
 # workflow_dispatch rebuilds the code at an existing tag (only tags created after the
 # monorepo move: older tags have a different layout).
@@ -32,6 +32,8 @@ jobs:
       client_tag: ${{ steps.rp.outputs['legacy/client-flutter--tag_name'] }}
       admin: ${{ steps.rp.outputs['apps/admin--release_created'] }}
       admin_tag: ${{ steps.rp.outputs['apps/admin--tag_name'] }}
+      web: ${{ steps.rp.outputs['apps/web--release_created'] }}
+      web_tag: ${{ steps.rp.outputs['apps/web--tag_name'] }}
     steps:
     # GITHUB_TOKEN events do not start workflows: an App token makes CI run on release PRs
     - name: Create App token
@@ -213,8 +215,52 @@ jobs:
         (cd apps/admin/dist && zip -qr "$GITHUB_WORKSPACE/admin-dist-$VERSION.zip" .)
         gh release upload "$TAG" "admin-dist-$VERSION.zip" --clobber
 
+  build-web:
+    needs: release-please
+    if: needs.release-please.outputs.web == 'true' || startsWith(inputs.tag, 'web-v')
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.web_tag }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ env.TAG }}
+        persist-credentials: false
+
+    - name: Extract version
+      id: version
+      run: echo "version=${TAG#web-v}" >> "$GITHUB_OUTPUT"
+
+    - uses: pnpm/action-setup@v6
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile --ignore-scripts
+
+    - name: Build SPA
+      run: pnpm turbo build --filter=@alacarte/web
+      env:
+        VITE_API_URL: ${{ vars.WEB_VITE_API_URL }}
+        VITE_GOOGLE_CLIENT_ID: ${{ vars.WEB_VITE_GOOGLE_CLIENT_ID }}
+
+    - name: Attach dist to release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        (cd apps/web/dist && zip -qr "$GITHUB_WORKSPACE/web-dist-$VERSION.zip" .)
+        gh release upload "$TAG" "web-dist-$VERSION.zip" --clobber
+
   # Deploys follow their build job (skipped with it). Staging first; prod only if staging is healthy.
-  # Required reviewers on `prod` gate the prod deploy (build-api has no environment; build-admin does).
+  # Required reviewers on `prod` gate the prod deploy (build-api has no environment; build-admin and build-web do).
   deploy-api-staging:
     needs: build-api
     permissions:
@@ -260,4 +306,30 @@ jobs:
       environment: prod
       branch: master
       ref: ${{ inputs.tag || needs.release-please.outputs.admin_tag }}
+    secrets: inherit
+
+  deploy-web-staging:
+    needs: [release-please, build-web]
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      app: web
+      environment: staging
+      branch: staging
+      ref: ${{ inputs.tag || needs.release-please.outputs.web_tag }}
+    secrets: inherit
+
+  deploy-web-prod:
+    needs: [release-please, deploy-web-staging]
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      app: web
+      environment: prod
+      branch: master
+      ref: ${{ inputs.tag || needs.release-please.outputs.web_tag }}
     secrets: inherit
