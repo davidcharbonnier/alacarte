@@ -18,6 +18,7 @@ import { Card } from './card';
 import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icon';
 import { ImageViewer } from './image-viewer';
+import { ShareDialog } from './share-dialog';
 import { Stars } from './stars';
 import { useToast } from './toast';
 
@@ -108,6 +109,7 @@ export function ItemDetail({
   const [zoomed, setZoomed] = useState(false);
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const toast = useToast();
   const { remove } = useRatingMutations();
   const stats = $api.useQuery(
@@ -287,8 +289,11 @@ export function ItemDetail({
                     })
                   }
                 />
-                {/* STUB (#133): share dialog; the button stays disabled until that slice. */}
-                <IconButton icon="share" label={t('shareRating')} disabled />
+                <IconButton
+                  icon="share"
+                  label={t('shareRating')}
+                  onPress={() => setSharing(true)}
+                />
                 <IconButton
                   icon="delete"
                   label={t('deleteRating')}
@@ -317,6 +322,10 @@ export function ItemDetail({
           )}
         </View>
       </Card>
+
+      {mine && sharing && (
+        <ShareDialog rating={mine} myId={myId} onClose={() => setSharing(false)} />
+      )}
 
       {mine && (
         <ConfirmDialog

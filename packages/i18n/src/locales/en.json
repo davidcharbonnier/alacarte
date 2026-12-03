@@ -181,6 +181,7 @@
   "noUsersAvailable": "No users available to share with",
   "selectAtLeastOneUser": "Please select at least one user to share with",
   "loadingUsers": "Loading users...",
+  "failedToLoadUsers": "Failed to load users",
   "recommendations": "Recommendations",
   "recommendationsFromFriends_one": "{{count}} recommendation from friends",
   "recommendationsFromFriends_other": "{{count}} recommendations from friends",

@@ -180,9 +180,9 @@ Source: `screens/items/item_detail_screen.dart`, `widgets/items/*`, `models/dyna
 - M[x] W[x] DET-05 Description renders last, under its own labeled divider.
 - M[x] W[x] DET-06 Image (when present) below the fields, max height 250 px, contained. Tap opens a full-screen black viewer with pinch-zoom (0.5×–4×) and an animated transition; no image → the detail view shows nothing (the typed placeholder appears only in lists and on the form). Web decision: zoom 0.5×–4× by buttons (no pinch on desktop) and no transition animation.
 - M[x] W[x] DET-07 Community ratings card: average (one decimal) with stars, `ratingsCount(n)`, `averageRating(x)`; no ratings → `noRatingsYet` / `beFirstToRate(name)`; loading spinner. A failed stats request is dropped and shows `noRatingsYet`; the `Unable to load community statistics` text is unreachable in practice (D-08).
-- M[x] W[x] DET-08 My rating card: stars and grade chip, edit / share / delete icon buttons (tooltips `editRating`, `shareRating`, `deleteRating`), the note or `noNotesAdded` in italics. Not rated → `haventRatedYet(name)`, `addRatingToBuild`, button `rateThisItem(<type>)` → rating create. Mobile: edit and delete are wired (confirm dialog); share is a disabled stub until #133. Web: edit and delete (alert dialog) are wired; share is a disabled stub until #147.
+- M[x] W[x] DET-08 My rating card: stars and grade chip, edit / share / delete icon buttons (tooltips `editRating`, `shareRating`, `deleteRating`), the note or `noNotesAdded` in italics. Not rated → `haventRatedYet(name)`, `addRatingToBuild`, button `rateThisItem(<type>)` → rating create. Mobile: edit, share (dialog, SHARE-02..09) and delete (confirm dialog) are wired. Web: edit and delete (alert dialog) are wired; share is a disabled stub until #147.
 - M[x] W[x] DET-09 Recommendations card (`recommendations`): ratings by other users that are visible to the user, each with avatar initial, author display name (`anonymousUser` when unknown), stars, grade, note. Empty → `noSharedRatings` / `noSharedRatingsMessage(name)`.
-- M[ ] W[ ] DET-10 After sharing changes the screen reloads its data (see D-24: Flutter often skips it).
+- M[x] W[ ] DET-10 After sharing changes the screen reloads its data (see D-24: Flutter often skips it).
 - M[x] W[x] DET-11 Item detail for an inactive or unsupported schema never leaves the loading spinner (Flutter returns before clearing the loading flag). The rewrite shows `comingSoon` or not-found instead **(decision D-05, D-24)**.
 
 ## 11. Item create and edit
@@ -244,16 +244,16 @@ Source: `screens/rating/*`, `widgets/forms/star_rating_input.dart`, `widgets/com
 
 Source: `widgets/rating/share_rating_dialog.dart`, `widgets/items/my_rating_section.dart`, `screens/settings/privacy_settings_screen.dart`, `widgets/settings/*`, [`docs/features/sharing-system.md`](../features/sharing-system.md), [`docs/features/privacy-model.md`](../features/privacy-model.md).
 
-- M[ ] W[ ] SHARE-01 Ratings are private by default; only the author, and the users listed in `viewers`, can see a rating.
-- M[ ] W[ ] SHARE-02 Share dialog (500×600 max): title `shareRatingWith`, helper `selectUsersToShare`, user list, footer buttons.
-- M[ ] W[ ] SHARE-03 Users load from `GET /api/users/shareable` → `{previous_connections, discoverable}`; both lists merge (previous connections first, then discoverable), then sort by display name (full name fallback) case-insensitively.
-- M[ ] W[ ] SHARE-04 Each user row is a checkbox card with avatar (picture or initial) and display name; users without an ID are skipped. Currently shared users (excluding the author) are pre-selected.
-- M[ ] W[ ] SHARE-05 `makePrivate` button (visible only when the rating is currently shared) deselects everyone.
-- M[ ] W[ ] SHARE-06 Footer: `cancel`; `saveChanges` enabled only when the selection differs from the original, otherwise labeled `noChanges`.
-- M[ ] W[ ] SHARE-07 States: `loadingUsers` spinner, error message with `tryAgain`, `noUsersAvailable`.
-- M[ ] W[ ] SHARE-08 Saving computes a diff: users added → `PUT /api/rating/:id/share {user_ids}`; users removed → `PUT /api/rating/:id/hide {user_ids}`. The share call is made first. The privacy screen aborts on a share failure; the item-detail dialog still runs the hide call after a failed share and a partial failure can show a success toast **(decision D-23)**.
-- M[ ] W[ ] SHARE-09 Result toasts: shared only → `shareRatingSuccess`; removed only → `ratingUnsharedFromUsers(n)`; both → `sharingPreferencesUpdated`; failure → `shareRatingError`. The rating list is refreshed afterward. From the item detail Flutter usually skips the toast and refresh because the dialog's context is unmounted before the call returns (**decision D-24**).
-- M[ ] W[ ] SHARE-10 Sharing is allowed only for the user's own ratings and requires at least one recipient.
+- M[x] W[ ] SHARE-01 Ratings are private by default; only the author, and the users listed in `viewers`, can see a rating.
+- M[x] W[ ] SHARE-02 Share dialog (500×600 max): title `shareRatingWith`, helper `selectUsersToShare`, user list, footer buttons.
+- M[x] W[ ] SHARE-03 Users load from `GET /api/users/shareable` → `{previous_connections, discoverable}`; both lists merge (previous connections first, then discoverable), then sort by display name (full name fallback) case-insensitively.
+- M[x] W[ ] SHARE-04 Each user row is a checkbox card with avatar (picture or initial) and display name; users without an ID are skipped. Currently shared users (excluding the author) are pre-selected.
+- M[x] W[ ] SHARE-05 `makePrivate` button (visible only when the rating is currently shared) deselects everyone.
+- M[x] W[ ] SHARE-06 Footer: `cancel`; `saveChanges` enabled only when the selection differs from the original, otherwise labeled `noChanges`.
+- M[x] W[ ] SHARE-07 States: `loadingUsers` spinner, error message with `tryAgain`, `noUsersAvailable`.
+- M[x] W[ ] SHARE-08 Saving computes a diff: users added → `PUT /api/rating/:id/share {user_ids}`; users removed → `PUT /api/rating/:id/hide {user_ids}`. The share call is made first. The privacy screen aborts on a share failure; the item-detail dialog still runs the hide call after a failed share and a partial failure can show a success toast **(decision D-23)**.
+- M[x] W[ ] SHARE-09 Result toasts: shared only → `shareRatingSuccess`; removed only → `ratingUnsharedFromUsers(n)`; both → `sharingPreferencesUpdated`; failure → `shareRatingError`. The rating list is refreshed afterward. From the item detail Flutter usually skips the toast and refresh because the dialog's context is unmounted before the call returns (**decision D-24**).
+- M[x] W[ ] SHARE-10 Sharing is allowed only for the user's own ratings and requires at least one recipient.
 - M[ ] W[ ] PRIV-01 Privacy screen (`/privacy`, reached from Settings): back arrow, no avatar menu, `privacyOverview` card.
 - M[ ] W[ ] PRIV-02 Sharing summary tile: `sharedRatingsCount(n)` and `recipientsCount(unique recipients)`, computed over the user's own ratings that have viewers other than the author. Flutter counts unique recipients by display name, so two users with the same name count once. **Decision (default):** count by user id.
 - M[ ] W[ ] PRIV-03 Discovery section: `discoverableForSharing` switch bound to the user's `discoverable`; `PATCH /api/user/me {discoverable}`; success toast `discoverabilityEnabled` or `discoverabilityDisabledWithExplanation`; failure `errorUpdatingSettings`.

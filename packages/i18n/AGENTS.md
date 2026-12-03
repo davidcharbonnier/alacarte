@@ -28,7 +28,7 @@
 ## Work Guidance
 
 - Add or change a message in both `en.json` and `fr.json`
-- Until `legacy/client-flutter` is deleted, mirror message changes in its ARB files by hand, except keys for strings Flutter hard-codes (decision D-08 in the feature inventory, e.g. `continueWithGoogle`, `signingIn`): those exist in the JSON catalogs only. New-client-only keys (no Flutter string at all, e.g. `ratingAlreadyExists`, the duplicate-rating API error of #132) are JSON-only too
+- Until `legacy/client-flutter` is deleted, mirror message changes in its ARB files by hand, except keys for strings Flutter hard-codes (decision D-08 in the feature inventory, e.g. `continueWithGoogle`, `signingIn`): those exist in the JSON catalogs only. New-client-only keys (no Flutter string at all, e.g. `ratingAlreadyExists`, the duplicate-rating API error of #132, `failedToLoadUsers`, the share dialog's load error of #133) are JSON-only too
 
 ## Verification
 
