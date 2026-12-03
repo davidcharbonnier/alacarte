@@ -50,7 +50,9 @@ async function html(ui: ReactElement, lng: 'en' | 'fr' = 'en') {
   await router.load();
   return renderToString(
     <I18nextProvider i18n={createI18n(lng)}>
-      <RouterProvider router={router} />
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
     </I18nextProvider>,
   );
 }
@@ -208,12 +210,13 @@ describe('ItemDetail cards (DET-07..09)', () => {
     expect(out).toContain('No notes added');
     expect(out).toContain('italic');
   });
-  it('offers edit, a disabled share stub (#147) and delete on my rating', async () => {
+  it('offers edit, share and delete on my rating', async () => {
     const out = await view({ ratings: { mine: rating(9, 1, 'Me', 'x'), others: [] } });
     expect(out).toContain('aria-label="Edit Rating"');
     const button = (label: string) =>
       out.match(new RegExp(`<button[^>]*aria-label="${label}"`))?.[0];
-    expect(button('Share Rating')).toContain('disabled=""');
+    expect(button('Share Rating')).toBeDefined();
+    expect(button('Share Rating')).not.toContain('disabled=""');
     expect(button('Delete Rating')).toBeDefined();
     expect(button('Delete Rating')).not.toContain('disabled=""');
   });

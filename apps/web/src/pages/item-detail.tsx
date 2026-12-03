@@ -26,7 +26,6 @@ import {
   type LucideIcon,
   Pencil,
   RefreshCw,
-  Share2,
   SquareCheck,
   Trash2,
   Type,
@@ -36,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import { ImageLightbox } from '../components/image-lightbox';
 import { RatingStars } from '../components/rating-stars';
 import { Screen } from '../components/screen';
+import { ShareRating } from '../components/share-dialog';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { type ItemError, useItem } from '../lib/items';
@@ -187,16 +187,18 @@ function DeleteRating({
   );
 }
 
-/** DET-08: the viewer's own rating with edit, share (disabled stub) and delete, or the invitation to rate. */
+/** DET-08: the viewer's own rating with edit, share (dialog, SHARE-02..09) and delete, or the invitation to rate. */
 function MyRatingCard({
   item,
   type,
   rating,
+  userId,
   onDelete,
 }: {
   item: Item;
   type: Schema;
   rating?: Rating;
+  userId: number;
   onDelete: (rating: Rating) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
@@ -220,16 +222,7 @@ function MyRatingCard({
                 <Pencil />
               </Link>
             </Button>
-            {/* STUB (#147): the share dialog; the button stays disabled until that slice. */}
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled
-              aria-label={t('shareRating')}
-              title={t('shareRating')}
-            >
-              <Share2 />
-            </Button>
+            <ShareRating rating={rating} myId={userId} />
             <DeleteRating rating={rating} onDelete={onDelete} />
           </div>
           <p className={rating.note ? 'whitespace-pre-wrap' : 'text-muted-foreground italic'}>
@@ -375,7 +368,13 @@ export function ItemDetail({
         </CardContent>
       </Card>
       <CommunityCard name={item.name} stats={stats} loading={statsLoading} />
-      <MyRatingCard item={item} type={schema} rating={ratings.mine} onDelete={onDeleteRating} />
+      <MyRatingCard
+        item={item}
+        type={schema}
+        rating={ratings.mine}
+        userId={userId}
+        onDelete={onDeleteRating}
+      />
       <Recommendations name={item.name} ratings={ratings.others} />
     </div>
   );
