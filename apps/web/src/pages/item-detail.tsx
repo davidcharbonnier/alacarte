@@ -1,10 +1,22 @@
 import type { components } from '@alacarte/api-client';
 import { type DisplayValue, initials, itemDisplay } from '@alacarte/domain';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@alacarte/ui/components/alert-dialog';
 import { Avatar, AvatarFallback } from '@alacarte/ui/components/avatar';
 import { Badge } from '@alacarte/ui/components/badge';
-import { Button } from '@alacarte/ui/components/button';
+import { Button, buttonVariants } from '@alacarte/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@alacarte/ui/components/card';
 import { Separator } from '@alacarte/ui/components/separator';
+import { toast } from '@alacarte/ui/components/sonner';
 import { Link } from '@tanstack/react-router';
 import {
   Check,
@@ -14,19 +26,27 @@ import {
   type LucideIcon,
   Pencil,
   RefreshCw,
+  Share2,
   SquareCheck,
+  Trash2,
   Type,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageLightbox } from '../components/image-lightbox';
 import { RatingStars } from '../components/rating-stars';
 import { Screen } from '../components/screen';
-import { LoadError, Spinner } from '../components/status';
+import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
-import { formatGrade, itemRatings, useCommunityStats, useViewerRatings } from '../lib/ratings';
+import {
+  formatGrade,
+  itemRatings,
+  useCommunityStats,
+  useRatingMutations,
+  useViewerRatings,
+} from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
 type Item = components['schemas']['ItemOut'];
@@ -109,8 +129,76 @@ function CommunityCard({
   );
 }
 
-/** DET-08: the viewer's own rating. Create / edit links go to the stubs of #146; share and delete come with it. */
-function MyRatingCard({ item, type, rating }: { item: Item; type: Schema; rating?: Rating }) {
+/**
+ * RATE-10, D-24: delete behind an alert dialog. `onDelete` never throws (it shows the toast), so the
+ * dialog always closes once it settles; the confirm button stays busy meanwhile.
+ */
+function DeleteRating({
+  rating,
+  onDelete,
+}: {
+  rating: Rating;
+  onDelete: (rating: Rating) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const shared = rating.viewers?.length ?? 0;
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('deleteRating')}
+          title={t('deleteRating')}
+        >
+          <Trash2 />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('deleteRatingConfirmation')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('deleteRatingWarning')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <p className="text-sm text-muted-foreground italic">
+          {shared > 0
+            ? t('deleteRatingWithSharing', { count: shared })
+            : t('deleteRatingGenericSharing')}
+        </p>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={busy}
+            className={buttonVariants({ variant: 'destructive' })}
+            onClick={async (e) => {
+              e.preventDefault(); // stay open until the request settles
+              setBusy(true);
+              await onDelete(rating);
+              setBusy(false);
+              setOpen(false);
+            }}
+          >
+            {t('delete')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** DET-08: the viewer's own rating with edit, share (disabled stub) and delete, or the invitation to rate. */
+function MyRatingCard({
+  item,
+  type,
+  rating,
+  onDelete,
+}: {
+  item: Item;
+  type: Schema;
+  rating?: Rating;
+  onDelete: (rating: Rating) => Promise<void>;
+}) {
   const { t, i18n } = useTranslation();
   const typeLabel = typeName(type.name, type.display_name, t);
   return (
@@ -132,6 +220,17 @@ function MyRatingCard({ item, type, rating }: { item: Item; type: Schema; rating
                 <Pencil />
               </Link>
             </Button>
+            {/* STUB (#147): the share dialog; the button stays disabled until that slice. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled
+              aria-label={t('shareRating')}
+              title={t('shareRating')}
+            >
+              <Share2 />
+            </Button>
+            <DeleteRating rating={rating} onDelete={onDelete} />
           </div>
           <p className={rating.note ? 'whitespace-pre-wrap' : 'text-muted-foreground italic'}>
             {rating.note || t('noNotesAdded')}
@@ -204,6 +303,7 @@ export function ItemDetail({
   stats,
   statsLoading,
   ratings,
+  onDeleteRating,
 }: {
   item: Item;
   schema: Schema;
@@ -211,6 +311,7 @@ export function ItemDetail({
   stats?: Stats;
   statsLoading?: boolean;
   ratings: { mine?: Rating; others: Rating[] };
+  onDeleteRating: (rating: Rating) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const { badge, rows } = itemDisplay(schema, item);
@@ -274,7 +375,7 @@ export function ItemDetail({
         </CardContent>
       </Card>
       <CommunityCard name={item.name} stats={stats} loading={statsLoading} />
-      <MyRatingCard item={item} type={schema} rating={ratings.mine} />
+      <MyRatingCard item={item} type={schema} rating={ratings.mine} onDelete={onDeleteRating} />
       <Recommendations name={item.name} ratings={ratings.others} />
     </div>
   );
@@ -291,6 +392,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
   const stats = useCommunityStats(id);
   const viewer = useViewerRatings();
   const me = $api.useQuery('get', '/api/user/me');
+  const { remove } = useRatingMutations();
   const user = me.data;
   const schema = schemas.data?.schemas?.find((s) => s.name === itemType);
   const refreshing = item.isFetching || stats.isFetching || viewer.isFetching;
@@ -306,15 +408,20 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     (item.error as Partial<ItemError> | null)?.status === 404 ||
     (!!schemas.data && !schema?.is_active);
 
+  // D-24: always show the result; the mutation refreshes the viewer ratings behind the card.
+  const deleteRating = async (rating: Rating) => {
+    try {
+      await remove.mutateAsync({ id: rating.ID, item_id: rating.item_id });
+      toast.success(t('ratingDeleted'));
+    } catch {
+      toast.error(t('couldNotDeleteRating'));
+    }
+  };
+
   let body: ReactNode;
   if (notFound) {
     // DET-01, DET-11, D-05: a missing item, or an unknown or inactive type, is not a spinner.
-    body = (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <p className="text-lg font-semibold">{t('itemNotFound')}</p>
-        <Button onClick={goBack}>{t('goBack')}</Button>
-      </div>
-    );
+    body = <NotFoundPanel message={t('itemNotFound')} onBack={goBack} />;
   } else if (failed) {
     body = (
       <LoadError
@@ -338,6 +445,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
         stats={stats.data}
         statsLoading={stats.isPending}
         ratings={itemRatings(viewer.data, id, user.ID)}
+        onDeleteRating={deleteRating}
       />
     );
   }
