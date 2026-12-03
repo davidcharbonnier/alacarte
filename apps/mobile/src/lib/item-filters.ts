@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** FIL-01: delay between the last keystroke and the server search. */
 export const SEARCH_DEBOUNCE = 300;
@@ -42,14 +42,23 @@ export const rememberFilters = (type: string, f: ItemFilters) => remembered.set(
 
 /**
  * Filter state of one item type, shared by both tabs (FIL-10). `text` follows the input at once;
- * `filters.search` catches up after `SEARCH_DEBOUNCE` ms, and a clear applies at once.
+ * `filters.search` catches up after `SEARCH_DEBOUNCE` ms, and a clear applies at once. Leaving the
+ * type remembers the typed text even if the debounce has not fired.
  */
 export function useItemFilters(type: string) {
   const [filters, setFilters] = useState(() => remembered.get(type) ?? NO_FILTERS);
   const [text, setText] = useState(filters.search);
+  const latest = useRef({ filters, text });
+  latest.current = { filters, text };
   useEffect(() => {
     remembered.set(type, filters);
   }, [type, filters]);
+  useEffect(
+    () => () => {
+      remembered.set(type, { ...latest.current.filters, search: latest.current.text.trim() });
+    },
+    [type],
+  );
   useEffect(() => {
     if (text.trim() === filters.search) return;
     const id = setTimeout(

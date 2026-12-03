@@ -1,4 +1,5 @@
 export {
+  CATEGORY_LABEL_KEYS,
   filterChips,
   filterOptions,
   initials,

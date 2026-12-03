@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { $api } from '../lib/api';
 import { materialIconName } from '../lib/icons';
 import { type Item, type Rating, STALE_TIME } from '../lib/items';
+import { formatGrade } from '../lib/ratings';
 import { type SchemaSummary, schemaColor } from '../lib/schemas';
 import { radii, spacing, useTheme } from '../theme';
 import { Card } from './card';
@@ -47,12 +48,14 @@ function Thumb({ item, schema }: { item: Item; schema: SchemaSummary }) {
 /** All-tab right side (LIST-09): community badge, grey `0` while loading, failed or unrated. */
 export function CommunityBadge({ itemId }: { itemId: number }) {
   const theme = useTheme();
+  const { i18n } = useTranslation();
   const { data: stats } = $api.useQuery(
     'get',
     '/api/stats/community/{id}',
     { params: { path: { id: itemId } } },
     { staleTime: STALE_TIME },
   );
+  // The grade is formatted here (I18N-09), not from `text`.
   const { community } = ratingBadges([], itemId, 0, stats);
   return (
     <Text
@@ -61,7 +64,9 @@ export function CommunityBadge({ itemId }: { itemId: number }) {
         fontWeight: '600',
       }}
     >
-      {community.text}
+      {community.count > 0
+        ? `${formatGrade(community.average, i18n.language)} (${community.count})`
+        : community.text}
     </Text>
   );
 }
@@ -77,13 +82,16 @@ export function RatingAside({
   userId: number;
 }) {
   const theme = useTheme();
+  const { i18n } = useTranslation();
   const { personal, recommendation } = ratingBadges(ratings, item.id, userId);
   return (
     <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
       {personal && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
           <Icon name="person" size={16} color={theme.personal} />
-          <Text style={{ color: theme.personal, fontWeight: '600' }}>{personal.text}</Text>
+          <Text style={{ color: theme.personal, fontWeight: '600' }}>
+            {formatGrade(personal.grade, i18n.language)}
+          </Text>
         </View>
       )}
       {recommendation && (

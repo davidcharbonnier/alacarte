@@ -1,4 +1,4 @@
-import { filterChips } from '@alacarte/domain';
+import { CATEGORY_LABEL_KEYS, filterChips } from '@alacarte/domain';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -8,21 +8,6 @@ import { radii, spacing, useTheme } from '../theme';
 import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icon';
 import { RadioGroup } from './radio-group';
-
-// FIL-04, I18N-06 (D-11): catalog key of the ten known category fields; any other field shows its
-// schema label.
-const CATEGORY_KEYS: Record<string, string> = {
-  type: 'type',
-  origin: 'origin',
-  producer: 'producer',
-  profile: 'profileLabel',
-  color: 'colorLabel',
-  country: 'country',
-  region: 'region',
-  roaster: 'roasterLabel',
-  processing_method: 'processingMethodLabel',
-  roast_level: 'roastLevelLabel',
-};
 
 export function Chip({
   label,
@@ -86,7 +71,7 @@ export function ItemFilterBar({
     () =>
       filterChips(
         schema.fields,
-        Object.fromEntries(Object.entries(CATEGORY_KEYS).map(([k, key]) => [k, t(key)])),
+        Object.fromEntries(Object.entries(CATEGORY_LABEL_KEYS).map(([k, key]) => [k, t(key)])),
       ),
     [schema.fields, t],
   );
