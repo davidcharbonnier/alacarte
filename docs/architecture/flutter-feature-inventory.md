@@ -153,21 +153,21 @@ Source: `screens/items/item_type_screen.dart`, `widgets/items/item_image.dart`, 
 
 Source: `widgets/common/item_search_filter.dart`, `utils/item_filter_helper.dart`, `services/dynamic_item_service.dart`, `providers/dynamic_item_provider.dart`, [`docs/features/filtering-system.md`](../features/filtering-system.md).
 
-- M[ ] W[ ] FIL-01 Search box with search icon, hint `searchItemsByName(<type>)`, clear button. Typing is debounced by 300 ms and triggers a server-side search: query param `search` on page 1; results replace the list.
-- M[ ] W[ ] FIL-02 Filter toggle button (filter icon, tooltip `showFilters` / `hideFilters`) collapses and expands the chip row. The row starts expanded when any filter is active. A badge on the toggle shows the active filter count.
-- M[ ] W[ ] FIL-03 Clear-all button (`clearAllFilters`) appears when search or filters are active and resets search plus every filter.
-- M[ ] W[ ] FIL-04 Category chips are generated from the schema: one chip per field of type `select` or `enum` with non-empty options. Options are sorted ignoring case and diacritics. Chip label via the category-label map (DSN-04), falling back to the field key **(decision D-11: map, then the schema `label`, then the key)**.
-- M[ ] W[ ] FIL-05 Tapping a category chip opens a single-choice dialog (`filterBy(<category>)`) with an `allFilterOption` row to clear that category. The chip shows as selected while a value is set.
-- M[ ] W[ ] FIL-06 Category filters are sent to the API as `filter[<key>]=<value>`; changing one reloads page 1.
-- M[ ] W[ ] FIL-07 `withPictureFilter` chip on both tabs. Sent as `filter[has_image]=true` (client key `has_picture`).
+- M[x] W[ ] FIL-01 Search box with search icon, hint `searchItemsByName(<type>)`, clear button. Typing is debounced by 300 ms and triggers a server-side search: query param `search` on page 1; results replace the list.
+- M[x] W[ ] FIL-02 Filter toggle button (filter icon, tooltip `showFilters` / `hideFilters`) collapses and expands the chip row. The row starts expanded when any filter is active. A badge on the toggle shows the active filter count.
+- M[x] W[ ] FIL-03 Clear-all button (`clearAllFilters`) appears when search or filters are active and resets search plus every filter.
+- M[x] W[ ] FIL-04 Category chips are generated from the schema: one chip per field of type `select` or `enum` with non-empty options. Options are sorted ignoring case and diacritics. Chip label via the category-label map (DSN-04), falling back to the field key **(decision D-11: map, then the schema `label`, then the key)**.
+- M[x] W[ ] FIL-05 Tapping a category chip opens a single-choice dialog (`filterBy(<category>)`) with an `allFilterOption` row to clear that category. The chip shows as selected while a value is set.
+- M[x] W[ ] FIL-06 Category filters are sent to the API as `filter[<key>]=<value>`; changing one reloads page 1.
+- M[x] W[ ] FIL-07 `withPictureFilter` chip on both tabs. Sent as `filter[has_image]=true` (client key `has_picture`).
 - [-] FIL-08 All tab extra chips `ratedFilter` and `unratedFilter` (`rating_status`). Left out until the API has a parameter for them; do not build client-side filtering and do not send the key (**decision D-17**).
 - [-] FIL-09 My list extra chips `myRatingsFilter` and `recommendationsFilter` (`rating_source`). Left out until the API has a parameter for them (**decision D-17**); do not build client-side filtering and do not send the key.
-- M[ ] W[ ] FIL-10 Switching tabs keeps search, category and picture filters (there are no tab-specific filters while D-17 holds).
-- M[ ] W[ ] FIL-11 Results summary `showingResults(filtered, total)` shown while any search/filter is active; the totals reflect the active tab.
-- M[ ] W[ ] FIL-12 No-results state when filters hide everything: search-off icon, `noResultsFound`, `adjustSearchFilters`, `clearAllFilters` button. In Flutter it shows on the All tab only when the client-side rating chips hide the loaded items; server-side search or filters that return nothing show the empty-type screen (LIST-11) instead **(decision D-29: show no-results whenever search or filters are active)**. On My list it shows for category filters.
-- M[ ] W[ ] FIL-13 Search text and filters persist per item type while the app runs (kept when leaving and returning to a type).
-- M[ ] W[ ] FIL-14 On My list, search and category/picture filters apply to the visible list **(decision D-01: Flutter ignores them unless a rating-source chip is active.)**
-- M[ ] W[ ] FIL-15 Search is server-side (query param `search`). Intended scope: name, description and text field values, case-insensitive. The Go query builder does not implement this reliably (it matches any item with a value in a searchable field regardless of the text, and searches raw JSON so field names match) **(decision D-18)**.
+- M[x] W[ ] FIL-10 Switching tabs keeps search, category and picture filters (there are no tab-specific filters while D-17 holds).
+- M[x] W[ ] FIL-11 Results summary `showingResults(filtered, total)` shown while any search/filter is active; the totals reflect the active tab.
+- M[x] W[ ] FIL-12 No-results state when filters hide everything: search-off icon, `noResultsFound`, `adjustSearchFilters`, `clearAllFilters` button. In Flutter it shows on the All tab only when the client-side rating chips hide the loaded items; server-side search or filters that return nothing show the empty-type screen (LIST-11) instead **(decision D-29: show no-results whenever search or filters are active)**. On My list it shows for category filters.
+- M[x] W[ ] FIL-13 Search text and filters persist per item type while the app runs (kept when leaving and returning to a type).
+- M[x] W[ ] FIL-14 On My list, search and category/picture filters apply to the visible list **(decision D-01: Flutter ignores them unless a rating-source chip is active.)**
+- M[x] W[ ] FIL-15 Search is server-side (query param `search`). Intended scope: name, description and text field values, case-insensitive. The Go query builder does not implement this reliably (it matches any item with a value in a searchable field regardless of the text, and searches raw JSON so field names match) **(decision D-18)**.
 
 ## 10. Item detail
 

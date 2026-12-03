@@ -11,8 +11,11 @@ import {
 
 const NONE: Rating[] = []; // stable reference while loading
 
-/** RATE-13, LIST-14: the viewer ratings (own and shared with the user), 5-minute cache (D-28). */
-// shortcut: list callers treat a failed request as no ratings (no badges, server order) until the next refresh; surface it when FEED-05 asks. `user` and `query` carry the load state for screens that need it (detail, rating edit).
+/**
+ * RATE-13, LIST-14: the viewer ratings (own and shared with the user), 5-minute cache (D-28).
+ * `user` and `query` carry the load state for screens that need it (detail, rating edit); the My
+ * list tab shows `isError` with `retry` (a failed user request is retried first).
+ */
 export function useViewerRatings() {
   const user = $api.useQuery('get', '/api/user/me');
   const userId = user.data?.ID ?? 0;
@@ -22,7 +25,14 @@ export function useViewerRatings() {
     { params: { path: { id: userId } } },
     { enabled: !!user.data, staleTime: STALE_TIME },
   );
-  return { userId, ratings: query.data ?? NONE, user, query };
+  return {
+    userId,
+    ratings: query.data ?? NONE,
+    user,
+    query,
+    isError: !!(user.isError || query.isError),
+    retry: () => (user.isError ? user.refetch() : query.refetch()),
+  };
 }
 
 /** D-27/D-28: what a rating create, edit or delete makes stale (viewer ratings, the item's community stats, lists, type counts). */
