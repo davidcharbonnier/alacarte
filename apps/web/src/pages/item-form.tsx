@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ItemImageField } from '../components/item-image-field';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
@@ -26,9 +27,10 @@ import {
   formState,
   invalidateItems,
   saveFailure,
-  saveItem,
+  saveItemWithImage,
   startValues,
 } from '../lib/item-form';
+import type { ImageChange } from '../lib/item-image';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import { typeName, useSchemas } from '../lib/schemas';
@@ -163,11 +165,18 @@ export function ItemForm({
   const [apiErrors, setApiErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
 
+  // Image picked or removed, applied after the item is saved (D-22).
+  const [image, setImage] = useState<ImageChange>();
+  const [imageBusy, setImageBusy] = useState(false); // a file still being prepared would be lost on save
+
   const save = useMutation({
-    mutationFn: () => saveItem(schema, values, item?.id),
-    onSuccess: async () => {
+    mutationFn: () => saveItemWithImage(schema, values, item?.id, image),
+    onSuccess: async ({ imageFailed }) => {
+      // IMG-07: after the upload or removal, so the refetched item carries the new image URL.
       await invalidateItems(queryClient);
-      toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: label }));
+      if (imageFailed)
+        toast.warning(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
+      else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: label }));
     },
     onError: (e) => {
       const failure = saveFailure(
@@ -195,7 +204,7 @@ export function ItemForm({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (!blocked && !save.isPending && Object.keys(invalid).length === 0)
+    if (!blocked && !save.isPending && !imageBusy && Object.keys(invalid).length === 0)
       save.mutate(undefined, { onSuccess: onDone }); // a save that ends after the user left must not navigate again
   };
 
@@ -225,7 +234,14 @@ export function ItemForm({
           onChange={(v) => change(f.key, v)}
         />
       ))}
-      {/* #145: the image section (FORM-08) goes here, between the fields and the footer. */}
+      <ItemImageField
+        schema={schema}
+        current={item?.image_url}
+        change={image}
+        disabled={save.isPending}
+        onChange={setImage}
+        onBusy={setImageBusy}
+      />
       {banner && (
         <p role="alert" className="whitespace-pre-line text-sm text-destructive">
           {banner}
@@ -235,7 +251,7 @@ export function ItemForm({
         <Button type="button" variant="outline" disabled={save.isPending} onClick={onDone}>
           {t('cancel')}
         </Button>
-        <Button type="submit" disabled={blocked || save.isPending}>
+        <Button type="submit" disabled={blocked || save.isPending || imageBusy}>
           {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
           {save.isPending ? t('saving') : t(item ? 'saveChanges' : 'create')}
         </Button>
