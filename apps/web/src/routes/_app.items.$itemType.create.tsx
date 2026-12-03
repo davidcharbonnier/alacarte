@@ -1,10 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Stub } from '../components/stub';
+import { ItemFormPage } from '../pages/item-form';
 
-// Create and edit are static segments, so the router ranks them above `$itemId` (NAV-03). Parent: the list (the pop covers the usual push).
+// Create and edit are static segments, so the router ranks them above `$itemId` (NAV-03).
 export const Route = createFileRoute('/_app/items/$itemType/create')({
-  component: () => {
-    const { itemType } = Route.useParams();
-    return <Stub titleKey="create" back={{ to: '/items/$itemType', params: { itemType } }} />;
-  },
+  component: () => <ItemFormPage itemType={Route.useParams().itemType} />,
 });
