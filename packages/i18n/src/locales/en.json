@@ -153,6 +153,7 @@
   "saveRating": "Save Rating",
   "ratingCreated": "Rating saved successfully!",
   "couldNotSaveRating": "Could not save rating. Please try again.",
+  "ratingAlreadyExists": "A rating for this item already exists or was deleted earlier, so it cannot be saved right now.",
   "offlineRatingCreation": "Offline - Changes may not be saved until reconnected",
   "noUserSelected": "No user selected",
   "dismiss": "Dismiss",
