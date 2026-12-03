@@ -16,6 +16,8 @@ export const ITEMS_KEY = ['get', '/api/items/{type}'] as const;
 export const ITEM_KEY = ['get', '/api/items/{type}/{id}'] as const;
 export const COMMUNITY_KEY = ['get', '/api/stats/community/{id}'] as const;
 export const VIEWER_RATINGS_KEY = ['get', '/api/rating/viewer/{id}'] as const;
+// Hub type counts (HOME-03).
+export const STATS_KEY = ['get', '/api/stats/type/{type}'] as const;
 export const SCHEMAS_KEY = ['get', '/api/schemas'] as const;
 
 /** Next page number for `getNextPageParam`, `undefined` after the last page (LIST-06). */
