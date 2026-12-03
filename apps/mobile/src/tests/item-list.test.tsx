@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import ItemList from '../app/items/[itemType]';
 import { i18n } from '../lib/i18n';
+import { NO_FILTERS, rememberFilters } from '../lib/item-filters';
 import { rememberTab } from '../lib/items';
 
 const mockReplace = jest.fn();
@@ -33,11 +34,12 @@ const mockSchemas = jest.fn();
 const mockItems = jest.fn();
 const mockStats = jest.fn();
 const mockRatings = jest.fn();
+const mockMe = jest.fn();
 jest.mock('../lib/api', () => ({
   $api: {
     useQuery: (_m: string, path: string, init: unknown, opts: unknown) => {
       if (path === '/api/schemas') return mockSchemas();
-      if (path === '/api/user/me') return { data: { ID: 7 } };
+      if (path === '/api/user/me') return mockMe();
       if (path === '/api/rating/viewer/{id}') return mockRatings(init, opts);
       return mockStats(init);
     },
@@ -125,9 +127,12 @@ beforeEach(() => {
     refetch: jest.fn(),
   });
   mockStats.mockReturnValue({ data: undefined });
+  mockMe.mockReturnValue({ data: { ID: 7 } });
   mockRatings.mockReturnValue({ data: [] });
   rememberTab('cheese', 'all');
   rememberTab('gin', 'all');
+  rememberFilters('cheese', NO_FILTERS);
+  rememberFilters('gin', NO_FILTERS);
   withItems([page([item(1), item(2, { type: '' })])]);
 });
 
@@ -364,6 +369,140 @@ describe('my list tab', () => {
     expect(screen.getByRole('tab', { name: t('allItemsTab') }).props.accessibilityState).toEqual({
       selected: true,
     });
+  });
+});
+
+const selectField = {
+  key: 'type',
+  label: 'Type',
+  field_type: 'select',
+  order: 2,
+  options: [
+    { value: 'soft', label: 'Soft' },
+    { value: 'blue', label: 'blue' },
+    { value: 'Ébène', label: 'Ébène' },
+    { value: 'hard', label: 'Hard' },
+  ],
+  display: { badge: true },
+};
+const lastQuery = () => mockItems.mock.calls.at(-1)?.[0].params.query;
+
+describe('search and filters', () => {
+  beforeEach(() => {
+    mockSchemas.mockReturnValue({
+      data: {
+        schemas: [
+          schema('cheese', { fields: [...schema('cheese').fields.slice(0, 1), selectField] }),
+        ],
+      },
+      refetch: jest.fn(),
+    });
+  });
+
+  it('sends the search 300 ms after typing, on page requests of the active tab (FIL-01/06)', async () => {
+    jest.useFakeTimers();
+    try {
+      await mount();
+      const box = screen.getByLabelText(t('searchItemsByName', { itemType: 'cheese' }));
+      await fireEvent.changeText(box, 'brie');
+      expect(lastQuery()).toEqual({ per_page: 20 });
+      await act(() => jest.advanceTimersByTimeAsync(300));
+      expect(lastQuery()).toEqual({ per_page: 20, search: 'brie' });
+      await fireEvent.press(screen.getByRole('button', { name: t('clearSearch') }));
+      expect(lastQuery()).toEqual({ per_page: 20 });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('lists category options sorted ignoring case and diacritics, All clears (FIL-04/05)', async () => {
+    await mount();
+    expect(screen.queryByRole('button', { name: t('withPictureFilter') })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('showFilters') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('type') }));
+    expect(screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([
+      t('allFilterOption'),
+      'blue',
+      'Ébène',
+      'Hard',
+      'Soft',
+    ]);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hard' }));
+    expect(lastQuery()).toEqual({ per_page: 20, 'filter[type]': 'hard' });
+    expect(screen.getByRole('button', { name: `${t('type')}: Hard` })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: `${t('type')}: Hard` }));
+    await fireEvent.press(screen.getByRole('radio', { name: t('allFilterOption') }));
+    expect(lastQuery()).toEqual({ per_page: 20 });
+  });
+
+  it('filters by picture and keeps filters across tabs with a count badge (FIL-02/07/10)', async () => {
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: t('showFilters') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('withPictureFilter') }));
+    expect(lastQuery()).toEqual({ per_page: 20, 'filter[has_image]': true });
+    expect(screen.getByRole('button', { name: `${t('hideFilters')} (1)` })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+    expect(lastQuery()).toEqual({ per_page: 20, rated: true, 'filter[has_image]': true });
+  });
+
+  it('shows the results summary while a filter is on (FIL-11)', async () => {
+    withItems([page([item(1), item(2)], { total: 7 })]);
+    await mount();
+    expect(screen.queryByText(/Showing|Affichage/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('showFilters') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('withPictureFilter') }));
+    expect(screen.getByText(t('showingResults', { filtered: '2', total: '7' }))).toBeTruthy();
+  });
+
+  it('shows no-results with Clear all on both tabs, not the empty-type screen (FIL-12, D-29)', async () => {
+    withItems([page([])]);
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: t('showFilters') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('withPictureFilter') }));
+    expect(screen.getByText(t('noResultsFound'))).toBeTruthy();
+    expect(screen.getByText(t('adjustSearchFilters'))).toBeTruthy();
+    expect(screen.queryByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+    expect(screen.getByText(t('noResultsFound'))).toBeTruthy();
+    expect(screen.queryByText(t('yourListEmpty', { itemType: 'CHEESE' }))).toBeNull();
+    const clear = screen.getAllByRole('button', { name: t('clearAllFilters') });
+    await fireEvent.press(clear[clear.length - 1]);
+    expect(lastQuery()).toEqual({ per_page: 20, rated: true });
+    expect(screen.queryByText(t('noResultsFound'))).toBeNull();
+  });
+
+  it('Clear all resets search, categories and picture (FIL-03)', async () => {
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: t('showFilters') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('withPictureFilter') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('type') }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Soft' }));
+    await fireEvent.press(screen.getByRole('button', { name: t('clearAllFilters') }));
+    expect(lastQuery()).toEqual({ per_page: 20 });
+    expect(screen.queryByRole('button', { name: t('clearAllFilters') })).toBeNull();
+  });
+});
+
+describe('failed viewer ratings', () => {
+  it('retries the user request first when that is what failed', async () => {
+    const retryMe = jest.fn();
+    mockMe.mockReturnValue({ data: undefined, isError: true, refetch: retryMe });
+    mockRatings.mockReturnValue({ data: undefined, refetch: jest.fn() });
+    await mount();
+    await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(retryMe).toHaveBeenCalled();
+  });
+
+  it('shows a retryable error on My list only', async () => {
+    const retry = jest.fn();
+    mockRatings.mockReturnValue({ data: undefined, isError: true, refetch: retry });
+    await mount();
+    expect(screen.queryByText(t('failedToLoadRatings'))).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+    expect(screen.getByText(t('failedToLoadRatings'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(retry).toHaveBeenCalled();
   });
 });
 

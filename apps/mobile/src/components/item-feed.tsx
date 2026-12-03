@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { $api } from '../lib/api';
+import { filtersActive, type ItemFilters, itemsQuery } from '../lib/item-filters';
 import {
   COMMUNITY_KEY,
   type ItemPage,
@@ -30,17 +31,22 @@ const ADD_BUTTON_PADDING = 96;
 const Gap = () => <View style={{ height: spacing.md }} />;
 
 /**
- * A tab of the item list: All (LIST-05, 06, 09, 11, 13: paged items, community badges, add
+ * Body of an item list tab: All (LIST-05, 06, 09, 11, 13: paged items, community badges, add
  * button) or, with `rated`, My list (LIST-07, 10, 12, 13: `rated=true` items, own and
- * recommendation badges, `onExplore` leads back to All, no add button).
+ * recommendation badges, `onExplore` leads back to All, no add button). `filters` (section 9) go
+ * to the API with every page request; `onClear` resets them from the no-results panel.
  */
-export function AllItems({
+export function ItemFeed({
   schema,
   rated,
+  filters,
+  onClear,
   onExplore,
 }: {
   schema: SchemaSummary;
   rated?: boolean;
+  filters: ItemFilters;
+  onClear: () => void;
   onExplore?: () => void;
 }) {
   const { t } = useTranslation();
@@ -50,8 +56,9 @@ export function AllItems({
   const [refreshing, setRefreshing] = useState(false);
   const type = schema.name;
   const init = {
-    params: { path: { type }, query: { per_page: PAGE_SIZE, ...(rated && { rated: true }) } },
+    params: { path: { type }, query: itemsQuery(filters, rated, PAGE_SIZE) },
   };
+  const filtered = filtersActive(filters);
   const query = $api.useInfiniteQuery('get', '/api/items/{type}', init, {
     pageParamName: 'page',
     initialPageParam: 1,
@@ -59,7 +66,7 @@ export function AllItems({
     staleTime: STALE_TIME,
   });
   // LIST-14: reading the viewer ratings here warms their cache on open (and badges My list).
-  const { ratings, userId } = useViewerRatings();
+  const { ratings, userId, isError: ratingsError, retry: retryRatings } = useViewerRatings();
   const items = useMemo(() => {
     const merged = mergePages(query.data?.pages);
     if (!rated) return merged;
@@ -70,6 +77,10 @@ export function AllItems({
     );
   }, [query.data, rated, ratings, userId]);
   const itemLabel = schema.display_name;
+  // FIL-11: loaded rows of the matching `total` (the API count for this tab and filters).
+  const total = query.data?.pages.at(-1)?.total ?? items.length;
+  const showSummary = filtered && items.length > 0;
+  const showRatingsError = rated && ratingsError;
   const create = () =>
     router.push({ pathname: '/items/[itemType]/create', params: { itemType: type } });
 
@@ -151,8 +162,35 @@ export function AllItems({
             query.fetchNextPage();
         }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        ListHeaderComponent={
+          showRatingsError || showSummary ? (
+            <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
+              {showRatingsError && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <Text style={{ flex: 1, color: theme.destructive }}>
+                    {t('failedToLoadRatings')}
+                  </Text>
+                  <Button label={t('retry')} variant="text" onPress={retryRatings} />
+                </View>
+              )}
+              {showSummary && (
+                <Text style={{ color: theme.mutedForeground }}>
+                  {t('showingResults', { filtered: items.length, total })}
+                </Text>
+              )}
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
-          rated ? (
+          filtered ? (
+            // D-29: no-results whenever search or filters are on, on both tabs (FIL-12).
+            <StatePanel
+              icon="search-off"
+              title={t('noResultsFound')}
+              message={t('adjustSearchFilters')}
+              action={{ label: t('clearAllFilters'), onPress: onClear }}
+            />
+          ) : rated ? (
             <StatePanel
               icon="bookmark-border"
               title={t('yourListEmpty', { itemType: itemLabel })}
