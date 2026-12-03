@@ -22,6 +22,7 @@ import {
   shareToast,
   useShareableUsers,
   useShareRating,
+  withViewers,
 } from '../lib/share';
 import { Spinner, StatePanel } from './status';
 
@@ -32,7 +33,18 @@ type Rating = components['schemas']['Rating'];
  * so the selection starts from the rating's viewers at that moment. The trigger stays mounted, so
  * Radix returns the focus to it on close. The dialog cannot close while a save runs.
  */
-export function ShareRating({ rating, myId }: { rating: Rating; myId: number }) {
+export function ShareRating({
+  rating,
+  myId,
+  label,
+  disabled,
+}: {
+  rating: Rating;
+  myId: number;
+  /** Accessible name of the button, default `shareRating` (the privacy list names the item). */
+  label?: string;
+  disabled?: boolean;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { mutateAsync, isPending } = useShareRating();
@@ -53,7 +65,13 @@ export function ShareRating({ rating, myId }: { rating: Rating; myId: number }) 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t('shareRating')} title={t('shareRating')}>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={disabled}
+          aria-label={label ?? t('shareRating')}
+          title={label ?? t('shareRating')}
+        >
           <Share2 />
         </Button>
       </DialogTrigger>
@@ -90,7 +108,9 @@ function ShareForm({
   const [selected, setSelected] = useState(original);
   const diff = shareDiff(original, selected);
   const changed = diff.share.length + diff.hide.length > 0;
-  const list = users.data?.filter((u) => u.ID); // SHARE-04: users without an id are skipped
+  // SHARE-04: users without an id are skipped. Current viewers missing from the shareable list stay removable.
+  const list =
+    users.data && withViewers(users.data, rating.viewers ?? [], myId).filter((u) => u.ID);
 
   const toggle = (id: number) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -129,7 +149,7 @@ function ShareForm({
           )}
           <ul className="flex max-h-80 flex-col overflow-y-auto">
             {list.map((u) => {
-              const name = u.display_name || u.full_name;
+              const name = u.display_name || u.full_name || t('anonymousUser');
               return (
                 <li key={u.ID}>
                   <label

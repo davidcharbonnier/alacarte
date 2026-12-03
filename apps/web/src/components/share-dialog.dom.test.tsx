@@ -30,7 +30,7 @@ const shareable = {
   discoverable: [user(10, 'Ana'), user(3, 'bob', 'https://img/b.png')],
 };
 const me = 1;
-const rating = (viewers: { ID: number }[]) =>
+const rating = (viewers: object[]) =>
   ({ ID: 9, item_id: 7, user_id: me, grade: 4, viewers }) as Rating;
 
 type Replies = { shareable?: () => Response; share?: number; hide?: number };
@@ -48,7 +48,7 @@ const serve = ({ shareable: users, share = 200, hide = 200 }: Replies = {}) =>
     );
   });
 
-const open = async (viewers: { ID: number }[] = [{ ID: 10 }, { ID: me }]) => {
+const open = async (viewers: object[] = [{ ID: 10 }, { ID: me }]) => {
   const u = userEvent.setup();
   render(
     <I18nextProvider i18n={createI18n('en')}>
@@ -106,6 +106,14 @@ describe('ShareRating list (SHARE-02..06)', () => {
     expect(screen.getByRole('button', { name: 'Make Private' })).toBeDisabled();
     expect(save('Save Changes')).toBeEnabled();
   });
+  it('lists a current viewer absent from the shareable users, checked and removable (#148)', async () => {
+    const { u } = await open([{ ID: me }, user(77, 'Hidden')]);
+    expect(await box('Hidden')).toBeChecked();
+    await u.click(await box('Hidden'));
+    await u.click(save('Save Changes'));
+    await waitFor(() => expect(bodies).toEqual([{ user_ids: [77] }]));
+    expect(calls.filter((c) => c.startsWith('PUT'))).toEqual(['PUT /api/rating/9/hide']);
+  });
   it('has no Make Private for a private rating', async () => {
     await open([]);
     await box('Ana');
@@ -116,7 +124,7 @@ describe('ShareRating list (SHARE-02..06)', () => {
 describe('ShareRating states (SHARE-07)', () => {
   it('shows the empty state when nobody is available', async () => {
     serve({ shareable: () => Response.json({ previous_connections: [], discoverable: [] }) });
-    await open();
+    await open([]);
     expect(await screen.findByText('No users available to share with')).toBeInTheDocument();
     expect(save('No Changes')).toBeDisabled();
   });

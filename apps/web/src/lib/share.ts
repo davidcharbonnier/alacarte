@@ -5,7 +5,10 @@ import { $api, client } from './api';
 import { invalidateRatings } from './ratings';
 
 type Rating = components['schemas']['Rating'];
+type User = components['schemas']['User'];
 export type ShareDiff = ReturnType<typeof shareDiff>;
+
+export const SHAREABLE_KEY = ['get', '/api/users/shareable'] as const;
 
 /** SHARE-03: the users the viewer can share with, merged and sorted; refetched on every open. */
 export function useShareableUsers() {
@@ -20,14 +23,25 @@ export const currentViewers = (rating: Rating, myId: number) =>
   (rating.viewers ?? []).map((u) => u.ID).filter((id) => id !== myId);
 
 /**
+ * #133/#148 carry-over: a current viewer who is not in the shareable list (not discoverable, never
+ * shared with the user) is added, so the dialog can still show and remove them. Copy of mobile's
+ * `withViewers` (`apps/mobile/src/lib/share.ts`): change both together (#193 moves it to the domain).
+ */
+export function withViewers(users: User[], viewers: User[], myId: number): User[] {
+  const known = new Set(users.map((u) => u.ID));
+  const missing = viewers.filter((v) => v.ID !== myId && !known.has(v.ID));
+  return mergeShareableUsers({ previous_connections: missing, discoverable: users });
+}
+
+/**
  * SHARE-08, D-23: share first, then hide; the first failure aborts the rest (nothing runs after a
  * rejected call) and is thrown to the caller. Copy of mobile's `applyShare` (`apps/mobile/src/lib/share.ts`):
  * change both together.
  */
 export async function applyShare(
   diff: ShareDiff,
-  share: (ids: number[]) => Promise<void>,
-  hide: (ids: number[]) => Promise<void>,
+  share: (ids: number[]) => Promise<unknown>,
+  hide: (ids: number[]) => Promise<unknown>,
 ) {
   if (diff.share.length > 0) await share(diff.share);
   if (diff.hide.length > 0) await hide(diff.hide);
@@ -50,13 +64,15 @@ export function invalidateSharing(queryClient: ReturnType<typeof useQueryClient>
     queryClient.invalidateQueries({
       queryKey: ['get', '/api/rating/{id}', { params: { path: { id: itemId } } }],
     }),
+    queryClient.invalidateQueries({ queryKey: SHAREABLE_KEY }),
   ]);
 }
 
-async function send(call: Promise<{ response: Response }>) {
-  const { response } = await call;
-  // The server text is never shown; the UI has its own message.
-  if (!response.ok) throw new Error(`share call failed: ${response.status}`);
+/** Resolves to the response body; a non-2xx throws. The server text is never shown, the UI has its own message. */
+export async function send<T>(call: Promise<{ data?: T; response: Response }>) {
+  const { data, response } = await call;
+  if (!response.ok) throw new Error(`call failed: ${response.status}`);
+  return data as T;
 }
 
 /** Share and hide calls for one rating. Invalidates once settled, also after a partial failure. */
