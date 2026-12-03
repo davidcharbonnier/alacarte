@@ -20,9 +20,9 @@ const config: ExpoConfig = {
     // Same applicationId as the Flutter client so the APK installs as an update.
     package: debug ? 'com.alacarte.alc_client.debug' : 'com.alacarte.alc_client',
     versionCode: major * 10000 + minor * 100 + patch,
-    // Same permissions as the Flutter client; Expo adds storage, vibrate and overlay by default,
-    // expo-secure-store adds biometric ones.
-    permissions: ['INTERNET', 'ACCESS_NETWORK_STATE'],
+    // Flutter's permissions plus CAMERA for the item photo (#131); Expo adds storage, vibrate and
+    // overlay by default, expo-secure-store adds biometric ones.
+    permissions: ['INTERNET', 'ACCESS_NETWORK_STATE', 'CAMERA'],
     blockedPermissions: [
       'READ_EXTERNAL_STORAGE',
       'WRITE_EXTERNAL_STORAGE',
@@ -37,6 +37,15 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     'expo-localization',
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'Allow $(PRODUCT_NAME) to use the camera to take a photo of an item',
+        photosPermission:
+          'Allow $(PRODUCT_NAME) to access your photos to choose a picture of an item',
+        microphonePermission: false, // photos only: the plugin would otherwise add RECORD_AUDIO
+      },
+    ],
     [
       'expo-build-properties',
       {

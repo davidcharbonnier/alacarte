@@ -534,6 +534,8 @@
   "addImage": "Ajouter une image",
   "imageUploadFailed": "Article enregistré, mais l'envoi de l'image a échoué",
   "imageRemoveFailed": "Article enregistré, mais la suppression de l'image a échoué",
+  "cameraPermissionDenied": "L'accès à la caméra est refusé. Autorisez-le pour prendre une photo.",
+  "imageProcessFailed": "Impossible d'utiliser cette image. Veuillez en essayer une autre.",
   "noImage": "Aucune image",
   "withPictureFilter": "Avec image",
   "chiliSauce": "Sauce pimentée",

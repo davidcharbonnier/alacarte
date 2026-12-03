@@ -11,14 +11,16 @@ import {
   fieldErrors,
   invalidateItems,
   SaveError,
-  saveItem,
+  saveItemWithImage,
   startValues,
 } from '../lib/item-form';
+import type { ImageChange } from '../lib/item-image';
 import type { Item } from '../lib/items';
 import { type SchemaSummary, schemaColor } from '../lib/schemas';
 import { spacing, useTheme } from '../theme';
 import { Button } from './button';
 import { Icon } from './icon';
+import { ItemImageField } from './item-image-field';
 import { SelectField } from './select-field';
 import { TextField } from './text-field';
 import { useToast } from './toast';
@@ -41,12 +43,19 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   // API errors by field, dropped when the field is edited; `banner` is one without a field.
   const [apiErrors, setApiErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
+  // Image picked or removed, applied after the item is saved (D-22).
+  const [image, setImage] = useState<ImageChange>();
+  const [imageBusy, setImageBusy] = useState(false); // a photo still being prepared would be lost on save
 
   const save = useMutation({
-    mutationFn: () => saveItem(schema, values, item?.id),
-    onSuccess: async () => {
+    mutationFn: () => saveItemWithImage(schema, values, item?.id, image),
+    onSuccess: async ({ imageFailed }) => {
+      // IMG-07: after the upload or removal, so the refetched item carries the new image URL.
       await invalidateItems(queryClient);
-      toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: schema.display_name }));
+      if (imageFailed)
+        toast.error(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
+      else
+        toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: schema.display_name }));
       goBack();
     },
     onError: (e) => {
@@ -161,7 +170,14 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
         {fields.map((f) => (
           <View key={f.key}>{input(f)}</View>
         ))}
-        {/* #131: the image section (FORM-08) goes here, between the fields and the footer. */}
+        <ItemImageField
+          schema={schema}
+          uri={image === undefined ? item?.image_url : image}
+          disabled={save.isPending}
+          onBusy={setImageBusy}
+          // Removing a picked image of an item without one is no change (the API has nothing to delete).
+          onChange={(uri) => setImage(uri === null && !item?.image_url ? undefined : uri)}
+        />
         {banner ? <Text style={{ color: theme.destructive }}>{banner}</Text> : null}
       </ScrollView>
       <View
@@ -175,7 +191,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
         <Button variant="outline" label={t('cancel')} onPress={goBack} disabled={save.isPending} />
         <Button
           label={save.isPending ? t('saving') : item ? t('saveChanges') : t('create')}
-          disabled={blocked || save.isPending}
+          disabled={blocked || save.isPending || imageBusy}
           onPress={submit}
           leading={
             save.isPending ? <ActivityIndicator color={theme.primaryForeground} /> : undefined

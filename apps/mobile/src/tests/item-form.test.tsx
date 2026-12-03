@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { I18nextProvider } from 'react-i18next';
 import CreateItem from '../app/items/[itemType]/create';
 import EditItem from '../app/items/[itemType]/edit/[itemId]';
@@ -14,17 +14,36 @@ jest.mock('expo-router', () => ({
 }));
 
 const mockSuccess = jest.fn();
+const mockError = jest.fn();
 jest.mock('../components/toast', () => ({
-  useToast: () => ({ success: mockSuccess, error: jest.fn() }),
+  useToast: () => ({ success: mockSuccess, error: mockError }),
 }));
 
 const mockQuery = jest.fn();
 const mockItem = jest.fn();
 const mockPost = jest.fn();
 const mockPut = jest.fn();
+const mockDelete = jest.fn();
 jest.mock('../lib/api', () => ({
-  client: { POST: (...a: unknown[]) => mockPost(...a), PUT: (...a: unknown[]) => mockPut(...a) },
+  client: {
+    POST: (...a: unknown[]) => mockPost(...a),
+    PUT: (...a: unknown[]) => mockPut(...a),
+    DELETE: (...a: unknown[]) => mockDelete(...a),
+  },
   $api: { useQuery: (_m: string, path: string) => mockQuery(path) },
+}));
+const mockLaunch = jest.fn();
+const mockCameraPermission = jest.fn();
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: () => mockCameraPermission(),
+  launchCameraAsync: (...a: unknown[]) => mockLaunch('camera', ...a),
+  launchImageLibraryAsync: (...a: unknown[]) => mockLaunch('gallery', ...a),
+}));
+jest.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
+const mockPrepare = jest.fn();
+jest.mock('../lib/item-image', () => ({
+  ...jest.requireActual('../lib/item-image'),
+  prepareImage: (...a: unknown[]) => mockPrepare(...a),
 }));
 jest.mock('../lib/use-item', () => ({ itemKey: () => ['item'], useItem: () => mockItem() }));
 
@@ -72,6 +91,12 @@ beforeEach(() => {
     path === '/api/schemas' ? { data: { schemas: [schema()] } } : { data: { ID: 1 } },
   );
   mockItem.mockReturnValue({ data: undefined });
+  mockPrepare.mockResolvedValue('file:///prepared.jpg');
+  mockCameraPermission.mockResolvedValue({ granted: true });
+  mockLaunch.mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: 'file:///picked.png', width: 4000, height: 3000 }],
+  });
 });
 
 describe('create', () => {
@@ -209,5 +234,135 @@ describe('edit', () => {
     await renderScreen(<EditItem />);
     expect(screen.getByText(t('pageNotFound'))).toBeTruthy();
     expect(screen.queryByLabelText('NAME')).toBeNull();
+  });
+});
+
+describe('image section (FORM-08, D-22)', () => {
+  const pick = async (source: string) => {
+    await fireEvent.press(screen.getByText(t('addImage')));
+    await fireEvent.press(screen.getByText(t(source)));
+    await screen.findByTestId('form-image');
+  };
+  const editItem = (extra: object = {}) => {
+    mockParams = { itemType: 'cheese', itemId: '7' };
+    mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', raw: false, ...extra } });
+    mockPut.mockResolvedValue({ data: { id: 7 }, response: { status: 200 } });
+  };
+
+  it('saves the item first, then uploads the prepared photo, then invalidates', async () => {
+    const order: string[] = [];
+    mockPost.mockImplementation(async (path: string) => {
+      order.push(path);
+      return { data: path === '/api/items/{type}' ? { id: 9 } : { image_url: 'u' }, response: {} };
+    });
+    (client.invalidateQueries as jest.Mock).mockImplementation(async () =>
+      order.push('invalidate'),
+    );
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await pick('gallery');
+    expect(mockPrepare).toHaveBeenCalledWith('file:///picked.png', 4000, 3000);
+    expect(screen.getByTestId('form-image').props.source).toEqual([
+      { uri: 'file:///prepared.jpg' },
+    ]);
+    await fireEvent.press(screen.getByText(t('create')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(order.slice(0, 2)).toEqual(['/api/items/{type}', '/api/items/{type}/{id}/image']);
+    expect(order.slice(2)).toEqual(['invalidate', 'invalidate', 'invalidate']);
+    expect(mockPost.mock.calls[1][1].params).toEqual({ path: { type: 'cheese', id: 9 } });
+    expect(mockSuccess).toHaveBeenCalledWith(t('itemCreated', { itemType: 'Cheese' }));
+  });
+
+  it('keeps the saved item and warns when the upload fails', async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { id: 9 }, response: {} })
+      .mockResolvedValueOnce({ error: { error: 'too big' }, response: { status: 400 } });
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await pick('camera');
+    await fireEvent.press(screen.getByText(t('create')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockError).toHaveBeenCalledWith(t('imageUploadFailed'));
+    expect(mockSuccess).not.toHaveBeenCalled();
+    expect(client.invalidateQueries).toHaveBeenCalledTimes(3);
+  });
+
+  it('removes the existing image after the update, once confirmed', async () => {
+    editItem({ image_url: 'https://img/old.jpg' });
+    mockDelete.mockResolvedValue({ data: { message: 'ok' }, response: {} });
+    await renderScreen(<EditItem />);
+    expect(screen.getByTestId('form-image').props.source).toEqual([{ uri: 'https://img/old.jpg' }]);
+    await fireEvent.press(screen.getByText(t('removeImage')));
+    await fireEvent.press(screen.getByText(t('remove')));
+    expect(screen.queryByTestId('form-image')).toBeNull();
+    expect(mockDelete).not.toHaveBeenCalled(); // applied on save (IMG-04)
+    await fireEvent.press(screen.getByText(t('saveChanges')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockPut.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDelete.mock.invocationCallOrder[0],
+    );
+    expect(mockDelete.mock.calls[0][1].params).toEqual({ path: { type: 'cheese', id: 7 } });
+  });
+
+  it('warns when the removal fails', async () => {
+    editItem({ image_url: 'https://img/old.jpg' });
+    mockDelete.mockResolvedValue({ error: { error: 'x' }, response: { status: 500 } });
+    await renderScreen(<EditItem />);
+    await fireEvent.press(screen.getByText(t('removeImage')));
+    await fireEvent.press(screen.getByText(t('remove')));
+    await fireEvent.press(screen.getByText(t('saveChanges')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockError).toHaveBeenCalledWith(t('imageRemoveFailed'));
+  });
+
+  it('drops a picked image of a new item without calling the API', async () => {
+    mockPost.mockResolvedValue({ data: { id: 9 }, response: {} });
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await pick('gallery');
+    await fireEvent.press(screen.getByText(t('removeImage')));
+    await fireEvent.press(screen.getByText(t('remove')));
+    await fireEvent.press(screen.getByText(t('create')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('explains a denied camera permission and does not open the camera', async () => {
+    mockCameraPermission.mockResolvedValue({ granted: false, canAskAgain: false });
+    await renderScreen(<CreateItem />);
+    await fireEvent.press(screen.getByText(t('addImage')));
+    await fireEvent.press(screen.getByText(t('camera')));
+    await screen.findByText(t('cameraPermissionDenied'));
+    expect(mockLaunch).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('form-image')).toBeNull();
+  });
+
+  it('ignores a cancelled pick and reports an image that cannot be processed', async () => {
+    mockLaunch.mockResolvedValueOnce({ canceled: true, assets: null });
+    await renderScreen(<CreateItem />);
+    await fireEvent.press(screen.getByText(t('addImage')));
+    await fireEvent.press(screen.getByText(t('gallery')));
+    await waitFor(() => expect(mockLaunch).toHaveBeenCalled());
+    expect(screen.queryByTestId('form-image')).toBeNull();
+    mockPrepare.mockRejectedValueOnce(new Error('decode'));
+    await fireEvent.press(screen.getByText(t('addImage')));
+    await fireEvent.press(screen.getByText(t('gallery')));
+    await screen.findByText(t('imageProcessFailed'));
+  });
+
+  it('keeps Save disabled while the photo is being prepared', async () => {
+    let finish: (uri: string) => void = () => {};
+    mockPrepare.mockReturnValue(new Promise((r) => (finish = r)));
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await fireEvent.press(screen.getByText(t('addImage')));
+    fireEvent.press(screen.getByText(t('gallery'))); // not awaited: it settles only when `finish` runs
+    await waitFor(() => expect(mockPrepare).toHaveBeenCalled());
+    const save = () => screen.getByRole('button', { name: t('create') }).props.accessibilityState;
+    expect(save().disabled).toBe(true);
+    await act(async () => finish('file:///prepared.jpg'));
+    await screen.findByTestId('form-image');
+    expect(save().disabled).toBe(false);
   });
 });
