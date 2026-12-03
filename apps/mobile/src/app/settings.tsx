@@ -21,6 +21,7 @@ import { useAuth } from '../lib/auth';
 import { chars, MAX_LENGTH, MIN_LENGTH, useAvailability } from '../lib/availability';
 import { deviceLanguage, setLanguage } from '../lib/i18n';
 import { type LanguagePreference, readLanguage, saveTheme } from '../lib/preferences';
+import { failureMessage } from '../lib/request-error';
 import { spacing, type ThemePreference, useTheme, useThemePreference } from '../theme';
 
 type User = components['schemas']['User'];
@@ -55,22 +56,21 @@ function Profile({ user }: { user: User }) {
     setBusy(true);
     const res = await client
       .PATCH('/api/user/me', { body: { display_name: name } })
-      .catch(() => null);
+      .catch((e: Error) => e);
     setBusy(false);
-    if (res?.data) {
+    if (!(res instanceof Error) && res.data) {
       queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, res.data.user);
       toast.success(t('displayNameUpdated'));
       setEditing(false);
     } else {
-      const status = res?.response.status;
+      const failed = res instanceof Error ? res : res.response;
+      const status = res instanceof Error ? undefined : res.response.status;
       toast.error(
-        t(
-          status === 400
-            ? 'invalidDisplayName'
-            : status === 404
-              ? 'featureNotImplementedOnServer'
-              : 'errorUpdatingDisplayName',
-        ),
+        status === 400
+          ? t('invalidDisplayName')
+          : status === 404
+            ? t('featureNotImplementedOnServer')
+            : failureMessage(t, failed, 'errorUpdatingDisplayName'),
       );
     }
   };
@@ -172,11 +172,15 @@ export default function Settings() {
     // React Native's HTTP client has no timeout: without one a stalled request locks the dialog.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), DELETE_TIMEOUT_MS);
-    const res = await client.DELETE('/api/user/me', { signal: abort.signal }).catch(() => null);
+    const res = await client
+      .DELETE('/api/user/me', { signal: abort.signal })
+      .catch((e: Error) => e);
     clearTimeout(timer);
-    if (!res?.response.ok) {
+    if (res instanceof Error || !res.response.ok) {
       setBusy(false);
-      return toast.error(t('errorDeletingAccount'));
+      return toast.error(
+        failureMessage(t, res instanceof Error ? res : res.response, 'errorDeletingAccount'),
+      );
     }
     setDeleting(false);
     setBusy(false);

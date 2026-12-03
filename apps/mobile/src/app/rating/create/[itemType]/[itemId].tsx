@@ -1,3 +1,4 @@
+import { typeName } from '@alacarte/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
@@ -9,6 +10,7 @@ import { useToast } from '../../../../components/toast';
 import { $api } from '../../../../lib/api';
 import { STALE_TIME } from '../../../../lib/items';
 import { RatingError, useRatingMutations } from '../../../../lib/ratings';
+import { cause, failureMessage } from '../../../../lib/request-error';
 import { useItem } from '../../../../lib/use-item';
 import { spacing, useTheme } from '../../../../theme';
 
@@ -21,7 +23,13 @@ function CreateForm({ type, id }: { type: string; id: number }) {
   const schemas = $api.useQuery('get', '/api/schemas', {}, { staleTime: STALE_TIME });
   const item = useItem(type, id);
   const schema = schemas.data?.schemas?.find((s) => s.name === type);
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  const goBack = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace({
+          pathname: '/items/[itemType]/[itemId]',
+          params: { itemType: type, itemId: String(id) },
+        });
 
   if ((schemas.isError && !schemas.data) || (item.isError && item.data === undefined)) {
     return (
@@ -30,6 +38,7 @@ function CreateForm({ type, id }: { type: string; id: number }) {
           error
           icon="error-outline"
           title={t('failedToLoadItem')}
+          message={cause(t, schemas.error, item.error)}
           action={{
             label: t('retry'),
             onPress: () => {
@@ -69,7 +78,13 @@ function CreateForm({ type, id }: { type: string; id: number }) {
   return (
     <RatingForm
       title={t('rateItemName', { itemName: name })}
-      context={<RatingContext schema={schema} name={name} subtitle={schema.display_name} />}
+      context={
+        <RatingContext
+          schema={schema}
+          name={name}
+          subtitle={typeName(schema.name, schema.display_name, t)}
+        />
+      }
       initial={{ grade: 0, note: '' }}
       busy={create.isPending}
       saveLabel={t('saveRating')}
@@ -79,11 +94,9 @@ function CreateForm({ type, id }: { type: string; id: number }) {
           await create.mutateAsync({ grade, note, item_id: id });
         } catch (e) {
           toast.error(
-            t(
-              e instanceof RatingError && e.duplicate
-                ? 'ratingAlreadyExists'
-                : 'couldNotSaveRating',
-            ),
+            e instanceof RatingError && e.duplicate
+              ? t('ratingAlreadyExists')
+              : failureMessage(t, e, 'couldNotSaveRating'),
           );
           return;
         }

@@ -2,6 +2,7 @@ import { applyShare, mergeShareableUsers, type ShareDiff } from '@alacarte/domai
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client } from './api';
 import { invalidateRatings } from './ratings';
+import { HttpError } from './request-error';
 
 export const SHAREABLE_KEY = ['get', '/api/users/shareable'] as const;
 
@@ -29,7 +30,7 @@ export function invalidateSharing(queryClient: ReturnType<typeof useQueryClient>
 /** Resolves to the response body; a non-2xx throws. The server text is never shown, the UI has its own message. */
 export async function send<T>(call: Promise<{ data?: T; response: Response }>) {
   const { data, response } = await call;
-  if (!response.ok) throw new Error(`call failed: ${response.status}`);
+  if (!response.ok) throw new HttpError(response.status);
   return data as T;
 }
 

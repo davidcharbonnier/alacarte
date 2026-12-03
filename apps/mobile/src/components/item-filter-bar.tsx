@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL_KEYS, filterChips } from '@alacarte/domain';
+import { CATEGORY_LABEL_KEYS, filterChips, typeName } from '@alacarte/domain';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -76,7 +76,9 @@ export function ItemFilterBar({
     [schema.fields, t],
   );
   const dialog = chips.find((c) => c.key === open);
-  const hint = t('searchItemsByName', { itemType: schema.display_name.toLowerCase() });
+  const hint = t('searchItemsByName', {
+    itemType: typeName(schema.name, schema.display_name, t).toLowerCase(),
+  });
   return (
     <View style={{ padding: spacing.md, paddingBottom: 0, gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

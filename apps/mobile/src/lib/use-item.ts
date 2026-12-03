@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from './api';
 import { ITEM_KEY, type Item, STALE_TIME } from './items';
+import { HttpError } from './request-error';
 
 /** Key of one item (under ITEM_KEY). */
 export const itemKey = (type: string, id: number) => [...ITEM_KEY, { type, id }] as const;
@@ -20,7 +21,7 @@ export function useItem(type: string, id: number, enabled = true) {
         signal,
       });
       if (response.status === 404) return null;
-      if (!data) throw new Error(`item ${response.status}`);
+      if (!data) throw new HttpError(response.status);
       return data;
     },
   });

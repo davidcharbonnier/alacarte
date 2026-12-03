@@ -3,6 +3,7 @@ import { shareDiff, shareToast, withViewers } from '@alacarte/domain';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { cause, failureMessage } from '../lib/request-error';
 import { useShareableUsers, useShareRating } from '../lib/share';
 import { spacing, useTheme } from '../theme';
 import { Avatar } from './avatar';
@@ -47,8 +48,8 @@ export function ShareDialog({
   async function save() {
     try {
       await mutateAsync({ id: rating.ID, item_id: rating.item_id, diff });
-    } catch {
-      toast.error(t('shareRatingError'));
+    } catch (e) {
+      toast.error(failureMessage(t, e, 'shareRatingError'));
       return;
     }
     const { key, count } = shareToast(diff);
@@ -75,6 +76,7 @@ export function ShareDialog({
           error
           icon="error-outline"
           title={t('failedToLoadUsers')}
+          message={cause(t, users.error)}
           action={{ label: t('tryAgain'), onPress: () => users.refetch() }}
         />
       ) : !list ? (

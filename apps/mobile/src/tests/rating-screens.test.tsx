@@ -7,9 +7,11 @@ import { ToastProvider } from '../components/toast';
 import { i18n } from '../lib/i18n';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({ back: mockBack, canGoBack: () => mockCanGoBack, replace: mockReplace }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -48,6 +50,7 @@ let data: Record<string, unknown>;
 let queryClient: QueryClient;
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCanGoBack = true;
   data = {
     '/api/schemas': { data: { schemas: [schema] } },
     '/api/user/me': { data: { ID: 1 } },
@@ -109,13 +112,36 @@ describe('create rating (RATE-03..06)', () => {
     expect(screen.getByText(t('ratingCreated'))).toBeTruthy();
   });
 
-  it('shows the generic error toast and stays on a failed save', async () => {
-    mockPost.mockResolvedValue({ response: { ok: false, status: 500 }, error: { error: 'boom' } });
+  it.each([
+    [
+      'a 400 shows the generic key',
+      { response: { ok: false, status: 400 }, error: { error: 'boom' } },
+      'couldNotSaveRating',
+    ],
+    [
+      'a 500 shows serverError, not the server text',
+      { response: { ok: false, status: 500 }, error: { error: 'boom' } },
+      'serverError',
+    ],
+  ])('%s and stays on a failed save (CACHE-06, D-19)', async (_n, result, key) => {
+    mockPost.mockResolvedValue(result);
     await mount(<CreateRating />);
     await rate(1);
     await fireEvent.press(screen.getByText(t('saveRating')));
-    await waitFor(() => expect(screen.getByText(t('couldNotSaveRating'))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(t(key))).toBeTruthy());
+    expect(screen.queryByText('boom')).toBeNull();
     expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('maps a network failure and a timeout (CACHE-06)', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await mount(<CreateRating />);
+    await rate(1);
+    await fireEvent.press(screen.getByText(t('saveRating')));
+    await waitFor(() => expect(screen.getByText(t('connectionFailedCheckNetwork'))).toBeTruthy());
+    mockPost.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'TimeoutError' }));
+    await fireEvent.press(screen.getByText(t('saveRating')));
+    await waitFor(() => expect(screen.getByText(t('requestTimeout'))).toBeTruthy());
   });
 
   it('explains the duplicate-key 400 of a re-rate after delete', async () => {
@@ -185,13 +211,16 @@ describe('edit rating (RATE-07..09)', () => {
     expect(screen.getByText(t('ratingUpdated'))).toBeTruthy();
   });
 
-  it('toasts an error on a failed save', async () => {
-    mockPut.mockResolvedValue({ response: { ok: false, status: 500 } });
+  it('toasts the generic error on a failed save and serverError on a 5xx', async () => {
+    mockPut.mockResolvedValue({ response: { ok: false, status: 400 } });
     await mount(<EditRating />);
     await rate(1);
     await fireEvent.press(screen.getByText(t('saveChanges')));
     await waitFor(() => expect(screen.getByText(t('couldNotUpdateRating'))).toBeTruthy());
     expect(mockBack).not.toHaveBeenCalled();
+    mockPut.mockResolvedValue({ response: { ok: false, status: 503 } });
+    await fireEvent.press(screen.getByText(t('saveChanges')));
+    await waitFor(() => expect(screen.getByText(t('serverError'))).toBeTruthy());
   });
 
   it('refuses an unknown rating', async () => {
@@ -212,5 +241,36 @@ describe('edit rating (RATE-07..09)', () => {
     };
     await mount(<EditRating />);
     expect(screen.getByText(`${t('item')} #7`)).toBeTruthy();
+  });
+});
+
+describe('back without history (NAV-06)', () => {
+  const detail = {
+    pathname: '/items/[itemType]/[itemId]',
+    params: { itemType: 'cheese', itemId: '7' },
+  };
+  beforeEach(() => {
+    mockCanGoBack = false;
+  });
+
+  it('create goes to the item detail', async () => {
+    mockParams = { itemType: 'cheese', itemId: '7' };
+    await mount(<CreateRating />);
+    await fireEvent.press(screen.getByText(t('cancel')));
+    expect(mockReplace).toHaveBeenCalledWith(detail);
+  });
+
+  it('edit goes to the item detail', async () => {
+    mockParams = { ratingId: '10' };
+    await mount(<EditRating />);
+    await fireEvent.press(screen.getByText(t('cancel')));
+    expect(mockReplace).toHaveBeenCalledWith(detail);
+  });
+
+  it('edit goes to the hub when the rating is unknown', async () => {
+    mockParams = { ratingId: '99' };
+    await mount(<EditRating />);
+    await fireEvent.press(screen.getByText(t('goBack')));
+    expect(mockReplace).toHaveBeenCalledWith('/home');
   });
 });

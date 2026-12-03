@@ -15,6 +15,7 @@ export {
   sharedRecipients,
   shareToast,
   suggestedDisplayName,
+  typeName,
   withViewers,
 } from './client';
 export {

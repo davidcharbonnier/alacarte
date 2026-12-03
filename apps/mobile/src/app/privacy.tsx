@@ -3,6 +3,7 @@ import {
   privacySummary,
   sharedRatings,
   sharedRecipients,
+  typeName,
 } from '@alacarte/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ import { i18n } from '../lib/i18n';
 import { STALE_TIME } from '../lib/items';
 import { usePrivacyActions } from '../lib/privacy';
 import { formatGrade, useViewerRatings } from '../lib/ratings';
+import { cause, failureMessage } from '../lib/request-error';
 import { spacing, useTheme } from '../theme';
 
 type Recipient = ReturnType<typeof sharedRecipients>[number];
@@ -71,6 +73,7 @@ export default function Privacy() {
           error
           icon="error-outline"
           title={t('failedToLoadRatings')}
+          message={cause(t, user.error, query.error)}
           action={{ label: t('tryAgain'), onPress: retry }}
         />
       </Screen>
@@ -88,9 +91,12 @@ export default function Privacy() {
   const shared = sharedRatings(ratings, userId);
   const summary = privacySummary(ratings, userId);
   const recipients = sharedRecipients(ratings, userId);
-  const typeName = (id: number) => schemas.data?.schemas?.find((s) => s.id === id)?.display_name;
+  const nameOf = (id: number) => {
+    const s = schemas.data?.schemas?.find((x) => x.id === id);
+    return s && typeName(s.name, s.display_name, t);
+  };
   // PRIV-07: one chip per item type, only when there is a choice to make.
-  const types = [...new Set(shared.map((r) => r.item.schema_id))].filter((id) => typeName(id));
+  const types = [...new Set(shared.map((r) => r.item.schema_id))].filter((id) => nameOf(id));
   const active = type !== null && types.includes(type) ? type : null; // the chip's type may be gone after a change
   const shown = shared.filter((r) => active === null || r.item.schema_id === active);
   const managed = ratings.find((r) => r.ID === managing);
@@ -99,8 +105,8 @@ export default function Privacy() {
     try {
       await discoverable.mutateAsync(value);
       toast.success(t(value ? 'discoverabilityEnabled' : 'discoverabilityDisabledWithExplanation'));
-    } catch {
-      toast.error(t('errorUpdatingSettings'));
+    } catch (e) {
+      toast.error(failureMessage(t, e, 'errorUpdatingSettings'));
     }
   }
 
@@ -110,8 +116,8 @@ export default function Privacy() {
     try {
       await makeAllPrivate.mutateAsync();
       toast.success(t('allRatingsMadePrivate'));
-    } catch {
-      toast.error(t('errorMakingRatingsPrivate'));
+    } catch (e) {
+      toast.error(failureMessage(t, e, 'errorMakingRatingsPrivate'));
     }
   }
 
@@ -122,8 +128,8 @@ export default function Privacy() {
     try {
       const { ratings_affected } = await unshareUser.mutateAsync(person.id);
       toast.success(t('userRemovedFromShares', { userName, count: ratings_affected }));
-    } catch {
-      toast.error(t('errorRemovingUserFromShares'));
+    } catch (e) {
+      toast.error(failureMessage(t, e, 'errorRemovingUserFromShares'));
     }
   }
 
@@ -203,7 +209,7 @@ export default function Privacy() {
                     {types.map((id) => (
                       <Chip
                         key={id}
-                        label={`${typeName(id)} (${shared.filter((r) => r.item.schema_id === id).length})`}
+                        label={`${nameOf(id)} (${shared.filter((r) => r.item.schema_id === id).length})`}
                         selected={active === id}
                         onPress={() => setType(id)}
                       />
@@ -231,9 +237,9 @@ export default function Privacy() {
                           <Text style={{ color: theme.personal, fontWeight: '600' }}>
                             {formatGrade(r.grade, i18n.language)}
                           </Text>
-                          {typeName(r.item.schema_id) ? (
+                          {nameOf(r.item.schema_id) ? (
                             <Text style={{ color: theme.mutedForeground }}>
-                              {typeName(r.item.schema_id)}
+                              {nameOf(r.item.schema_id)}
                             </Text>
                           ) : null}
                         </View>

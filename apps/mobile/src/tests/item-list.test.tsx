@@ -218,7 +218,7 @@ describe('item list', () => {
     await mount();
     expect(screen.getByTestId('items-list').props.contentContainerStyle.paddingBottom).toBe(96);
     await fireEvent.press(
-      screen.getByRole('button', { name: t('addItem', { itemType: 'CHEESE' }) }),
+      screen.getByRole('button', { name: t('addItem', { itemType: t('cheese') }) }),
     );
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/items/[itemType]/create',
@@ -229,10 +229,10 @@ describe('item list', () => {
   it('shows the empty state with a create button (LIST-11)', async () => {
     withItems([page([])]);
     await mount();
-    expect(screen.getByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeTruthy();
-    expect(screen.getByText(t('addFirstItem', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('noItemsAvailable', { itemType: t('cheese') }))).toBeTruthy();
+    expect(screen.getByText(t('addFirstItem', { itemType: t('cheese') }))).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: t('addFirstItemButton', { itemType: 'CHEESE' }) }),
+      screen.getByRole('button', { name: t('addFirstItemButton', { itemType: t('cheese') }) }),
     );
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/items/[itemType]/create',
@@ -250,6 +250,17 @@ describe('item list', () => {
     expect(screen.getByText(t('failedToLoadItems'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
     expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('names the cause under the load error (CACHE-06)', async () => {
+    mockItems.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new TypeError('Network request failed'),
+      refetch: mockRefetch,
+    });
+    await mount();
+    expect(screen.getByText(t('connectionFailedCheckNetwork'))).toBeTruthy();
   });
 
   it('keeps the list when a refetch fails', async () => {
@@ -330,7 +341,9 @@ describe('my list tab', () => {
     expect(screen.getAllByText('2')).toHaveLength(1);
     expect(screen.queryByText('0')).toBeNull();
     expect(mockStats).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: t('addItem', { itemType: 'CHEESE' }) })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: t('addItem', { itemType: t('cheese') }) }),
+    ).toBeNull();
   });
 
   it('lists the rated items before the shared-only ones (LIST-07)', async () => {
@@ -345,12 +358,12 @@ describe('my list tab', () => {
   it('shows the empty My list and Explore goes back to All (LIST-12)', async () => {
     withItems([page([])]);
     await openMine();
-    expect(screen.getByText(t('yourListEmpty', { itemType: 'CHEESE' }))).toBeTruthy();
-    expect(screen.getByText(t('rateItemsToBuild', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('yourListEmpty', { itemType: t('cheese') }))).toBeTruthy();
+    expect(screen.getByText(t('rateItemsToBuild', { itemType: t('cheese') }))).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: t('exploreItems', { itemType: 'CHEESE' }) }),
+      screen.getByRole('button', { name: t('exploreItems', { itemType: t('cheese') }) }),
     );
-    expect(screen.getByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('noItemsAvailable', { itemType: t('cheese') }))).toBeTruthy();
   });
 
   it('refreshes schemas and ratings, not the community stats (LIST-13)', async () => {
@@ -475,10 +488,10 @@ describe('search and filters', () => {
     await fireEvent.press(screen.getByRole('button', { name: t('withPictureFilter') }));
     expect(screen.getByText(t('noResultsFound'))).toBeTruthy();
     expect(screen.getByText(t('adjustSearchFilters'))).toBeTruthy();
-    expect(screen.queryByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeNull();
+    expect(screen.queryByText(t('noItemsAvailable', { itemType: t('cheese') }))).toBeNull();
     await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
     expect(screen.getByText(t('noResultsFound'))).toBeTruthy();
-    expect(screen.queryByText(t('yourListEmpty', { itemType: 'CHEESE' }))).toBeNull();
+    expect(screen.queryByText(t('yourListEmpty', { itemType: t('cheese') }))).toBeNull();
     const clear = screen.getAllByRole('button', { name: t('clearAllFilters') });
     await fireEvent.press(clear[clear.length - 1]);
     expect(lastQuery()).toEqual({ per_page: 20, rated: true });
@@ -533,17 +546,17 @@ describe('item list screen', () => {
       .spyOn(require('react-native').View.prototype, 'measureInWindow' as never)
       .mockImplementation(((cb: (...n: number[]) => void) => cb(60, 20, 120, 40)) as never);
     await mount();
-    await fireEvent.press(screen.getByRole('button', { name: 'CHEESE' }));
-    expect(screen.getByRole('menuitem', { name: 'GIN' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('cheese') }));
+    expect(screen.getByRole('menuitem', { name: t('gin') })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'BETA' })).toBeNull();
-    await fireEvent.press(screen.getByRole('menuitem', { name: 'GIN' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t('gin') }));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/items/[itemType]',
       params: { itemType: 'gin' },
     });
     mockReplace.mockClear();
-    await fireEvent.press(screen.getByRole('button', { name: 'CHEESE' }));
-    await fireEvent.press(screen.getByRole('menuitem', { name: 'CHEESE' }));
+    await fireEvent.press(screen.getByRole('button', { name: t('cheese') }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t('cheese') }));
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

@@ -7,9 +7,10 @@ import { i18n } from '../lib/i18n';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+let mockCanGoBack = true;
 let mockParams: Record<string, string> = { itemType: 'cheese' };
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: mockReplace }),
+  useRouter: () => ({ back: mockBack, canGoBack: () => mockCanGoBack, replace: mockReplace }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -83,6 +84,7 @@ const renderScreen = (ui: React.ReactElement) =>
   );
 
 beforeEach(() => {
+  mockCanGoBack = true;
   jest.clearAllMocks();
   client = new QueryClient();
   jest.spyOn(client, 'invalidateQueries').mockResolvedValue(undefined);
@@ -158,11 +160,28 @@ describe('create', () => {
   });
 
   it('shows the localized message for a non-JSON error body', async () => {
-    mockPost.mockResolvedValue({ error: undefined, response: { status: 502 } });
+    mockPost.mockResolvedValue({ error: undefined, response: { status: 400 } });
     await renderScreen(<CreateItem />);
     await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
     await fireEvent.press(screen.getByText(t('create')));
-    await screen.findByText(t('couldNotCreateItem', { itemType: 'Cheese' }));
+    await screen.findByText(t('couldNotCreateItem', { itemType: t('cheese') }));
+  });
+
+  it('shows serverError for a 5xx, never its text (CACHE-06, D-19)', async () => {
+    mockPost.mockResolvedValue({ error: { error: 'pq: boom' }, response: { status: 502 } });
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await fireEvent.press(screen.getByText(t('create')));
+    await screen.findByText(t('serverError'));
+    expect(screen.queryByText(/boom/)).toBeNull();
+  });
+
+  it('shows the network message when the request gets no answer (CACHE-06)', async () => {
+    mockPost.mockRejectedValue(new TypeError('Network request failed'));
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await fireEvent.press(screen.getByText(t('create')));
+    await screen.findByText(t('connectionFailedCheckNetwork'));
   });
 
   it('does not navigate when the form was left before the save ended', async () => {
@@ -247,6 +266,17 @@ describe('edit', () => {
     expect(screen.getByText(t('failedToLoadItem'))).toBeTruthy();
     await fireEvent.press(screen.getByText(t('goBack')));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('goes back to the item list when there is nothing to pop (NAV-06)', async () => {
+    mockCanGoBack = false;
+    mockItem.mockReturnValue({ isError: true, data: undefined, refetch: jest.fn() });
+    await renderScreen(<EditItem />);
+    await fireEvent.press(screen.getByText(t('goBack')));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/items/[itemType]',
+      params: { itemType: 'cheese' },
+    });
   });
 
   it('shows a non-numeric id as not found (NAV-04)', async () => {

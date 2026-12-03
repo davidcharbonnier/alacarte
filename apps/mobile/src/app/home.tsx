@@ -1,3 +1,4 @@
+import { typeName } from '@alacarte/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -9,7 +10,8 @@ import { Icon } from '../components/icon';
 import { Screen } from '../components/screen';
 import { $api } from '../lib/api';
 import { materialIconName } from '../lib/icons';
-import { STATS_KEY } from '../lib/items';
+import { STATS_KEY, VIEWER_RATINGS_KEY } from '../lib/items';
+import { cause } from '../lib/request-error';
 import { activeSchemas, type SchemaSummary, schemaColor } from '../lib/schemas';
 import { radii, spacing, useTheme } from '../theme';
 
@@ -46,7 +48,7 @@ function TypeCard({ schema }: { schema: SchemaSummary }) {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.foreground, fontSize: 18, fontWeight: '600' }}>
-            {schema.display_name}
+            {typeName(schema.name, schema.display_name, t)}
           </Text>
           <Text style={{ color: theme.mutedForeground }}>
             {t('itemsAvailable', { count: data?.total_items ?? 0 })}
@@ -66,19 +68,23 @@ export default function Home() {
   const theme = useTheme();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
-  const { data, isError, refetch } = $api.useQuery(
+  const { data, error, isError, refetch } = $api.useQuery(
     'get',
     '/api/schemas',
     {},
     { staleTime: 5 * MINUTE },
   );
   const schemas = data ? activeSchemas(data.schemas) : undefined;
+  const errorCause = cause(t, error);
 
-  // Pull-to-refresh bypasses the schema cache and reloads the counts (HOME-07, CACHE-01).
-  // shortcut: ratings are not refreshed, there is no ratings query yet (RATE-13).
+  // Pull-to-refresh bypasses the schema cache and reloads the counts and the viewer ratings (HOME-07, CACHE-01).
   async function refresh() {
     setRefreshing(true);
-    await Promise.all([refetch(), queryClient.invalidateQueries({ queryKey: STATS_KEY })]);
+    await Promise.all([
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: STATS_KEY }),
+      queryClient.invalidateQueries({ queryKey: VIEWER_RATINGS_KEY }),
+    ]);
     setRefreshing(false);
   }
 
@@ -119,6 +125,7 @@ export default function Home() {
           <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.xl }}>
             <Icon name="error-outline" size={64} color={theme.destructive} />
             <Text style={{ color: theme.foreground }}>{t('failedToLoadItemTypes')}</Text>
+            {errorCause && <Text style={{ color: theme.mutedForeground }}>{errorCause}</Text>}
             <Button label={t('retry')} onPress={() => refetch()} />
           </View>
         )}
