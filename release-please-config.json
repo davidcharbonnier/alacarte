@@ -6,6 +6,7 @@
     "legacy/api-go": { "release-type": "simple", "component": "api" },
     "legacy/client-flutter": { "release-type": "simple", "component": "client" },
     "apps/admin": { "release-type": "node", "component": "admin" },
-    "apps/web": { "release-type": "node", "component": "web", "initial-version": "1.0.0" }
+    "apps/web": { "release-type": "node", "component": "web", "initial-version": "1.0.0" },
+    "apps/mobile": { "release-type": "node", "component": "mobile", "initial-version": "3.0.0" }
   }
 }
