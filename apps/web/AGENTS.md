@@ -8,8 +8,8 @@ Browser app for end users, replacing the unsupported Flutter web build. Route ta
 
 - Code: `apps/web/`
 - Docs: `docs/web/`
-- Release tag: `web-v*` (not wired into release-please yet; the first release comes with the feature PRs)
-- Deploy artifact: static `dist/` bundle with `VITE_*` baked in at build time, for Cloudflare Pages: `.github/workflows/deploy-admin.yml` with `app: web` (PR previews and the `staging` alias via `web-preview.yml`; no prod deploy until web has a release job), see `docs/web/README.md#deploy-cloudflare-pages`
+- Release tag: `web-v*` (release-please component `web`, `release-please-config.json`; first version `1.0.0` through `initial-version`, manifest entry `0.0.0`). `release.yml` jobs `build-web`, `deploy-web-staging`, `deploy-web-prod`
+- Deploy artifact: static `dist/` bundle with `VITE_*` baked in at build time, for Cloudflare Pages: `.github/workflows/deploy-admin.yml` with `app: web` (PR previews and the `staging` alias via `web-preview.yml`; prod on release via `release.yml`, built with the `prod` environment's `WEB_VITE_*`), see `docs/web/README.md#deploy-cloudflare-pages`
 
 ## Local Contracts
 

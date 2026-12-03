@@ -92,7 +92,7 @@ The app is a static bundle hosted on Cloudflare Pages like the admin ([plan](/do
 
 - `.github/workflows/deploy-admin.yml` (reusable, the only job that knows Pages) takes an `app` input: `admin` (default) or `web`. `web` has its own build step (`@alacarte/web`, `WEB_VITE_API_URL` / `WEB_VITE_GOOGLE_CLIENT_ID` from the GitHub environment) and deploy step (project `CLOUDFLARE_PAGES_PROJECT_WEB`); the admin steps are unchanged.
 - `.github/workflows/web-preview.yml`: PRs touching `apps/web/**`, `packages/**`, `pnpm-lock.yaml` or the two workflows deploy `pr-<number>.<web-project>.pages.dev` (built with the `staging` variables, no sign-in). *Run workflow* (`workflow_dispatch`) deploys the selected ref to the stable `staging` alias, where auth is tested against the staging API.
-- No prod deploy yet: it needs a release job. The first release (`web-v1.0.0`: release-please entry, build job, `deploy-web-staging` → `deploy-web-prod` in `release.yml`, calling `deploy-admin.yml` with `app: web`) comes with the 8.x feature PRs.
+- Releases: `release.yml` (release-please component `web`, tag `web-v*`, see [Release](#release)) builds the tag with the `prod` variables (`build-web`), then `deploy-web-staging` → `deploy-web-prod` call `deploy-admin.yml` with `app: web` (Pages branches `staging`, then `master` = production).
 - Not verified in CI from this repo: the workflows run only with the Cloudflare secrets and the variables below, so the first run happens after merge (see manual checks).
 
 ### What the owner creates
@@ -101,18 +101,25 @@ The app is a static bundle hosted on Cloudflare Pages like the admin ([plan](/do
 |---|---|---|
 | Cloudflare Pages project for the web app (separate from the admin's: each needs its own origin for Google OAuth), production branch `master` | value of `CLOUDFLARE_PAGES_PROJECT_WEB` | Cloudflare (`npx wrangler pages project create <name> --production-branch=master`) |
 | Repository variable: the web Pages project name | `CLOUDFLARE_PAGES_PROJECT_WEB` | GitHub → Settings → Variables (repository level: the snapshot `comment` job has no environment) |
-| Environment variables in `staging` (and `prod`, for the later prod deploy) | `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID` | GitHub environments |
+| Environment variables in `staging` and `prod` (the release builds read `prod`, the staging deploy and the previews read `staging`) | `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID` | GitHub environments |
 | Secrets | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | already set for the admin, nothing new |
-| Authorized JavaScript origins on the Google web OAuth client | `https://staging.<web-project>.pages.dev` and the production origin | Google Cloud Console → Credentials |
-| API CORS (`ALLOWED_ORIGINS` on the Cloud Run services) | the same origins | Cloud Run |
+| Production origin: the Pages project's `<web-project>.pages.dev` URL, or a custom domain attached to the project (optional) | | Cloudflare → Pages → project → Custom domains |
+| Authorized JavaScript origins on the Google web OAuth client | `https://staging.<web-project>.pages.dev` and the production origin (no redirect URIs: the sign-in is Google's popup/ID-token flow) | Google Cloud Console → Credentials |
+| API CORS (`ALLOWED_ORIGINS`): staging origin on the staging service, production origin on the prod service | the same origins | Cloud Run |
 
 Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudflare-pages-admin-and-web). Previews cannot sign in (Google origins are fixed): test auth on the `staging` alias.
+
+### Release
+
+release-please opens a release PR for `apps/web` (component `web`, type `node`: `CHANGELOG.md` + `package.json`) from commits touching the app, like the admin. The first one is `1.0.0` (`initial-version` in `release-please-config.json`, manifest entry `0.0.0`; release-please treats a `0.0.0` manifest version as "never released"). Merging it tags `web-v1.0.0` and runs `build-web` (environment `prod`: builds with `WEB_VITE_*` from `prod`, attaches `web-dist-<version>.zip` to the GitHub Release), then `deploy-web-staging` and `deploy-web-prod`. Rollback or rebuild: *Release* → *Run workflow* with an existing `web-v*` tag. Do not merge the first release PR before the manual checks below pass.
 
 ### PR snapshot
 
 `pr-snapshot.yml` detects `@alacarte/web` in the affected set and its sticky comment links `https://pr-<number>.<CLOUDFLARE_PAGES_PROJECT_WEB>.pages.dev`, or says the variable is not set. The preview answers once `Web Preview` has finished deploying (it runs in parallel).
 
 ## Manual checks (need real credentials, cannot run in CI)
+
+Pre-release gate for `web-v1.0.0` (#151): items 1-16 run on `staging` before merging the first release PR. The [inventory](/docs/architecture/flutter-feature-inventory.md) keeps AUTH-04 and AUTH-16 (13), IMG-11 (14), APP-09 (1, then 17 after the release) open until they have been run; the remove-person check (15, PRIV-06) and the DSN-05 visual pass (16) are ticked there but not provable by tests, so they stay on this list.
 
 1. Create the project, variable and environment variables above, add the staging origin to the OAuth client and the API CORS, then run *Web Preview* (Actions → Run workflow) on the branch to deploy the `staging` alias.
 2. Open the alias signed out: redirected to `/auth`, which shows the welcome copy, the Privacy First note and Google's *Continue with Google* button with the Google mark.
@@ -130,6 +137,7 @@ Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudfl
 14. Item photo (IMG-11, staging API, a real phone photo taken in portrait): add it on the item form, save: the list card and the detail show it upright.
 15. Privacy (PRIV-06), *Remove Person from All Shares*: while the confirmation closes after *Remove*, the person's name stays (it never flips to *Anonymous user*). No automated test: jsdom has no exit animation.
 16. Light and dark (DSN-05): open every screen in both themes (hub, list, detail, forms, rating, share and privacy dialogs, settings, not-found, server panel): readable, no light patch in dark.
+17. Production (after the first `web-v1.0.0` release): the production origin loads, signs in with the web OAuth client and calls the prod API (no CORS error in the console).
 
 Already checked locally against a mock API (not Google): redirects for signed-out / complete / incomplete profile, `403 "Profile setup required"` → `/setup`, `401` → sign-out on `/auth`, popover, sign-out confirmation, server-unavailable panel on `/auth` (mock API stopped, restarted, *Retry*), not-found, invalid ID, back to the parent; `/settings` against the mock (theme and language switching and persistence, display-name edit with taken/available, delete dialog gating, delete then `/auth` with the toast); `/setup` against the mock (prefill, debounce, taken, failed check and retry, submit to `/home`, refused submit banner).
 

@@ -1,5 +1,6 @@
 {
   "legacy/api-go": "3.0.0",
   "legacy/client-flutter": "2.2.1",
-  "apps/admin": "2.1.0"
+  "apps/admin": "2.1.0",
+  "apps/web": "0.0.0"
 }

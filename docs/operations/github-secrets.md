@@ -112,7 +112,11 @@ Variables to add:
    - Production Google OAuth Web Client ID for Admin SPA
    - Used by: Production release builds of Admin SPA (baked into the bundle as `VITE_GOOGLE_CLIENT_ID`)
 
-5. **Deploy variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` (`alacarte-deployer-prod@…`), `CLOUD_RUN_SERVICE` (`alacarte-api`): same meaning as in `staging`
+5. **`WEB_VITE_API_URL`** and **`WEB_VITE_GOOGLE_CLIENT_ID`**
+   - Production API URL and Google OAuth Web Client ID for the web app (its own client, not the admin's)
+   - Used by: `build-web` and `deploy-web-prod` (baked into the bundle as `VITE_API_URL` / `VITE_GOOGLE_CLIENT_ID`)
+
+6. **Deploy variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` (`alacarte-deployer-prod@…`), `CLOUD_RUN_SERVICE` (`alacarte-api`): same meaning as in `staging`
 
 ---
 
@@ -152,6 +156,8 @@ Variables to add:
 | `CLIENT_GOOGLE_CLIENT_ID` | Prod Google OAuth client ID | `456-xyz.apps.googleusercontent.com` |
 | `ADMIN_VITE_API_URL` | Prod API URL for admin | `https://api.example.com` |
 | `ADMIN_VITE_GOOGLE_CLIENT_ID` | Prod Google OAuth web client ID for admin | `456-xyz.apps.googleusercontent.com` |
+| `WEB_VITE_API_URL` | Prod API URL for the web app (baked into the `web-v*` release build) | `https://api.example.com` |
+| `WEB_VITE_GOOGLE_CLIENT_ID` | Prod Google OAuth web client ID for the web app | `456-xyz.apps.googleusercontent.com` |
 
 ---
 

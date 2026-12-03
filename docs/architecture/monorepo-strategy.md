@@ -67,8 +67,9 @@ Notes:
 | `legacy/api-go` | `api-v*` | `simple` |
 | `legacy/client-flutter` | `client-v*` | `simple` |
 | `apps/admin` | `admin-v*` | `node` (also bumps `package.json`) |
+| `apps/web` | `web-v*` | `node` (also bumps `package.json`); first release `1.0.0` |
 
-Add the new path to both files when an app is added (`apps/api`, `apps/mobile`, `apps/web`) and a build job to `release.yml`. The manifest is updated by each release PR; do not edit it by hand except to bootstrap an app.
+Add the new path to both files when an app is added (`apps/api`, `apps/mobile`) and a build job to `release.yml`. The manifest is updated by each release PR; do not edit it by hand except to bootstrap an app.
 
 ### **Conventional Commits** - Commit Format Standard
 
@@ -271,7 +272,7 @@ Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (
 
 Two stages: **PR snapshots** for QA (affected-only `pr-{n}.{increment}` builds, no version bump) and **releases** on master push (release-please release PR → merge → tag + GitHub Release → build, in one `release.yml` run).
 
-`.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-client` / `build-admin` gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
+`.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-client` / `build-admin` / `build-web` gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
 
 ## 📚 Resources
 

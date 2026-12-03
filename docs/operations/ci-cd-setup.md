@@ -100,23 +100,25 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 | `legacy/api-go` | `api-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
 | `legacy/client-flutter` | `client-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
 | `apps/admin` | `admin-v*` | `node` (`CHANGELOG.md`, `package.json`) |
+| `apps/web` | `web-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `1.0.0` (`initial-version`, manifest `0.0.0`) |
 
-`feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` footer or `!` → major. Other types (`docs`, `chore`, `ci`, ...) do not release. Add a path to the config and manifest when a new app is added (`apps/api`, `apps/mobile`, `apps/web`, with its job in `release.yml`).
+`feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` footer or `!` → major. Other types (`docs`, `chore`, `ci`, ...) do not release. Add a path to the config and manifest when a new app is added (`apps/api`, `apps/mobile`, with its job in `release.yml`).
 
 **Flow:**
 1. A merge to `master` makes release-please open or update one release PR per app with releasable commits (`chore(release): release api 3.0.1`: bumps the version and changelog).
 2. The PR is created with a GitHub App token, so `ci.yml`, `pr-title.yml` and `pr-snapshot.yml` run on it (events from `GITHUB_TOKEN` start no workflows).
-3. Merging the release PR makes the next `release.yml` run create the tag and the GitHub Release (notes from the changelog) and set `<path>--release_created`. The matching build job runs in that same run (gated on the output, mapped to the `release-please` job outputs `api`, `client`, `admin`). A push without a merged release PR builds nothing.
+3. Merging the release PR makes the next `release.yml` run create the tag and the GitHub Release (notes from the changelog) and set `<path>--release_created`. The matching build job runs in that same run (gated on the output, mapped to the `release-please` job outputs `api`, `client`, `admin`, `web`). A push without a merged release PR builds nothing.
 4. Build jobs check out the tag, not `master` HEAD.
 
 **Build jobs** (environment `prod`):
 1. **`build-api`:** Docker image `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
 2. **`build-client`:** Flutter 3.35.4 + Java 17, signed release APK with production configuration, attached to the GitHub Release as `alacarte-client-{version}.apk`
 3. **`build-admin`:** Vite build with the `prod` environment's `ADMIN_VITE_*` variables, `dist/` zipped and attached to the GitHub Release as `admin-dist-{version}.zip`
+4. **`build-web`:** same with `WEB_VITE_*`, attached as `web-dist-{version}.zip`
 
 **Rebuild:** run `release.yml` manually with a `tag` (e.g. `api-v3.0.1`): the matching job rebuilds that tag, re-pushes assets (`--clobber`) and does not create a Release (it must already exist). Rebuilding an API tag also re-points `:latest` to it. Only tags created after the monorepo move build: older tags have a different layout.
 
-**Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `client` 2.2.1, `admin` 2.1.0).
+**Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `client` 2.2.1, `admin` 2.1.0, `web` 0.0.0: its first release is 1.0.0).
 
 #### Release GitHub App
 
@@ -127,7 +129,7 @@ Needed once; `release.yml` fails at `Create App token` until it exists. Create u
 - Required status checks apply to the release PR: the App token starts the checks, a maintainer merges
 - Rulesets/branch protection that block direct pushes still allow release-please: it only pushes the release branch and tags, never `master`
 
-**Deploy jobs** (same run, each after its build job and skipped with it): `deploy-api-staging` → `deploy-api-prod`, `deploy-admin-staging` → `deploy-admin-prod`. Details in [Deploys](#3-deploys). A manual rebuild of a tag redeploys it (rollback).
+**Deploy jobs** (same run, each after its build job and skipped with it): `deploy-api-staging` → `deploy-api-prod`, `deploy-admin-staging` → `deploy-admin-prod`, `deploy-web-staging` → `deploy-web-prod`. Details in [Deploys](#3-deploys). A manual rebuild of a tag redeploys it (rollback).
 
 **Outputs:**
 - API Docker image: `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
@@ -142,7 +144,7 @@ One-time cloud setup (Neon `staging` branch, WIF, Artifact Registry, Cloud Run, 
 
 **`deploy-admin.yml`** (reusable, inputs `environment`, `branch`, `ref`): builds the SPA with that environment's `ADMIN_VITE_*` variables and runs `wrangler pages deploy` (`cloudflare/wrangler-action`). Pages branch `master` = production, `staging` = stable alias for auth tests against the staging API, `pr-<number>` = PR preview. `release.yml` deploys `staging` then `prod` on an admin release.
 
-**Web:** `deploy-admin.yml` takes an `app` input (`admin` default, or `web`): `web` has its own build step (`@alacarte/web`, `WEB_VITE_*` variables) and deploy step (project `CLOUDFLARE_PAGES_PROJECT_WEB`). `web-preview.yml` deploys PR previews (paths `apps/web/**`, `packages/**`, `pnpm-lock.yaml`, its workflow and `deploy-admin.yml`) and, on `workflow_dispatch`, the selected ref to the `staging` alias (auth tests; web has no release job yet, so no prod deploy). Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin-and-web).
+**Web:** `deploy-admin.yml` takes an `app` input (`admin` default, or `web`): `web` has its own build step (`@alacarte/web`, `WEB_VITE_*` variables) and deploy step (project `CLOUDFLARE_PAGES_PROJECT_WEB`). `web-preview.yml` deploys PR previews (paths `apps/web/**`, `packages/**`, `pnpm-lock.yaml`, its workflow and `deploy-admin.yml`) and, on `workflow_dispatch`, the selected ref to the `staging` alias (auth tests). A web release runs `build-web`, then `deploy-web-staging` and `deploy-web-prod` with `ref` = the `web-v*` tag (the prod build uses the `prod` environment's `WEB_VITE_*`); rebuild with `workflow_dispatch` and a `web-v*` tag. Setup: [deployment-setup.md](deployment-setup.md#4-cloudflare-pages-admin-and-web).
 
 **`admin-preview.yml`**: PRs to `master` touching `apps/admin/**`, `packages/**`, `pnpm-lock.yaml` or the two admin workflows deploy a preview (`pr-<number>.<project>.pages.dev`, built with the `staging` variables). The URL shows as a GitHub deployment on the PR and in the job summary (the sticky comment is overhaul plan PR 1.4). Skipped for fork PRs (no secrets). Previews have no sign-in: Google OAuth origins are fixed, so test auth on the `staging` alias. Not a required check, hence the workflow-level `paths:` filter.
 
@@ -311,7 +313,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ### Environment Variables
 - **Staging / Prod:** `GCP_*`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_*` (see deployment-setup.md); repository variable `CLOUDFLARE_PAGES_PROJECT`; web: `WEB_VITE_*` and repository variable `CLOUDFLARE_PAGES_PROJECT_WEB`
 - **Dev:** `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`
-- **Prod:** same plus `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID` (production values)
+- **Prod:** same plus `ADMIN_VITE_API_URL`, `ADMIN_VITE_GOOGLE_CLIENT_ID`, `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID` (production values)
 
 ## 📝 Best Practices
 

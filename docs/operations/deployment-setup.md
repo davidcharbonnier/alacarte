@@ -10,10 +10,11 @@ Overview: [ci-cd-setup.md](ci-cd-setup.md#3-deploys). Variable/secret reference:
 |---|---|
 | API release PR merged (or manual run with an `api-v*` tag) | image built to GHCR → copied to Artifact Registry → Cloud Run `staging`, smoke test `/health` → Cloud Run `prod`, smoke test |
 | Admin release PR merged (or manual run with an `admin-v*` tag) | Pages `staging` alias (staging API) → Pages production (prod API) |
-| PR touching `apps/web/**`, `packages/**` (`web-preview.yml`) | Pages preview `pr-<number>.<web-project>.pages.dev` (staging API vars, no sign-in), never production. Manual run of `Web Preview` (`workflow_dispatch`): the selected ref to the `staging` alias. No web prod deploy until web has a release job |
+| Web release PR merged (or manual run with a `web-v*` tag) | Pages `staging` alias of the web project (staging API) → Pages production (prod API) |
+| PR touching `apps/web/**`, `packages/**` (`web-preview.yml`) | Pages preview `pr-<number>.<web-project>.pages.dev` (staging API vars, no sign-in), never production. Manual run of `Web Preview` (`workflow_dispatch`): the selected ref to the `staging` alias. |
 | PR touching `apps/admin/**`, `packages/**` | Pages preview `pr-<number>.<project>.pages.dev` (staging API vars, no sign-in), URL shown as a GitHub deployment and in the job summary |
 
-Rollback: run `release.yml` manually with an older tag (`api-v*` / `admin-v*`); it rebuilds that tag and redeploys it to staging then prod.
+Rollback: run `release.yml` manually with an older tag (`api-v*` / `admin-v*` / `web-v*`); it rebuilds that tag and redeploys it to staging then prod.
 
 ## 1. Neon (database)
 
@@ -124,7 +125,7 @@ Service URLs (`gcloud run services describe <service> --region=<REGION> --format
 3. Optional: attach a custom domain to the project for production.
 4. Google Cloud Console → Credentials → admin Web OAuth client → add authorized JavaScript origins: the production origin and `https://staging.<PAGES_PROJECT>.pages.dev`. Preview URLs (`pr-N.…`) are not added: sign-in does not work there.
 
-Web: create a second Pages project (`npx wrangler pages project create <PAGES_PROJECT_WEB> --production-branch=master`) with the same token, set the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` = `<PAGES_PROJECT_WEB>`, and add `https://staging.<PAGES_PROJECT_WEB>.pages.dev` and the production origin to the Google web OAuth client and to the API `ALLOWED_ORIGINS` (each app has its own origin). Environment variables `WEB_VITE_API_URL` and `WEB_VITE_GOOGLE_CLIENT_ID` go in `staging` (and `prod`, for the later prod deploy), next to `ADMIN_VITE_*`.
+Web: create a second Pages project (`npx wrangler pages project create <PAGES_PROJECT_WEB> --production-branch=master`) with the same token, set the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` = `<PAGES_PROJECT_WEB>`, and add `https://staging.<PAGES_PROJECT_WEB>.pages.dev` and the production origin to the Google web OAuth client and to the API `ALLOWED_ORIGINS` (each app has its own origin). Environment variables `WEB_VITE_API_URL` and `WEB_VITE_GOOGLE_CLIENT_ID` go in `staging` and `prod` (the web release builds read `prod`), next to `ADMIN_VITE_*`. Web releases (`web-v*`) deploy `staging` then `master` like the admin's; they need no new secret.
 
 Deployments from the workflow use `--branch=master` (production), `--branch=staging` (alias `staging.<PAGES_PROJECT>.pages.dev`) and `--branch=pr-<number>` (preview).
 
@@ -156,5 +157,6 @@ The `prod` environment already holds `ADMIN_VITE_*` and `CLIENT_*` variables for
 1. Actions → Release → Run workflow with an existing `api-v*` tag: `deploy-api-staging` then `deploy-api-prod` go green (smoke test hits `/health`).
 2. Same with an `admin-v*` tag: `https://staging.<PAGES_PROJECT>.pages.dev` and the production URL load the SPA.
 3. Open a PR touching `apps/admin/`: the `Admin Preview` run lists a preview URL.
+4. Web (after the first web release): same as 2 with a `web-v*` tag (`https://staging.<PAGES_PROJECT_WEB>.pages.dev` and the production URL).
 
 Limits: the first run after a long idle waits for the Neon cold start (~1s; the smoke test retries). Cloud Run keeps the previous revision, so `gcloud run services update-traffic <service> --to-revisions=<rev>=100` also rolls back instantly.
