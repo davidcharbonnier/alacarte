@@ -1,0 +1,228 @@
+// @vitest-environment jsdom
+import '../test/dom';
+import type { components } from '@alacarte/api-client';
+import { createI18n } from '@alacarte/i18n';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { I18nextProvider } from 'react-i18next';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ItemForm } from './item-form';
+
+// Same as lib/item-form.test.ts: openapi-fetch captures `fetch` when ./api loads, so the mock goes first.
+const fetchMock = vi.hoisted(() => {
+  const mock = vi.fn();
+  globalThis.fetch = mock;
+  return mock;
+});
+
+type Schema = components['schemas']['SchemaSummary'];
+const field = (key: string, order: number, field_type: string, extra: object = {}) => ({
+  key,
+  label: key.toUpperCase(),
+  field_type,
+  required: false,
+  order,
+  options: [],
+  validation: [],
+  display: {},
+  ...extra,
+});
+const schema = {
+  id: 1,
+  name: 'wine',
+  display_name: 'Wine',
+  plural_name: 'Wines',
+  icon: 'WineBar',
+  color: '#9C27B0',
+  is_active: true,
+  unique_fields: [],
+  fields: [
+    field('name', 1, 'text', { required: true }),
+    field('age', 2, 'number', { validation: { min: 1, max: 60 } }),
+    field('kind', 3, 'select', {
+      options: [
+        { value: 'red', label: 'Red' },
+        { value: 'white', label: 'White' },
+      ],
+    }),
+  ],
+} as Schema;
+
+const onDone = vi.fn();
+const setup = () => {
+  const user = userEvent.setup();
+  render(
+    <I18nextProvider i18n={createI18n('en')}>
+      <QueryClientProvider client={new QueryClient()}>
+        <ItemForm schema={schema} onDone={onDone} />
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+  return {
+    user,
+    name: screen.getByLabelText(/^NAME/),
+    age: screen.getByLabelText('AGE'),
+    kind: screen.getByRole('combobox'),
+    save: screen.getByRole('button', { name: 'Create' }),
+  };
+};
+const reply = (status: number, body: unknown) =>
+  fetchMock.mockImplementation(async () => Response.json(body, { status }));
+const apiError = (field: string, message: string) => ({ field, code: 'unknown_field', message });
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  onDone.mockReset();
+});
+
+describe('ItemForm typing and validation (FORM-04/05, D-26)', () => {
+  it('shows no error before the user edits, and Save is enabled', () => {
+    const { save } = setup();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(save).toBeEnabled();
+  });
+  it('typing fills the field; the required error shows after it is emptied and disables Save', async () => {
+    const { user, name, save } = setup();
+    await user.type(name, 'Chianti');
+    expect(name).toHaveValue('Chianti');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.clear(name);
+    expect(screen.getByRole('alert')).toHaveTextContent('NAME is required');
+    expect(name).toBeInvalid();
+    expect(save).toBeDisabled();
+    await user.type(name, 'x');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(save).toBeEnabled();
+  });
+  it('a range error shows under the number and clears when fixed', async () => {
+    const { user, name, age, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.type(age, '99');
+    expect(screen.getByRole('alert')).toHaveTextContent('Maximum value is 60');
+    expect(save).toBeDisabled();
+    await user.clear(age);
+    await user.type(age, '0');
+    expect(screen.getByRole('alert')).toHaveTextContent('Minimum value is 1');
+    await user.clear(age);
+    await user.type(age, '12,5'); // a decimal comma is a point
+    expect(age).toHaveValue('12.5');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(save).toBeEnabled();
+  });
+  it('a number that is not a number is an error', async () => {
+    const { user, name, age, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.type(age, 'abc');
+    expect(screen.getByRole('alert')).toHaveTextContent('Please enter a valid number');
+    expect(save).toBeDisabled();
+  });
+  it('submitting an untouched form shows the required error and sends nothing', async () => {
+    const { user, save } = setup();
+    await user.click(save);
+    expect(screen.getByRole('alert')).toHaveTextContent('NAME is required');
+    expect(save).toBeDisabled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('ItemForm select popover (FORM-03)', () => {
+  it('opens a listbox with Not specified and the options, picks one and clears it again', async () => {
+    const { user, kind } = setup();
+    expect(kind).toHaveTextContent('Not specified');
+    await user.click(kind);
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['Not specified', 'Red', 'White']);
+    await user.click(screen.getByRole('option', { name: 'White' }));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(kind).toHaveTextContent('White');
+    await user.click(kind);
+    await user.click(screen.getByRole('option', { name: 'Not specified' }));
+    expect(kind).toHaveTextContent('Not specified');
+  });
+  it('sends the chosen option', async () => {
+    reply(200, { id: 5 });
+    const { user, name, kind, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.click(kind);
+    await user.click(screen.getByRole('option', { name: 'Red' }));
+    await user.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    const req = fetchMock.mock.calls.at(-1)?.[0] as Request;
+    expect(await req.json()).toEqual({ name: 'Chianti', age: null, kind: 'red' });
+  });
+});
+
+describe('ItemForm failed save (D-21, FORM-05)', () => {
+  it('keeps every input and shows the localized banner when the body has no text', async () => {
+    // A proxy error page: HTML, no JSON text to show.
+    fetchMock.mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 502 }));
+    const { user, name, age, kind, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.type(age, '12');
+    await user.click(kind);
+    await user.click(screen.getByRole('option', { name: 'Red' }));
+    await user.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not create Wine. Please try again.',
+    );
+    expect(name).toHaveValue('Chianti');
+    expect(age).toHaveValue('12');
+    expect(kind).toHaveTextContent('Red');
+    expect(onDone).not.toHaveBeenCalled();
+    expect(save).toBeEnabled();
+  });
+  it('shows the first API error of a field under it and clears it when the field is edited', async () => {
+    reply(400, { error: 'bad', errors: [apiError('name', 'first'), apiError('name', 'second')] });
+    const { user, name, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.click(save);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('first');
+    expect(alert).not.toHaveTextContent('second');
+    expect(screen.getAllByRole('alert')).toHaveLength(1); // no banner besides the field error
+    expect(name).toHaveValue('Chianti');
+    expect(save).toBeDisabled();
+    await user.type(name, '!');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(save).toBeEnabled();
+  });
+  it('puts an error without a form field in the banner and drops it on the next edit', async () => {
+    reply(400, { error: 'bad', errors: [apiError('ghost', 'unknown thing')] });
+    const { user, name, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent('unknown thing');
+    expect(name).not.toBeInvalid();
+    expect(save).toBeEnabled();
+    await user.type(name, '!');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('shows the API message in the banner when there are no field errors', async () => {
+    reply(409, { error: 'Item already exists' });
+    const { user, name, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Item already exists');
+  });
+});
+
+describe('ItemForm success', () => {
+  it('posts the payload, then leaves', async () => {
+    reply(200, { id: 5 });
+    const { user, name, age, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.type(age, '12');
+    await user.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    const req = fetchMock.mock.calls.at(-1)?.[0] as Request;
+    expect(`${req.method} ${new URL(req.url).pathname}`).toBe('POST /api/items/wine');
+    expect(await req.json()).toEqual({ name: 'Chianti', age: 12, kind: null });
+  });
+  it('Cancel leaves without sending', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
