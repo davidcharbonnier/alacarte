@@ -139,7 +139,7 @@ All sharing strings are localized in `lib/l10n/app_en.arb` and `lib/l10n/app_fr.
 | `noSharedRatings` | No Recommendations | Aucune Recommandation |
 | `noSharedRatingsMessage` | No one has shared their recommendations for {itemName} with you yet | (FR equivalent) |
 | `recommendations` | Recommendations | Recommandations |
-| `recommendationsFromFriends` | {count} recommendations from friends | {count} recommandations d'amis |
+| `recommendationsFromFriends_one` / `_other` | {count} recommendation(s) from friends | {count} recommandation(s) d'ami(s) |
 | `makePrivate` | Make Private | Rendre Privé |
 | `saveChanges` / `noChanges` | Save Changes / No Changes | Enregistrer les Modifications / Aucun Changement |
 | `loadingUsers` | Loading users... | Chargement des utilisateurs... |

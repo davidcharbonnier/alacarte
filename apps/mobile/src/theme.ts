@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 
 // The only place mobile colors live. Mirrors the M3 tokens in packages/ui/src/styles.css
 // (deep purple seed, same as the Flutter client); keep both in sync until a shared tokens file exists.
-// The semantic colors (personal … info) are mobile-only for now: DSN-01, FEED-01..03.
+// The semantic colors (personal … info) serve DSN-01, FEED-01..03; web has `--community`, `--personal` and `--recommendation` only (success, warning, info are mobile-only for now).
 const light = {
   background: '#fef7ff',
   foreground: '#1d1b20',

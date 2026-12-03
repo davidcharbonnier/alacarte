@@ -7,7 +7,7 @@
 
 The À la carte platform uses a **hybrid filtering architecture**: schema-driven filters and full-text search run **server-side** against the EAV database, while rating-context filters (my ratings, recommendations, has-picture) run **client-side** over the loaded item list. The same UI adapts to any item type because filter options are extracted from the item type's dynamic schema, never hardcoded.
 
-> **Expo clients (overhaul):** the mobile list (`apps/mobile`, [mobile docs](/docs/mobile/README.md#item-list)) does not filter client-side. It sends only parameters the Rust API declares: `search`, `rated=true`, `filter[<field key>]` and `filter[has_image]=true`; the rating-context chips are left out until the API has a parameter for them (D-17). Search text and filters are kept per item type for the session.
+> **Expo clients (overhaul):** the mobile list (`apps/mobile`, [mobile docs](/docs/mobile/README.md#item-list)) does not filter client-side. It sends only parameters the Rust API declares: `search`, `rated=true`, `filter[<field key>]` and `filter[has_image]=true`; the rating-context chips are left out until the API has a parameter for them (D-17). Search text and filters are kept per item type for the session. The web list ([web docs](/docs/web/README.md)) does the same, with the filter card above both tabs.
 
 ---
 

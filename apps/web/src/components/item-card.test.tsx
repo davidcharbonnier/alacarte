@@ -13,7 +13,7 @@ import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 import { ItemCard, MyListBadges, StatsBadge } from './item-card';
 
-async function html(ui: ReactElement) {
+async function html(ui: ReactElement, lng: 'en' | 'fr' = 'en') {
   const root = createRootRoute({ component: () => ui });
   const router = createRouter({
     routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/x' })]),
@@ -21,7 +21,7 @@ async function html(ui: ReactElement) {
   });
   await router.load();
   return renderToString(
-    <I18nextProvider i18n={createI18n('en')}>
+    <I18nextProvider i18n={createI18n(lng)}>
       <RouterProvider router={router} />
     </I18nextProvider>,
   );
@@ -71,6 +71,13 @@ describe('StatsBadge (LIST-09)', () => {
     expect(out).toContain('4.5 (2)');
     expect(out).toContain('text-community');
   });
+  it('uses the French decimal comma (I18N-09)', async () => {
+    const out = await html(
+      <StatsBadge itemId={7} stats={{ average_rating: 4.5, total_ratings: 2 }} />,
+      'fr',
+    );
+    expect(out).toContain('4,5 (2)');
+  });
   it.each([
     ['loading or failed', undefined],
     ['nobody rated', { average_rating: 0, total_ratings: 0 }],
@@ -112,6 +119,16 @@ describe('MyListBadges (LIST-10)', () => {
     expect(out).toContain('text-personal');
     expect(out).toContain('>2<');
     expect(out).toContain('text-recommendation');
+  });
+  it('uses the French decimal comma and a singular tooltip for one recommendation (I18N-09)', async () => {
+    const out = await html(
+      <MyListBadges
+        badges={{ personal: { grade: 4.5, text: '4.5' }, recommendation: { count: 1 } }}
+      />,
+      'fr',
+    );
+    expect(out).toContain('4,5');
+    expect(out).toContain(`title="1 recommandation d&#x27;ami"`);
   });
   it('shows only the badge that applies', async () => {
     const out = await html(<MyListBadges badges={{ recommendation: { count: 1 } }} />);

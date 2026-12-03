@@ -1,8 +1,9 @@
 import type { components } from '@alacarte/api-client';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { $api, client, STALE_TIME } from './api';
 import { isSetupRequired } from './auth/gate';
+import { type ItemFilters, itemsQuery, NO_FILTERS } from './item-filters';
 
 type ItemPage = components['schemas']['ItemPage'];
 
@@ -33,21 +34,24 @@ export function personalFirst<T extends { id: number }>(items: T[], ratedIds: Se
 export const nextPage = (last: ItemPage) =>
   last.page < last.total_pages ? last.page + 1 : undefined;
 
-const listInit = (type: string, rated: boolean) => ({
-  params: { path: { type }, query: { per_page: PAGE_SIZE, ...(rated && { rated }) } },
+const listInit = (type: string, rated: boolean, filters: ItemFilters) => ({
+  params: { path: { type }, query: itemsQuery(filters, rated, PAGE_SIZE) },
 });
 
 /** Cache key of one list, for LIST-13 resets. */
-export const itemsKey = (type: string, rated: boolean) =>
-  $api.queryOptions('get', '/api/items/{type}', listInit(type, rated)).queryKey;
+export const itemsKey = (type: string, rated: boolean, filters = NO_FILTERS) =>
+  $api.queryOptions('get', '/api/items/{type}', listInit(type, rated, filters)).queryKey;
 
 /**
  * LIST-06/07: `GET /api/items/{type}`, 20 per page; `rated` is the My list variant (`rated=true`: items the
- * user rated or was shared). One cache entry per type and variant (CACHE-04, D-27), loaded when its tab first
- * shows. A create must invalidate the `['get', '/api/items/{type}']` prefix and the type stats.
+ * user rated or was shared); `filters` (section 9) are server-side query params. One cache entry per type,
+ * variant and filter set (CACHE-04, D-27), loaded when its tab first shows. The previous list stays on screen
+ * (`isPlaceholderData`) while a new filter set loads, so typing does not flash a spinner. A create must
+ * invalidate the `['get', '/api/items/{type}']` prefix and the type stats.
  */
-export function useItems(type: string, rated = false) {
-  return $api.useInfiniteQuery('get', '/api/items/{type}', listInit(type, rated), {
+export function useItems(type: string, rated = false, filters = NO_FILTERS) {
+  return $api.useInfiniteQuery('get', '/api/items/{type}', listInit(type, rated, filters), {
+    placeholderData: keepPreviousData,
     staleTime: STALE_TIME,
     initialPageParam: 1,
     pageParamName: 'page',
