@@ -17,6 +17,7 @@
 - CI job `api` runs `generate` and fails if `packages/api-client` changes; it also triggers on edits to this package
 - Source-only package (no build): `main`/`types`/`exports` point to `src/index.ts`
 - API: `createApiClient(baseUrl)` returns `{ client, $api }` (openapi-fetch client, openapi-react-query hooks); types `paths`, `components`, `Middleware` (so apps can type `client.use` middleware without depending on `openapi-fetch`)
+- `@alacarte/api-client/status` (`src/status.ts`): `statusMiddleware` adds the HTTP `status` to every error body, because openapi-react-query rejects a query with the bare body (CACHE-06, D-19; a non-JSON body, e.g. a proxy page, becomes `{ status }` so its text never reaches `error.error`). Opt-in per client (web and mobile register it; admin and contract-tests do not, so their error bodies stay as the API sends them). Its own entry point because it needs `Response`, which `@alacarte/domain` (no DOM lib) typechecks through the index. Tested in `src/status.test.ts`
 - `@tanstack/react-query` is a peer dependency: the consumer provides the `QueryClientProvider`
 
 ## Work Guidance
@@ -26,7 +27,7 @@
 
 ## Verification
 
-- `pnpm turbo run lint typecheck --filter=@alacarte/api-client`; drift: `pnpm turbo run generate && git diff --exit-code packages/api-client`
+- `pnpm turbo run lint typecheck test --filter=@alacarte/api-client`; drift: `pnpm turbo run generate && git diff --exit-code packages/api-client`
 
 ## Child DOX Index
 

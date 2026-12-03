@@ -1,4 +1,5 @@
 import { createApiClient } from '@alacarte/api-client';
+import { statusMiddleware } from '@alacarte/api-client/status';
 import { config } from './config';
 import { connection } from './connection';
 import { timeoutMiddleware } from './timeout';
@@ -23,6 +24,9 @@ client.use({
     if (!(error instanceof Error && error.name === 'AbortError')) connection.transportError();
   },
 });
+
+// CACHE-06: queries reject with the bare error body; this adds the status so the cause line can tell a 4xx from a 5xx.
+client.use(statusMiddleware);
 
 // CACHE-05: 30 s request timeout.
 client.use(timeoutMiddleware());

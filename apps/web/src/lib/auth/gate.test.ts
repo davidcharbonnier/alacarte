@@ -83,7 +83,7 @@ describe('guards', () => {
   it('signs out on a 401 and does not route to /setup', async () => {
     setToken(jwt);
     respond(401, { error: 'expired' });
-    await expect(requireProfile(queryClient)).rejects.toEqual({ error: 'expired' });
+    await expect(requireProfile(queryClient)).rejects.toEqual({ error: 'expired', status: 401 }); // `statusMiddleware` adds the status;
     expect(assign).toHaveBeenCalledWith('/auth');
   });
 
@@ -101,6 +101,9 @@ describe('guards', () => {
   it('does not treat another 403 as setup required', async () => {
     setToken(jwt);
     respond(403, { error: 'Admin access required' });
-    await expect(requireProfile(queryClient)).rejects.toEqual({ error: 'Admin access required' });
+    await expect(requireProfile(queryClient)).rejects.toEqual({
+      error: 'Admin access required',
+      status: 403,
+    });
   });
 });

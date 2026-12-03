@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { type FormField, formFields } from '@alacarte/domain';
+import { type FormField, failureKey, formFields } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Checkbox } from '@alacarte/ui/components/checkbox';
 import { Input } from '@alacarte/ui/components/input';
@@ -20,7 +20,6 @@ import { ItemImageField } from '../components/item-image-field';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
-import { errorKey } from '../lib/errors';
 import { accentColor, resolveIcon } from '../lib/icons';
 import {
   fieldErrors,
@@ -180,7 +179,12 @@ export function ItemForm({
       else notify.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: label }));
     },
     onError: (e) => {
-      const failure = saveFailure(e, fields, t, t(errorKey(e)));
+      const failure = saveFailure(
+        e,
+        fields,
+        t,
+        t(failureKey(e, item ? 'couldNotUpdateItem' : 'couldNotCreateItem'), { itemType: label }),
+      );
       setApiErrors(failure.fields);
       setBanner(failure.banner);
     },

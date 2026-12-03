@@ -362,7 +362,19 @@ describe('image section (FORM-08, D-22)', () => {
     await fireEvent.press(screen.getByText(t('remove')));
     await fireEvent.press(screen.getByText(t('saveChanges')));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(mockError).toHaveBeenCalledWith(t('imageRemoveFailed'));
+    expect(mockError).toHaveBeenCalledWith(`${t('imageRemoveFailed')}. ${t('serverError')}`); // CACHE-06: the item is saved (D-22), the 5xx says why
+  });
+
+  it('adds the timeout to the saved-item warning when the upload does not answer', async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { id: 9 }, response: {} })
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'TimeoutError' }));
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await pick('camera');
+    await fireEvent.press(screen.getByText(t('create')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockError).toHaveBeenCalledWith(`${t('imageUploadFailed')}. ${t('requestTimeout')}`);
   });
 
   it('drops a picked image of a new item without calling the API', async () => {

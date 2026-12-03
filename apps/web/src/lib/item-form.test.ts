@@ -129,9 +129,13 @@ describe('saveItem', () => {
   it('throws the API message and field errors', async () => {
     const errors = [{ field: 'name', code: 'required', message: 'm' }];
     reply(400, { error: 'bad', errors });
-    await expect(saveItem(schema, values)).rejects.toEqual(new SaveError('bad', errors as never));
+    await expect(saveItem(schema, values)).rejects.toEqual(
+      new SaveError('bad', errors as never, 400),
+    );
     reply(502, null);
-    await expect(saveItem(schema, values)).rejects.toEqual(new SaveError(''));
+    await expect(saveItem(schema, values)).rejects.toEqual(new SaveError('', [], 502));
+    reply(500, { error: 'pq: syntax error' }); // raw server text of a 5xx is dropped (D-19)
+    await expect(saveItem(schema, values)).rejects.toEqual(new SaveError('', undefined, 500));
   });
 });
 

@@ -1,5 +1,5 @@
 import type { FormField } from '@alacarte/domain';
-import { formFields, typeName } from '@alacarte/domain';
+import { failureKey, formFields, typeName } from '@alacarte/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -53,9 +53,12 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
     onSuccess: async ({ imageFailed }) => {
       // IMG-07: after the upload or removal, so the refetched item carries the new image URL.
       await invalidateItems(queryClient);
-      if (imageFailed)
-        toast.error(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
-      else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType }));
+      if (imageFailed) {
+        // The own key says the item is saved (D-22); a timeout, no network or a 5xx adds why.
+        const own = imageFailed.step === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed';
+        const key = failureKey(imageFailed.error, own);
+        toast.error(key === own ? t(own) : `${t(own)}. ${t(key)}`);
+      } else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType }));
     },
     onError: (e) => {
       const failure = saveFailure(

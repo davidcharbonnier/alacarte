@@ -75,6 +75,7 @@ const failures = [
     'connectionFailedCheckNetwork',
   ],
   ['a server error', () => json({ error: 'pq: boom' }, 500), 'serverError'],
+  ['a client error', () => json({ error: 'pq: boom' }, 422), 'own'], // a 4xx keeps the action's own message
 ] as const;
 
 describe('settings failures (CACHE-06)', () => {
@@ -87,7 +88,11 @@ describe('settings failures (CACHE-06)', () => {
     await u.type(input, 'Anna');
     await screen.findByText(t('displayNameAvailable'), {}, { timeout: 3000 });
     await u.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(notify.error).toHaveBeenCalledWith(t(key)));
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith(
+        t(key === 'own' ? 'errorUpdatingDisplayName' : key),
+      ),
+    );
     expect(JSON.stringify(notify.error.mock.calls)).not.toContain('boom');
   });
 
@@ -112,7 +117,9 @@ describe('settings failures (CACHE-06)', () => {
       const dialog = await screen.findByRole('alertdialog');
       await u.type(within(dialog).getByRole('textbox'), 'Ann');
       await u.click(within(dialog).getByRole('button', { name: 'Delete Account' }));
-      await waitFor(() => expect(notify.error).toHaveBeenCalledWith(t(key)));
+      await waitFor(() =>
+        expect(notify.error).toHaveBeenCalledWith(t(key === 'own' ? 'errorDeletingAccount' : key)),
+      );
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     },
   );

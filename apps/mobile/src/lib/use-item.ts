@@ -1,7 +1,7 @@
+import { HttpError } from '@alacarte/domain';
 import { useQuery } from '@tanstack/react-query';
 import { client } from './api';
 import { ITEM_KEY, type Item, STALE_TIME } from './items';
-import { HttpError } from './request-error';
 
 /** Key of one item (under ITEM_KEY). */
 export const itemKey = (type: string, id: number) => [...ITEM_KEY, { type, id }] as const;

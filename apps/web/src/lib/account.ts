@@ -1,3 +1,4 @@
+import { HttpError } from '@alacarte/domain';
 import { client } from './api';
 
 const FLAG = 'account_deleted';
@@ -8,7 +9,7 @@ export async function deleteAccount() {
   const { response } = await client.DELETE('/api/user/me', {
     signal: AbortSignal.timeout(DELETE_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`call failed: ${response.status}`);
+  if (!response.ok) throw new HttpError(response.status);
 }
 
 // Sign-out reloads the page, which would drop the `accountDeleted` toast: /auth shows it once.

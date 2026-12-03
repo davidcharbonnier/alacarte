@@ -1,8 +1,12 @@
 import { toast } from '@alacarte/ui/components/sonner';
 import { i18n } from './i18n';
 
-/** FEED-01..03: success 2 s, error and warning 3 s with a Dismiss action, loading stays until replaced (30 s cap). */
-export const TOAST_MS = { success: 2000, error: 3000, warning: 3000, loading: 30_000 } as const;
+/**
+ * FEED-01..03: success 2 s, error and warning 3 s with a Dismiss action, loading stays until replaced (40 s cap).
+ * The cap is longer than the 30 s request timeout (`REQUEST_TIMEOUT`), so a request that aborts at 30 s
+ * still finds its loading toast to replace with the timeout error.
+ */
+export const TOAST_MS = { success: 2000, error: 3000, warning: 3000, loading: 40_000 } as const;
 
 type Id = string | number;
 

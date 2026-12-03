@@ -115,6 +115,7 @@ describe('rating save errors (CACHE-06)', () => {
       'connectionFailedCheckNetwork',
     ],
     ['a server error', () => json({ error: 'pq: boom' }, 500), 'serverError'],
+    ['a client error', () => json({ error: 'pq: boom' }, 422), 'own'], // a 4xx keeps the action's own message
   ] as const;
 
   async function submitCreate() {
@@ -127,7 +128,9 @@ describe('rating save errors (CACHE-06)', () => {
   it.each(failures)('create maps %s to its message, never server text', async (_n, fail, key) => {
     save = fail;
     await submitCreate();
-    await waitFor(() => expect(notify.error).toHaveBeenCalledWith(t(key)));
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith(t(key === 'own' ? 'couldNotSaveRating' : key)),
+    );
     expect(JSON.stringify(notify.error.mock.calls)).not.toContain('boom');
     expect(notify.success).not.toHaveBeenCalled();
   });
@@ -143,6 +146,8 @@ describe('rating save errors (CACHE-06)', () => {
     const u = await mount(edit());
     await u.type(await screen.findByRole('textbox'), 'x');
     await u.click(screen.getByRole('button', { name: 'Save Changes' }));
-    await waitFor(() => expect(notify.error).toHaveBeenCalledWith(t(key)));
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith(t(key === 'own' ? 'couldNotUpdateRating' : key)),
+    );
   });
 });

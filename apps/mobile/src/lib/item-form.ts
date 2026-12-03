@@ -123,7 +123,7 @@ export async function saveItem(schema: ItemSchema, values: Values, id?: number):
   return data;
 }
 
-/** D-22: saves the item first, then uploads or removes its image. `imageFailed` names the step that failed (the item is saved). */
+/** D-22: saves the item first, then uploads or removes its image. `imageFailed` holds the step that failed and its error (the item is saved). */
 export async function saveItemWithImage(
   schema: ItemSchema,
   values: Values,
