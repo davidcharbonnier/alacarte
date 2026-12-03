@@ -6,6 +6,12 @@ import { isSetupRequired } from './auth/gate';
 
 type ItemPage = components['schemas']['ItemPage'];
 
+// Query key prefixes of the item mutations (D-27): a create or update invalidates all three.
+export const ITEMS_KEY = ['get', '/api/items/{type}'] as const;
+export const ITEM_KEY = ['get', '/api/items/{type}/{id}'] as const;
+/** Hub type counts (HOME-03). */
+export const STATS_KEY = ['get', '/api/stats/type/{type}'] as const;
+
 /** CACHE-05: default page size. */
 export const PAGE_SIZE = 20;
 
@@ -98,4 +104,6 @@ export function itemQuery(type: string, id: number) {
   };
 }
 
-export const useItem = (type: string, id: number) => useQuery(itemQuery(type, id));
+/** `enabled` off for the create form, which has no item. */
+export const useItem = (type: string, id: number, enabled = true) =>
+  useQuery({ ...itemQuery(type, id), enabled });

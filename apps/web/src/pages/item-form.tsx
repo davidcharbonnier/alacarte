@@ -1,0 +1,322 @@
+import type { components } from '@alacarte/api-client';
+import { type FormField, formFields } from '@alacarte/domain';
+import { Button } from '@alacarte/ui/components/button';
+import { Checkbox } from '@alacarte/ui/components/checkbox';
+import { Input } from '@alacarte/ui/components/input';
+import { Label } from '@alacarte/ui/components/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@alacarte/ui/components/select';
+import { toast } from '@alacarte/ui/components/sonner';
+import { Textarea } from '@alacarte/ui/components/textarea';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Loader2 } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Screen } from '../components/screen';
+import { LoadError, Spinner } from '../components/status';
+import { $api } from '../lib/api';
+import { accentColor, resolveIcon } from '../lib/icons';
+import {
+  fieldErrors,
+  formState,
+  invalidateItems,
+  saveFailure,
+  saveItem,
+  startValues,
+} from '../lib/item-form';
+import { type ItemError, useItem } from '../lib/items';
+import { useBack } from '../lib/navigation';
+import { typeName, useSchemas } from '../lib/schemas';
+
+type Schema = components['schemas']['SchemaSummary'];
+type Item = components['schemas']['ItemOut'];
+
+// Radix Select rejects an empty item value, so "not specified" travels as this marker.
+const NONE = '__none__';
+
+function FieldInput({
+  f,
+  value,
+  error,
+  onChange,
+}: {
+  f: FormField;
+  value: unknown;
+  error?: string;
+  onChange: (value: unknown) => void;
+}) {
+  const { t } = useTranslation();
+  const id = `field-${f.key}`;
+  const text = String(value ?? '');
+  const aria = {
+    id,
+    'aria-required': f.required || undefined,
+    'aria-invalid': !!error,
+    'aria-describedby': error ? `${id}-error` : undefined,
+  };
+  let control: ReactNode;
+  switch (f.input) {
+    case 'select':
+      control = (
+        <Select
+          value={text}
+          onValueChange={(v) => onChange(v === NONE ? '' : v)}
+          required={f.required}
+        >
+          <SelectTrigger {...aria}>
+            <SelectValue placeholder={f.required ? undefined : t('notSpecified')} />
+          </SelectTrigger>
+          <SelectContent>
+            {!f.required && <SelectItem value={NONE}>{t('notSpecified')}</SelectItem>}
+            {f.options
+              .filter((o) => o.value !== '') // Radix rejects an empty item value
+              .map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+      );
+      break;
+    case 'textarea':
+      control = (
+        <Textarea {...aria} rows={4} value={text} onChange={(e) => onChange(e.target.value)} />
+      );
+      break;
+    case 'number':
+      control = (
+        <Input
+          {...aria}
+          inputMode="decimal"
+          value={text}
+          onChange={(e) => onChange(e.target.value.replace(',', '.'))} // decimal comma of a French keyboard
+        />
+      );
+      break;
+    case 'checkbox':
+      return (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              {...aria}
+              checked={value === true}
+              onCheckedChange={(c) => onChange(c === true)}
+            />
+            <Label htmlFor={id}>{f.label}</Label>
+          </div>
+          {error && (
+            <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+      );
+    default:
+      control = <Input {...aria} value={text} onChange={(e) => onChange(e.target.value)} />;
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>
+        {f.label}
+        {f.required && <span aria-hidden> *</span>}
+      </Label>
+      {control}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Create (no `item`) or edit form of an item, built from the schema (FORM-01..14). Input survives a failed
+ * save (D-21) and submit is blocked while an error shows (D-26).
+ */
+export function ItemForm({
+  schema,
+  item,
+  onDone,
+}: {
+  schema: Schema;
+  item?: Item;
+  /** After a save, and for Cancel. */
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const mode = item ? 'update' : 'create';
+  const fields = formFields(schema);
+  const label = typeName(schema.name, schema.display_name, t);
+  const Icon = resolveIcon(schema.icon);
+  const [values, setValues] = useState(() => startValues(schema, item));
+  const [touched, setTouched] = useState<Set<string>>(new Set());
+  const [submitted, setSubmitted] = useState(false);
+  // API errors by field, dropped when the field is edited; `banner` is one without a field.
+  const [apiErrors, setApiErrors] = useState<Record<string, string>>({});
+  const [banner, setBanner] = useState<string | null>(null);
+
+  const save = useMutation({
+    mutationFn: () => saveItem(schema, values, item?.id),
+    onSuccess: async () => {
+      await invalidateItems(queryClient);
+      toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: label }));
+    },
+    onError: (e) => {
+      const failure = saveFailure(
+        e,
+        fields,
+        t,
+        t(item ? 'couldNotUpdateItem' : 'couldNotCreateItem', { itemType: label }),
+      );
+      setApiErrors(failure.fields);
+      setBanner(failure.banner);
+    },
+  });
+
+  const invalid = fieldErrors(schema, mode, values, t);
+  const shown = (key: string) =>
+    apiErrors[key] ?? (submitted || touched.has(key) ? invalid[key] : undefined);
+  const blocked = fields.some((f) => shown(f.key));
+
+  const change = (key: string, value: unknown) => {
+    setValues((v) => ({ ...v, [key]: value }));
+    setTouched((s) => new Set(s).add(key));
+    setApiErrors(({ [key]: _, ...rest }) => rest);
+    setBanner(null);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitted(true);
+    if (!blocked && !save.isPending && Object.keys(invalid).length === 0)
+      save.mutate(undefined, { onSuccess: onDone }); // a save that ends after the user left must not navigate again
+  };
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <Icon
+          className="size-10 shrink-0"
+          style={{ color: accentColor(schema.color) ?? 'var(--muted-foreground)' }}
+          aria-hidden
+        />
+        <div className="min-w-0">
+          <h2 className="truncate text-2xl font-semibold">
+            {t(item ? 'editItemType' : 'createItem', { itemType: label })}
+          </h2>
+          <p className="text-muted-foreground">
+            {t(item ? 'updateInfoBelow' : 'fillDetailsToAdd')}
+          </p>
+        </div>
+      </div>
+      {fields.map((f) => (
+        <FieldInput
+          key={f.key}
+          f={f}
+          value={values[f.key]}
+          error={shown(f.key)}
+          onChange={(v) => change(f.key, v)}
+        />
+      ))}
+      {/* #145: the image section (FORM-08) goes here, between the fields and the footer. */}
+      {banner && (
+        <p role="alert" className="whitespace-pre-line text-sm text-destructive">
+          {banner}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" disabled={save.isPending} onClick={onDone}>
+          {t('cancel')}
+        </Button>
+        <Button type="submit" disabled={blocked || save.isPending}>
+          {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {save.isPending ? t('saving') : t(item ? 'saveChanges' : 'create')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Create (no `itemId`) or edit screen: loads schemas (and the item and the user on edit), then the form.
+ * A missing or inactive schema (FORM-07 stays open), a missing item or one the viewer does not own (D-09)
+ * is not-found.
+ */
+export function ItemFormPage({ itemType, itemId }: { itemType: string; itemId?: string }) {
+  const { t } = useTranslation();
+  const editing = itemId !== undefined;
+  const id = Number(itemId ?? 0);
+  // NAV-06: create comes from the list, edit from the detail.
+  const parent = editing
+    ? ({ to: '/items/$itemType/$itemId', params: { itemType, itemId } } as const)
+    : ({ to: '/items/$itemType', params: { itemType } } as const);
+  const goBack = useBack(parent);
+  const schemas = useSchemas();
+  const item = useItem(itemType, id, editing);
+  const me = $api.useQuery('get', '/api/user/me', {}, { enabled: editing });
+  const schema = schemas.data?.schemas?.find((s) => s.name === itemType);
+  const missing = (item.error as Partial<ItemError> | null)?.status === 404;
+
+  const state = formState({
+    schemasLoaded: !!schemas.data,
+    schema,
+    schemasFailed: schemas.isError,
+    editing,
+    item: item.data,
+    itemMissing: missing,
+    itemFailed: item.isError,
+    me: me.data,
+    meFailed: me.isError,
+  });
+
+  let body: ReactNode;
+  if (state === 'notFound') {
+    // D-05, D-09: unknown or inactive type, missing item, or not the owner.
+    body = (
+      <div className="flex flex-col items-center gap-4 py-16 text-center">
+        <p className="text-lg font-semibold">{t('itemNotFound')}</p>
+        <Button onClick={goBack}>{t('goBack')}</Button>
+      </div>
+    );
+  } else if (state === 'failed') {
+    body = (
+      <>
+        <LoadError
+          message={t('failedToLoadItem')}
+          onRetry={() => {
+            schemas.refetch();
+            if (editing) {
+              item.refetch();
+              me.refetch();
+            }
+          }}
+        />
+        <Button variant="ghost" className="mx-auto flex" onClick={goBack}>
+          {t('goBack')}
+        </Button>
+      </>
+    );
+  } else if (state !== 'ready' || !schema) {
+    body = <Spinner />;
+  } else {
+    body = <ItemForm schema={schema} item={item.data} onDone={goBack} />;
+  }
+  const title = schema
+    ? typeName(schema.name, schema.display_name, t)
+    : schemas.data
+      ? ''
+      : t('loading');
+
+  return (
+    <Screen title={title} back={parent}>
+      {body}
+    </Screen>
+  );
+}
