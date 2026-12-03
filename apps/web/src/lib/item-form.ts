@@ -12,6 +12,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { client } from './api';
+import { applyImage, type ImageChange } from './item-image';
 import { ITEM_KEY, ITEMS_KEY, STATS_KEY } from './items';
 
 type Item = components['schemas']['ItemOut'];
@@ -119,6 +120,17 @@ export async function saveItem(schema: ItemSchema, values: Values, id?: number):
     throw new SaveError(e?.error ?? '', e?.errors); // a non-JSON error body (proxy page) has no text
   }
   return data;
+}
+
+/** D-22: saves the item first, then uploads or removes its image. `imageFailed` names the step that failed (the item is saved). */
+export async function saveItemWithImage(
+  schema: ItemSchema,
+  values: Values,
+  id: number | undefined,
+  image: ImageChange,
+) {
+  const item = await saveItem(schema, values, id);
+  return { item, imageFailed: await applyImage(schema.name, item.id, image) };
 }
 
 /** D-27: after a create or update the lists, the item detail and the hub counts reload. */

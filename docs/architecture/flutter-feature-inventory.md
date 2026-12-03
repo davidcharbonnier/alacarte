@@ -196,7 +196,7 @@ Source: `screens/items/dynamic_item_form_screen.dart`, `widgets/forms/dynamic_fo
 - M[x] W[x] FORM-05 Validation: required fields (`<label> is required`), then the field's rule: `minLength`, `maxLength`, `min`, `max`, `pattern` (regex, `Invalid format`), `options` membership. Errors show inline as the user edits. Submit only runs each field's own validator: number `min`/`max` and a required checkbox are not enforced on submit, so such values save and the API then rejects them with the generic error **(decision D-26)**. `pattern` is an unanchored partial match.
 - M[x] W[x] FORM-06 `name` and `description` are handled as ordinary schema fields; on save `name` is sent as the item name and every other field goes into `field_values`.
 - M[ ] W[ ] FORM-07 If the schema is unavailable the form degrades to Name (required) and Description (3 lines).
-- M[x] W[ ] FORM-08 Image section under the fields (section 12).
+- M[x] W[x] FORM-08 Image section under the fields (section 12).
 - M[x] W[x] FORM-09 Footer bar with `Cancel` (→ item list) and `create` / `saveChanges`. While saving, Flutter replaces the whole screen with a spinner page (the in-form overlay never shows). Mobile: Cancel and a successful save both pop to the previous screen (list on create, detail on edit); the button shows the spinner while saving, the form stays mounted.
 - M[x] W[x] FORM-10 Create: `POST /api/items/:type`; edit: `PUT /api/items/:type/:id`. On error a banner shows the message and the user stays on the screen, but the form is rebuilt from the original item (empty on create), so typed input is lost **(decision D-21)**. Success: green `Item created successfully!` / `Item updated successfully!` snackbar and pop. Mobile: a field-level API error shows under its field, any other message in a banner above the footer, and the typed input stays (D-21).
 - M[x] W[x] FORM-11 Update replaces the item in the cached list in place. Create only resets the page counters and does not reload the list, so the new item shows after pull-to-refresh and hub counts stay stale **(decision D-27)**. Mobile: create and update invalidate every cached list, the item and the hub type counts, so lists refetch instead of patching one row (D-27).
@@ -208,16 +208,16 @@ Source: `screens/items/dynamic_item_form_screen.dart`, `widgets/forms/dynamic_fo
 
 Source: `widgets/items/item_image_picker.dart`, `widgets/items/item_image.dart`, `services/image_service.dart`, [`docs/features/image-upload.md`](../features/image-upload.md).
 
-- M[x] W[ ] IMG-01 Image field on the item form labeled `imageLabel` with an `optional` tag and a 200 px square preview (existing image, newly chosen image, or typed placeholder tinted with the type color).
-- M[x] W[ ] IMG-02 `addImage` / `changeImage` button opens a source dialog (`selectImageSource`): `gallery` or `camera`. [M] both. [W] file picker, camera optional.
-- M[x] W[ ] IMG-03 Picked images are downscaled to at most 1920×1920 with JPEG quality 85 before upload.
-- M[x] W[ ] IMG-04 `removeImage` (only when an image exists) asks `removeImageConfirmation`; confirming clears the preview. The deletion is applied on save, not immediately.
-- M[x] W[ ] IMG-05 Save order in Flutter: (1) edit mode with the image removed → `DELETE /api/items/:type/:id/image` before the item is saved (result ignored, success is status 200 exactly); (2) create or update the item; (3) upload a chosen image via `POST /api/items/:type/:id/image` as multipart field `image` (success is status 200 exactly), response `{image_url}`. If the item save then fails, the old image is already gone **(decision D-22)**. Mobile: item first, then the upload or `DELETE`; an image failure is reported (D-22).
-- M[x] W[ ] IMG-06 Upload failure after a successful item save keeps the item and shows an orange `Item saved, but image upload failed` snackbar (the user is not blocked). Mobile: an error toast (the toast has no warning kind), the form then closes; retry from edit.
-- M[x] W[ ] IMG-07 After a successful upload or removal the local image cache entry for the old URL is evicted and the item is reloaded. Mobile: no eviction; each upload gets a new UUID URL and `ITEM_KEY` and the lists are invalidated after the image step.
+- M[x] W[x] IMG-01 Image field on the item form labeled `imageLabel` with an `optional` tag and a 200 px square preview (existing image, newly chosen image, or typed placeholder tinted with the type color).
+- M[x] W[x] IMG-02 `addImage` / `changeImage` button opens a source dialog (`selectImageSource`): `gallery` or `camera`. [M] both. [W] file picker, camera optional.
+- M[x] W[x] IMG-03 Picked images are downscaled to at most 1920×1920 with JPEG quality 85 before upload.
+- M[x] W[x] IMG-04 `removeImage` (only when an image exists) asks `removeImageConfirmation`; confirming clears the preview. The deletion is applied on save, not immediately.
+- M[x] W[x] IMG-05 Save order in Flutter: (1) edit mode with the image removed → `DELETE /api/items/:type/:id/image` before the item is saved (result ignored, success is status 200 exactly); (2) create or update the item; (3) upload a chosen image via `POST /api/items/:type/:id/image` as multipart field `image` (success is status 200 exactly), response `{image_url}`. If the item save then fails, the old image is already gone **(decision D-22)**. Mobile and web: item first, then the upload or `DELETE`; an image failure is reported (D-22).
+- M[x] W[x] IMG-06 Upload failure after a successful item save keeps the item and shows an orange `Item saved, but image upload failed` snackbar (the user is not blocked). Mobile: an error toast (the toast has no warning kind), the form then closes; retry from edit. Web: a warning toast, the form then closes; retry from edit.
+- M[x] W[x] IMG-07 After a successful upload or removal the local image cache entry for the old URL is evicted and the item is reloaded. Mobile: no eviction; each upload gets a new UUID URL and `ITEM_KEY` and the lists are invalidated after the image step.
 - M[x] W[ ] IMG-08 List images use a disk-cached network image with a loading placeholder and fall back to the typed icon on error. Detail view caches up to 1200 px high.
 - M[x] W[ ] IMG-09 Images are served from `image_url` on the item; the new API/storage (S3-compatible) can change the URL shape, but the client must treat the URL as opaque.
-- [ ] IMG-10 [W] The Flutter picker uses a file path API that does not work on web **(decision D-07)**.
+- [x] IMG-10 [W] The Flutter picker uses a file path API that does not work on web **(decision D-07)**.
 - M[ ] W[ ] IMG-11 EXIF orientation handling and server-side resize are API responsibilities in the new stack (plan 3.5); the client must display uploaded images upright.
 
 ## 13. Ratings
