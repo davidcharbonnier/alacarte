@@ -105,6 +105,7 @@ jobs:
     - name: Clippy, test
       env:
         SQLX_OFFLINE: "true"
+        DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
       run: pnpm turbo run lint test --filter=@alacarte/api
     - name: OpenAPI spec and generated types are up to date
       run: |

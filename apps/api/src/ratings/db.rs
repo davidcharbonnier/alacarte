@@ -151,7 +151,8 @@ pub async fn update(
     .await
 }
 
-/// Soft delete, like GORM (the row keeps `(user_id, item_id)` taken), and the shares go with it.
+/// Soft delete, like GORM, and the shares go with it. The partial unique index frees the
+/// `(user_id, item_id)` slot (#179).
 pub async fn delete(pool: &PgPool, id: i64, author: i64) -> sqlx::Result<()> {
     let mut tx = pool.begin().await?;
     sqlx::query(

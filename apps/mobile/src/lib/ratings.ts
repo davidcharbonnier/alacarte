@@ -78,7 +78,7 @@ export class RatingError extends Error {
   }
 
   /**
-   * The API soft-deletes ratings but keeps the unique (user_id, item_id) index, so re-rating an
+   * Go API only (fixed in the Rust API, #179): it soft-deletes ratings but keeps the unique (user_id, item_id) index, so re-rating an
    * item after deleting its rating answers 400 `... duplicate key ... (SQLSTATE 23505)`.
    */
   get duplicate() {
