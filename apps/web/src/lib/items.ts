@@ -6,9 +6,11 @@ import { isSetupRequired } from './auth/gate';
 
 type ItemPage = components['schemas']['ItemPage'];
 
-// Query key prefixes of the item mutations (D-27): a create or update invalidates all three.
+// Query key prefixes (openapi-react-query keys) that item (D-27) and rating (D-28) mutations invalidate.
 export const ITEMS_KEY = ['get', '/api/items/{type}'] as const;
 export const ITEM_KEY = ['get', '/api/items/{type}/{id}'] as const;
+export const COMMUNITY_KEY = ['get', '/api/stats/community/{id}'] as const;
+export const VIEWER_RATINGS_KEY = ['get', '/api/rating/viewer/{id}'] as const;
 /** Hub type counts (HOME-03). */
 export const STATS_KEY = ['get', '/api/stats/type/{type}'] as const;
 

@@ -24,3 +24,14 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
     </div>
   );
 }
+
+/** Not-found panel (item, rating, or a type that is unknown or inactive) with a go-back button. */
+export function NotFoundPanel({ message, onBack }: { message: string; onBack: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col items-center gap-4 py-16 text-center">
+      <p className="text-lg font-semibold">{message}</p>
+      <Button onClick={onBack}>{t('goBack')}</Button>
+    </div>
+  );
+}
