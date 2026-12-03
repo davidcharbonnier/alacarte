@@ -9,12 +9,12 @@ import { Icon } from '../components/icon';
 import { Screen } from '../components/screen';
 import { $api } from '../lib/api';
 import { materialIconName } from '../lib/icons';
+import { STATS_KEY } from '../lib/items';
 import { activeSchemas, type SchemaSummary, schemaColor } from '../lib/schemas';
 import { radii, spacing, useTheme } from '../theme';
 
 const MINUTE = 60 * 1000;
 // Type counts are refetched on every hub visit and after mutations (HOME-03, D-27).
-const STATS_KEY = ['get', '/api/stats/type/{type}'] as const;
 
 // Missing stats (loading or failed) show 0 (HOME-03).
 function TypeCard({ schema }: { schema: SchemaSummary }) {

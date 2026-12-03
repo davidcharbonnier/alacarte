@@ -189,20 +189,20 @@ Source: `screens/items/item_detail_screen.dart`, `widgets/items/*`, `models/dyna
 
 Source: `screens/items/dynamic_item_form_screen.dart`, `widgets/forms/dynamic_form.dart`, `models/schema_field.dart`, `models/validation_rule.dart`.
 
-- M[ ] W[ ] FORM-01 One screen for create and edit, driven by the schema. Title `Create <type>` / `Edit <type>` with the schema icon and color and a subtitle (`Fill in the details below` / `Update information below`). Localize (**D-08**).
-- M[ ] W[ ] FORM-02 Edit mode loads the item first (spinner, then error state with `Go Back` on failure).
-- M[ ] W[ ] FORM-03 Fields render in `order`. Field types: `text` (single line), `textarea` (4 lines), `number` (decimal keyboard, stored as a number, `Please enter a valid number` on bad input), `select` and `enum` (dropdown of `options`; value outside the options shows empty), `checkbox` (defaults to false). Unknown types fall back to text.
-- M[ ] W[ ] FORM-04 Options can arrive as strings or as objects with `value`/`label` (value preferred); both must parse.
-- M[ ] W[ ] FORM-05 Validation: required fields (`<label> is required`), then the field's rule: `minLength`, `maxLength`, `min`, `max`, `pattern` (regex, `Invalid format`), `options` membership. Errors show inline as the user edits. Submit only runs each field's own validator: number `min`/`max` and a required checkbox are not enforced on submit, so such values save and the API then rejects them with the generic error **(decision D-26)**. `pattern` is an unanchored partial match.
-- M[ ] W[ ] FORM-06 `name` and `description` are handled as ordinary schema fields; on save `name` is sent as the item name and every other field goes into `field_values`.
+- M[x] W[ ] FORM-01 One screen for create and edit, driven by the schema. Title `Create <type>` / `Edit <type>` with the schema icon and color and a subtitle (`Fill in the details below` / `Update information below`). Localize (**D-08**).
+- M[x] W[ ] FORM-02 Edit mode loads the item first (spinner, then error state with `Go Back` on failure).
+- M[x] W[ ] FORM-03 Fields render in `order`. Field types: `text` (single line), `textarea` (4 lines), `number` (decimal keyboard, stored as a number, `Please enter a valid number` on bad input), `select` and `enum` (dropdown of `options`; value outside the options shows empty), `checkbox` (defaults to false). Unknown types fall back to text.
+- M[x] W[ ] FORM-04 Options can arrive as strings or as objects with `value`/`label` (value preferred); both must parse.
+- M[x] W[ ] FORM-05 Validation: required fields (`<label> is required`), then the field's rule: `minLength`, `maxLength`, `min`, `max`, `pattern` (regex, `Invalid format`), `options` membership. Errors show inline as the user edits. Submit only runs each field's own validator: number `min`/`max` and a required checkbox are not enforced on submit, so such values save and the API then rejects them with the generic error **(decision D-26)**. `pattern` is an unanchored partial match.
+- M[x] W[ ] FORM-06 `name` and `description` are handled as ordinary schema fields; on save `name` is sent as the item name and every other field goes into `field_values`.
 - M[ ] W[ ] FORM-07 If the schema is unavailable the form degrades to Name (required) and Description (3 lines).
 - M[ ] W[ ] FORM-08 Image section under the fields (section 12).
-- M[ ] W[ ] FORM-09 Footer bar with `Cancel` (→ item list) and `create` / `saveChanges`. While saving, Flutter replaces the whole screen with a spinner page (the in-form overlay never shows).
-- M[ ] W[ ] FORM-10 Create: `POST /api/items/:type`; edit: `PUT /api/items/:type/:id`. On error a banner shows the message and the user stays on the screen, but the form is rebuilt from the original item (empty on create), so typed input is lost **(decision D-21)**. Success: green `Item created successfully!` / `Item updated successfully!` snackbar and pop.
-- M[ ] W[ ] FORM-11 Update replaces the item in the cached list in place. Create only resets the page counters and does not reload the list, so the new item shows after pull-to-refresh and hub counts stay stale **(decision D-27)**.
-- M[ ] W[ ] FORM-12 Schema `unique_fields` and other cross-field rules are enforced by the API; the client only surfaces the returned message (see D-19 for which message reaches the user).
-- M[ ] W[ ] FORM-13 There is no UI to delete an item (the Flutter service method exists but nothing calls it).
-- M[ ] W[ ] FORM-14 Schema groups (`group`) are parsed by Flutter but not rendered; fields appear in a single flat list.
+- M[x] W[ ] FORM-09 Footer bar with `Cancel` (→ item list) and `create` / `saveChanges`. While saving, Flutter replaces the whole screen with a spinner page (the in-form overlay never shows). Mobile: Cancel and a successful save both pop to the previous screen (list on create, detail on edit); the button shows the spinner while saving, the form stays mounted.
+- M[x] W[ ] FORM-10 Create: `POST /api/items/:type`; edit: `PUT /api/items/:type/:id`. On error a banner shows the message and the user stays on the screen, but the form is rebuilt from the original item (empty on create), so typed input is lost **(decision D-21)**. Success: green `Item created successfully!` / `Item updated successfully!` snackbar and pop. Mobile: a field-level API error shows under its field, any other message in a banner above the footer, and the typed input stays (D-21).
+- M[x] W[ ] FORM-11 Update replaces the item in the cached list in place. Create only resets the page counters and does not reload the list, so the new item shows after pull-to-refresh and hub counts stay stale **(decision D-27)**. Mobile: create and update invalidate every cached list, the item and the hub type counts, so lists refetch instead of patching one row (D-27).
+- M[x] W[ ] FORM-12 Schema `unique_fields` and other cross-field rules are enforced by the API; the client only surfaces the returned message (see D-19 for which message reaches the user).
+- M[x] W[ ] FORM-13 There is no UI to delete an item (the Flutter service method exists but nothing calls it).
+- M[x] W[ ] FORM-14 Schema groups (`group`) are parsed by Flutter but not rendered; fields appear in a single flat list.
 
 ## 12. Images
 
@@ -302,7 +302,7 @@ Source: `services/schema_service.dart`, `services/rating_service.dart`, `service
 - M[ ] W[ ] CACHE-01 Schemas: in-memory 5-minute cache; pull-to-refresh and item-list refresh bypass it.
 - M[ ] W[ ] CACHE-02 User ratings (viewer list): in-memory 5-minute cache, cleared after create, update and delete.
 - M[x] W[x] CACHE-03 Community stats: one request per item ID, issued in parallel for the visible items, cached 5 minutes per item, cleared per item on rating mutation and fully on list pull-to-refresh. A failed request leaves that item without stats. (The new API may offer a batch endpoint; the visible behavior stays the same.) Mobile: per-item clear on rating mutation is #131 (`COMMUNITY_KEY`).
-- M[x] W[x] CACHE-04 Item lists, pagination state, search and filters are kept per type in memory for the session; the load-once flag is a single boolean for all types, so after the first type loads, opening another type loads nothing until pull-to-refresh **(decision D-27)**. Mobile: lists and pagination per type via the Query key; search and filters per type are #128, reload after create is #130.
+- M[x] W[x] CACHE-04 Item lists, pagination state, search and filters are kept per type in memory for the session; the load-once flag is a single boolean for all types, so after the first type loads, opening another type loads nothing until pull-to-refresh **(decision D-27)**. Mobile: lists and pagination per type via the Query key; search and filters per type are #128.
 - M[x] W[x] CACHE-05 Request timeout 30 s (connect, send, receive). Default page size 20.
 - M[ ] W[ ] CACHE-06 Error mapping to user messages: timeouts → timeout message, connection errors and unknown transport errors → network message, HTTP errors → the response `message` field or `Server error occurred`; the Go API mostly answers with `error`, so the generic text usually shows **(decision D-19)**.
 - M[ ] W[ ] CACHE-07 The ETag from the schema list is stored but never sent back (no conditional requests). Not required for parity.

@@ -123,7 +123,8 @@ describe('route guards (NAV-02)', () => {
   it('matches create before the item id (NAV-03)', async () => {
     setAuth({ token: 't' });
     await mount('/items/cheese/create');
-    expect(await screen.findByText(i18n.t('createItem', { itemType: 'cheese' }))).toBeTruthy();
+    // The form screen, not the detail (its spinner is `item-spinner`): schemas are still loading.
+    expect(await screen.findByTestId('form-spinner')).toBeTruthy();
   });
 });
 

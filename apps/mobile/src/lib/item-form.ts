@@ -1,0 +1,98 @@
+import {
+  formFields,
+  type ItemSchema,
+  initialValues,
+  type Mode,
+  toPayload,
+  type ValidationError,
+  validateField,
+} from '@alacarte/domain';
+import type { QueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import { client } from './api';
+import { ITEM_KEY, ITEMS_KEY, type Item, STATS_KEY } from './items';
+
+type Values = Record<string, unknown>;
+
+/** Form state of an item (edit) or a blank one (create). A select value outside its options shows empty (FORM-03). */
+export function startValues(schema: ItemSchema, item?: Item): Values {
+  const fields = formFields(schema);
+  const values = initialValues(fields, item);
+  for (const f of fields) {
+    const v = values[f.key];
+    if (f.input === 'select' && !f.options.some((o) => o.value === v)) values[f.key] = '';
+  }
+  return values;
+}
+
+/** Localized message of a validation error, from the client engine or the API (FORM-05). */
+export function errorMessage(e: ValidationError, t: TFunction): string {
+  const d = e.details ?? {};
+  switch (e.code) {
+    case 'required':
+      return e.label ? t('validationRequired', { label: e.label }) : e.message;
+    case 'min_length':
+      return t('validationMinLength', { count: Number(d.min) });
+    case 'max_length':
+      return t('validationMaxLength', { count: Number(d.max) });
+    case 'min_value':
+      return t('validationMinValue', { value: String(d.min) });
+    case 'max_value':
+      return t('validationMaxValue', { value: String(d.max) });
+    case 'pattern':
+      return t('validationPattern');
+    case 'type_mismatch':
+      return d.expected === 'number' ? t('validationNumber') : e.message;
+    case 'invalid_option':
+      return t('validationOptions', { options: (d.allowed as string[] | undefined)?.join(', ') });
+    default:
+      return e.message;
+  }
+}
+
+/** First error message per field key, with the engine the API runs (D-26: submit is blocked on any of them). */
+export function fieldErrors(
+  schema: ItemSchema,
+  mode: Mode,
+  values: Values,
+  t: TFunction,
+): Record<string, string> {
+  const payload = toPayload(formFields(schema), values);
+  const errors: Record<string, string> = {};
+  for (const f of schema.fields) {
+    const [e] = validateField(f, payload[f.key], mode);
+    if (e) errors[f.key] = errorMessage(e, t);
+  }
+  return errors;
+}
+
+/** A failed save: the API message, and its per-field errors for a `validation_failed` 400. */
+export class SaveError extends Error {
+  constructor(
+    message: string,
+    readonly errors: ValidationError[] = [],
+  ) {
+    super(message);
+  }
+}
+
+/** Create (`id` undefined, POST) or update (PUT) an item from the form values. */
+export async function saveItem(schema: ItemSchema, values: Values, id?: number): Promise<Item> {
+  const body = toPayload(formFields(schema), values);
+  const path = { type: schema.name };
+  const { data, error, response } = id
+    ? await client.PUT('/api/items/{type}/{id}', { params: { path: { ...path, id } }, body })
+    : await client.POST('/api/items/{type}', { params: { path }, body });
+  if (!data) {
+    const e = error as { error?: string; errors?: ValidationError[] } | undefined;
+    throw new SaveError(e?.error ?? `item ${response.status}`, e?.errors);
+  }
+  return data;
+}
+
+/** D-27: after a create or update the lists, the item detail and the hub counts reload. */
+export function invalidateItems(queryClient: QueryClient) {
+  return Promise.all(
+    [ITEMS_KEY, ITEM_KEY, STATS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
+}
