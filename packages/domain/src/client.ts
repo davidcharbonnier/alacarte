@@ -79,8 +79,8 @@ export function filterChips(fields: SchemaField[], labels: Record<string, string
 }
 
 export type RatingBadges = {
-  /** LIST-10: the user's own grade, `text` to one decimal. */
-  personal?: { grade: number; text: string };
+  /** LIST-10: the user's own grade (apps format it with `formatGrade`). */
+  personal?: { grade: number };
   /** LIST-10: ratings by others that are visible to the user. */
   recommendation?: { count: number };
   /** LIST-09: `count` 0 means nobody rated (`text` `'0'`, grey badge); else `text` is `avg (count)`. */
@@ -102,7 +102,7 @@ export function ratingBadges(
   const count = stats?.total_ratings ?? 0;
   const average = count > 0 ? (stats?.average_rating ?? 0) : 0;
   return {
-    ...(mine && { personal: { grade: mine.grade, text: mine.grade.toFixed(1) } }),
+    ...(mine && { personal: { grade: mine.grade } }),
     ...(others.length > 0 && { recommendation: { count: others.length } }),
     community: { average, count, text: count > 0 ? `${average.toFixed(1)} (${count})` : '0' },
   };
@@ -127,9 +127,49 @@ export function shareDiff(original: number[], selected: number[]) {
   };
 }
 
+export type ShareDiff = ReturnType<typeof shareDiff>;
+
+/**
+ * #133/#148: a current viewer who is not in the shareable list (not discoverable, never shared
+ * with the user) is added, so the share dialog can still show and remove them. The author is never added.
+ */
+export function withViewers<U extends Names & { ID: number }>(
+  users: U[],
+  viewers: U[],
+  myId: number,
+): U[] {
+  const known = new Set(users.map((u) => u.ID));
+  const missing = viewers.filter((v) => v.ID !== myId && !known.has(v.ID));
+  return mergeShareableUsers({ previous_connections: missing, discoverable: users });
+}
+
+/**
+ * SHARE-08, D-23: share first, then hide; the first failure aborts the rest (nothing runs after a
+ * rejected call) and is thrown to the caller.
+ */
+export async function applyShare(
+  diff: ShareDiff,
+  share: (ids: number[]) => Promise<unknown>,
+  hide: (ids: number[]) => Promise<unknown>,
+) {
+  if (diff.share.length > 0) await share(diff.share);
+  if (diff.hide.length > 0) await hide(diff.hide);
+}
+
+/** SHARE-09: the success toast key and its count for what the diff did; the app localizes it. */
+export function shareToast(diff: ShareDiff) {
+  if (diff.share.length > 0 && diff.hide.length > 0) return { key: 'sharingPreferencesUpdated' };
+  if (diff.hide.length > 0) return { key: 'ratingUnsharedFromUsers', count: diff.hide.length };
+  return { key: 'shareRatingSuccess' };
+}
+
 type Viewer = UserRef & { display_name?: string; full_name?: string; avatar?: string };
 const othersOf = <V extends UserRef>(r: { viewers?: V[] }, userId: number) =>
   (r.viewers ?? []).filter((v) => idOf(v) != null && idOf(v) !== userId);
+
+/** PRIV-08: how many viewers other than the author a rating has; a viewer without an id is skipped. */
+export const otherViewerCount = (r: { viewers?: UserRef[] }, userId: number) =>
+  othersOf(r, userId).length;
 
 /** PRIV-07: the user's own ratings with a viewer other than the author, sorted by item name (case and diacritics ignored). */
 export function sharedRatings<

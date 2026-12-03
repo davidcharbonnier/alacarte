@@ -50,9 +50,10 @@ Pure helpers shared by web and mobile (`src/client.ts`), behaviour from the feat
 - `suggestedDisplayName(fullName)` (PROF-03): `First L.` for two or more words, else the single word, `''` when blank
 - `initials({display_name, full_name})` (BAR-01): first letters of the first and last word of the display name, full name when it is blank
 - `filterOptions(field)` and `filterChips(fields, labels?)` (FIL-04): options sorted by label ignoring case and diacritics; one chip per `select`/`enum` field with options, labelled by `labels[key]`, then the schema label, then the key (D-11)
-- `ratingBadges(ratings, itemId, userId, stats?)` (LIST-09/10): `personal` (own grade, one decimal), `recommendation` (ratings by others that list the user as a viewer) and `community` (`avg (count)`, or `0` with `count: 0`)
+- `ratingBadges(ratings, itemId, userId, stats?)` (LIST-09/10): `personal` (own `grade`; apps format it with `formatGrade`), `recommendation` (ratings by others that list the user as a viewer) and `community` (`avg (count)`, or `0` with `count: 0`)
 - `mergeShareableUsers({previous_connections, discoverable})` (SHARE-03): previous connections first, then discoverable, sorted by display name (full name fallback) ignoring case
-- `shareDiff(original, selected)` (SHARE-08): `{share, hide}` user ids; the app calls share first, then hide
+- `shareDiff(original, selected)` (SHARE-08): `{share, hide}` user ids; `applyShare(diff, share, hide)` runs share first, then hide, and the first failure aborts the rest and is thrown (D-23); `shareToast(diff)` (SHARE-09) returns the toast key (and `count` for a hide-only change) for the app to localize; `withViewers(users, viewers, myId)` adds current viewers (minus the author) missing from the shareable users to the merged list (#133/#148)
 - `privacySummary(ratings, userId)` (PRIV-02): `{sharedRatings, recipients}` over the user's own ratings with a viewer other than the author; recipients are counted by user id, so two users with one display name count twice
+- `otherViewerCount(rating, userId)` (PRIV-08): viewers other than the author, those without an id skipped
 - `sharedRatings(ratings, userId)` (PRIV-07): the user's own ratings with a viewer other than the author, sorted by `item.name` ignoring case and diacritics
 - `sharedRecipients(ratings, userId)` (PRIV-06): `{id, name, avatar, count}` per distinct recipient (by user id, read from the ratings' viewers so a non-discoverable recipient is included), `count` = shared ratings they see, sorted by name

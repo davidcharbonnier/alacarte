@@ -1,9 +1,9 @@
 import type { components } from '@alacarte/api-client';
-import { shareDiff } from '@alacarte/domain';
+import { shareDiff, shareToast, withViewers } from '@alacarte/domain';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { shareToast, useShareableUsers, useShareRating, withViewers } from '../lib/share';
+import { useShareableUsers, useShareRating } from '../lib/share';
 import { spacing, useTheme } from '../theme';
 import { Avatar } from './avatar';
 import { Button } from './button';

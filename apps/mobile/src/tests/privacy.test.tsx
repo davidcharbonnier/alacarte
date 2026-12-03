@@ -139,11 +139,13 @@ describe('privacy screen (PRIV-01..10)', () => {
     );
   });
 
-  it('disables the share buttons while a bulk call runs', async () => {
+  it('keeps the bulk rows as buttons, disabled and busy, while a bulk call runs', async () => {
     mockPut.mockReturnValue(new Promise(() => {})); // never settles; the press must not be awaited
     await fireEvent.press(screen.getByText(t('makeAllRatingsPrivate')));
     void fireEvent.press(screen.getAllByText(t('makeAllRatingsPrivate')).at(-1) as never);
     await waitFor(() => expect(manage('Comté').props.accessibilityState.disabled).toBe(true));
+    const row = screen.getByRole('button', { name: new RegExp(t('removePersonFromAllShares')) });
+    expect(row.props.accessibilityState).toEqual({ disabled: true, busy: true });
   });
 
   it('keeps the privacy failure toast generic (PRIV-05)', async () => {

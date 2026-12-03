@@ -111,9 +111,7 @@ describe('ItemCard (LIST-08)', () => {
 describe('MyListBadges (LIST-10)', () => {
   it('shows the own grade in the personal colour and the recommendation count in green', async () => {
     const out = await html(
-      <MyListBadges
-        badges={{ personal: { grade: 4, text: '4.0' }, recommendation: { count: 2 } }}
-      />,
+      <MyListBadges badges={{ personal: { grade: 4 }, recommendation: { count: 2 } }} />,
     );
     expect(out).toContain('4.0');
     expect(out).toContain('text-personal');
@@ -122,9 +120,7 @@ describe('MyListBadges (LIST-10)', () => {
   });
   it('uses the French decimal comma and a singular tooltip for one recommendation (I18N-09)', async () => {
     const out = await html(
-      <MyListBadges
-        badges={{ personal: { grade: 4.5, text: '4.5' }, recommendation: { count: 1 } }}
-      />,
+      <MyListBadges badges={{ personal: { grade: 4.5 }, recommendation: { count: 1 } }} />,
       'fr',
     );
     expect(out).toContain('4,5');

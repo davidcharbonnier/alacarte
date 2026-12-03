@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { initials, shareDiff } from '@alacarte/domain';
+import { initials, type ShareDiff, shareDiff, shareToast, withViewers } from '@alacarte/domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { Button } from '@alacarte/ui/components/button';
 import { Checkbox } from '@alacarte/ui/components/checkbox';
@@ -16,14 +16,7 @@ import { toast } from '@alacarte/ui/components/sonner';
 import { CircleAlert, Share2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  currentViewers,
-  type ShareDiff,
-  shareToast,
-  useShareableUsers,
-  useShareRating,
-  withViewers,
-} from '../lib/share';
+import { currentViewers, useShareableUsers, useShareRating } from '../lib/share';
 import { Spinner, StatePanel } from './status';
 
 type Rating = components['schemas']['Rating'];

@@ -1,4 +1,10 @@
-import { initials, privacySummary, sharedRatings, sharedRecipients } from '@alacarte/domain';
+import {
+  initials,
+  otherViewerCount,
+  privacySummary,
+  sharedRatings,
+  sharedRecipients,
+} from '@alacarte/domain';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,7 +97,9 @@ export function PrivacyPage() {
   const schemas = useSchemas();
   const { discoverable, makeAllPrivate, unshareUser } = usePrivacyActions();
   const [dialog, setDialog] = useState<'private' | 'people' | null>(null);
+  // `removing` keeps the person after the confirm closes, so the name does not flip while it fades out.
   const [removing, setRemoving] = useState<Recipient | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
   const [type, setType] = useState<number | null>(null);
   const busy = makeAllPrivate.isPending || unshareUser.isPending;
   const screen = (body: ReactNode) => (
@@ -227,7 +235,7 @@ export function PrivacyPage() {
             )}
             {shown.map((r) => {
               const name = r.item.name || `${t('item')} #${r.item_id}`;
-              const count = (r.viewers ?? []).filter((v) => v.ID !== userId).length;
+              const count = otherViewerCount(r, userId);
               const kind = nameOf(r.item.schema_id);
               return (
                 <Card key={r.ID}>
@@ -301,6 +309,7 @@ export function PrivacyPage() {
                       onClick={() => {
                         setDialog(null);
                         setRemoving(p);
+                        setRemoveOpen(true);
                       }}
                     >
                       <Avatar aria-hidden className="size-9 bg-secondary">
@@ -327,7 +336,7 @@ export function PrivacyPage() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
+      <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('removeUserFromShares')}</AlertDialogTitle>
