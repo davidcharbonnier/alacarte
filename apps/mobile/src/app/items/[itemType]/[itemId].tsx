@@ -1,3 +1,4 @@
+import { typeName } from '@alacarte/domain';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
@@ -8,6 +9,7 @@ import { StatePanel } from '../../../components/state-panel';
 import { $api } from '../../../lib/api';
 import { STALE_TIME } from '../../../lib/items';
 import { useViewerRatings } from '../../../lib/ratings';
+import { cause } from '../../../lib/request-error';
 import { useItem } from '../../../lib/use-item';
 import { spacing, useTheme } from '../../../theme';
 
@@ -35,6 +37,7 @@ function Detail({ type, id }: { type: string; id: number }) {
         error
         icon="error-outline"
         title={t('failedToLoadItem')}
+        message={cause(t, schemas.error, item.error, meQuery.error, ratings.error)}
         action={{
           label: t('retry'),
           onPress: () => {
@@ -63,7 +66,10 @@ function Detail({ type, id }: { type: string; id: number }) {
         title={t('itemNotFound')}
         action={{
           label: t('goBack'),
-          onPress: () => (router.canGoBack() ? router.back() : router.replace('/home')),
+          onPress: () =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace({ pathname: '/items/[itemType]', params: { itemType: type } }),
         }}
       />
     );
@@ -74,7 +80,13 @@ function Detail({ type, id }: { type: string; id: number }) {
   return (
     <Screen fullBleed>
       <Stack.Screen
-        options={{ title: schema?.display_name ?? (schemas.data ? '' : t('loading')) }}
+        options={{
+          title: schema
+            ? typeName(schema.name, schema.display_name, t)
+            : schemas.data
+              ? ''
+              : t('loading'),
+        }}
       />
       {body}
     </Screen>

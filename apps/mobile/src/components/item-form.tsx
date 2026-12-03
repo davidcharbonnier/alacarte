@@ -1,5 +1,5 @@
 import type { FormField } from '@alacarte/domain';
-import { formFields } from '@alacarte/domain';
+import { formFields, typeName } from '@alacarte/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,6 +15,7 @@ import {
 } from '../lib/item-form';
 import type { ImageChange } from '../lib/item-image';
 import type { Item } from '../lib/items';
+import { failureMessage } from '../lib/request-error';
 import { type SchemaSummary, schemaColor } from '../lib/schemas';
 import { spacing, useTheme } from '../theme';
 import { Button } from './button';
@@ -35,6 +36,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   const toast = useToast();
   const queryClient = useQueryClient();
   const mode = item ? 'update' : 'create';
+  const itemType = typeName(schema.name, schema.display_name, t);
   const fields = formFields(schema);
   const [values, setValues] = useState(() => startValues(schema, item));
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -53,15 +55,14 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
       await invalidateItems(queryClient);
       if (imageFailed)
         toast.error(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
-      else
-        toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: schema.display_name }));
+      else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType }));
     },
     onError: (e) => {
       const failure = saveFailure(
         e,
         fields,
         t,
-        t(item ? 'couldNotUpdateItem' : 'couldNotCreateItem', { itemType: schema.display_name }),
+        failureMessage(t, e, item ? 'couldNotUpdateItem' : 'couldNotCreateItem', { itemType }),
       );
       setApiErrors(failure.fields);
       setBanner(failure.banner);
@@ -148,9 +149,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
               accessibilityRole="header"
               style={{ color: theme.foreground, fontSize: 24, fontWeight: '600' }}
             >
-              {item
-                ? t('editItemType', { itemType: schema.display_name })
-                : t('createItem', { itemType: schema.display_name })}
+              {item ? t('editItemType', { itemType }) : t('createItem', { itemType })}
             </Text>
             <Text style={{ color: theme.mutedForeground }}>
               {item ? t('updateInfoBelow') : t('fillDetailsToAdd')}

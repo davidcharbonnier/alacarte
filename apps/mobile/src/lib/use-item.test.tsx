@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { failureKey } from './request-error';
 import { useItem } from './use-item';
 
 const mockGet = jest.fn();
@@ -33,5 +34,6 @@ describe('useItem', () => {
     mockGet.mockResolvedValue({ error: { error: 'boom' }, response: { status: 500 } });
     const { result } = await renderHook(() => useItem('cheese', 7), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(failureKey(result.current.error, 'own')).toBe('serverError'); // CACHE-06: the cause line of the panels
   });
 });

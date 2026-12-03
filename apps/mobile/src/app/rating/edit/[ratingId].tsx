@@ -9,6 +9,7 @@ import { useToast } from '../../../components/toast';
 import { $api } from '../../../lib/api';
 import { STALE_TIME } from '../../../lib/items';
 import { formatGrade, useRatingMutations, useViewerRatings } from '../../../lib/ratings';
+import { cause, failureMessage } from '../../../lib/request-error';
 import { spacing, useTheme } from '../../../theme';
 
 function EditForm({ id }: { id: number }) {
@@ -19,7 +20,6 @@ function EditForm({ id }: { id: number }) {
   const { update } = useRatingMutations();
   const { userId, ratings, user, query } = useViewerRatings();
   const schemas = $api.useQuery('get', '/api/schemas', {}, { staleTime: STALE_TIME });
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   if (
     (user.isError && !user.data) ||
@@ -32,6 +32,7 @@ function EditForm({ id }: { id: number }) {
           error
           icon="error-outline"
           title={t('failedToLoadItem')}
+          message={cause(t, user.error, query.error, schemas.error)}
           action={{
             label: t('retry'),
             onPress: () => {
@@ -64,6 +65,18 @@ function EditForm({ id }: { id: number }) {
     : rating.user_id !== userId
       ? 'noPermissionToEdit'
       : null;
+  // NAV-06: pop, else the item detail (the hub when the rating or its type is unknown).
+  const goBack = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace(
+          rating && schema
+            ? {
+                pathname: '/items/[itemType]/[itemId]',
+                params: { itemType: schema.name, itemId: String(rating.item_id) },
+              }
+            : '/home',
+        );
   if (problem || !rating || !schema) {
     return (
       <Screen>
@@ -96,8 +109,8 @@ function EditForm({ id }: { id: number }) {
       onSave={async ({ grade, note }) => {
         try {
           await update.mutateAsync({ id, grade, note, item_id: rating.item_id });
-        } catch {
-          toast.error(t('couldNotUpdateRating'));
+        } catch (e) {
+          toast.error(failureMessage(t, e, 'couldNotUpdateRating'));
           return;
         }
         toast.success(t('ratingUpdated'));

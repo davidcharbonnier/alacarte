@@ -86,6 +86,37 @@ describe('display name edit (SET-05, D-13)', () => {
     expect(await screen.findByText(t('displayNameUpdated'))).toBeTruthy();
   });
 
+  it.each([
+    [
+      'a network failure',
+      () => patch.mockRejectedValue(new TypeError('Network request failed')),
+      'connectionFailedCheckNetwork',
+    ],
+    [
+      'a 5xx',
+      () => patch.mockResolvedValue({ response: { ok: false, status: 500 } }),
+      'serverError',
+    ],
+    [
+      'a 400',
+      () => patch.mockResolvedValue({ response: { ok: false, status: 400 } }),
+      'invalidDisplayName',
+    ],
+    [
+      'a 403',
+      () => patch.mockResolvedValue({ response: { ok: false, status: 403 } }),
+      'errorUpdatingDisplayName',
+    ],
+  ])('shows the mapped toast for %s (CACHE-06)', async (_n, fail, key) => {
+    get.mockResolvedValue({ data: { available: true } });
+    fail();
+    await edit();
+    await fireEvent.changeText(field(), 'Ada Byron');
+    await screen.findByText(t('displayNameAvailable'), {}, { timeout: 3000 });
+    await fireEvent.press(button(t('save')));
+    expect(await screen.findByText(t(key))).toBeTruthy();
+  });
+
   it('blocks a taken name', async () => {
     get.mockResolvedValue({ data: { available: false } });
     await edit();
@@ -133,7 +164,7 @@ describe('account', () => {
   });
 
   it('keeps the session and the dialog when deletion fails', async () => {
-    del.mockResolvedValue({ response: { ok: false } });
+    del.mockResolvedValue({ response: { ok: false, status: 400 } });
     await fireEvent.press(button(new RegExp(`^${t('deleteAccount')}`)));
     await fireEvent.changeText(screen.getByLabelText(t('displayName')), 'Ada L.');
     await fireEvent.press(button(new RegExp(`^${t('deleteAccount')}`)));
@@ -142,5 +173,14 @@ describe('account', () => {
     expect(button(new RegExp(`^${t('deleteAccount')}`)).props.accessibilityState.disabled).toBe(
       false,
     ); // retry
+  });
+
+  it('names a timeout when the deletion request is aborted (CACHE-06)', async () => {
+    del.mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+    await fireEvent.press(button(new RegExp(`^${t('deleteAccount')}`)));
+    await fireEvent.changeText(screen.getByLabelText(t('displayName')), 'Ada L.');
+    await fireEvent.press(button(new RegExp(`^${t('deleteAccount')}`)));
+    expect(await screen.findByText(t('requestTimeout'))).toBeTruthy();
+    expect(signOut).not.toHaveBeenCalled();
   });
 });

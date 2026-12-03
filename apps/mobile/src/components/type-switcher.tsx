@@ -1,4 +1,6 @@
+import { typeName } from '@alacarte/domain';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { materialIconName } from '../lib/icons';
 import { type SchemaSummary, schemaColor } from '../lib/schemas';
@@ -18,6 +20,7 @@ export function TypeSwitcher({
   schemas: SchemaSummary[];
   onSelect: (name: string) => void;
 }) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const button = useRef<View>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number; h: number } | null>(null);
@@ -61,11 +64,12 @@ export function TypeSwitcher({
             >
               {schemas.map((s) => {
                 const current = s.name === schema?.name;
+                const label = typeName(s.name, s.display_name, t);
                 return (
                   <Pressable
                     key={s.name}
                     accessibilityRole="menuitem"
-                    accessibilityLabel={s.display_name}
+                    accessibilityLabel={label}
                     accessibilityState={{ selected: current }}
                     onPress={() => {
                       close();
@@ -87,7 +91,7 @@ export function TypeSwitcher({
                         fontWeight: current ? '600' : '400',
                       }}
                     >
-                      {s.display_name}
+                      {label}
                     </Text>
                     {current && <Icon name="check" size={20} color={theme.primary} />}
                   </Pressable>

@@ -1,3 +1,4 @@
+import { typeName } from '@alacarte/domain';
 import type { InfiniteData } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -18,6 +19,7 @@ import {
   VIEWER_RATINGS_KEY,
 } from '../lib/items';
 import { useViewerRatings } from '../lib/ratings';
+import { cause } from '../lib/request-error';
 import type { SchemaSummary } from '../lib/schemas';
 import { spacing, useTheme } from '../theme';
 import { Button } from './button';
@@ -66,7 +68,14 @@ export function ItemFeed({
     staleTime: STALE_TIME,
   });
   // LIST-14: reading the viewer ratings here warms their cache on open (and badges My list).
-  const { ratings, userId, isError: ratingsError, retry: retryRatings } = useViewerRatings();
+  const {
+    ratings,
+    userId,
+    user,
+    query: ratingsQuery,
+    isError: ratingsError,
+    retry: retryRatings,
+  } = useViewerRatings();
   const items = useMemo(() => {
     const merged = mergePages(query.data?.pages);
     if (!rated) return merged;
@@ -76,11 +85,12 @@ export function ItemFeed({
       new Set(ratings.filter((r) => r.user_id === userId).map((r) => r.item_id)),
     );
   }, [query.data, rated, ratings, userId]);
-  const itemLabel = schema.display_name;
+  const itemLabel = typeName(schema.name, schema.display_name, t);
   // FIL-11: loaded rows of the matching `total` (the API count for this tab and filters).
   const total = query.data?.pages.at(-1)?.total ?? items.length;
   const showSummary = filtered && items.length > 0;
   const showRatingsError = rated && ratingsError;
+  const ratingsCause = cause(t, user.error, ratingsQuery.error);
   const create = () =>
     router.push({ pathname: '/items/[itemType]/create', params: { itemType: type } });
 
@@ -108,6 +118,7 @@ export function ItemFeed({
         error
         icon="error-outline"
         title={t('failedToLoadItems')}
+        message={cause(t, query.error)}
         action={{ label: t('retry'), onPress: () => query.refetch() }}
       />
     ) : (
@@ -169,6 +180,7 @@ export function ItemFeed({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   <Text style={{ flex: 1, color: theme.destructive }}>
                     {t('failedToLoadRatings')}
+                    {ratingsCause && `. ${ratingsCause}`}
                   </Text>
                   <Button label={t('retry')} variant="text" onPress={retryRatings} />
                 </View>

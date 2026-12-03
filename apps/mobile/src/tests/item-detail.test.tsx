@@ -7,9 +7,16 @@ import { i18n } from '../lib/i18n';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 let mockParams = { itemType: 'cheese', itemId: '7' };
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({
+    push: mockPush,
+    back: mockBack,
+    canGoBack: () => mockCanGoBack,
+    replace: mockReplace,
+  }),
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: () => null },
 }));
@@ -85,6 +92,7 @@ const rating = (ID: number, user_id: number, extra: object = {}) => ({
 
 let data: Record<string, unknown>;
 beforeEach(() => {
+  mockCanGoBack = true;
   jest.clearAllMocks();
   mockParams = { itemType: 'cheese', itemId: '7' };
   data = {
@@ -264,7 +272,7 @@ describe('item detail', () => {
 
       it('aborts on a failed share: no hide, a clear error, no server text, dialog stays', async () => {
         mockPut.mockResolvedValue({
-          response: { ok: false, status: 500 },
+          response: { ok: false, status: 400 },
           error: { error: 'pq: boom' },
         });
         await open();
@@ -341,11 +349,19 @@ describe('item detail', () => {
     });
 
     it('shows an error toast when the delete fails', async () => {
-      mockDelete.mockResolvedValue({ response: { ok: false, status: 500 } });
+      mockDelete.mockResolvedValue({ response: { ok: false, status: 400 } });
       await mount();
       await fireEvent.press(screen.getByLabelText(t('deleteRating')));
       await fireEvent.press(screen.getByText(t('delete')));
       await waitFor(() => expect(screen.getByText(t('couldNotDeleteRating'))).toBeTruthy());
+    });
+
+    it('names a timeout or a server error when the delete fails (CACHE-06)', async () => {
+      mockDelete.mockRejectedValue(Object.assign(new Error('x'), { name: 'TimeoutError' }));
+      await mount();
+      await fireEvent.press(screen.getByLabelText(t('deleteRating')));
+      await fireEvent.press(screen.getByText(t('delete')));
+      await waitFor(() => expect(screen.getByText(t('requestTimeout'))).toBeTruthy());
     });
   });
 
@@ -371,6 +387,17 @@ describe('item detail', () => {
     expect(screen.getByText(t('itemNotFound'))).toBeTruthy();
     await fireEvent.press(screen.getByText(t('goBack')));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('goes to the item list when there is nothing to go back to (NAV-06)', async () => {
+    mockCanGoBack = false;
+    mockItem.mockReturnValue({ data: null, refetch: jest.fn() });
+    await mount();
+    await fireEvent.press(screen.getByText(t('goBack')));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/items/[itemType]',
+      params: { itemType: 'cheese' },
+    });
   });
 
   it('shows not found for an unknown or inactive type (DET-11, D-05)', async () => {

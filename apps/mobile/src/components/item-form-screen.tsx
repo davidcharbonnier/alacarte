@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { $api } from '../lib/api';
 import { STALE_TIME } from '../lib/items';
+import { cause } from '../lib/request-error';
 import { useItem } from '../lib/use-item';
 import { spacing, useTheme } from '../theme';
 import { Button } from './button';
@@ -26,7 +27,10 @@ export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
     (editing && ((item.isError && item.data === undefined) || (me.isError && !me.data)));
   const loading = !schemas.data || (editing && (item.data === undefined || !me.data));
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  const goBack = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace({ pathname: '/items/[itemType]', params: { itemType: type } });
 
   let body: React.ReactNode;
   if (failed) {
@@ -36,6 +40,7 @@ export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
           error
           icon="error-outline"
           title={t('failedToLoadItem')}
+          message={cause(t, schemas.error, item.error, me.error)}
           action={{
             label: t('retry'),
             onPress: () => {

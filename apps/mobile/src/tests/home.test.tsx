@@ -48,15 +48,15 @@ describe('home hub', () => {
     });
     await mount();
     expect(screen.getByText(t('yourPreferenceLists'))).toBeTruthy();
-    expect(screen.getByText('CHEESE')).toBeTruthy();
-    expect(screen.getByText('GIN')).toBeTruthy();
+    expect(screen.getByText(t('cheese'))).toBeTruthy();
+    expect(screen.getByText(t('gin'))).toBeTruthy();
     expect(screen.queryByText('HIDDEN')).toBeNull();
     expect(screen.getAllByText(t('itemsAvailable', 12))).toHaveLength(2);
     expect(screen.getAllByText(t('inYourList', 3))).toHaveLength(2);
     expect(mockQuery).toHaveBeenCalledWith('get', '/api/stats/type/{type}', {
       params: { path: { type: 'gin' } },
     });
-    await fireEvent.press(screen.getByRole('button', { name: /GIN/ }));
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(t('gin')) }));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/items/[itemType]',
       params: { itemType: 'gin' },
@@ -82,7 +82,7 @@ describe('home hub', () => {
   it('keeps the cards when a refetch fails', async () => {
     mockApi({ data: { schemas: [schema('cheese')] }, isError: true });
     await mount();
-    expect(screen.getByText('CHEESE')).toBeTruthy();
+    expect(screen.getByText(t('cheese'))).toBeTruthy();
     expect(screen.queryByText(t('failedToLoadItemTypes'))).toBeNull();
   });
 
@@ -93,11 +93,29 @@ describe('home hub', () => {
     expect(screen.getByText(t('moreCategoriesSubtitle'))).toBeTruthy();
   });
 
-  it('pull-to-refresh refetches schemas and invalidates the counts (HOME-07)', async () => {
+  it('pull-to-refresh refetches schemas and invalidates the counts and the viewer ratings (HOME-07)', async () => {
     mockApi({ data: { schemas: [schema('cheese')] } });
     await mount();
     await act(() => screen.getByTestId('home-scroll').props.refreshControl.props.onRefresh());
     expect(mockRefetch).toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/stats/type/{type}'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/rating/viewer/{id}'] });
+  });
+
+  it('shows the localized name of a known type and display_name for any other (I18N-05, D-20)', async () => {
+    mockApi({ data: { schemas: [schema('chili-sauce'), schema('beer')] } });
+    await mount();
+    expect(screen.getByText(t('chiliSauce'))).toBeTruthy();
+    expect(screen.getByText('BEER')).toBeTruthy();
+  });
+
+  it('names the cause of a failed load (CACHE-06)', async () => {
+    mockApi({
+      data: undefined,
+      isError: true,
+      error: Object.assign(new Error('x'), { name: 'TimeoutError' }),
+    });
+    await mount();
+    expect(screen.getByText(t('requestTimeout'))).toBeTruthy();
   });
 });

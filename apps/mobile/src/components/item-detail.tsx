@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { itemDisplay, ratingBadges } from '@alacarte/domain';
+import { itemDisplay, ratingBadges, typeName } from '@alacarte/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { $api } from '../lib/api';
 import { COMMUNITY_KEY, type Item, STALE_TIME, VIEWER_RATINGS_KEY } from '../lib/items';
 import { formatGrade, useRatingMutations } from '../lib/ratings';
+import { failureMessage } from '../lib/request-error';
 import type { SchemaSummary } from '../lib/schemas';
 import { itemKey } from '../lib/use-item';
 import { radii, spacing, useTheme } from '../theme';
@@ -150,8 +151,8 @@ export function ItemDetail({
     try {
       await remove.mutateAsync({ id, item_id: item.id });
       toast.success(t('ratingDeleted'));
-    } catch {
-      toast.error(t('couldNotDeleteRating'));
+    } catch (e) {
+      toast.error(failureMessage(t, e, 'couldNotDeleteRating'));
     }
     setDeleting(false);
   }
@@ -313,7 +314,9 @@ export function ItemDetail({
                 message={t('addRatingToBuild')}
               />
               <Button
-                label={t('rateThisItem', { itemType: schema.display_name })}
+                label={t('rateThisItem', {
+                  itemType: typeName(schema.name, schema.display_name, t),
+                })}
                 onPress={() =>
                   router.push({ pathname: '/rating/create/[itemType]/[itemId]', params })
                 }

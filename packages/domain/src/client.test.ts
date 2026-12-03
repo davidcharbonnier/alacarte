@@ -16,6 +16,7 @@ import {
   sharedRecipients,
   shareToast,
   suggestedDisplayName,
+  typeName,
   withViewers,
 } from './index';
 
@@ -286,5 +287,17 @@ describe('PRIV-08 otherViewerCount', () => {
   it('counts viewers except the author and those without an id', () => {
     expect(otherViewerCount({ viewers: [{ ID: 1 }, { ID: 2 }, { id: 3 }, {}] }, 1)).toBe(2);
     expect(otherViewerCount({}, 1)).toBe(0);
+  });
+});
+
+describe('I18N-05, D-20 typeName', () => {
+  const t = (key: string) => `t:${key}`;
+  it('localizes the five known types', () => {
+    expect(typeName('cheese', 'Cheese', t)).toBe('t:cheese');
+    expect(typeName('chili-sauce', 'Chili Sauce', t)).toBe('t:chiliSauce');
+  });
+  it('keeps the display name of any other schema', () => {
+    expect(typeName('beer', 'Bière', t)).toBe('Bière');
+    expect(typeName('constructor', 'Constructor', t)).toBe('Constructor');
   });
 });

@@ -211,3 +211,18 @@ export function privacySummary(ratings: Pick<RatingLike, 'user_id' | 'viewers'>[
     recipients: sharedRecipients(ratings, userId).length,
   };
 }
+
+// D-20: the five known types use the i18n names everywhere; any other schema shows its `display_name`.
+const TYPE_NAME_KEY: Record<string, string> = {
+  cheese: 'cheese',
+  gin: 'gin',
+  wine: 'wine',
+  coffee: 'coffee',
+  'chili-sauce': 'chiliSauce',
+};
+
+/** I18N-05: localized name of an item type (`t` is the app's translate function). */
+export function typeName(name: string, displayName: string, t: (key: string) => string) {
+  const key = Object.hasOwn(TYPE_NAME_KEY, name) ? TYPE_NAME_KEY[name] : undefined;
+  return key ? t(key) : displayName;
+}

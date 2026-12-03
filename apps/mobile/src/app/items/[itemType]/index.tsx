@@ -1,3 +1,4 @@
+import { typeName } from '@alacarte/domain';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable } from 'react-native';
@@ -8,6 +9,7 @@ import { StatePanel } from '../../../components/state-panel';
 import { TypeSwitcher } from '../../../components/type-switcher';
 import { $api } from '../../../lib/api';
 import { STALE_TIME } from '../../../lib/items';
+import { cause } from '../../../lib/request-error';
 import { activeSchemas } from '../../../lib/schemas';
 import { spacing, useTheme } from '../../../theme';
 
@@ -17,7 +19,7 @@ export default function ItemList() {
   const theme = useTheme();
   const router = useRouter();
   const { itemType } = useLocalSearchParams<{ itemType: string }>();
-  const { data, isError, refetch } = $api.useQuery(
+  const { data, error, isError, refetch } = $api.useQuery(
     'get',
     '/api/schemas',
     {},
@@ -27,7 +29,7 @@ export default function ItemList() {
   // Unknown or inactive type: no schema here (LIST-03).
   const schema = active?.find((s) => s.name === itemType);
   const known = data?.schemas?.find((s) => s.name === itemType);
-  const label = known?.display_name ?? itemType;
+  const label = known ? typeName(known.name, known.display_name, t) : itemType;
 
   let body: React.ReactNode;
   if (!active) {
@@ -36,6 +38,7 @@ export default function ItemList() {
         error
         icon="error-outline"
         title={t('failedToLoadItemTypes')}
+        message={cause(t, error)}
         action={{ label: t('retry'), onPress: () => refetch() }}
       />
     ) : (
