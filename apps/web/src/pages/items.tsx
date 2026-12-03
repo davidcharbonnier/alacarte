@@ -10,14 +10,26 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Bookmark, Check, ChevronDown, List, Lock, Plus, RefreshCw } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import {
+  Bookmark,
+  Check,
+  ChevronDown,
+  Inbox,
+  List,
+  Lock,
+  Plus,
+  RefreshCw,
+  SearchX,
+} from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CommunityBadge, ItemCard, MyListBadges } from '../components/item-card';
+import { ItemFilterBar } from '../components/item-filter-bar';
 import { Screen } from '../components/screen';
-import { LoadError, Spinner } from '../components/status';
+import { LoadError, Spinner, StatePanel } from '../components/status';
 import { $api } from '../lib/api';
 import { accentColor, resolveIcon } from '../lib/icons';
+import { filtersActive, type ItemFilters, useItemFilters } from '../lib/item-filters';
 import {
   itemsKey,
   mergePages,
@@ -88,12 +100,7 @@ function TypeSwitcher({
 /** LIST-03: an inactive or unknown schema. */
 function ComingSoon({ name }: { name: string }) {
   const { t } = useTranslation();
-  return (
-    <div className="flex flex-col items-center gap-4 py-16 text-center">
-      <Lock className="size-12 text-muted-foreground" aria-hidden />
-      <p className="text-lg font-semibold">{t('comingSoon', { itemType: name })}</p>
-    </div>
-  );
+  return <StatePanel icon={Lock} title={t('comingSoon', { itemType: name })} />;
 }
 
 /** LIST-05: floating add button, sticky at the bottom of the tab so it never covers the last card (LIST-06 padding). */
@@ -116,48 +123,31 @@ function AddButton({ schema, name }: { schema: Schema; name: string }) {
   );
 }
 
-/** LIST-11/12: empty list panel with one call to action. */
-function EmptyPanel({
-  schema,
-  title,
-  message,
-  action,
-}: {
-  schema: Schema;
-  title: string;
-  message: string;
-  action: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
-      <TypeIcon schema={schema} />
-      <p className="text-lg font-semibold">{title}</p>
-      <p className="text-muted-foreground">{message}</p>
-      {action}
-    </div>
-  );
-}
-
 /**
  * LIST-06/07/11/12: one tab, 20 per page in server order, next page near the end. `mine` is the `rated=true`
  * list with the viewer's rating badges (LIST-10, LIST-16: ratings match items by id, ids are global).
+ * `filters` (section 9) go to the API; `onClear` resets them from the no-results panel (D-29).
  */
-function ItemsTab({
+function ItemFeed({
   schema,
   mine,
+  filters,
+  onClear,
   onExplore,
 }: {
   schema: Schema;
   mine: boolean;
+  filters: ItemFilters;
+  onClear: () => void;
   onExplore?: () => void;
 }) {
   const { t } = useTranslation();
   const name = useTypeName()(schema);
-  const q = useItems(schema.name, mine);
+  const q = useItems(schema.name, mine, filters);
   const { data: user } = $api.useQuery('get', '/api/user/me');
   const ratings = useViewerRatings().data ?? [];
   const sentinel = useNearEnd(
-    q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError,
+    q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError && !q.isPlaceholderData,
     q.fetchNextPage,
   );
   const merged = mergePages(q.data?.pages ?? []);
@@ -171,10 +161,23 @@ function ItemsTab({
 
   if (q.isPending) return <Spinner />;
   if (!q.data) return <LoadError message={t('failedToLoadItems')} onRetry={() => q.refetch()} />;
+  const filtered = filtersActive(filters);
+  // The placeholder is the previous filter set's list: its emptiness says nothing about this one.
+  if (q.isPlaceholderData && items.length === 0) return <Spinner />;
   if (items.length === 0) {
+    // D-29: no-results whenever search or filters are on, on both tabs (FIL-12).
+    if (filtered)
+      return (
+        <StatePanel
+          icon={SearchX}
+          title={t('noResultsFound')}
+          message={t('adjustSearchFilters')}
+          action={<Button onClick={onClear}>{t('clearAllFilters')}</Button>}
+        />
+      );
     return mine ? (
-      <EmptyPanel
-        schema={schema}
+      <StatePanel
+        icon={Bookmark}
         title={t('yourListEmpty', { itemType: name })}
         message={t('rateItemsToBuild', { itemType: name })}
         action={
@@ -182,8 +185,8 @@ function ItemsTab({
         }
       />
     ) : (
-      <EmptyPanel
-        schema={schema}
+      <StatePanel
+        icon={Inbox}
         title={t('noItemsAvailable', { itemType: name })}
         message={t('addFirstItem', { itemType: name })}
         action={
@@ -196,9 +199,19 @@ function ItemsTab({
       />
     );
   }
+  // FIL-11: loaded rows of the matching `total` (the API count for this tab and filters).
+  const total = q.data.pages.at(-1)?.total ?? items.length;
   return (
     <>
-      <div className="flex flex-col gap-3">
+      {filtered && !q.isPlaceholderData && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          {t('showingResults', { filtered: items.length, total })}
+        </p>
+      )}
+      <div
+        aria-busy={q.isPlaceholderData}
+        className={`flex flex-col gap-3 transition-opacity ${q.isPlaceholderData ? 'opacity-60' : ''}`}
+      >
         {items.map((item) => (
           <ItemCard
             key={item.id}
@@ -235,6 +248,7 @@ function ListTabs({ schema }: { schema: Schema }) {
   const ratings = useViewerRatings();
   const [tab, setTab] = useState(rememberedTab(schema.name));
   const [refreshing, setRefreshing] = useState(false);
+  const f = useItemFilters(schema.name);
   const choose = (value: string) => {
     const next = value === 'mine' ? 'mine' : 'all';
     rememberTab(schema.name, next);
@@ -243,7 +257,7 @@ function ListTabs({ schema }: { schema: Schema }) {
   // LIST-13: schema, the active list from page 1, viewer ratings and, on All, the community stats.
   const refresh = async () => {
     setRefreshing(true);
-    const key = itemsKey(schema.name, tab === 'mine');
+    const key = itemsKey(schema.name, tab === 'mine', f.filters);
     // Trim to page 1 and refetch: a failed refresh keeps the list on screen.
     qc.setQueryData<InfiniteData<ItemPage>>(
       key,
@@ -258,36 +272,53 @@ function ListTabs({ schema }: { schema: Schema }) {
     setRefreshing(false);
   };
   return (
-    <Tabs value={tab} onValueChange={choose}>
-      <div className="mb-4 flex items-center gap-2">
-        <TabsList className="flex-1">
-          <TabsTrigger value="all" className="flex-1">
-            <List aria-hidden />
-            {t('allItemsTab')}
-          </TabsTrigger>
-          <TabsTrigger value="mine" className="flex-1">
-            <Bookmark aria-hidden />
-            {t('myItemsTab')}
-          </TabsTrigger>
-        </TabsList>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('refresh')}
-          title={t('refresh')}
-          disabled={refreshing}
-          onClick={refresh}
-        >
-          <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
-        </Button>
-      </div>
-      <TabsContent value="all">
-        <ItemsTab schema={schema} mine={false} />
-      </TabsContent>
-      <TabsContent value="mine">
-        <ItemsTab schema={schema} mine onExplore={() => choose('all')} />
-      </TabsContent>
-    </Tabs>
+    <>
+      <ItemFilterBar
+        schema={schema}
+        filters={f.filters}
+        text={f.text}
+        onText={f.setText}
+        onCategory={f.setCategory}
+        onPicture={f.togglePicture}
+        onClear={f.clear}
+      />
+      <Tabs value={tab} onValueChange={choose}>
+        <div className="mb-4 flex items-center gap-2">
+          <TabsList className="flex-1">
+            <TabsTrigger value="all" className="flex-1">
+              <List aria-hidden />
+              {t('allItemsTab')}
+            </TabsTrigger>
+            <TabsTrigger value="mine" className="flex-1">
+              <Bookmark aria-hidden />
+              {t('myItemsTab')}
+            </TabsTrigger>
+          </TabsList>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('refresh')}
+            title={t('refresh')}
+            disabled={refreshing}
+            onClick={refresh}
+          >
+            <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
+          </Button>
+        </div>
+        <TabsContent value="all">
+          <ItemFeed schema={schema} mine={false} filters={f.filters} onClear={f.clear} />
+        </TabsContent>
+        <TabsContent value="mine">
+          <ItemFeed
+            schema={schema}
+            mine
+            filters={f.filters}
+            onClear={f.clear}
+            onExplore={() => choose('all')}
+          />
+        </TabsContent>
+      </Tabs>
+    </>
   );
 }
 

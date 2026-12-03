@@ -7,7 +7,7 @@ import { User, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accentColor, resolveIcon } from '../lib/icons';
-import { useCommunityStats } from '../lib/ratings';
+import { formatGrade, useCommunityStats } from '../lib/ratings';
 
 type Item = components['schemas']['ItemOut'];
 type Schema = components['schemas']['SchemaSummary'];
@@ -20,14 +20,17 @@ export function StatsBadge({
   itemId: number;
   stats?: Partial<components['schemas']['CommunityStats']>;
 }) {
-  // The All tab has no user ratings: only `community` is read.
+  const { i18n } = useTranslation();
+  // The All tab has no user ratings: only `community` is read. Its grade is formatted here (I18N-09), not from `text`.
   const { community } = ratingBadges([], itemId, 0, stats);
   return (
     <Badge
       variant="outline"
       className={community.count > 0 ? 'border-community text-community' : 'text-muted-foreground'}
     >
-      {community.text}
+      {community.count > 0
+        ? `${formatGrade(i18n.language, community.average)} (${community.count})`
+        : community.text}
     </Badge>
   );
 }
@@ -43,14 +46,14 @@ export function MyListBadges({
 }: {
   badges: Pick<RatingBadges, 'personal' | 'recommendation'>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { personal, recommendation } = badges;
   return (
     <div className="flex flex-col items-end gap-1">
       {personal && (
         <Badge variant="outline" className="border-personal text-personal" title={t('yourRating')}>
           <User aria-hidden />
-          {personal.text}
+          {formatGrade(i18n.language, personal.grade)}
         </Badge>
       )}
       {recommendation && (
