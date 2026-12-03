@@ -10,6 +10,7 @@ const sonner = vi.hoisted(() => ({
 }));
 vi.mock('@alacarte/ui/components/sonner', () => ({ toast: sonner }));
 
+import { REQUEST_TIMEOUT } from './api';
 import { notify, TOAST_MS } from './toast';
 
 beforeEach(() => {
@@ -48,12 +49,23 @@ describe('notify (FEED-01..03)', () => {
     expect(sonner.success).toHaveBeenCalledWith('Done', expect.objectContaining({ id }));
   });
 
-  it('dismisses a loading toast that is still there after 30 s', () => {
+  it('dismisses a loading toast that is still there after the cap', () => {
     const id = notify.loading('Working');
     vi.advanceTimersByTime(TOAST_MS.loading - 1);
     expect(sonner.dismiss).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(sonner.dismiss).toHaveBeenCalledWith(id);
+  });
+
+  it('still has the loading toast when its request times out, so the error replaces it (CACHE-05)', () => {
+    expect(TOAST_MS.loading).toBeGreaterThan(REQUEST_TIMEOUT);
+    const id = notify.loading('Working');
+    vi.advanceTimersByTime(REQUEST_TIMEOUT); // the request aborts here
+    expect(sonner.dismiss).not.toHaveBeenCalled();
+    notify.error('Timed out', id);
+    expect(sonner.error).toHaveBeenCalledWith('Timed out', expect.objectContaining({ id }));
+    vi.advanceTimersByTime(TOAST_MS.loading);
+    expect(sonner.dismiss).not.toHaveBeenCalled();
   });
 
   it('does not dismiss the result that replaced the loading toast', () => {

@@ -1,3 +1,4 @@
+import { HttpError } from '@alacarte/domain';
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteAccount, flagAccountDeleted, takeAccountDeleted } from './account';
@@ -76,11 +77,11 @@ describe('updateDisplayName (SET-05)', () => {
     expect(queryClient.getQueryData(queryKey)).toEqual({ display_name: 'Ann B.' });
   });
 
-  it('returns the failing status and keeps the cache', async () => {
+  it('returns the failing status as an HttpError and keeps the cache', async () => {
     respond(400, { error: 'bad' });
     const queryClient = new QueryClient();
     queryClient.setQueryData(queryKey, { display_name: 'Old' });
-    expect(await updateDisplayName(queryClient, 'x')).toBe(400);
+    expect(await updateDisplayName(queryClient, 'x')).toEqual(new HttpError(400));
     expect(queryClient.getQueryData(queryKey)).toEqual({ display_name: 'Old' });
   });
 

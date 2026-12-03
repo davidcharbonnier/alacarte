@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { type DisplayValue, initials, itemDisplay } from '@alacarte/domain';
+import { type DisplayValue, failureKey, initials, itemDisplay } from '@alacarte/domain';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,7 +37,6 @@ import { Screen } from '../components/screen';
 import { ShareRating } from '../components/share-dialog';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { $api } from '../lib/api';
-import { errorKey } from '../lib/errors';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import {
@@ -414,7 +413,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
       await remove.mutateAsync({ id: rating.ID, item_id: rating.item_id });
       notify.success(t('ratingDeleted'));
     } catch (e) {
-      notify.error(t(errorKey(e)));
+      notify.error(t(failureKey(e, 'couldNotDeleteRating')));
     }
   };
 

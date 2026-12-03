@@ -41,4 +41,5 @@ export {
   createAvailabilityChecker,
   displayNameError,
 } from './profile';
+export { failureKey, HttpError } from './request-error';
 export { fieldSchema, issueParams, itemSchema } from './zod';

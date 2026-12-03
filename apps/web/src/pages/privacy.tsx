@@ -1,4 +1,5 @@
 import {
+  failureKey,
   initials,
   otherViewerCount,
   privacySummary,
@@ -35,7 +36,6 @@ import { Screen } from '../components/screen';
 import { ShareRating } from '../components/share-dialog';
 import { LoadError, Spinner, StatePanel } from '../components/status';
 import { $api } from '../lib/api';
-import { errorKey } from '../lib/errors';
 import { typeChips, usePrivacyActions } from '../lib/privacy';
 import { formatGrade, useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
@@ -137,7 +137,7 @@ export function PrivacyPage() {
         t(value ? 'discoverabilityEnabled' : 'discoverabilityDisabledWithExplanation'),
       );
     } catch (e) {
-      notify.error(t(errorKey(e)));
+      notify.error(t(failureKey(e, 'errorUpdatingSettings')));
     }
   }
 
@@ -147,7 +147,7 @@ export function PrivacyPage() {
       await makeAllPrivate.mutateAsync();
       notify.success(t('allRatingsMadePrivate'), id);
     } catch (e) {
-      notify.error(t(errorKey(e)), id);
+      notify.error(t(failureKey(e, 'errorMakingRatingsPrivate')), id);
     }
   }
 
@@ -158,7 +158,7 @@ export function PrivacyPage() {
       const { ratings_affected } = await unshareUser.mutateAsync(person.id);
       notify.success(t('userRemovedFromShares', { userName, count: ratings_affected }), id);
     } catch (e) {
-      notify.error(t(errorKey(e)), id);
+      notify.error(t(failureKey(e, 'errorRemovingUserFromShares')), id);
     }
   }
 

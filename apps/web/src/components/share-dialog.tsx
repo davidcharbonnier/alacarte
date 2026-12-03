@@ -1,5 +1,12 @@
 import type { components } from '@alacarte/api-client';
-import { initials, type ShareDiff, shareDiff, shareToast, withViewers } from '@alacarte/domain';
+import {
+  failureKey,
+  initials,
+  type ShareDiff,
+  shareDiff,
+  shareToast,
+  withViewers,
+} from '@alacarte/domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { Button } from '@alacarte/ui/components/button';
 import { Checkbox } from '@alacarte/ui/components/checkbox';
@@ -15,7 +22,6 @@ import {
 import { CircleAlert, Share2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { errorKey } from '../lib/errors';
 import { currentViewers, useShareableUsers, useShareRating } from '../lib/share';
 import { notify } from '../lib/toast';
 import { Spinner, StatePanel } from './status';
@@ -48,7 +54,7 @@ export function ShareRating({
     try {
       await mutateAsync({ id: rating.ID, item_id: rating.item_id, diff });
     } catch (e) {
-      notify.error(t(errorKey(e)));
+      notify.error(t(failureKey(e, 'shareRatingError')));
       return;
     }
     const { key, count } = shareToast(diff);

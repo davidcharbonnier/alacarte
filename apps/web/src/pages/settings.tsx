@@ -1,5 +1,11 @@
 import type { components } from '@alacarte/api-client';
-import { confirmsDeletion, displayNameError, initials } from '@alacarte/domain';
+import {
+  confirmsDeletion,
+  displayNameError,
+  failureKey,
+  HttpError,
+  initials,
+} from '@alacarte/domain';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,7 +43,6 @@ import { deleteAccount, flagAccountDeleted } from '../lib/account';
 import { $api } from '../lib/api';
 import { googleSignOut } from '../lib/auth/google';
 import { signOut } from '../lib/auth/session';
-import { errorKey } from '../lib/errors';
 import { browserLanguage, setLanguage } from '../lib/i18n';
 import {
   type LanguagePreference,
@@ -165,11 +170,11 @@ function Profile({ user }: { user: User }) {
     } else {
       notify.error(
         t(
-          failure === 400
+          failure instanceof HttpError && failure.status === 400
             ? 'invalidDisplayName'
-            : failure === 404
+            : failure instanceof HttpError && failure.status === 404
               ? 'featureNotImplementedOnServer'
-              : errorKey(failure),
+              : failureKey(failure, 'errorUpdatingDisplayName'),
         ),
       );
     }
@@ -284,7 +289,7 @@ function DeleteAccountDialog({
       await deleteAccount();
     } catch (e) {
       setBusy(false);
-      return notify.error(t(errorKey(e)));
+      return notify.error(t(failureKey(e, 'errorDeletingAccount')));
     }
     flagAccountDeleted();
     googleSignOut();

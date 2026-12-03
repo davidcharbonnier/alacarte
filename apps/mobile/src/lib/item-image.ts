@@ -1,3 +1,4 @@
+import { HttpError } from '@alacarte/domain';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { client } from './api';
 
@@ -47,30 +48,30 @@ async function upload(type: string, id: number, uri: string) {
     body: { image: uri }, // typed placeholder, replaced by the form below
     bodySerializer: () => uploadForm(uri),
   });
-  if (!data) throw new Error(`image upload ${response.status}`);
+  if (!data) throw new HttpError(response.status);
 }
 
 async function remove(type: string, id: number) {
   const { data, response } = await client.DELETE('/api/items/{type}/{id}/image', {
     params: { path: { type, id } },
   });
-  if (!data) throw new Error(`image removal ${response.status}`);
+  if (!data) throw new HttpError(response.status);
 }
 
 /**
- * D-22: runs after the item is saved. Never throws: a failed step is returned so the item stays
- * saved and the caller warns, the user retries from edit.
+ * D-22: runs after the item is saved. Never throws: a failed step and its error are returned so the
+ * item stays saved and the caller warns (the error picks the message, CACHE-06), the user retries from edit.
  */
 export async function applyImage(
   type: string,
   id: number,
   change: ImageChange,
-): Promise<'upload' | 'removal' | undefined> {
+): Promise<{ step: 'upload' | 'removal'; error: unknown } | undefined> {
   if (change === undefined) return undefined;
   try {
     await (change === null ? remove(type, id) : upload(type, id, change));
-  } catch {
-    return change === null ? 'removal' : 'upload';
+  } catch (error) {
+    return { step: change === null ? 'removal' : 'upload', error };
   }
   return undefined;
 }

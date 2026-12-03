@@ -75,6 +75,7 @@ export class SaveError extends Error {
   constructor(
     message: string,
     readonly errors: ValidationError[] = [],
+    readonly status = 0,
   ) {
     super(message);
   }
@@ -112,12 +113,13 @@ export function saveFailure(
 export async function saveItem(schema: ItemSchema, values: Values, id?: number): Promise<Item> {
   const body = toPayload(formFields(schema), values);
   const path = { type: schema.name };
-  const { data, error } = id
+  const { data, error, response } = id
     ? await client.PUT('/api/items/{type}/{id}', { params: { path: { ...path, id } }, body })
     : await client.POST('/api/items/{type}', { params: { path }, body });
   if (!data) {
     const e = error as { error?: string; errors?: ValidationError[] } | undefined;
-    throw new SaveError(e?.error ?? '', e?.errors); // a non-JSON error body (proxy page) has no text
+    // A non-JSON error body (proxy page) has no text; a 5xx text is raw server text, so the banner shows `serverError` (CACHE-06).
+    throw new SaveError(response.status >= 500 ? '' : (e?.error ?? ''), e?.errors, response.status);
   }
   return data;
 }

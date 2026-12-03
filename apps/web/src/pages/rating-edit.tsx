@@ -1,10 +1,10 @@
+import { failureKey } from '@alacarte/domain';
 import type { NavigateOptions } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RatingContext, RatingForm } from '../components/rating-form';
 import { Screen } from '../components/screen';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { $api } from '../lib/api';
-import { errorKey } from '../lib/errors';
 import { useBack } from '../lib/navigation';
 import { formatGrade, useRatingMutations, useViewerRatings } from '../lib/ratings';
 import { useSchemas } from '../lib/schemas';
@@ -75,7 +75,7 @@ export function RatingEditPage({ ratingId }: { ratingId: string }) {
             try {
               await update.mutateAsync({ id, grade, note, item_id: rating.item_id });
             } catch (e) {
-              notify.error(t(errorKey(e)));
+              notify.error(t(failureKey(e, 'couldNotUpdateRating')));
               return;
             }
             notify.success(t('ratingUpdated'));

@@ -1,4 +1,5 @@
 import { createApiClient } from '@alacarte/api-client';
+import { HttpError } from '@alacarte/domain';
 import { applyImage, MAX_SIDE, prepareImage, QUALITY, resizeFor } from './item-image';
 import { timeoutMiddleware } from './timeout';
 
@@ -122,12 +123,22 @@ describe('applyImage (D-22: after the item is saved, never throws)', () => {
   });
   it('reports a failed upload (HTTP error or no response)', async () => {
     mockFetch.mockResolvedValueOnce(json(400, { error: 'too big' }));
-    await expect(applyImage('cheese', 7, 'file:///a.jpg')).resolves.toBe('upload');
-    mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
-    await expect(applyImage('cheese', 7, 'file:///a.jpg')).resolves.toBe('upload');
+    await expect(applyImage('cheese', 7, 'file:///a.jpg')).resolves.toEqual({
+      step: 'upload',
+      error: new HttpError(400),
+    });
+    const offline = new TypeError('Network request failed');
+    mockFetch.mockRejectedValueOnce(offline);
+    await expect(applyImage('cheese', 7, 'file:///a.jpg')).resolves.toEqual({
+      step: 'upload',
+      error: offline,
+    });
   });
   it('reports a failed removal', async () => {
     mockFetch.mockResolvedValue(json(500, { error: 'boom' }));
-    await expect(applyImage('cheese', 7, null)).resolves.toBe('removal');
+    await expect(applyImage('cheese', 7, null)).resolves.toEqual({
+      step: 'removal',
+      error: new HttpError(500),
+    });
   });
 });

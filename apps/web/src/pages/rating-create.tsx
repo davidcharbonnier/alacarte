@@ -1,8 +1,8 @@
+import { failureKey } from '@alacarte/domain';
 import { useTranslation } from 'react-i18next';
 import { RatingContext, RatingForm } from '../components/rating-form';
 import { Screen } from '../components/screen';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
-import { errorKey } from '../lib/errors';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import { RatingError, useRatingMutations } from '../lib/ratings';
@@ -56,7 +56,11 @@ export function RatingCreatePage({ itemType, itemId }: { itemType: string; itemI
             } catch (e) {
               // Issue #179: the duplicate 400 body is SQL, never shown; the form stays open.
               notify.error(
-                t(e instanceof RatingError && e.duplicate ? 'ratingAlreadyExists' : errorKey(e)),
+                t(
+                  e instanceof RatingError && e.duplicate
+                    ? 'ratingAlreadyExists'
+                    : failureKey(e, 'couldNotSaveRating'),
+                ),
               );
               return;
             }

@@ -1,4 +1,5 @@
 import { createApiClient } from '@alacarte/api-client';
+import { statusMiddleware } from '@alacarte/api-client/status';
 import { getToken, signOut } from './auth/session';
 import { config } from './config';
 import { connection } from './connection';
@@ -33,3 +34,6 @@ client.use({
     if (!(error instanceof Error && error.name === 'AbortError')) connection.transportError();
   },
 });
+
+// CACHE-06: queries and mutations reject with the bare error body; this adds the status (`failureKey`).
+client.use(statusMiddleware);

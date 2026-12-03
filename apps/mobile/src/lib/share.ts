@@ -1,8 +1,7 @@
-import { applyShare, mergeShareableUsers, type ShareDiff } from '@alacarte/domain';
+import { applyShare, HttpError, mergeShareableUsers, type ShareDiff } from '@alacarte/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client } from './api';
 import { invalidateRatings } from './ratings';
-import { HttpError } from './request-error';
 
 export const SHAREABLE_KEY = ['get', '/api/users/shareable'] as const;
 
