@@ -153,6 +153,7 @@
   "saveRating": "Enregistrer l'Évaluation",
   "ratingCreated": "Évaluation enregistrée avec succès !",
   "couldNotSaveRating": "Impossible d'enregistrer l'évaluation. Veuillez réessayer.",
+  "ratingAlreadyExists": "Une évaluation existe déjà pour cet élément ou a été supprimée auparavant : elle ne peut pas être enregistrée pour le moment.",
   "offlineRatingCreation": "Hors ligne - Les modifications peuvent ne pas être sauvegardées jusqu'à la reconnexion",
   "noUserSelected": "Aucun utilisateur sélectionné",
   "dismiss": "Ignorer",

@@ -8,15 +8,18 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { $api } from '../lib/api';
 import { COMMUNITY_KEY, type Item, STALE_TIME, VIEWER_RATINGS_KEY } from '../lib/items';
+import { formatGrade, useRatingMutations } from '../lib/ratings';
 import type { SchemaSummary } from '../lib/schemas';
 import { itemKey } from '../lib/use-item';
 import { radii, spacing, useTheme } from '../theme';
 import { Avatar } from './avatar';
 import { Button } from './button';
 import { Card } from './card';
+import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icon';
 import { ImageViewer } from './image-viewer';
 import { Stars } from './stars';
+import { useToast } from './toast';
 
 type Rating = components['schemas']['Rating'];
 
@@ -42,6 +45,32 @@ function Note({ text, empty }: { text: string; empty?: boolean }) {
     <Text style={{ color: theme.mutedForeground, fontStyle: empty ? 'italic' : 'normal' }}>
       {text}
     </Text>
+  );
+}
+
+function IconButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: React.ComponentProps<typeof Icon>['name'];
+  label: string;
+  onPress?: () => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      hitSlop={spacing.sm}
+      onPress={onPress}
+    >
+      <Icon name={icon} color={disabled ? theme.mutedForeground : theme.primary} />
+    </Pressable>
   );
 }
 
@@ -78,6 +107,9 @@ export function ItemDetail({
   const [refreshing, setRefreshing] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [failedUri, setFailedUri] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
+  const { remove } = useRatingMutations();
   const stats = $api.useQuery(
     'get',
     '/api/stats/community/{id}',
@@ -87,8 +119,7 @@ export function ItemDetail({
   const { community } = ratingBadges([], item.id, myId, stats.data);
   const { badge, rows } = itemDisplay(schema, item);
   const text = (v: string | boolean) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
-  const decimal = (n: number) =>
-    n.toLocaleString(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const decimal = (n: number) => formatGrade(n, i18n.language);
   const description = typeof item.description === 'string' ? item.description.trim() : '';
   const ofItem = ratings.filter((r) => r.item_id === item.id);
   const mine = ofItem.find((r) => r.user_id === myId);
@@ -110,6 +141,17 @@ export function ItemDetail({
       }),
     ]);
     setRefreshing(false);
+  }
+
+  // RATE-10, D-24: always show the result; the mutation refreshes the ratings behind the card.
+  async function deleteRating(id: number) {
+    try {
+      await remove.mutateAsync({ id, item_id: item.id });
+      toast.success(t('ratingDeleted'));
+    } catch {
+      toast.error(t('couldNotDeleteRating'));
+    }
+    setDeleting(false);
   }
 
   return (
@@ -235,20 +277,23 @@ export function ItemDetail({
                   {decimal(mine.grade)}
                 </Text>
                 <View style={{ flex: 1 }} />
-                {/* #132 adds share and delete next to edit. */}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('editRating')}
-                  hitSlop={spacing.sm}
+                <IconButton
+                  icon="edit"
+                  label={t('editRating')}
                   onPress={() =>
                     router.push({
                       pathname: '/rating/edit/[ratingId]',
                       params: { ratingId: String(mine.ID) },
                     })
                   }
-                >
-                  <Icon name="edit" color={theme.primary} />
-                </Pressable>
+                />
+                {/* STUB (#133): share dialog; the button stays disabled until that slice. */}
+                <IconButton icon="share" label={t('shareRating')} disabled />
+                <IconButton
+                  icon="delete"
+                  label={t('deleteRating')}
+                  onPress={() => setDeleting(true)}
+                />
               </View>
               {mine.note.trim() !== '' ? (
                 <Note text={mine.note} />
@@ -272,6 +317,28 @@ export function ItemDetail({
           )}
         </View>
       </Card>
+
+      {mine && (
+        <ConfirmDialog
+          visible={deleting}
+          destructive
+          title={t('deleteRatingConfirmation')}
+          message={t('deleteRatingWarning')}
+          confirmLabel={t('delete')}
+          confirmDisabled={remove.isPending}
+          hideCancel={remove.isPending}
+          onConfirm={() => deleteRating(mine.ID)}
+          onCancel={() => setDeleting(false)}
+        >
+          <Note
+            text={
+              mine.viewers?.length
+                ? t('deleteRatingWithSharing', { count: mine.viewers.length })
+                : t('deleteRatingGenericSharing')
+            }
+          />
+        </ConfirmDialog>
+      )}
 
       <Card>
         <View style={{ gap: spacing.md }}>

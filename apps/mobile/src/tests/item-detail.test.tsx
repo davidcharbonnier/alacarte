@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { I18nextProvider } from 'react-i18next';
 import ItemDetailScreen from '../app/items/[itemType]/[itemId]';
+import { ToastProvider } from '../components/toast';
 import { i18n } from '../lib/i18n';
 
 const mockPush = jest.fn();
@@ -15,8 +16,9 @@ jest.mock('expo-router', () => ({
 
 const mockQuery = jest.fn();
 const mockItem = jest.fn();
+const mockDelete = jest.fn();
 jest.mock('../lib/api', () => ({
-  client: { GET: jest.fn() },
+  client: { GET: jest.fn(), DELETE: (...a: unknown[]) => mockDelete(...a) },
   $api: { useQuery: (_m: string, path: string) => mockQuery(path) },
 }));
 jest.mock('../lib/use-item', () => ({
@@ -88,14 +90,19 @@ beforeEach(() => {
   mockItem.mockReturnValue({ data: item(), refetch: jest.fn() });
 });
 
-const mount = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+let queryClient: QueryClient;
+const mount = () => {
+  queryClient = new QueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <ItemDetailScreen />
+        <ToastProvider>
+          <ItemDetailScreen />
+        </ToastProvider>
       </I18nextProvider>
     </QueryClientProvider>,
   );
+};
 
 describe('item detail', () => {
   it('renders schema rows in order, skipping blanks, name, description and the badge (DET-04/05)', async () => {
@@ -171,6 +178,54 @@ describe('item detail', () => {
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/rating/edit/[ratingId]',
       params: { ratingId: '10' },
+    });
+  });
+
+  describe('my rating actions (DET-08, RATE-10)', () => {
+    beforeEach(() => {
+      data['/api/rating/viewer/{id}'] = { data: [rating(10, 1, { grade: 3, note: 'Mine' })] };
+    });
+
+    it('keeps share as a disabled stub until #133', async () => {
+      await mount();
+      expect(screen.getByLabelText(t('shareRating')).props.accessibilityState.disabled).toBe(true);
+    });
+
+    it('deletes after confirming, refreshes ratings and shows the result (D-24)', async () => {
+      mockDelete.mockResolvedValue({ response: { ok: true, status: 200 } });
+      await mount();
+      const spy = jest.spyOn(queryClient, 'invalidateQueries');
+      await fireEvent.press(screen.getByLabelText(t('deleteRating')));
+      expect(screen.getByText(t('deleteRatingConfirmation'))).toBeTruthy();
+      await fireEvent.press(screen.getByText(t('delete')));
+      await waitFor(() => expect(screen.getByText(t('ratingDeleted'))).toBeTruthy());
+      expect(mockDelete).toHaveBeenCalledWith('/api/rating/{id}', {
+        params: { path: { id: 10 } },
+      });
+      const keys = spy.mock.calls.map(([f]) => f?.queryKey?.[1]);
+      expect(keys).toEqual(
+        expect.arrayContaining([
+          '/api/rating/viewer/{id}',
+          '/api/stats/community/{id}',
+          '/api/items/{type}',
+          '/api/stats/type/{type}',
+        ]),
+      );
+    });
+
+    it('does not delete when cancelled', async () => {
+      await mount();
+      await fireEvent.press(screen.getByLabelText(t('deleteRating')));
+      await fireEvent.press(screen.getByText(t('cancel')));
+      expect(mockDelete).not.toHaveBeenCalled();
+    });
+
+    it('shows an error toast when the delete fails', async () => {
+      mockDelete.mockResolvedValue({ response: { ok: false, status: 500 } });
+      await mount();
+      await fireEvent.press(screen.getByLabelText(t('deleteRating')));
+      await fireEvent.press(screen.getByText(t('delete')));
+      await waitFor(() => expect(screen.getByText(t('couldNotDeleteRating'))).toBeTruthy());
     });
   });
 
