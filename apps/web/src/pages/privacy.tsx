@@ -26,7 +26,6 @@ import {
   DialogTitle,
 } from '@alacarte/ui/components/dialog';
 import { Label } from '@alacarte/ui/components/label';
-import { toast } from '@alacarte/ui/components/sonner';
 import { Switch } from '@alacarte/ui/components/switch';
 import { ChevronRight, Lock, LockKeyhole, Star, UserMinus, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -36,9 +35,11 @@ import { Screen } from '../components/screen';
 import { ShareRating } from '../components/share-dialog';
 import { LoadError, Spinner, StatePanel } from '../components/status';
 import { $api } from '../lib/api';
+import { errorKey } from '../lib/errors';
 import { typeChips, usePrivacyActions } from '../lib/privacy';
 import { formatGrade, useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
+import { notify } from '../lib/toast';
 
 type Recipient = ReturnType<typeof sharedRecipients>[number];
 
@@ -132,30 +133,32 @@ export function PrivacyPage() {
   async function toggleDiscoverable(value: boolean) {
     try {
       await discoverable.mutateAsync(value);
-      toast.success(t(value ? 'discoverabilityEnabled' : 'discoverabilityDisabledWithExplanation'));
-    } catch {
-      toast.error(t('errorUpdatingSettings'));
+      notify.success(
+        t(value ? 'discoverabilityEnabled' : 'discoverabilityDisabledWithExplanation'),
+      );
+    } catch (e) {
+      notify.error(t(errorKey(e)));
     }
   }
 
   async function confirmMakeAllPrivate() {
-    const id = toast.loading(t('makingRatingsPrivate'));
+    const id = notify.loading(t('makingRatingsPrivate'));
     try {
       await makeAllPrivate.mutateAsync();
-      toast.success(t('allRatingsMadePrivate'), { id });
-    } catch {
-      toast.error(t('errorMakingRatingsPrivate'), { id });
+      notify.success(t('allRatingsMadePrivate'), id);
+    } catch (e) {
+      notify.error(t(errorKey(e)), id);
     }
   }
 
   async function confirmRemove(person: Recipient) {
     const userName = person.name || t('anonymousUser');
-    const id = toast.loading(t('removingUserFromShares', { userName }));
+    const id = notify.loading(t('removingUserFromShares', { userName }));
     try {
       const { ratings_affected } = await unshareUser.mutateAsync(person.id);
-      toast.success(t('userRemovedFromShares', { userName, count: ratings_affected }), { id });
-    } catch {
-      toast.error(t('errorRemovingUserFromShares'), { id });
+      notify.success(t('userRemovedFromShares', { userName, count: ratings_affected }), id);
+    } catch (e) {
+      notify.error(t(errorKey(e)), id);
     }
   }
 

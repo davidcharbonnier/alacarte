@@ -8,6 +8,7 @@ import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { accentColor, resolveIcon } from '../lib/icons';
+import { useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
 export interface HubType {
@@ -74,7 +75,10 @@ export function HomePage() {
       refetchOnMount: 'always' as const,
     })),
   });
-  const refresh = () => Promise.all([schemas.refetch(), ...stats.map((q) => q.refetch())]);
+  // HOME-07: the refresh also reloads the viewer ratings (the lists' badges and the privacy screen read them).
+  const viewer = useViewerRatings();
+  const refresh = () =>
+    Promise.all([schemas.refetch(), ...stats.map((q) => q.refetch()), viewer.refetch()]);
   const types: HubType[] = active.map((s, i) => ({
     name: s.name,
     displayName: typeName(s.name, s.display_name, t),
@@ -83,7 +87,7 @@ export function HomePage() {
     total: stats[i]?.data?.total_items ?? 0,
     rated: stats[i]?.data?.user_rated_count ?? 0,
   }));
-  const refreshing = schemas.isFetching || stats.some((q) => q.isFetching);
+  const refreshing = schemas.isFetching || stats.some((q) => q.isFetching) || viewer.isFetching;
 
   return (
     <Screen title={t('appTitle')} avatar>

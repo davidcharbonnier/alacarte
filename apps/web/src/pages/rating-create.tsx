@@ -1,12 +1,13 @@
-import { toast } from '@alacarte/ui/components/sonner';
 import { useTranslation } from 'react-i18next';
 import { RatingContext, RatingForm } from '../components/rating-form';
 import { Screen } from '../components/screen';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
+import { errorKey } from '../lib/errors';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import { RatingError, useRatingMutations } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
+import { notify } from '../lib/toast';
 
 /** RATE-03..06: create a rating for an item of `itemType`. */
 export function RatingCreatePage({ itemType, itemId }: { itemType: string; itemId: string }) {
@@ -54,16 +55,12 @@ export function RatingCreatePage({ itemType, itemId }: { itemType: string; itemI
               await create.mutateAsync({ grade, note, item_id: id });
             } catch (e) {
               // Issue #179: the duplicate 400 body is SQL, never shown; the form stays open.
-              toast.error(
-                t(
-                  e instanceof RatingError && e.duplicate
-                    ? 'ratingAlreadyExists'
-                    : 'couldNotSaveRating',
-                ),
+              notify.error(
+                t(e instanceof RatingError && e.duplicate ? 'ratingAlreadyExists' : errorKey(e)),
               );
               return;
             }
-            toast.success(t('ratingCreated'));
+            notify.success(t('ratingCreated'));
             goBack();
           }}
         />
@@ -74,7 +71,6 @@ export function RatingCreatePage({ itemType, itemId }: { itemType: string; itemI
     <Screen
       title={item.data ? t('rateItemName', { itemName: item.data.name }) : t('addRating')}
       back={parent}
-      avatar
     >
       {body}
     </Screen>

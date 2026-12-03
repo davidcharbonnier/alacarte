@@ -11,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@alacarte/ui/components/select';
-import { toast } from '@alacarte/ui/components/sonner';
 import { Textarea } from '@alacarte/ui/components/textarea';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -21,6 +20,7 @@ import { ItemImageField } from '../components/item-image-field';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
+import { errorKey } from '../lib/errors';
 import { accentColor, resolveIcon } from '../lib/icons';
 import {
   fieldErrors,
@@ -34,6 +34,7 @@ import type { ImageChange } from '../lib/item-image';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import { typeName, useSchemas } from '../lib/schemas';
+import { notify } from '../lib/toast';
 
 type Schema = components['schemas']['SchemaSummary'];
 type Item = components['schemas']['ItemOut'];
@@ -175,16 +176,11 @@ export function ItemForm({
       // IMG-07: after the upload or removal, so the refetched item carries the new image URL.
       await invalidateItems(queryClient);
       if (imageFailed)
-        toast.warning(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
-      else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: label }));
+        notify.warning(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
+      else notify.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: label }));
     },
     onError: (e) => {
-      const failure = saveFailure(
-        e,
-        fields,
-        t,
-        t(item ? 'couldNotUpdateItem' : 'couldNotCreateItem', { itemType: label }),
-      );
+      const failure = saveFailure(e, fields, t, t(errorKey(e)));
       setApiErrors(failure.fields);
       setBanner(failure.banner);
     },
@@ -262,8 +258,7 @@ export function ItemForm({
 
 /**
  * Create (no `itemId`) or edit screen: loads schemas (and the item and the user on edit), then the form.
- * A missing or inactive schema (FORM-07 stays open), a missing item or one the viewer does not own (D-09)
- * is not-found.
+ * A missing or inactive schema, a missing item or one the viewer does not own (D-09) is not-found.
  */
 export function ItemFormPage({ itemType, itemId }: { itemType: string; itemId?: string }) {
   const { t } = useTranslation();

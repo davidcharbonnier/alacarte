@@ -268,6 +268,7 @@ describe('ItemDetailPage states (DET-01, DET-11)', () => {
     const out = await load({ item: { ...ok, data: undefined, error: null, isPending: true } });
     expect(out).toContain('role="status"');
     expect(out).not.toContain('Chianti');
+    expect(out).not.toContain('aria-label="Me"'); // BAR-04: no avatar menu while loading
   });
   it('shows not found for a 404 or an inactive type, never a spinner', async () => {
     const missing = await load({ item: { ...ok, data: undefined, error: { status: 404 } } });
@@ -292,5 +293,6 @@ describe('ItemDetailPage states (DET-01, DET-11)', () => {
     const out = await load();
     expect(out).toContain('Chianti');
     expect(out).toContain('My Rating');
+    expect(out).toContain('aria-label="Me"'); // the avatar menu is back
   });
 });

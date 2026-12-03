@@ -26,7 +26,7 @@ const toast = vi.hoisted(() => ({
   error: vi.fn(),
   loading: vi.fn(() => 'toast-1'),
 }));
-vi.mock('@alacarte/ui/components/sonner', () => ({ toast }));
+vi.mock('../lib/toast', () => ({ notify: toast }));
 
 const user = (ID: number, display_name: string) => ({
   ID,
@@ -162,13 +162,15 @@ describe('privacy page (PRIV-01..10)', () => {
     expect(toast.success).toHaveBeenCalledWith('You are now discoverable for sharing');
   });
 
-  it('keeps the switch and shows a generic error when the PATCH fails (PRIV-03)', async () => {
+  it('keeps the switch and shows the server-error message when the PATCH fails (PRIV-03)', async () => {
     patch = json({ error: 'pq: boom' }, 500);
     const { u } = await mount();
     await ready();
     const sw = screen.getByRole('switch', { name: 'Discoverable for Sharing' });
     await u.click(sw);
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Error updating settings'));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Server error occurred. Please try again later.'),
+    );
     expect(sw).not.toBeChecked();
     expect(JSON.stringify(toast.error.mock.calls)).not.toContain('boom');
   });
@@ -183,7 +185,7 @@ describe('privacy page (PRIV-01..10)', () => {
     expect(writes()).toEqual([]);
     await u.click(within(dialog).getByRole('button', { name: 'Make All Ratings Private' }));
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('All ratings are now private', { id: 'toast-1' }),
+      expect(toast.success).toHaveBeenCalledWith('All ratings are now private', 'toast-1'),
     );
     expect(toast.loading).toHaveBeenCalledWith('Making ratings private...');
     expect(writes()).toEqual(['PUT /api/rating/bulk/private']);
@@ -208,7 +210,7 @@ describe('privacy page (PRIV-01..10)', () => {
     expect(manage('Comté')).toBeDisabled();
   });
 
-  it('keeps the failure toast generic (PRIV-05)', async () => {
+  it('keeps the failure toast free of server text (PRIV-05)', async () => {
     put = json({ error: 'pq: boom' }, 500);
     const { u } = await mount();
     await ready();
@@ -219,7 +221,10 @@ describe('privacy page (PRIV-01..10)', () => {
       }),
     );
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Error making ratings private', { id: 'toast-1' }),
+      expect(toast.error).toHaveBeenCalledWith(
+        'Server error occurred. Please try again later.',
+        'toast-1',
+      ),
     );
     expect(JSON.stringify(toast.error.mock.calls)).not.toContain('boom');
   });
@@ -245,7 +250,7 @@ describe('privacy page (PRIV-01..10)', () => {
     expect(toast.loading).toHaveBeenCalled();
   });
 
-  it('shows a generic error when removing a person fails (PRIV-06)', async () => {
+  it('shows the server-error message when removing a person fails (PRIV-06)', async () => {
     put = json({ error: 'pq: boom' }, 500);
     const { u } = await mount();
     await ready();
@@ -255,9 +260,10 @@ describe('privacy page (PRIV-01..10)', () => {
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove User' }),
     );
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Error removing user from shares', {
-        id: 'toast-1',
-      }),
+      expect(toast.error).toHaveBeenCalledWith(
+        'Server error occurred. Please try again later.',
+        'toast-1',
+      ),
     );
   });
 

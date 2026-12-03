@@ -84,26 +84,27 @@ describe('updateDisplayName (SET-05)', () => {
     expect(queryClient.getQueryData(queryKey)).toEqual({ display_name: 'Old' });
   });
 
-  it('returns 0 on a network failure', async () => {
-    fetchMock.mockRejectedValue(new TypeError('offline'));
-    expect(await updateDisplayName(new QueryClient(), 'x')).toBe(0);
+  it('returns the error when there is no response', async () => {
+    const offline = new TypeError('offline');
+    fetchMock.mockRejectedValue(offline);
+    expect(await updateDisplayName(new QueryClient(), 'x')).toBe(offline);
   });
 });
 
 describe('deleteAccount (SET-08)', () => {
-  it('sends DELETE /api/user/me and reports success', async () => {
+  it('sends DELETE /api/user/me', async () => {
     respond(200, { message: 'ok' });
-    expect(await deleteAccount()).toBe(true);
+    await deleteAccount();
     const request: Request = fetchMock.mock.calls[0][0];
     expect(request.method).toBe('DELETE');
     expect(new URL(request.url).pathname).toBe('/api/user/me');
   });
 
-  it('is false on an error response or a network failure', async () => {
+  it('rejects on an error response or a network failure', async () => {
     respond(500, { error: 'boom' });
-    expect(await deleteAccount()).toBe(false);
+    await expect(deleteAccount()).rejects.toThrow('500');
     fetchMock.mockRejectedValue(new TypeError('offline'));
-    expect(await deleteAccount()).toBe(false);
+    await expect(deleteAccount()).rejects.toThrow('offline');
   });
 });
 

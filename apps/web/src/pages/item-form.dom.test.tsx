@@ -164,13 +164,23 @@ describe('ItemForm failed save (D-21, FORM-05)', () => {
     await user.click(screen.getByRole('option', { name: 'Red' }));
     await user.click(save);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not create Wine. Please try again.',
+      'Server error occurred. Please try again later.',
     );
     expect(name).toHaveValue('Chianti');
     expect(age).toHaveValue('12');
     expect(kind).toHaveTextContent('Red');
     expect(onDone).not.toHaveBeenCalled();
     expect(save).toBeEnabled();
+  });
+  it('maps a failed request without a response to the network message (CACHE-06)', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { user, name, save } = setup();
+    await user.type(name, 'Chianti');
+    await user.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Connection failed. Please check your network and try again.',
+    );
+    expect(name).toHaveValue('Chianti');
   });
   it('shows the first API error of a field under it and clears it when the field is edited', async () => {
     reply(400, { error: 'bad', errors: [apiError('name', 'first'), apiError('name', 'second')] });

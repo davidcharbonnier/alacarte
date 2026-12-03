@@ -3,12 +3,12 @@ import { client } from './api';
 const FLAG = 'account_deleted';
 const DELETE_TIMEOUT_MS = 30_000;
 
-/** SET-08: `DELETE /api/user/me`; false when it failed (the dialog stays open to retry). */
-export async function deleteAccount(): Promise<boolean> {
-  const res = await client
-    .DELETE('/api/user/me', { signal: AbortSignal.timeout(DELETE_TIMEOUT_MS) })
-    .catch(() => null);
-  return !!res?.response.ok;
+/** SET-08: `DELETE /api/user/me`; rejects when it failed (the dialog stays open to retry). */
+export async function deleteAccount() {
+  const { response } = await client.DELETE('/api/user/me', {
+    signal: AbortSignal.timeout(DELETE_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`call failed: ${response.status}`);
 }
 
 // Sign-out reloads the page, which would drop the `accountDeleted` toast: /auth shows it once.

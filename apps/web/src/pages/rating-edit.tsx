@@ -1,13 +1,14 @@
-import { toast } from '@alacarte/ui/components/sonner';
 import type { NavigateOptions } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RatingContext, RatingForm } from '../components/rating-form';
 import { Screen } from '../components/screen';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { $api } from '../lib/api';
+import { errorKey } from '../lib/errors';
 import { useBack } from '../lib/navigation';
 import { formatGrade, useRatingMutations, useViewerRatings } from '../lib/ratings';
 import { useSchemas } from '../lib/schemas';
+import { notify } from '../lib/toast';
 
 /** RATE-07..09: edit a rating. Item name and type come from the rating's `item` (D-05, #116), not the route. */
 export function RatingEditPage({ ratingId }: { ratingId: string }) {
@@ -73,11 +74,11 @@ export function RatingEditPage({ ratingId }: { ratingId: string }) {
           onSave={async ({ grade, note }) => {
             try {
               await update.mutateAsync({ id, grade, note, item_id: rating.item_id });
-            } catch {
-              toast.error(t('couldNotUpdateRating'));
+            } catch (e) {
+              notify.error(t(errorKey(e)));
               return;
             }
-            toast.success(t('ratingUpdated'));
+            notify.success(t('ratingUpdated'));
             goBack();
           }}
         />
@@ -88,7 +89,6 @@ export function RatingEditPage({ ratingId }: { ratingId: string }) {
     <Screen
       title={name && schema ? t('editRatingForItem', { itemName: name }) : t('editRating')}
       back={parent}
-      avatar
     >
       {body}
     </Screen>

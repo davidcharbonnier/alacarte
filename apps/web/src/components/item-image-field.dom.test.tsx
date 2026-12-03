@@ -16,7 +16,7 @@ const fetchMock = vi.hoisted(() => {
   return mock;
 });
 const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn() }));
-vi.mock('@alacarte/ui/components/sonner', () => ({ toast: toasts }));
+vi.mock('../lib/toast', () => ({ notify: toasts }));
 const prepared = new File(['jpeg'], 'image.jpg', { type: 'image/jpeg' });
 const prepare = vi.hoisted(() => vi.fn());
 vi.mock('../lib/item-image', async (original) => ({

@@ -12,11 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@alacarte/ui/components/dialog';
-import { toast } from '@alacarte/ui/components/sonner';
 import { CircleAlert, Share2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { errorKey } from '../lib/errors';
 import { currentViewers, useShareableUsers, useShareRating } from '../lib/share';
+import { notify } from '../lib/toast';
 import { Spinner, StatePanel } from './status';
 
 type Rating = components['schemas']['Rating'];
@@ -46,12 +47,12 @@ export function ShareRating({
   async function save(diff: ShareDiff) {
     try {
       await mutateAsync({ id: rating.ID, item_id: rating.item_id, diff });
-    } catch {
-      toast.error(t('shareRatingError'));
+    } catch (e) {
+      notify.error(t(errorKey(e)));
       return;
     }
     const { key, count } = shareToast(diff);
-    toast.success(t(key, { count }));
+    notify.success(t(key, { count }));
     setOpen(false);
   }
 
