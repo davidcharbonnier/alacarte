@@ -139,17 +139,26 @@ fn path_id(id: &str) -> Result<i64, Failure> {
 }
 
 /// A write the database refuses for its value (constraint, SQLSTATE classes 22 and 23) is the
-/// client's 400 with Go's text (`ERROR: ... (SQLSTATE ...)`); anything else is ours.
+/// client's 400, with a fixed text (Go echoes `ERROR: ... (SQLSTATE ...)`: raw SQL, never sent
+/// here; the cause goes to the log). A unique violation is a second create while a live rating
+/// exists (or an edit onto an item the user already rated): the partial index covers live rows only.
 fn write_failed(message: &'static str) -> impl FnOnce(sqlx::Error) -> Failure {
     move |e| {
-        let refused = e
-            .as_database_error()
-            .and_then(|d| d.code().map(|c| (c.to_string(), d.message().to_string())))
-            .filter(|(c, _)| c.starts_with("22") || c.starts_with("23"));
-        match refused {
-            Some((code, text)) => bad(format!("ERROR: {text} (SQLSTATE {code})")),
-            None => ApiError::internal(message)(e).into(),
-        }
+        let Some(d) = e.as_database_error() else {
+            return ApiError::internal(message)(e).into();
+        };
+        let class = d
+            .code()
+            .is_some_and(|c| c.starts_with("22") || c.starts_with("23"));
+        let text = if d.is_unique_violation() {
+            "You have already rated this item"
+        } else if class {
+            "Invalid rating"
+        } else {
+            return ApiError::internal(message)(e).into();
+        };
+        tracing::warn!(error = %e, "{message}");
+        bad(text)
     }
 }
 

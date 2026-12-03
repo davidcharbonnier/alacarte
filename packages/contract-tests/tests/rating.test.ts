@@ -74,6 +74,42 @@ suite('rating', (test) => {
     expect(res.body).toEqual({ error: expect.any(String) });
   });
 
+  // Go keeps the bug (#179): the soft-deleted row still holds the (user_id, item_id) unique index
+  test.rustOnly(
+    'POST /api/rating/new rates an item again after its rating was deleted',
+    async () => {
+      const u = await createUser();
+      const viewer = await createUser();
+      const itemId = await insertItem(u);
+      const first = await createRating(u, itemId);
+      await call('PUT', `/api/rating/${first.ID}/share`, {
+        token: u.token,
+        json: { user_ids: [viewer.id] },
+      });
+      await call('DELETE', `/api/rating/${first.ID}`, { token: u.token });
+
+      const second = await createRating(u, itemId, 2, 'again');
+      expect(second.ID).not.toBe(first.ID);
+
+      const mine = await call<Rating[]>('GET', `/api/rating/author/${u.id}`, { token: u.token });
+      const live = mine.body.filter((r) => r.item_id === itemId);
+      expect(live.map((r) => r.ID)).toEqual([second.ID]);
+      expect(live[0].viewers ?? []).toEqual([]);
+      const theirs = await call<Rating[]>('GET', `/api/rating/viewer/${viewer.id}`, {
+        token: viewer.token,
+      });
+      expect(theirs.body.filter((r) => r.item_id === itemId)).toEqual([]);
+
+      // a live rating still blocks a duplicate, with a clean message (no SQL text)
+      const dup = await call<{ error: string }>('POST', '/api/rating/new', {
+        token: u.token,
+        json: { grade: 3, item_id: itemId },
+      });
+      expect(dup.status).toBe(400);
+      expect(dup.body).toEqual({ error: 'You have already rated this item' });
+    },
+  );
+
   test('POST /api/rating/new returns 400 for an unknown item', async () => {
     const u = await createUser();
     const res = await call('POST', '/api/rating/new', {
