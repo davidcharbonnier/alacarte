@@ -1,4 +1,9 @@
-import { privacySummary, sharedRatings, sharedRecipients } from '@alacarte/domain';
+import {
+  otherViewerCount,
+  privacySummary,
+  sharedRatings,
+  sharedRecipients,
+} from '@alacarte/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +41,9 @@ export default function Privacy() {
   const schemas = $api.useQuery('get', '/api/schemas', undefined, { staleTime: STALE_TIME });
   const { discoverable, makeAllPrivate, unshareUser } = usePrivacyActions();
   const [dialog, setDialog] = useState<'private' | 'people' | null>(null);
+  // `removing` keeps the person after the confirm closes, so the name does not flip while it fades out.
   const [removing, setRemoving] = useState<Recipient | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
   const [managing, setManaging] = useState<number | null>(null);
   const [type, setType] = useState<number | null>(null);
 
@@ -110,7 +117,7 @@ export default function Privacy() {
 
   async function confirmRemove(person: Recipient) {
     const userName = person.name || t('anonymousUser');
-    setRemoving(null);
+    setRemoveOpen(false);
     toast.loading(t('removingUserFromShares', { userName }));
     try {
       const { ratings_affected } = await unshareUser.mutateAsync(person.id);
@@ -172,13 +179,15 @@ export default function Privacy() {
                 icon="lock"
                 label={t('makeAllRatingsPrivate')}
                 detail={t('makeAllRatingsPrivateDescription')}
-                onPress={busy ? undefined : () => setDialog('private')}
+                busy={busy}
+                onPress={() => setDialog('private')}
               />
               <Row
                 icon="person-remove"
                 label={t('removePersonFromAllShares')}
                 detail={t('removePersonFromAllSharesDescription')}
-                onPress={busy ? undefined : () => setDialog('people')}
+                busy={busy}
+                onPress={() => setDialog('people')}
               />
             </Section>
 
@@ -204,7 +213,7 @@ export default function Privacy() {
               )}
               {shown.map((r) => {
                 const name = r.item.name || `${t('item')} #${r.item_id}`;
-                const count = (r.viewers ?? []).filter((v) => v.ID !== userId).length;
+                const count = otherViewerCount(r, userId);
                 return (
                   <Card key={r.ID}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -285,6 +294,7 @@ export default function Privacy() {
                   onPress={() => {
                     setDialog(null);
                     setRemoving(p);
+                    setRemoveOpen(true);
                   }}
                   style={{
                     flexDirection: 'row',
@@ -308,13 +318,13 @@ export default function Privacy() {
       </ConfirmDialog>
 
       <ConfirmDialog
-        visible={!!removing}
+        visible={removeOpen}
         title={t('removeUserFromShares')}
         message={t('removeUserWarning', { userName: removing?.name || t('anonymousUser') })}
         confirmLabel={t('removeUser')}
         destructive
         onConfirm={() => removing && confirmRemove(removing)}
-        onCancel={() => setRemoving(null)}
+        onCancel={() => setRemoveOpen(false)}
       />
 
       {managed && <ShareDialog rating={managed} myId={userId} onClose={() => setManaging(null)} />}

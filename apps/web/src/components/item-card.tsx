@@ -4,7 +4,7 @@ import { Badge } from '@alacarte/ui/components/badge';
 import { Card } from '@alacarte/ui/components/card';
 import { Link } from '@tanstack/react-router';
 import { User, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accentColor, resolveIcon } from '../lib/icons';
 import { formatGrade, useCommunityStats } from '../lib/ratings';
@@ -85,6 +85,7 @@ export function ItemCard({
   const show = (v: DisplayValue) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   const Icon = resolveIcon(schema.icon);
   const color = accentColor(schema.color) ?? 'var(--muted-foreground)';
+  const [failed, setFailed] = useState<string>();
   return (
     <Link
       to="/items/$itemType/$itemId"
@@ -92,21 +93,22 @@ export function ItemCard({
       className="block"
     >
       <Card className="flex items-center gap-3 p-3 transition-colors hover:bg-accent">
-        {item.image_url ? (
-          <img
-            src={item.image_url}
-            alt=""
-            loading="lazy"
-            className="size-[60px] shrink-0 rounded-lg object-cover"
-          />
-        ) : (
-          <span
-            className="flex size-[60px] shrink-0 items-center justify-center rounded-lg"
-            style={{ color, backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}
-          >
-            <Icon className="size-7" aria-hidden />
-          </span>
-        )}
+        {/* IMG-08: the typed icon sits under the image while it loads and stays when it fails. */}
+        <span
+          className="relative flex size-[60px] shrink-0 items-center justify-center overflow-hidden rounded-lg"
+          style={{ color, backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}
+        >
+          <Icon className="size-7" aria-hidden />
+          {item.image_url && failed !== item.image_url && (
+            <img
+              src={item.image_url}
+              alt=""
+              loading="lazy"
+              className="absolute inset-0 size-full object-cover"
+              onError={() => setFailed(item.image_url ?? undefined)}
+            />
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate font-semibold">{item.name}</p>

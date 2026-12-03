@@ -1,11 +1,7 @@
-import type { components } from '@alacarte/api-client';
-import { mergeShareableUsers, type shareDiff } from '@alacarte/domain';
+import { applyShare, mergeShareableUsers, type ShareDiff } from '@alacarte/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client } from './api';
 import { invalidateRatings } from './ratings';
-
-export type ShareDiff = ReturnType<typeof shareDiff>;
-type User = components['schemas']['User'];
 
 export const SHAREABLE_KEY = ['get', '/api/users/shareable'] as const;
 
@@ -17,48 +13,14 @@ export function useShareableUsers() {
 }
 
 /**
- * #133 carry-over: a current viewer who is not in the shareable list (not discoverable, never
- * shared with the user) is added, so the share dialog can still show and remove them.
+ * D-28, DET-10: what a sharing change makes stale: everything a rating change does plus the item's
+ * `GET /api/rating/{id}` entry (that route takes an item id).
  */
-export function withViewers(users: User[], viewers: User[], myId: number): User[] {
-  const known = new Set(users.map((u) => u.ID));
-  const missing = viewers.filter((v) => v.ID !== myId && !known.has(v.ID));
-  return mergeShareableUsers({ previous_connections: missing, discoverable: users });
-}
-
-/**
- * SHARE-08, D-23: share first, then hide; the first failure aborts the rest (nothing runs after a
- * rejected call) and is thrown to the caller.
- */
-export async function applyShare(
-  diff: ShareDiff,
-  share: (ids: number[]) => Promise<unknown>,
-  hide: (ids: number[]) => Promise<unknown>,
-) {
-  if (diff.share.length > 0) await share(diff.share);
-  if (diff.hide.length > 0) await hide(diff.hide);
-}
-
-/** SHARE-09: the success toast key and its count for what the diff did. */
-export function shareToast(diff: ShareDiff) {
-  if (diff.share.length > 0 && diff.hide.length > 0) return { key: 'sharingPreferencesUpdated' };
-  if (diff.hide.length > 0) return { key: 'ratingUnsharedFromUsers', count: diff.hide.length };
-  return { key: 'shareRatingSuccess' };
-}
-
-/**
- * D-28, DET-10: what a sharing change makes stale: everything a rating change does plus the
- * rating's own key.
- */
-export function invalidateSharing(
-  queryClient: ReturnType<typeof useQueryClient>,
-  itemId: number,
-  ratingId: number,
-) {
+export function invalidateSharing(queryClient: ReturnType<typeof useQueryClient>, itemId: number) {
   return Promise.all([
     invalidateRatings(queryClient, itemId),
     queryClient.invalidateQueries({
-      queryKey: ['get', '/api/rating/{id}', { params: { path: { id: ratingId } } }],
+      queryKey: ['get', '/api/rating/{id}', { params: { path: { id: itemId } } }],
     }),
     queryClient.invalidateQueries({ queryKey: SHAREABLE_KEY }),
   ]);
@@ -94,6 +56,6 @@ export function useShareRating() {
             }),
           ),
       ),
-    onSettled: (_data, _error, v) => invalidateSharing(queryClient, v.item_id, v.id),
+    onSettled: (_data, _error, v) => invalidateSharing(queryClient, v.item_id),
   });
 }

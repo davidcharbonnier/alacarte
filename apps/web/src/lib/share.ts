@@ -1,12 +1,10 @@
 import type { components } from '@alacarte/api-client';
-import { mergeShareableUsers, type shareDiff } from '@alacarte/domain';
+import { applyShare, mergeShareableUsers, type ShareDiff } from '@alacarte/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client } from './api';
 import { invalidateRatings } from './ratings';
 
 type Rating = components['schemas']['Rating'];
-type User = components['schemas']['User'];
-export type ShareDiff = ReturnType<typeof shareDiff>;
 
 export const SHAREABLE_KEY = ['get', '/api/users/shareable'] as const;
 
@@ -21,38 +19,6 @@ export function useShareableUsers() {
 /** SHARE-04: the users the rating is shared with now, the author excluded. */
 export const currentViewers = (rating: Rating, myId: number) =>
   (rating.viewers ?? []).map((u) => u.ID).filter((id) => id !== myId);
-
-/**
- * #133/#148 carry-over: a current viewer who is not in the shareable list (not discoverable, never
- * shared with the user) is added, so the dialog can still show and remove them. Copy of mobile's
- * `withViewers` (`apps/mobile/src/lib/share.ts`): change both together (#193 moves it to the domain).
- */
-export function withViewers(users: User[], viewers: User[], myId: number): User[] {
-  const known = new Set(users.map((u) => u.ID));
-  const missing = viewers.filter((v) => v.ID !== myId && !known.has(v.ID));
-  return mergeShareableUsers({ previous_connections: missing, discoverable: users });
-}
-
-/**
- * SHARE-08, D-23: share first, then hide; the first failure aborts the rest (nothing runs after a
- * rejected call) and is thrown to the caller. Copy of mobile's `applyShare` (`apps/mobile/src/lib/share.ts`):
- * change both together.
- */
-export async function applyShare(
-  diff: ShareDiff,
-  share: (ids: number[]) => Promise<unknown>,
-  hide: (ids: number[]) => Promise<unknown>,
-) {
-  if (diff.share.length > 0) await share(diff.share);
-  if (diff.hide.length > 0) await hide(diff.hide);
-}
-
-/** SHARE-09: the success toast key and its count for what the diff did (copy of mobile's `shareToast`). */
-export function shareToast(diff: ShareDiff) {
-  if (diff.share.length > 0 && diff.hide.length > 0) return { key: 'sharingPreferencesUpdated' };
-  if (diff.hide.length > 0) return { key: 'ratingUnsharedFromUsers', count: diff.hide.length };
-  return { key: 'shareRatingSuccess' };
-}
 
 /**
  * D-28, DET-10: what a sharing change makes stale: everything a rating change does plus the item's

@@ -11,16 +11,18 @@ export function Row({
   detail,
   color,
   onPress,
+  busy,
 }: {
   icon: ComponentProps<typeof Icon>['name'];
   label: string;
   detail?: string;
   color?: string;
   onPress?: () => void;
+  busy?: boolean;
 }) {
   const theme = useTheme();
   return (
-    <Card onPress={onPress} accessibilityLabel={detail ? `${label}, ${detail}` : label}>
+    <Card onPress={onPress} busy={busy} accessibilityLabel={detail ? `${label}, ${detail}` : label}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Icon name={icon} color={color ?? theme.mutedForeground} />
         <View style={{ flex: 1 }}>

@@ -1,16 +1,21 @@
 export {
+  applyShare,
   CATEGORY_LABEL_KEYS,
   filterChips,
   filterOptions,
   initials,
   mergeShareableUsers,
+  otherViewerCount,
   privacySummary,
   type RatingBadges,
   ratingBadges,
+  type ShareDiff,
   shareDiff,
   sharedRatings,
   sharedRecipients,
+  shareToast,
   suggestedDisplayName,
+  withViewers,
 } from './client';
 export {
   type DisplayRow,
