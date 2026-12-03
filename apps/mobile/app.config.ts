@@ -1,8 +1,10 @@
 import type { ExpoConfig } from 'expo/config';
 import pkg from './package.json';
 
-// versionCode grows with the package version (release-please wiring comes with the first mobile release); Flutter builds ship versionCode 1.
+// versionCode = major*10000 + minor*100 + patch of package.json (release-please bumps it): 3.0.0 -> 30000, above Flutter's 1 (every client-v* build ships 1).
 const [major = 0, minor = 0, patch = 0] = pkg.version.split('.').map(Number);
+// shortcut: two digits per part, so a minor or patch of 100 would collide with the next one; move to a wider formula before that.
+if (minor > 99 || patch > 99) throw new Error(`versionCode formula overflows for ${pkg.version}`);
 
 // APP_VARIANT=debug mirrors the Flutter debug build: `.debug` applicationId suffix and a distinct label,
 // so it installs beside the release app. Unset (or anything else) is the release identity.

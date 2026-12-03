@@ -18,7 +18,7 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
      base64 -i release-keystore.jks | tr -d '\n' > keystore.txt
      # Copy content of keystore.txt
      ```
-   - Used by: Production release builds of Flutter client and PR snapshot builds of the Expo mobile app (the other `CLIENT_KEY*` secrets too: same keystore, so the APK installs over the Flutter app). The mobile snapshot exposes them only to PRs opened by the repository owner
+   - Used by: Production release builds of Flutter client (`build-client`) and Expo mobile app (`build-mobile`), and PR snapshot builds of the Expo mobile app (the other `CLIENT_KEY*` secrets too: same keystore, so the APK installs over the Flutter app). The mobile snapshot exposes them only to PRs opened by the repository owner
 
 2. **`CLIENT_KEYSTORE_PASSWORD`**
    - Password for the keystore file
@@ -94,14 +94,14 @@ Variables to add:
 1. **`CLIENT_API_BASE_URL`**
    - Production API URL for Flutter client
    - Example: `https://alacarte-api-prod-123456.run.app`
-   - Used by: Production release builds of Flutter client
+   - Used by: Production release builds of Flutter client and Expo mobile app (`EXPO_PUBLIC_API_BASE_URL`)
 
 2. **`CLIENT_GOOGLE_CLIENT_ID`**
    - Production Google OAuth Client ID for Flutter client
    - Format: `xxxxx-yyyyy.apps.googleusercontent.com`
    - Get from: Google Cloud Console → APIs & Services → Credentials
    - ⚠️ Must be different from dev client ID
-   - Used by: Production release builds of Flutter client
+   - Used by: Production release builds of Flutter client and Expo mobile app (`EXPO_PUBLIC_GOOGLE_CLIENT_ID`, the web client ID)
 
 3. **`ADMIN_VITE_API_URL`**
    - Production API URL for Admin SPA

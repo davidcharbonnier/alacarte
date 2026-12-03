@@ -1,6 +1,6 @@
 # Mobile (Expo) Documentation
 
-`apps/mobile` is the Expo (Android) replacement for `legacy/client-flutter`. The skeleton (7.1), UI primitives (7.0.x) and the navigation shell (7.x.1, #122) are in; features follow in 7.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
+`apps/mobile` is the Expo (Android) replacement for `legacy/client-flutter`. The skeleton (7.1), UI primitives (7.0.x) and the navigation shell (7.x.1, #122) are in; features follow in 7.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md). The first release (7.n, `mobile-v3.0.0`) is described in [First release](#first-release).
 
 ## Stack
 
@@ -28,7 +28,7 @@ Build-time variables (inlined by Metro; the app throws at start when one is miss
 ## Android identity
 
 - `applicationId` `com.alacarte.alc_client`, same as the Flutter release build, so the APK installs as an update
-- `versionCode` = `major * 10000 + minor * 100 + patch` of `apps/mobile/package.json` (Flutter builds ship `versionCode` 1)
+- `versionCode` = `major * 10000 + minor * 100 + patch` of `apps/mobile/package.json` (Flutter builds ship `versionCode` 1), see [First release](#first-release)
 - `minSdk` 24; release builds are minified and resource-shrunk (as Flutter)
 - Signing: the Flutter release keystore from the `CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD` secrets. `plugins/with-release-signing.js` patches the generated `build.gradle` to read `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; unset → debug keystore. The same SHA-1 keeps the existing Android OAuth client working
 
@@ -222,7 +222,60 @@ Google sign-in needs the template debug SHA-1 on the `.debug` Android client (th
 
 ## CI
 
-The PR snapshot flow builds the APK only when the mobile app or a package it depends on changes (`@alacarte/mobile` in `turbo run build --affected`), and lists it in the sticky comment. See [ci-cd-setup.md](/docs/operations/ci-cd-setup.md#1-pr-snapshot-pr-snapshotyml). `ci.yml` job `js` runs lint, typecheck, Jest and `expo export` (JS bundle check) for the app.
+The PR snapshot flow builds the APK only when the mobile app or a package it depends on changes (`@alacarte/mobile` in `turbo run build --affected`), and lists it in the sticky comment. See [ci-cd-setup.md](/docs/operations/ci-cd-setup.md#1-pr-snapshot-pr-snapshotyml). `ci.yml` job `js` runs lint, typecheck, Jest and `expo export` (JS bundle check) for the app. Releases are built by `release.yml` job `build-mobile`, see [First release](#first-release).
+
+## First release
+
+`mobile-v3.0.0` is the first Expo release (plan 7.n, #85). It must install as an **update** over the Flutter app (`client-v2.2.1` and later): same `applicationId`, same signing key, higher `versionCode`.
+
+### How the release works
+
+- **Versioning.** release-please component `mobile` for `apps/mobile` (`node` type: bumps `package.json`, writes `CHANGELOG.md`, tag `mobile-v*`). `.release-please-manifest.json` holds `0.0.0` (never released) and `release-please-config.json` has `"initial-version": "3.0.0"` for the path, so the first release PR proposes **3.0.0** (the next major after the Flutter client's 2.x), like web does with `1.0.0`. Without it the first release would be 1.0.0. The `client` component for `legacy/client-flutter` stays until #88 deletes the app.
+  - Sources: release-please's [`schemas/config.json`](https://github.com/googleapis/release-please/blob/main/schemas/config.json) (`initial-version`), `src/strategies/base.ts` (`initialReleaseVersion`, used when a package has no release) and `src/manifest.ts` (no tag yet → bootstrap: commits are collected back to `bootstrap-sha` or `commit-search-depth`, 500 commits). The repository has about 380 commits, so the first changelog lists every `apps/mobile` commit since the skeleton; raise `commit-search-depth` if `master` passes 500 before the release. The release PR title is `chore(release): release mobile 3.0.0`.
+- **Build.** `release.yml` runs release-please on every push to `master`; merging the release PR sets `apps/mobile--release_created` and job `build-mobile` runs in the same run (a manual rebuild: run `release.yml` with `tag` = `mobile-v3.0.0`, the Release must exist). It checks out the tag, runs `expo prebuild --platform android` and `./gradlew assembleRelease` (Java 17, all four ABIs, fat APK like Flutter's), signs with the Flutter keystore (`plugins/with-release-signing.js`), then:
+  1. fails before building when `package.json` differs from the tag, or `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` or `CLIENT_KEYSTORE_BASE64` is empty (a release must never be debug-signed);
+  2. `Verify APK`: `aapt2 dump badging` must show `com.alacarte.alc_client` and the `versionCode` of `app.config.ts`, and the signing certificate (SHA-256) must equal that of the APK attached to `client-v2.2.1` (the Flutter release key, public data: no new variable). It runs before the upload, so a wrong keystore secret fails the job with no APK on the Release. Keep the `client-v2.2.1` GitHub Release (and its APK): the job downloads it on every run, so deleting it (e.g. with `legacy/client-flutter`, #88) breaks mobile releases;
+  3. attaches `alacarte-mobile-{version}.apk` to the `mobile-v*` GitHub Release.
+- **Why `expo prebuild` + Gradle** (plan decision "no EAS, no OTA"): no new secret, account or quota, the same steps as the PR snapshot, and it reuses the four existing `CLIENT_KEYSTORE_*` / `CLIENT_KEY_*` secrets. `eas build --local` would add an Expo account token and EAS credentials for the same Gradle build.
+
+### Android identity of the update
+
+| | Flutter (`client-v*`) | Expo (`mobile-v*`) |
+|---|---|---|
+| `applicationId` | `com.alacarte.alc_client` | same (`app.config.ts`) |
+| Signing key | release keystore (`CLIENT_KEYSTORE_*` secrets) | same keystore, so the same SHA-1 and the existing Android OAuth client keep working |
+| `versionCode` | `1` in `android/app/build.gradle.kts`, never bumped (checked at tag `client-v2.2.1`; `release.yml` passes no `--build-number`) | `major * 10000 + minor * 100 + patch` of `apps/mobile/package.json`, read at build time from the tag's checkout |
+| `3.0.0` | | `30000` (> 1) |
+
+`3.0.1` → 30001, `3.1.0` → 30100, `4.0.0` → 40000: strictly increasing with every release as long as minor and patch stay below 100 (`app.config.ts` throws otherwise). Android refuses a lower `versionCode` over a higher one: a bad release is replaced by a higher patch, never by a rebuild of an older tag, and a Flutter build (`versionCode` 1) cannot be installed over the Expo app. Stop cutting `client-v*` releases once `mobile-v3.0.0` ships: each one would be a downgrade for users on the Expo app.
+
+### Google sign-in (APP-09, AUTH-15)
+
+The Expo app keeps the Flutter setup: the Android OAuth client `com.alacarte.alc_client` + **release keystore SHA-1** (it already exists for the Flutter app, see [Android OAuth setup](/docs/client/setup/android-oauth-setup.md#-expo-client-appsmobile)), and the **web** client ID as `EXPO_PUBLIC_GOOGLE_CLIENT_ID` (prod variable `CLIENT_GOOGLE_CLIENT_ID`, the audience the API validates). The release APK is signed with the same key, so nothing changes in the Google Cloud Console, but this is only visible on a real device: a mismatch shows as `DEVELOPER_ERROR` / `ApiException: 10`. Compare the SHA-1 of the Android client with the one of the release keystore (`keytool -list -v -keystore release-keystore.jks`) and of the built APK (`apksigner verify --print-certs`, also in the `Verify APK` log).
+
+### Steps only the owner can do
+
+1. **Secrets and variables must exist** (nothing new is introduced): repository secrets `CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`, `RELEASE_APP_PRIVATE_KEY` and variable `RELEASE_APP_ID`; variables `CLIENT_API_BASE_URL` (prod API) and `CLIENT_GOOGLE_CLIENT_ID` (prod **web** client ID) in the `prod` environment. The keystore must be the one that signed the Flutter releases; the build cannot tell.
+2. **Google Cloud Console**: the Android OAuth client for `com.alacarte.alc_client` with the release keystore SHA-1 exists and sits in the same project as the web client ID of step 1.
+3. **Run the pre-release checklist** below (it needs a device and the release signing) on a PR snapshot APK, which is signed with the same keystore and built with the `dev` environment variables (staging API).
+4. **Merge the release PR** `chore(release): release mobile 3.0.0` (squash, keep its title) once checks are green and the changelog is sane. `release.yml` tags `mobile-v3.0.0`, publishes the Release and builds the APK.
+5. **Check the update path**: on a phone with the Flutter app from `client-v2.2.1`, install `alacarte-mobile-3.0.0.apk` from the Release without uninstalling: it must say "Update", keep the app icon, and `adb shell dumpsys package com.alacarte.alc_client | grep versionCode` shows `30000`. Sign in with Google (production API) and confirm the home screen opens. Start from a clean phone: uninstall any PR snapshot (it already has `versionCode` 30000, so the Flutter APK could not go back on), install `client-v2.2.1`, sign in, then install the 3.0.0 APK. A signature conflict means the keystore secret is wrong: `Verify APK` should have failed the job, so the Release has no APK; fix the secret and rebuild the tag.
+6. **Tick inventory boxes** only after the device checks pass: AUTH-15, APP-09 (the mobile half), IMG-11 (mobile half) in [the inventory](/docs/architecture/flutter-feature-inventory.md); DSN-05 is already ticked, its visual pass is check 16.
+
+### Pre-release checklist (device)
+
+All of it is in [Manual checks before the first release](#manual-checks-before-the-first-release-cannot-run-in-ci); the ones left open by the inventory audit (#194) and the device checks collected in #85 are:
+
+| Check | Inventory | Manual check |
+|---|---|---|
+| Google sign-in on Android with the release client | AUTH-15, APP-09 | 2 |
+| Update over the Flutter APK, signature and `versionCode` | APP-05, APP-07 | 1, 4 |
+| Photo from gallery and camera, permission prompt, upright rotated photo | IMG-11 | 14 |
+| Real multipart upload to the API | IMG-05 | 17 |
+| Android activity killed while the camera is open | FORM-08 | 18 |
+| Share dialog on small screens | SHARE-01..10 | 19 |
+| Remove person from all shares: name does not flicker to Anonymous | PRIV-06 | 15 |
+| Light and dark pass on every screen | DSN-05 | 16 |
 
 ## Manual checks before the first release (cannot run in CI)
 
@@ -242,6 +295,9 @@ The PR snapshot flow builds the APK only when the mobile app or a package it dep
 14. Item photo (IMG-11, device with a camera, staging API): take a photo in portrait and pick a gallery photo that was shot rotated; after saving, the list card and the detail show both upright. Deny the camera permission: `Camera access is denied. Allow it to take a photo.` shows, no crash.
 15. Privacy (PRIV-06), *Remove Person from All Shares*: while the confirmation closes after *Remove*, the person's name stays (it never flips to *Anonymous user*). No automated test: the exit animation does not run in Jest.
 16. Light and dark (DSN-05): open every screen in both schemes (hub, list, detail, forms, rating, share and privacy dialogs, settings, not-found, connectivity panel): readable, no light patch in dark.
+17. Real multipart upload (IMG-05, staging API, device): create or edit an item with a photo; the toast shows success and the list card and detail show the image from the API's `image_url` (the native networking layer adds the multipart boundary, which Jest cannot cover). Replace it, then remove it: both reflect after the save. Try a large camera photo: it is downscaled to 1920 px / JPEG 85 before upload and stays under the API's 5 MiB limit.
+18. Activity kill with the camera open (device): turn on *Don't keep activities* in the developer options, open the item form, tap `camera`, and let Android destroy the app while the camera is in front. Back in the app: no crash. The photo is probably lost and the form reopened empty (`getPendingResultAsync` is not handled): note the behavior, it is a known gap, not a blocker unless the app crashes or loops.
+19. Share dialog on small screens (SHARE, #133, a 360 x 640 dp phone or emulator, portrait): open the share dialog from a rating with a long user list; the list scrolls, the buttons stay visible and reachable, and the dialog fits with the keyboard closed. Light and dark, French and English.
 
 ## Related
 
