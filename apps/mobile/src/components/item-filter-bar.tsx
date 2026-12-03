@@ -24,7 +24,7 @@ const CATEGORY_KEYS: Record<string, string> = {
   roast_level: 'roastLevelLabel',
 };
 
-function Chip({
+export function Chip({
   label,
   selected,
   onPress,

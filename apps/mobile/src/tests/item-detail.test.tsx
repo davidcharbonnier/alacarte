@@ -277,7 +277,20 @@ describe('item detail', () => {
         expect(screen.getByText(t('shareRatingWith'))).toBeTruthy();
       });
 
+      it('lists a current viewer missing from the shareable users and can remove them', async () => {
+        data['/api/users/shareable'] = {
+          data: { previous_connections: [], discoverable: [user(3, 'amy')] },
+        };
+        await open();
+        const boxes = screen.getAllByRole('checkbox');
+        expect(boxes.map((b) => b.props.accessibilityLabel)).toEqual(['amy', 'Bob']);
+        await fireEvent.press(screen.getByText(t('makePrivate')));
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await waitFor(() => expect(calls()).toEqual([['/api/rating/{id}/hide', [2]]]));
+      });
+
       it('shows the empty state when nobody can receive the rating', async () => {
+        data['/api/rating/viewer/{id}'] = { data: [rating(10, 1, { viewers: [user(1, 'Me')] })] };
         data['/api/users/shareable'] = { data: { previous_connections: [], discoverable: [] } };
         await open();
         expect(screen.getByText(t('noUsersAvailable'))).toBeTruthy();

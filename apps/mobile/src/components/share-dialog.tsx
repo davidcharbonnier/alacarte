@@ -3,7 +3,7 @@ import { shareDiff } from '@alacarte/domain';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { shareToast, useShareableUsers, useShareRating } from '../lib/share';
+import { shareToast, useShareableUsers, useShareRating, withViewers } from '../lib/share';
 import { spacing, useTheme } from '../theme';
 import { Avatar } from './avatar';
 import { Button } from './button';
@@ -56,7 +56,9 @@ export function ShareDialog({
     onClose();
   }
 
-  const list = users.data?.filter((u) => u.ID); // SHARE-04: users without an id are skipped
+  // SHARE-04: users without an id are skipped. Current viewers missing from the shareable list stay removable.
+  const list =
+    users.data && withViewers(users.data, rating.viewers ?? [], myId).filter((u) => u.ID);
   return (
     <ConfirmDialog
       visible
@@ -96,7 +98,7 @@ export function ShareDialog({
           )}
           <ScrollView style={{ maxHeight: LIST_MAX_HEIGHT }}>
             {list.map((u) => {
-              const name = u.display_name || u.full_name;
+              const name = u.display_name || u.full_name || t('anonymousUser');
               const checked = selected.includes(u.ID);
               return (
                 <Pressable

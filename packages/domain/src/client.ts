@@ -110,18 +110,47 @@ export function shareDiff(original: number[], selected: number[]) {
   };
 }
 
+type Viewer = UserRef & { display_name?: string; full_name?: string; avatar?: string };
+const othersOf = <V extends UserRef>(r: { viewers?: V[] }, userId: number) =>
+  (r.viewers ?? []).filter((v) => idOf(v) != null && idOf(v) !== userId);
+
+/** PRIV-07: the user's own ratings with a viewer other than the author, sorted by item name (case and diacritics ignored). */
+export function sharedRatings<
+  R extends Pick<RatingLike, 'user_id' | 'viewers'> & { item?: { name: string } },
+>(ratings: R[], userId: number): R[] {
+  return ratings
+    .filter((r) => r.user_id === userId && othersOf(r, userId).length > 0)
+    .sort(byKey((r) => fold(r.item?.name ?? '')));
+}
+
+/**
+ * PRIV-06: the distinct recipients (by user id) of the user's own shared ratings, with how many
+ * ratings each sees, sorted by name. Read from the ratings' viewers, not from the shareable list,
+ * so a recipient who is not discoverable is still here.
+ */
+export function sharedRecipients(
+  ratings: (Pick<RatingLike, 'user_id'> & { viewers?: Viewer[] })[],
+  userId: number,
+) {
+  const out = new Map<number, { id: number; name: string; avatar: string; count: number }>();
+  for (const r of sharedRatings(ratings, userId)) {
+    for (const v of othersOf(r, userId)) {
+      const id = idOf(v) as number;
+      const row = out.get(id) ?? { id, name: '', avatar: '', count: 0 };
+      // Later ratings fill what an earlier copy of the user lacked.
+      row.name ||= v.display_name || v.full_name || '';
+      row.avatar ||= v.avatar ?? '';
+      row.count++;
+      out.set(id, row);
+    }
+  }
+  return [...out.values()].sort(byKey((u) => fold(u.name)));
+}
+
 /** PRIV-02: own ratings with a viewer other than the author, and the distinct recipients (by user id). */
 export function privacySummary(ratings: Pick<RatingLike, 'user_id' | 'viewers'>[], userId: number) {
-  const recipients = new Set<number>();
-  let sharedRatings = 0;
-  for (const r of ratings) {
-    if (r.user_id !== userId) continue;
-    const ids = (r.viewers ?? [])
-      .map(idOf)
-      .filter((id): id is number => id != null && id !== userId);
-    if (ids.length === 0) continue;
-    sharedRatings++;
-    for (const id of ids) recipients.add(id);
-  }
-  return { sharedRatings, recipients: recipients.size };
+  return {
+    sharedRatings: sharedRatings(ratings, userId).length,
+    recipients: sharedRecipients(ratings, userId).length,
+  };
 }
