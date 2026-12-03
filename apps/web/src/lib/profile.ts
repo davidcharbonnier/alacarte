@@ -20,12 +20,19 @@ export async function completeProfile(
   queryClient.removeQueries({ queryKey: $api.queryOptions('get', '/api/user/me').queryKey });
 }
 
-/** SET-05: `PATCH /api/user/me`; caches the updated user and returns null, else the failing HTTP status (0: network). */
-export async function updateDisplayName(queryClient: QueryClient, name: string) {
-  const res = await client
-    .PATCH('/api/user/me', { body: { display_name: name } })
-    .catch(() => null);
-  if (!res?.data) return res?.response.status ?? 0;
-  queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, res.data.user);
+/** SET-05: `PATCH /api/user/me`; caches the updated user and returns null, else the failing HTTP status or, with no response, the error (`errorKey`). */
+export async function updateDisplayName(
+  queryClient: QueryClient,
+  name: string,
+): Promise<null | number | Error> {
+  // Not `instanceof Error`: a DOMException (timeout) is not one in every realm.
+  const done = await client.PATCH('/api/user/me', { body: { display_name: name } }).then(
+    (res) => ({ res }),
+    (error: Error) => ({ error }),
+  );
+  if ('error' in done) return done.error;
+  const { data, response } = done.res;
+  if (!data) return response.status;
+  queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, data.user);
   return null;
 }

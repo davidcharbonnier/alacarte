@@ -16,7 +16,7 @@ const fetchMock = vi.hoisted(() => {
   return mock;
 });
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock('@alacarte/ui/components/sonner', () => ({ toast }));
+vi.mock('../lib/toast', () => ({ notify: toast }));
 
 type Rating = components['schemas']['Rating'];
 const user = (ID: number, display_name: string, avatar = '') => ({
@@ -158,14 +158,14 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     await u.click(save('Save Changes'));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Rating unshared from 1 user'));
   });
-  it('aborts on a failed share: no hide, a generic error toast, the dialog stays with its selection', async () => {
+  it('aborts on a failed share: no hide, the server-error toast, the dialog stays with its selection', async () => {
     serve({ share: 500 });
     const { u } = await open();
     await u.click(await box('bob'));
     await u.click(await box('Ana'));
     await u.click(save('Save Changes'));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Could not share rating. Please try again.'),
+      expect(toast.error).toHaveBeenCalledWith('Server error occurred. Please try again later.'),
     );
     expect(calls.filter((c) => c.startsWith('PUT'))).toEqual(['PUT /api/rating/9/share']);
     expect(toast.success).not.toHaveBeenCalled();

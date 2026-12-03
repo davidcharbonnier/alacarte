@@ -16,7 +16,6 @@ import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Input } from '@alacarte/ui/components/input';
 import { Label } from '@alacarte/ui/components/label';
 import { RadioGroup, RadioGroupItem } from '@alacarte/ui/components/radio-group';
-import { toast } from '@alacarte/ui/components/sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -38,6 +37,7 @@ import { deleteAccount, flagAccountDeleted } from '../lib/account';
 import { $api } from '../lib/api';
 import { googleSignOut } from '../lib/auth/google';
 import { signOut } from '../lib/auth/session';
+import { errorKey } from '../lib/errors';
 import { browserLanguage, setLanguage } from '../lib/i18n';
 import {
   type LanguagePreference,
@@ -47,6 +47,7 @@ import {
   type ThemePreference,
 } from '../lib/preferences';
 import { updateDisplayName } from '../lib/profile';
+import { notify } from '../lib/toast';
 import { useAvailability } from '../lib/use-availability';
 
 type User = components['schemas']['User'];
@@ -159,16 +160,16 @@ function Profile({ user }: { user: User }) {
     const failure = await updateDisplayName(queryClient, name);
     setBusy(false);
     if (failure === null) {
-      toast.success(t('displayNameUpdated'));
+      notify.success(t('displayNameUpdated'));
       setEditing(false);
     } else {
-      toast.error(
+      notify.error(
         t(
           failure === 400
             ? 'invalidDisplayName'
             : failure === 404
               ? 'featureNotImplementedOnServer'
-              : 'errorUpdatingDisplayName',
+              : errorKey(failure),
         ),
       );
     }
@@ -279,9 +280,11 @@ function DeleteAccountDialog({
 
   async function confirm() {
     setBusy(true);
-    if (!(await deleteAccount())) {
+    try {
+      await deleteAccount();
+    } catch (e) {
       setBusy(false);
-      return toast.error(t('errorDeletingAccount'));
+      return notify.error(t(errorKey(e)));
     }
     flagAccountDeleted();
     googleSignOut();

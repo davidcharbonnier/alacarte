@@ -11,8 +11,9 @@ const browser = navigator.language.slice(0, 2);
 export const browserLanguage = resolveLanguage('auto', browser);
 export const i18n = createI18n(resolveLanguage(readLanguage(), browser));
 
+// No `document` when a node-run test renders a page that reaches `notify` (lib/toast.ts).
 const syncHtmlLang = (lng: string) => {
-  document.documentElement.lang = lng;
+  if (typeof document !== 'undefined') document.documentElement.lang = lng;
 };
 syncHtmlLang(i18n.language);
 i18n.on('languageChanged', syncHtmlLang);

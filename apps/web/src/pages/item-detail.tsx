@@ -16,7 +16,6 @@ import { Badge } from '@alacarte/ui/components/badge';
 import { Button, buttonVariants } from '@alacarte/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@alacarte/ui/components/card';
 import { Separator } from '@alacarte/ui/components/separator';
-import { toast } from '@alacarte/ui/components/sonner';
 import { Link } from '@tanstack/react-router';
 import {
   Check,
@@ -38,6 +37,7 @@ import { Screen } from '../components/screen';
 import { ShareRating } from '../components/share-dialog';
 import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { $api } from '../lib/api';
+import { errorKey } from '../lib/errors';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import {
@@ -48,6 +48,7 @@ import {
   useViewerRatings,
 } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
+import { notify } from '../lib/toast';
 
 type Item = components['schemas']['ItemOut'];
 type Schema = components['schemas']['SchemaSummary'];
@@ -411,13 +412,14 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
   const deleteRating = async (rating: Rating) => {
     try {
       await remove.mutateAsync({ id: rating.ID, item_id: rating.item_id });
-      toast.success(t('ratingDeleted'));
-    } catch {
-      toast.error(t('couldNotDeleteRating'));
+      notify.success(t('ratingDeleted'));
+    } catch (e) {
+      notify.error(t(errorKey(e)));
     }
   };
 
   let body: ReactNode;
+  let loading = false; // BAR-04: no avatar behind the spinner
   if (notFound) {
     // DET-01, DET-11, D-05: a missing item, or an unknown or inactive type, is not a spinner.
     body = <NotFoundPanel message={t('itemNotFound')} onBack={goBack} />;
@@ -435,6 +437,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     );
   } else if (!schema || !item.data || !user || !viewer.data) {
     body = <Spinner />;
+    loading = true;
   } else {
     body = (
       <ItemDetail
@@ -458,7 +461,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     <Screen
       title={title}
       back={parent}
-      avatar
+      avatar={!loading}
       actions={
         item.data && (
           <Button
