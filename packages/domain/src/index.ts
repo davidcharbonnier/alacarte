@@ -7,6 +7,8 @@ export {
   type RatingBadges,
   ratingBadges,
   shareDiff,
+  sharedRatings,
+  sharedRecipients,
   suggestedDisplayName,
 } from './client';
 export {

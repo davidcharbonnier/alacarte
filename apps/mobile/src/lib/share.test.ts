@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { applyShare, invalidateSharing, shareToast } from './share';
+import { applyShare, invalidateSharing, shareToast, withViewers } from './share';
 
 jest.mock('./api', () => ({ client: {}, $api: {} }));
 
@@ -62,7 +62,19 @@ describe('invalidateSharing (D-28, DET-10)', () => {
         '/api/stats/community/{id}',
         '/api/rating/{id}',
         '/api/items/{type}',
+        '/api/users/shareable',
       ]),
     );
+  });
+});
+
+describe('withViewers (#133 carry-over)', () => {
+  const u = (ID: number, display_name: string) => ({ ID, display_name, full_name: '' }) as never;
+  it('adds current viewers missing from the shareable users, sorted, never the author', () => {
+    const out = withViewers([u(3, 'amy'), u(2, 'Bob')], [u(1, 'Me'), u(2, 'Bob'), u(4, 'Cat')], 1);
+    expect(out.map((x) => x.ID)).toEqual([3, 2, 4]);
+  });
+  it('is the shareable users when every viewer is in it', () => {
+    expect(withViewers([u(2, 'Bob')], [u(2, 'Bob')], 1).map((x) => x.ID)).toEqual([2]);
   });
 });

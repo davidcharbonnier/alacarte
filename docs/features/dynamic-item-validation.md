@@ -54,3 +54,5 @@ Pure helpers shared by web and mobile (`src/client.ts`), behaviour from the feat
 - `mergeShareableUsers({previous_connections, discoverable})` (SHARE-03): previous connections first, then discoverable, sorted by display name (full name fallback) ignoring case
 - `shareDiff(original, selected)` (SHARE-08): `{share, hide}` user ids; the app calls share first, then hide
 - `privacySummary(ratings, userId)` (PRIV-02): `{sharedRatings, recipients}` over the user's own ratings with a viewer other than the author; recipients are counted by user id, so two users with one display name count twice
+- `sharedRatings(ratings, userId)` (PRIV-07): the user's own ratings with a viewer other than the author, sorted by `item.name` ignoring case and diacritics
+- `sharedRecipients(ratings, userId)` (PRIV-06): `{id, name, avatar, count}` per distinct recipient (by user id, read from the ratings' viewers so a non-discoverable recipient is included), `count` = shared ratings they see, sorted by name

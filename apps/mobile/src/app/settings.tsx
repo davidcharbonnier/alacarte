@@ -3,7 +3,7 @@ import { confirmsDeletion, initials } from '@alacarte/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { Avatar } from '../components/avatar';
@@ -12,6 +12,7 @@ import { Card } from '../components/card';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { Icon } from '../components/icon';
 import { RadioGroup } from '../components/radio-group';
+import { Row, Section } from '../components/row';
 import { Screen } from '../components/screen';
 import { TextField } from '../components/text-field';
 import { useToast } from '../components/toast';
@@ -25,47 +26,6 @@ import { spacing, type ThemePreference, useTheme, useThemePreference } from '../
 type User = components['schemas']['User'];
 
 const DELETE_TIMEOUT_MS = 30_000;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Text accessibilityRole="header" style={{ color: theme.primary, fontWeight: '600' }}>
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-/** Tappable card row: icon, label, optional detail. */
-function Row({
-  icon,
-  label,
-  detail,
-  color,
-  onPress,
-}: {
-  icon: ComponentProps<typeof Icon>['name'];
-  label: string;
-  detail?: string;
-  color?: string;
-  onPress?: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Card onPress={onPress} accessibilityLabel={detail ? `${label}, ${detail}` : label}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Icon name={icon} color={color ?? theme.mutedForeground} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: color ?? theme.foreground }}>{label}</Text>
-          {detail ? <Text style={{ color: theme.mutedForeground }}>{detail}</Text> : null}
-        </View>
-        {onPress ? <Icon name="chevron-right" color={theme.mutedForeground} /> : null}
-      </View>
-    </Card>
-  );
-}
 
 /** SET-04/05: profile row with the inline display-name edit (availability checked, D-13). */
 function Profile({ user }: { user: User }) {

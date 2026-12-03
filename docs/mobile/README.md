@@ -65,6 +65,7 @@ Components in `src/components/`; colors, spacing and radii only from `src/theme.
 |---|---|
 | `Screen` | Safe-area page with the centered 600 px column (APP-03); `fullBleed` for lists |
 | `Card` | Bordered surface; `onPress` makes it a button |
+| `Row` | Settings/privacy card row: icon, label, detail, chevron when `onPress` is set |
 | `Button` | `primary` (default), `destructive`, `outline`, `text` |
 | `TextField` | Label, `error` text, `right` suffix slot, all `TextInput` props |
 | `Avatar` | Image via `expo-image`, initials when missing or failing |
@@ -90,7 +91,7 @@ Routes follow the NAV-01 table of the inventory (`src/app/`):
 | `items/[itemType]/create.tsx`, `edit/[itemId].tsx`, `[itemId].tsx` | `/items/:itemType[/create \| /edit/:itemId \| /:itemId]` | create and edit are the schema-driven form (no header), detail has the avatar header; a non-numeric id shows the not-found screen |
 | `rating/create/[itemType]/[itemId].tsx`, `rating/edit/[ratingId].tsx` | `/rating/…` | rate an item, edit a rating (7.x.11 #132, section Rating below); no header |
 | `settings.tsx` | `/settings` | settings and account (below) |
-| `privacy.tsx` | `/privacy` | stub (linked from settings) |
+| `privacy.tsx` | `/privacy` | privacy settings (7.x.13 #134, section Privacy below); no header |
 | `+not-found.tsx` | any other path | not-found screen (D-12) |
 
 Session states (`useAuth()`): `token === undefined` while the stored token is restored and validated (startup screen); `null` signed out (only `/auth`); a token with `setupRequired` (only `/setup`); otherwise the app screens. The three `Stack.Protected` groups in `_layout.tsx` hide the screens of the other states, and Expo Router falls back to `/initialization`, which redirects to the right place (NAV-02).
@@ -173,6 +174,17 @@ Strict parity with Flutter (OFF-01..07, decision D-03): the app does nothing off
 - When connectivity returns while signed in, `AuthProvider` re-validates `GET /api/user/me` (AUTH-10).
 - Queries pause while blocked and refetch on reconnect: `connection.ts` feeds the state to TanStack's `onlineManager` (OFF-07).
 - Known limits, not checked on a device: Android back button still acts on the hidden stack, and a native `Modal` (avatar menu, confirm dialog) opened before the drop stays above the panel.
+## Privacy
+
+`/privacy` (PRIV-01..10), from the settings privacy row; back arrow, no avatar menu. It reads `useViewerRatings` (own ratings with populated `item` and `viewers`, D-05) and `/api/schemas` (type names); no item or user is fetched one by one.
+
+- Summary: `sharedRatingsCount(n)` and `recipientsCount(n)` over the user's own ratings with a viewer other than the author, recipients by user id (`privacySummary`).
+- Discovery: `discoverableForSharing` switch, `PATCH /api/user/me {discoverable}`; it moves after the call succeeds, toast `discoverabilityEnabled` or `discoverabilityDisabledWithExplanation`, failure `errorUpdatingSettings`.
+- Bulk actions (only with at least one shared rating, otherwise the `noSharedRatingsYet` panel replaces them and the list): `makeAllRatingsPrivate` asks `makeAllPrivateWarning(n)` + `makeAllPrivateConsequences`, then `PUT /api/rating/bulk/private` (loading toast `makingRatingsPrivate`, `allRatingsMadePrivate` or `errorMakingRatingsPrivate`). `removePersonFromAllShares` lists the recipients (avatar, name, `sharedRatingsWithUser(n)`, sorted by name), asks `removeUserWarning(name)`, then `PUT /api/rating/bulk/unshare/{user_id}` (`removingUserFromShares`, `userRemovedFromShares(name, ratings_affected)` or `errorRemovingUserFromShares`). Recipients come from the ratings' viewers, so a person who is not discoverable is listed and removable.
+- Manage individual shares: the user's shared ratings sorted by item name (the rating's own `item`), each with grade, type, `sharedWithCount(n)` and a share button opening the share dialog of the rating detail. Type chips (`allFilterOption (n)` + one per type) appear when two or more types are shared. The share dialog lists the rating's current viewers even when `/api/users/shareable` omits them (not discoverable, never shared with the user), also on the item detail.
+- After a bulk call or a share dialog save the viewer ratings, community stats, item lists, type counts and the shareable users are invalidated (`invalidatePrivacy` for the bulk calls, `invalidateSharing` for the dialog, D-28), so the screen shows the new shares at once. Server error text is never shown.
+- Not checked on a device: dialog stacking (recipient picker closing before the confirmation opens), switch behavior and the toast over a closing modal.
+
 ## Settings and preferences
 
 `/settings` (SET-01..10): back arrow to `/home`, no avatar menu, no sign out. Sections:

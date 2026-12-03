@@ -10,6 +10,8 @@ import {
   privacySummary,
   ratingBadges,
   shareDiff,
+  sharedRatings,
+  sharedRecipients,
   suggestedDisplayName,
 } from './index';
 
@@ -195,5 +197,28 @@ describe('D-25 typed checkbox value', () => {
         { key: 'x', label: 'x', value: true },
       ],
     });
+  });
+});
+
+describe('PRIV-06/07 sharedRatings, sharedRecipients', () => {
+  const me = 1;
+  const ratings = [
+    { user_id: me, item: { name: 'Zeta' }, viewers: [{ ID: 2, display_name: 'bob', avatar: 'a' }] },
+    {
+      user_id: me,
+      item: { name: 'Émeu' },
+      viewers: [{ ID: 2, display_name: 'bob' }, { ID: 3, display_name: 'Ana' }, { ID: me }],
+    },
+    { user_id: me, item: { name: 'Private' }, viewers: [{ ID: me }] },
+    { user_id: 9, item: { name: 'Not mine' }, viewers: [{ ID: me }, { ID: 4 }] },
+  ];
+  it('lists own shared ratings by item name', () => {
+    expect(sharedRatings(ratings, me).map((r) => r.item.name)).toEqual(['Émeu', 'Zeta']);
+  });
+  it('counts ratings per recipient by id, sorted by name, author and others excluded', () => {
+    expect(sharedRecipients(ratings, me)).toEqual([
+      { id: 3, name: 'Ana', avatar: '', count: 1 },
+      { id: 2, name: 'bob', avatar: 'a', count: 2 },
+    ]);
   });
 });
