@@ -7,7 +7,7 @@ vi.hoisted(() => {
   globalThis.fetch = vi.fn();
 });
 
-import { applyShare, currentViewers, invalidateSharing, shareToast } from './share';
+import { applyShare, currentViewers, invalidateSharing, shareToast, withViewers } from './share';
 
 describe('currentViewers (SHARE-04)', () => {
   const rating = (viewers?: { ID: number }[]) => ({ viewers }) as components['schemas']['Rating'];
@@ -65,7 +65,7 @@ describe('shareToast (SHARE-09)', () => {
 });
 
 describe('invalidateSharing (D-28, DET-10)', () => {
-  it('invalidates viewer ratings, community stats, lists, type counts and the rating', async () => {
+  it('invalidates viewer ratings, community stats, lists, type counts the rating and shareable users', async () => {
     const qc = new QueryClient();
     const spy = vi.spyOn(qc, 'invalidateQueries');
     await invalidateSharing(qc, 7);
@@ -75,6 +75,18 @@ describe('invalidateSharing (D-28, DET-10)', () => {
       ['get', '/api/items/{type}'],
       ['get', '/api/stats/type/{type}'],
       ['get', '/api/rating/{id}', { params: { path: { id: 7 } } }],
+      ['get', '/api/users/shareable'],
     ]);
+  });
+});
+
+describe('withViewers (#133/#148 carry-over)', () => {
+  const u = (ID: number, display_name: string) => ({ ID, display_name, full_name: '' }) as never;
+  it('adds current viewers missing from the shareable users, sorted, never the author', () => {
+    const out = withViewers([u(3, 'amy'), u(2, 'Bob')], [u(1, 'Me'), u(2, 'Bob'), u(4, 'Cat')], 1);
+    expect(out.map((x) => x.ID)).toEqual([3, 2, 4]);
+  });
+  it('is the shareable users when every viewer is in it', () => {
+    expect(withViewers([u(2, 'Bob')], [u(2, 'Bob')], 1).map((x) => x.ID)).toEqual([2]);
   });
 });

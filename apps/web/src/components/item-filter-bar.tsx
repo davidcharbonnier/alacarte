@@ -11,12 +11,16 @@ import { typeName } from '../lib/schemas';
 
 type Schema = components['schemas']['SchemaSummary'];
 
-function Chip({ selected, ...props }: { selected: boolean } & ComponentProps<typeof Button>) {
+export function Chip({
+  selected,
+  ...props
+}: { selected: boolean } & ComponentProps<typeof Button>) {
   return (
     <Button
       type="button"
       size="sm"
       variant={selected ? 'default' : 'outline'}
+      aria-pressed={selected}
       className="rounded-full"
       {...props}
     />
