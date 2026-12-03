@@ -7,10 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { materialIconName } from '../lib/icons';
 import {
-  errorMessage,
   fieldErrors,
   invalidateItems,
-  SaveError,
+  saveFailure,
   saveItemWithImage,
   startValues,
 } from '../lib/item-form';
@@ -56,25 +55,16 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
         toast.error(t(imageFailed === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed'));
       else
         toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType: schema.display_name }));
-      goBack();
     },
     onError: (e) => {
-      const errors = e instanceof SaveError ? e.errors : [];
-      const onForm = errors.filter((x) => fields.some((f) => f.key === x.field));
-      setApiErrors(Object.fromEntries(onForm.map((x) => [x.field, errorMessage(x, t)])));
-      // Anything not under a field (an unknown schema, a field this form does not show) is the banner.
-      const loose = errors.filter((x) => !onForm.includes(x)).map((x) => errorMessage(x, t));
-      setBanner(
-        loose.length > 0
-          ? loose.join('\n')
-          : onForm.length > 0
-            ? null
-            : e instanceof SaveError
-              ? e.message
-              : t(item ? 'couldNotUpdateItem' : 'couldNotCreateItem', {
-                  itemType: schema.display_name,
-                }),
+      const failure = saveFailure(
+        e,
+        fields,
+        t,
+        t(item ? 'couldNotUpdateItem' : 'couldNotCreateItem', { itemType: schema.display_name }),
       );
+      setApiErrors(failure.fields);
+      setBanner(failure.banner);
     },
   });
 
@@ -91,7 +81,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   };
   const submit = () => {
     setSubmitted(true);
-    if (Object.keys(invalid).length === 0) save.mutate();
+    if (Object.keys(invalid).length === 0) save.mutate(undefined, { onSuccess: goBack }); // a save that ends after the user left must not navigate
   };
   const goBack = () =>
     router.canGoBack()

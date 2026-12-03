@@ -1,3 +1,4 @@
+import { formFields } from '@alacarte/domain';
 import type { QueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { i18n } from './i18n';
@@ -6,6 +7,7 @@ import {
   fieldErrors,
   invalidateItems,
   SaveError,
+  saveFailure,
   saveItem,
   startValues,
 } from './item-form';
@@ -116,7 +118,38 @@ describe('saveItem', () => {
     mockPost.mockResolvedValue({ error: { error: 'bad', errors }, response: { status: 400 } });
     await expect(saveItem(schema, values)).rejects.toEqual(new SaveError('bad', errors));
     mockPost.mockResolvedValue({ error: undefined, response: { status: 500 } });
-    await expect(saveItem(schema, values)).rejects.toThrow('item 500');
+    await expect(saveItem(schema, values)).rejects.toEqual(new SaveError(''));
+  });
+});
+
+describe('saveFailure', () => {
+  const fields = formFields(schema);
+  const e = (field: string, message: string) => ({
+    field,
+    code: 'unknown_field' as const,
+    message,
+  });
+
+  it('keeps the first error of a field, like the client check', () => {
+    const err = new SaveError('bad', [e('name', 'first'), e('name', 'second'), e('age', 'old')]);
+    expect(saveFailure(err, fields, t, 'fb')).toEqual({
+      fields: { name: 'first', age: 'old' },
+      banner: null,
+    });
+  });
+
+  it('sends errors without a form field to the banner', () => {
+    const err = new SaveError('bad', [e('name', 'on field'), e('ghost', 'loose')]);
+    expect(saveFailure(err, fields, t, 'fb')).toEqual({
+      fields: { name: 'on field' },
+      banner: 'loose',
+    });
+  });
+
+  it('uses the API message, then the localized fallback (also for an empty message)', () => {
+    expect(saveFailure(new SaveError('boom'), fields, t, 'fb').banner).toBe('boom');
+    expect(saveFailure(new SaveError(''), fields, t, 'fb').banner).toBe('fb');
+    expect(saveFailure(new TypeError('network'), fields, t, 'fb').banner).toBe('fb');
   });
 });
 

@@ -95,6 +95,12 @@ describe('RatingError.duplicate (issue #179)', () => {
     expect(new RatingError(400, 'Invalid request body').duplicate).toBe(false);
     expect(new RatingError(500, sql).duplicate).toBe(false);
   });
+
+  it('spots the fixed text of the Rust API', () => {
+    const text = 'You have already rated this item';
+    expect(new RatingError(400, text).duplicate).toBe(true);
+    expect(new RatingError(500, text).duplicate).toBe(false);
+  });
 });
 
 describe('rating mutations (RATE-05/09/10, D-27/D-28)', () => {

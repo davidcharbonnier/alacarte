@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { filterChips } from '@alacarte/domain';
+import { CATEGORY_LABEL_KEYS, filterChips } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@alacarte/ui/components/dialog';
 import { Input } from '@alacarte/ui/components/input';
@@ -10,21 +10,6 @@ import { filterCount, filtersActive, type ItemFilters } from '../lib/item-filter
 import { typeName } from '../lib/schemas';
 
 type Schema = components['schemas']['SchemaSummary'];
-
-// FIL-04, I18N-06 (D-11): catalog key of the ten known category fields; any other field shows its
-// schema label.
-const CATEGORY_KEYS: Record<string, string> = {
-  type: 'type',
-  origin: 'origin',
-  producer: 'producer',
-  profile: 'profileLabel',
-  color: 'colorLabel',
-  country: 'country',
-  region: 'region',
-  roaster: 'roasterLabel',
-  processing_method: 'processingMethodLabel',
-  roast_level: 'roastLevelLabel',
-};
 
 function Chip({ selected, ...props }: { selected: boolean } & ComponentProps<typeof Button>) {
   return (
@@ -69,7 +54,7 @@ export function ItemFilterBar({
     () =>
       filterChips(
         schema.fields,
-        Object.fromEntries(Object.entries(CATEGORY_KEYS).map(([k, key]) => [k, t(key)])),
+        Object.fromEntries(Object.entries(CATEGORY_LABEL_KEYS).map(([k, key]) => [k, t(key)])),
       ),
     [schema.fields, t],
   );

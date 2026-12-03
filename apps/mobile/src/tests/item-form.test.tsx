@@ -157,6 +157,26 @@ describe('create', () => {
     expect(screen.getByLabelText('NAME').props.value).toBe('Brie');
   });
 
+  it('shows the localized message for a non-JSON error body', async () => {
+    mockPost.mockResolvedValue({ error: undefined, response: { status: 502 } });
+    await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await fireEvent.press(screen.getByText(t('create')));
+    await screen.findByText(t('couldNotCreateItem', { itemType: 'Cheese' }));
+  });
+
+  it('does not navigate when the form was left before the save ended', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mockPost.mockReturnValue(new Promise((r) => (finish = r)));
+    const view = await renderScreen(<CreateItem />);
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
+    await fireEvent.press(screen.getByText(t('create')));
+    await view.unmount();
+    await act(async () => finish({ data: { id: 9 }, response: { status: 200 } }));
+    await waitFor(() => expect(mockSuccess).toHaveBeenCalled());
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
   it('shows an error that has no field in the banner and a French decimal comma as a point', async () => {
     mockPost.mockResolvedValue({
       error: {

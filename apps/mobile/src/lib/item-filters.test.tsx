@@ -100,4 +100,14 @@ describe('useItemFilters', () => {
     const gin = await renderHook(() => useItemFilters('gin'));
     expect(gin.result.current.filters).toEqual(NO_FILTERS);
   });
+
+  it('keeps the typed text when leaving inside the debounce (FIL-13)', async () => {
+    const first = await renderHook(() => useItemFilters('beer'));
+    await act(() => first.result.current.setText('ipa'));
+    await first.unmount();
+    await act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE * 2));
+    const again = await renderHook(() => useItemFilters('beer'));
+    expect(again.result.current.filters.search).toBe('ipa');
+    expect(again.result.current.text).toBe('ipa');
+  });
 });

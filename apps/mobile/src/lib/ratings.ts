@@ -79,10 +79,11 @@ export class RatingError extends Error {
 
   /**
    * Go API only (fixed in the Rust API, #179): it soft-deletes ratings but keeps the unique (user_id, item_id) index, so re-rating an
-   * item after deleting its rating answers 400 `... duplicate key ... (SQLSTATE 23505)`.
+   * item after deleting its rating answers 400 `... duplicate key ... (SQLSTATE 23505)`. The Rust API answers a live duplicate with
+   * the fixed text `You have already rated this item` (no SQLSTATE), matched too. The message is server text: never show it.
    */
   get duplicate() {
-    return this.status === 400 && /23505|duplicate key/i.test(this.message);
+    return this.status === 400 && /23505|duplicate key|already rated/i.test(this.message);
   }
 }
 

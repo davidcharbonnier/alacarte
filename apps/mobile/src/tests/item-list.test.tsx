@@ -154,6 +154,20 @@ describe('item list', () => {
     expect(screen.getAllByText('0')).toHaveLength(1);
   });
 
+  it('formats badge grades with the language decimal separator (I18N-09)', async () => {
+    await act(() => i18n.changeLanguage('fr'));
+    try {
+      mockStats.mockReturnValue({ data: { average_rating: 4.5, total_ratings: 8 } });
+      mockRatings.mockReturnValue({ data: [rating(1, 7, 3.5)] });
+      await mount();
+      expect(screen.getAllByText('4,5 (8)').length).toBeGreaterThan(0);
+      await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
+      expect(screen.getByText('3,5')).toBeTruthy();
+    } finally {
+      await act(() => i18n.changeLanguage('en'));
+    }
+  });
+
   it('asks for stats of the rendered items only (CACHE-03)', async () => {
     withItems([page(Array.from({ length: 60 }, (_, i) => item(i + 1)))]);
     await mount();

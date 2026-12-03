@@ -47,6 +47,23 @@ export function filterOptions(field: Pick<SchemaField, 'options'>) {
 }
 
 /**
+ * FIL-04, I18N-06 (D-11): `@alacarte/i18n` key of the ten known category fields (DSN-04); any other
+ * field shows its schema label. The app translates the keys and passes the result to `filterChips`.
+ */
+export const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  type: 'type',
+  origin: 'origin',
+  producer: 'producer',
+  profile: 'profileLabel',
+  color: 'colorLabel',
+  country: 'country',
+  region: 'region',
+  roaster: 'roasterLabel',
+  processing_method: 'processingMethodLabel',
+  roast_level: 'roastLevelLabel',
+};
+
+/**
  * FIL-04: one chip per `select`/`enum` field with options. Label: `labels[key]` (the app's category
  * map, DSN-04), then the schema label, then the key (D-11).
  */
