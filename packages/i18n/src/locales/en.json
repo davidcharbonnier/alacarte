@@ -534,6 +534,8 @@
   "addImage": "Add Image",
   "imageUploadFailed": "Item saved, but image upload failed",
   "imageRemoveFailed": "Item saved, but image removal failed",
+  "cameraPermissionDenied": "Camera access is denied. Allow it to take a photo.",
+  "imageProcessFailed": "Could not use this image. Please try another one.",
   "noImage": "No image",
   "withPictureFilter": "With Picture",
   "chiliSauce": "Chili Sauce",
