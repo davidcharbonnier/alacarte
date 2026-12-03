@@ -17,9 +17,19 @@ jest.mock('expo-router', () => ({
 const mockQuery = jest.fn();
 const mockItem = jest.fn();
 const mockDelete = jest.fn();
+const mockPut = jest.fn();
 jest.mock('../lib/api', () => ({
-  client: { GET: jest.fn(), DELETE: (...a: unknown[]) => mockDelete(...a) },
-  $api: { useQuery: (_m: string, path: string) => mockQuery(path) },
+  client: {
+    GET: jest.fn(),
+    DELETE: (...a: unknown[]) => mockDelete(...a),
+    PUT: (...a: unknown[]) => mockPut(...a),
+  },
+  $api: {
+    useQuery: (_m: string, path: string, _p: unknown, o?: { select?: (d: unknown) => unknown }) => {
+      const r = mockQuery(path);
+      return o?.select && r.data ? { ...r, data: o.select(r.data) } : r;
+    },
+  },
 }));
 jest.mock('../lib/use-item', () => ({
   itemKey: () => ['item'],
@@ -186,9 +196,106 @@ describe('item detail', () => {
       data['/api/rating/viewer/{id}'] = { data: [rating(10, 1, { grade: 3, note: 'Mine' })] };
     });
 
-    it('keeps share as a disabled stub until #133', async () => {
-      await mount();
-      expect(screen.getByLabelText(t('shareRating')).props.accessibilityState.disabled).toBe(true);
+    describe('share (SHARE-02..10, DET-10, D-23, D-28)', () => {
+      const user = (ID: number, display_name: string) => ({
+        ID,
+        display_name,
+        full_name: display_name,
+        avatar: '',
+      });
+      beforeEach(() => {
+        data['/api/rating/viewer/{id}'] = {
+          data: [rating(10, 1, { viewers: [user(1, 'Me'), user(2, 'Bob')] })],
+        };
+        data['/api/users/shareable'] = {
+          data: {
+            previous_connections: [user(2, 'Bob')],
+            discoverable: [user(3, 'amy'), user(4, 'Cat')],
+          },
+        };
+        mockPut.mockResolvedValue({ response: { ok: true, status: 200 } });
+      });
+      const open = async () => {
+        await mount();
+        await fireEvent.press(screen.getByLabelText(t('shareRating')));
+      };
+      const calls = () => mockPut.mock.calls.map(([path, o]) => [path, o.body.user_ids]);
+
+      it('lists merged, sorted users with the current viewers checked', async () => {
+        await open();
+        const boxes = screen.getAllByRole('checkbox');
+        expect(boxes.map((b) => b.props.accessibilityLabel)).toEqual(['amy', 'Bob', 'Cat']);
+        expect(boxes.map((b) => b.props.accessibilityState.checked)).toEqual([false, true, false]);
+        expect(screen.getByText(t('noChanges'))).toBeTruthy();
+      });
+
+      it('shares new users and hides removed ones, share first, then toasts and invalidates', async () => {
+        await open();
+        const spy = jest.spyOn(queryClient, 'invalidateQueries');
+        await fireEvent.press(screen.getByRole('checkbox', { name: 'amy' }));
+        await fireEvent.press(screen.getByRole('checkbox', { name: 'Bob' }));
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await waitFor(() => expect(screen.getByText(t('sharingPreferencesUpdated'))).toBeTruthy());
+        expect(calls()).toEqual([
+          ['/api/rating/{id}/share', [3]],
+          ['/api/rating/{id}/hide', [2]],
+        ]);
+        const keys = spy.mock.calls.map(([f]) => f?.queryKey?.[1]);
+        expect(keys).toEqual(
+          expect.arrayContaining([
+            '/api/rating/viewer/{id}',
+            '/api/stats/community/{id}',
+            '/api/rating/{id}',
+            '/api/items/{type}',
+          ]),
+        );
+        expect(screen.queryByText(t('shareRatingWith'))).toBeNull();
+      });
+
+      it('make private deselects everyone and hides them', async () => {
+        await open();
+        await fireEvent.press(screen.getByText(t('makePrivate')));
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await waitFor(() =>
+          expect(screen.getByText(t('ratingUnsharedFromUsers', { count: 1 }))).toBeTruthy(),
+        );
+        expect(calls()).toEqual([['/api/rating/{id}/hide', [2]]]);
+      });
+
+      it('aborts on a failed share: no hide, a clear error, no server text, dialog stays', async () => {
+        mockPut.mockResolvedValue({
+          response: { ok: false, status: 500 },
+          error: { error: 'pq: boom' },
+        });
+        await open();
+        await fireEvent.press(screen.getByRole('checkbox', { name: 'amy' }));
+        await fireEvent.press(screen.getByRole('checkbox', { name: 'Bob' }));
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await waitFor(() => expect(screen.getByText(t('shareRatingError'))).toBeTruthy());
+        expect(calls()).toEqual([['/api/rating/{id}/share', [3]]]);
+        expect(screen.queryByText(/boom/)).toBeNull();
+        expect(screen.getByText(t('shareRatingWith'))).toBeTruthy();
+      });
+
+      it('shows the empty state when nobody can receive the rating', async () => {
+        data['/api/users/shareable'] = { data: { previous_connections: [], discoverable: [] } };
+        await open();
+        expect(screen.getByText(t('noUsersAvailable'))).toBeTruthy();
+      });
+
+      it('shows a retryable error when the users fail to load', async () => {
+        const refetch = jest.fn();
+        data['/api/users/shareable'] = { isError: true, refetch };
+        await open();
+        await fireEvent.press(screen.getByText(t('tryAgain')));
+        expect(refetch).toHaveBeenCalled();
+      });
+
+      it('shows loading while the users load', async () => {
+        data['/api/users/shareable'] = { data: undefined };
+        await open();
+        expect(screen.getByText(t('loadingUsers'))).toBeTruthy();
+      });
     });
 
     it('deletes after confirming, refreshes ratings and shows the result (D-24)', async () => {

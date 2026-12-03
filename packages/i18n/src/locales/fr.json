@@ -181,6 +181,7 @@
   "noUsersAvailable": "Aucun utilisateur disponible pour le partage",
   "selectAtLeastOneUser": "Veuillez sélectionner au moins un utilisateur avec qui partager",
   "loadingUsers": "Chargement des utilisateurs...",
+  "failedToLoadUsers": "Échec du chargement des utilisateurs",
   "recommendations": "Recommandations",
   "recommendationsFromFriends_one": "{{count}} recommandation d'ami",
   "recommendationsFromFriends_other": "{{count}} recommandations d'amis",
