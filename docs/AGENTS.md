@@ -18,7 +18,7 @@ Central documentation hub for the À la carte monorepo. Organized by purpose rat
 - Per-app quick-starts live in each app's own README (`legacy/api-go`, `legacy/client-flutter`; admin has none — see `docs/admin/deployment.md`); `getting-started/` holds the cross-app setup
 - Guides (`guides/`) are task-oriented walkthroughs
 - Operations (`operations/`) cover CI/CD, deployment, secrets
-- `architecture/flutter-feature-inventory.md` is the acceptance checklist for the Expo/web rewrites: derived from `legacy/client-flutter` code, tick items (stable IDs) in the PR that ships them, and keep it until `legacy/client-flutter` is deleted (plan 9.1). Untagged items have separate `M[ ] W[ ]` ticks (mobile and web tracks tick their own box); section 22 holds one recorded `Decision` per D-nn (owner or overrulable default): a PR that changes a behavior edits that line (decisions with no D-nn sit inline on their item)
+- `architecture/flutter-feature-inventory.md` is the acceptance checklist for the Expo/web rewrites: derived from `legacy/client-flutter` code, tick items (stable IDs) in the PR that ships them, and keep it until `legacy/client-flutter` is deleted (plan 9.1). Untagged items have separate `M[ ] W[ ]` ticks (mobile and web tracks tick their own box); section 22 holds one recorded `Decision` per D-nn (owner or overrulable default): a PR that changes a behavior edits that line (decisions with no D-nn sit inline on their item); a box left open names its owner issue on the item (a release issue for manual checks, else a follow-up)
 
 ## Work Guidance
 

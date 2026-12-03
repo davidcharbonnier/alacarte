@@ -7,7 +7,7 @@ Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of
 - Derived from the Flutter code under [`legacy/client-flutter/lib`](../../legacy/client-flutter/lib), not from the feature docs. Where code and docs disagree, the code won. Paths in backticks are relative to `legacy/client-flutter/lib` unless they start with another top-level directory.
 - Item IDs (`AUTH-03`) are stable. Cite them in PR descriptions.
 - Platform tags: untagged = mobile and web. `[M]` = mobile (Expo) only. `[W]` = web only.
-- Ticks are per client, so the mobile (#84) and web (#87) tracks do not share a box. An untagged item has two boxes, `M[ ] W[ ]`: the mobile PR ticks `M`, the web PR ticks `W` (`M[x] W[ ]` = done on mobile only). A tagged item keeps one `- [ ]` box. `[-]`, `M[-]` or `W[-]` = dropped by a decision, nothing to build for that client. Tick in the PR that ships the item for that client.
+- Ticks are per client, so the mobile (#84) and web (#87) tracks do not share a box. An untagged item has two boxes, `M[ ] W[ ]`: the mobile PR ticks `M`, the web PR ticks `W` (`M[x] W[ ]` = done on mobile only). A tagged item keeps one `- [ ]` box. `[-]`, `M[-]` or `W[-]` = dropped by a decision, nothing to build for that client. Tick in the PR that ships the item for that client. A box left open names its owner on the item: an open issue (#85 mobile release, #151 web release) when the check is manual (device, real browser, real Google account, staging), otherwise a follow-up issue (#197 mobile, #198 web).
 - Values quoted in an item (thresholds, durations, endpoint paths, field names) are the Flutter behavior to match unless a decision in section 22 says otherwise.
 - Items marked **(decision D-nn)** cannot be copied blindly: Flutter has a defect or gap there. The behavior to build is the `Decision` line of that entry in section 22; it overrides the item text where they differ. Decisions with no D-nn sit inline on their item (`Decision` line or `decision` marker).
 - Flutter has no meaningful automated tests (`test/widget_test.dart` is a placeholder), so every item is verified by manual walkthrough or, where cheap, by a test in the new app. Do not assume Flutter behavior is covered by an existing test.
@@ -17,15 +17,15 @@ Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of
 
 Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.dart`, [`android/app/build.gradle.kts`](../../legacy/client-flutter/android/app/build.gradle.kts), [`android/app/src/main/AndroidManifest.xml`](../../legacy/client-flutter/android/app/src/main/AndroidManifest.xml).
 
-- M[x] W[ ] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`.
+- M[x] W[x] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`. Web: `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` (no `APP_VERSION`), `apps/web/src/lib/config.ts` throws at import.
 - M[x] W[x] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
 - M[x] W[x] APP-03 Content is centered with a 600 px maximum width on all screens except full-bleed lists.
 - [x] APP-04 [M] Connectivity monitoring starts before the first frame; the app is gated by connectivity state (see section 16). Web has only the lighter server-unavailable gate (OFF-08, **decision D-W1**).
 - [x] APP-05 [M] Android application ID `com.alacarte.alc_client` (so the new APK installs over the Flutter one), `minSdk` 24, permissions `INTERNET` and `ACCESS_NETWORK_STATE`; the new client adds `CAMERA` for the item photo (#131, no microphone).
-- [ ] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
+- [x] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
 - [x] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
 - [x] APP-08 [M] Release builds are minified and resource-shrunk.
-- M[ ] W[ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/client/setup/`](../client/setup/google-oauth-setup.md).
+- M[ ] W[ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/client/setup/`](../client/setup/google-oauth-setup.md). Open: the clients exist only in the Google Console, so this needs real credentials. Owners: #85 (mobile, [manual checks](../mobile/README.md#manual-checks-before-the-first-release-cannot-run-in-ci)) and #151 (web, [manual checks](../web/README.md#manual-checks-need-real-credentials-cannot-run-in-ci)).
 - M[x] W[x] APP-10 Shared in-memory state (auth, ratings, item lists, schemas) is cleared on sign-out and account deletion (Flutter resets auth state; rating state resets when the user changes).
 
 ## 2. Routing and navigation
@@ -54,18 +54,18 @@ Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigat
 - M[x] W[x] NAV-03 `create` and `edit` routes are matched before the item detail route so `create` is never read as an item ID.
 - M[x] W[x] NAV-04 Non-numeric `itemId` or `ratingId` shows an error screen, not a crash.
 - M[x] W[x] NAV-05 Unknown routes show an error screen with the error text. Flutter shows a developer placeholder here; the rewrite needs a real user-facing not-found screen (**decision D-12**).
-- M[ ] W[x] NAV-06 Back behavior: pop when the stack allows, otherwise go to a fixed parent. Parents: item list → hub; item detail → item list; create/edit item → pop; rating create/edit/delete → item detail (fallback item list); settings → hub; privacy → hub (Settings opens it with `go`, so there is nothing to pop; the rewrite may choose Settings).
-- M[ ] W[ ] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces.
+- M[ ] W[x] NAV-06 Back behavior: pop when the stack allows, otherwise go to a fixed parent. Parents: item list → hub; item detail → item list; create/edit item → pop; rating create/edit/delete → item detail (fallback item list); settings → hub; privacy → hub (Settings opens it with `go`, so there is nothing to pop; the rewrite may choose Settings). Mobile open: back pops, but the fallback parent is `/home` for item detail, rating create/edit and the item-form error states, not the parents above (#197).
+- M[x] W[x] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces. **Decision (default):** both pushes as specified; every other forward move that back must return from (list → detail, detail → rating, settings → privacy) pushes too, and back pops the stack (NAV-06), so it lands where Flutter's fixed parents did. Hub → list replaces on both clients. Web: the avatar menu → Settings also pushes, so back returns to the screen the menu was opened from; mobile replaces and returns to `/home`.
 - M[x] W[x] NAV-08 Tab choice on the item list (All / My list) is remembered per item type for the session.
 
 ## 3. Startup
 
 Source: `screens/initialization/app_initialization_screen.dart`, `screens/common/loading_screen.dart`.
 
-- M[ ] W[x] START-01 Startup screen shows a loading indicator and a status line. Default message, then `settingUpPreferenceHub` after 2 s, `verifyingAccount` after 4 s. **Decision (default):** not ported literally: show the loading indicator and one status line that follows the real phase (restoring session, then the outcome message); no 2 s / 4 s timers.
+- M[x] W[x] START-01 Startup screen shows a loading indicator and a status line. Default message, then `settingUpPreferenceHub` after 2 s, `verifyingAccount` after 4 s. **Decision (default):** not ported literally: show the loading indicator and one status line that follows the real phase (restoring session, then the outcome is the redirect, START-04); no 2 s / 4 s timers. Mobile: `initialization` shows the spinner and `restoringSession`.
 - M[x] W[x] START-02 Polls every 500 ms for auth to finish loading, up to 20 attempts (10 s), then proceeds with whatever auth state exists. **Decision (default):** not ported literally: no 500 ms polling or 10 s attempt cap; proceed as soon as session restore resolves (bounded by the request timeout, CACHE-05).
 - [x] START-03 [M] While offline the startup screen is covered by the offline panel (OFF-05), so `checkingConnection` is never visible; Flutter's 10 s attempt counter keeps running underneath (not ported, see START-02).
-- M[ ] W[x] START-04 Outcome after a 300 ms confirmation message: authenticated + profile incomplete → `/setup` (`profileSetupRequired`); authenticated → `/home` (`readyWelcomeBack`); otherwise → `/auth` (`signInRequired`). **Decision (default, web):** no 300 ms confirmation message; the outcome is the route redirect (NAV-02) after the pending screen.
+- M[x] W[x] START-04 Outcome after a 300 ms confirmation message: authenticated + profile incomplete → `/setup` (`profileSetupRequired`); authenticated → `/home` (`readyWelcomeBack`); otherwise → `/auth` (`signInRequired`). **Decision (default):** no 300 ms confirmation message; the outcome is the route redirect (NAV-02) after the pending screen (web) or the `initialization` redirect (mobile).
 - M[x] W[x] START-05 Messages are localized (EN/FR).
 
 ## 4. Authentication
@@ -74,20 +74,20 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 
 - M[x] W[x] AUTH-01 Sign-in screen: restaurant icon, `Welcome to À la carte`, tagline, one `Continue with Google` button, and a `Privacy First` note (`Your ratings are private by default…`). All copy localized (**D-08**). The Google logo asset never loads in Flutter (**D-14**).
 - M[x] W[x] AUTH-02 Button shows a spinner and `Signing in...` while busy and is disabled.
-- M[x] W[ ] AUTH-03 Google flow requests an ID token and an access token (scopes `email`, `profile`, server client ID = web client ID) and exchanges both: `POST /auth/google {id_token, access_token}` → `{user, token}`.
-- M[x] W[ ] AUTH-04 User cancelling the Google dialog is not an error (no banner).
+- M[x] W[x] AUTH-03 Google flow requests an ID token and an access token (scopes `email`, `profile`, server client ID = web client ID) and exchanges both: `POST /auth/google {id_token, access_token}` → `{user, token}`. Web: the Google button gives an ID token only, so it sends `{id_token}` (the API ignores `access_token`).
+- M[x] W[ ] AUTH-04 User cancelling the Google dialog is not an error (no banner). Web open: needs a real browser (Google popup dismissed), owner #151.
 - M[x] W[x] AUTH-05 Errors show in a banner above the button: missing ID token (`Failed to get Google ID token`), missing authorization, backend error message (see D-19), generic failure. Banner clears when sign-in is retried.
-- M[x] W[ ] AUTH-06 The JWT is stored in platform secure storage (encrypted preferences on Android, Keychain with first-unlock accessibility on iOS; mobile ticks Android only); never in plain preferences. Flutter also purges a legacy plain-preferences copy once (`secure_storage_cleanup_done`); not needed in a fresh app. [W] web storage choice is a decision (**D-06**).
+- M[x] W[x] AUTH-06 The JWT is stored in platform secure storage (encrypted preferences on Android, Keychain with first-unlock accessibility on iOS; mobile ticks Android only); never in plain preferences. Flutter also purges a legacy plain-preferences copy once (`secure_storage_cleanup_done`); not needed in a fresh app. [W] web storage choice is a decision (**D-06**).
 - M[x] W[x] AUTH-07 The token is sent as `Authorization: Bearer <token>` on every request and removed on sign-out.
-- M[x] W[ ] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)** The offline branch is mobile only (**decision D-W1**).
-- M[x] W[ ] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**.
+- M[x] W[x] AUTH-08 Startup restore: read token; if present and not expired → set header; online → validate with `GET /api/user/me`; offline → treat as signed in without user data (profile check deferred until online). **(decision D-02: Flutter never checks the real JWT `exp`.)** The offline branch is mobile only (**decision D-W1**).
+- M[x] W[x] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**. Web: a 401 signs out (`api.ts`), any other failure keeps the session and shows the error screen (D-15).
 - M[x] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity states, **decision D-W1**).
-- M[x] W[ ] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
+- M[x] W[x] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
 - M[x] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
 - M[x] W[x] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
 - M[x] W[x] AUTH-14 A 401/expired-token response from the API forces sign-out and a return to `/auth` **(decision D-02: Flutter has the handler but never calls it)**.
-- [ ] AUTH-15 [M] Google sign-in works on Android.
-- [ ] AUTH-16 [W] Web Google sign-in is new work (Flutter does not support it).
+- [ ] AUTH-15 [M] Google sign-in works on Android. Open: needs a device and the Android OAuth client, owner #85 (manual check 2).
+- [ ] AUTH-16 [W] Web Google sign-in is new work (Flutter does not support it). Open: needs a real browser and the web OAuth client on staging, owner #151 (manual checks).
 
 ## 5. Profile setup (display name)
 
@@ -114,7 +114,7 @@ Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `util
 - M[x] W[x] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
 - M[x] W[x] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
 - M[x] W[x] HOME-06 No active schemas (and not loading): disabled `moreCategoriesTitle` / `moreCategoriesSubtitle` card with a lock icon.
-- M[ ] W[ ] HOME-07 Pull-to-refresh: force-refresh schemas, reload type stats, refresh ratings.
+- M[ ] W[ ] HOME-07 Pull-to-refresh: force-refresh schemas, reload type stats, refresh ratings. Open on both: the refresh does not touch the viewer ratings (mobile `home.tsx`, web `home.tsx`); owners #197 (mobile) and #198 (web).
 - M[x] W[x] HOME-08 App bar with title and the avatar menu (section 7).
 - M[x] W[x] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
 
@@ -125,7 +125,7 @@ Source: `utils/appbar_helper.dart`.
 - M[x] W[x] BAR-01 Authenticated screens show a circular avatar: the Google picture, falling back to initials (first letter of first and last word of display name, else full name). A broken picture leaves an empty tinted circle (no initials).
 - M[x] W[x] BAR-02 Tapping the avatar opens a 280 px popover aligned under the button, clamped to the screen edges, dismissed by tapping outside or the avatar again.
 - M[x] W[x] BAR-03 Popover content: avatar, display name (email if empty), email (when a display name exists), divider, `Settings` (→ `/settings`), `Sign out` (destructive style, AUTH-12).
-- M[x] W[ ] BAR-04 Avatar hidden on: sign-in, profile setup, item create/edit, rating create/edit, settings, privacy, item detail while loading.
+- M[x] W[ ] BAR-04 Avatar hidden on: sign-in, profile setup, item create/edit, rating create/edit, settings, privacy, item detail while loading. Web open: rating create/edit show the avatar and item detail shows it while loading (#198).
 - M[x] W[x] BAR-05 Avatar shown on: home, item list, item detail.
 
 ## 8. Item list
@@ -195,7 +195,7 @@ Source: `screens/items/dynamic_item_form_screen.dart`, `widgets/forms/dynamic_fo
 - M[x] W[x] FORM-04 Options can arrive as strings or as objects with `value`/`label` (value preferred); both must parse.
 - M[x] W[x] FORM-05 Validation: required fields (`<label> is required`), then the field's rule: `minLength`, `maxLength`, `min`, `max`, `pattern` (regex, `Invalid format`), `options` membership. Errors show inline as the user edits. Submit only runs each field's own validator: number `min`/`max` and a required checkbox are not enforced on submit, so such values save and the API then rejects them with the generic error **(decision D-26)**. `pattern` is an unanchored partial match.
 - M[x] W[x] FORM-06 `name` and `description` are handled as ordinary schema fields; on save `name` is sent as the item name and every other field goes into `field_values`.
-- M[ ] W[ ] FORM-07 If the schema is unavailable the form degrades to Name (required) and Description (3 lines).
+- M[-] W[-] FORM-07 If the schema is unavailable the form degrades to Name (required) and Description (3 lines). **Decision (default, #130, #144):** dropped, no Name/Description fallback. A missing, unknown or inactive schema shows the not-found screen, because the schema is the source of the fields and of the validation the API enforces (D-26).
 - M[x] W[x] FORM-08 Image section under the fields (section 12).
 - M[x] W[x] FORM-09 Footer bar with `Cancel` (→ item list) and `create` / `saveChanges`. While saving, Flutter replaces the whole screen with a spinner page (the in-form overlay never shows). Mobile: Cancel and a successful save both pop to the previous screen (list on create, detail on edit); the button shows the spinner while saving, the form stays mounted.
 - M[x] W[x] FORM-10 Create: `POST /api/items/:type`; edit: `PUT /api/items/:type/:id`. On error a banner shows the message and the user stays on the screen, but the form is rebuilt from the original item (empty on create), so typed input is lost **(decision D-21)**. Success: green `Item created successfully!` / `Item updated successfully!` snackbar and pop. Mobile: a field-level API error shows under its field, any other message in a banner above the footer, and the typed input stays (D-21).
@@ -216,9 +216,9 @@ Source: `widgets/items/item_image_picker.dart`, `widgets/items/item_image.dart`,
 - M[x] W[x] IMG-06 Upload failure after a successful item save keeps the item and shows an orange `Item saved, but image upload failed` snackbar (the user is not blocked). Mobile: an error toast (FEED-02 is already orange, so a separate warning kind would look the same), the form then closes; retry from edit. Web: a warning toast, the form then closes; retry from edit.
 - M[x] W[x] IMG-07 After a successful upload or removal the local image cache entry for the old URL is evicted and the item is reloaded. Mobile: no eviction; each upload gets a new UUID URL and `ITEM_KEY` and the lists are invalidated after the image step.
 - M[x] W[x] IMG-08 List images use a disk-cached network image with a loading placeholder and fall back to the typed icon on error. Detail view caches up to 1200 px high. Web: the browser cache; the typed icon sits under the lazy image and stays when it fails (list card).
-- M[x] W[ ] IMG-09 Images are served from `image_url` on the item; the new API/storage (S3-compatible) can change the URL shape, but the client must treat the URL as opaque.
+- M[x] W[x] IMG-09 Images are served from `image_url` on the item; the new API/storage (S3-compatible) can change the URL shape, but the client must treat the URL as opaque.
 - [x] IMG-10 [W] The Flutter picker uses a file path API that does not work on web **(decision D-07)**.
-- M[ ] W[ ] IMG-11 EXIF orientation handling and server-side resize are API responsibilities in the new stack (plan 3.5); the client must display uploaded images upright.
+- M[ ] W[ ] IMG-11 EXIF orientation handling and server-side resize are API responsibilities in the new stack (plan 3.5); the client must display uploaded images upright. Open: the API half is proven (`apps/api/src/images/process.rs` applies the EXIF orientation, contract fixture `packages/contract-tests/src/jpeg.ts`); the clients re-encode picked photos before upload and show `image_url` as is, so an upright result from a real phone photo is a manual check: #85 (device) and #151 (browser).
 
 ## 13. Ratings
 
@@ -299,50 +299,50 @@ Source: `services/schema_service.dart`, `services/rating_service.dart`, `service
 
 **Decision (default), CACHE-01..04:** the TanStack Query cache replaces these in-memory caches. Keep the visible behavior (freshness window, invalidation on mutation) but do not port the quirks (single load-once flag, stale refetches).
 
-- M[ ] W[ ] CACHE-01 Schemas: in-memory 5-minute cache; pull-to-refresh and item-list refresh bypass it.
-- M[ ] W[ ] CACHE-02 User ratings (viewer list): in-memory 5-minute cache, cleared after create, update and delete.
+- M[x] W[x] CACHE-01 Schemas: in-memory 5-minute cache; pull-to-refresh and item-list refresh bypass it. Mobile: `home.tsx` and the item feed refresh (`item-list.test.tsx`, `home.test.tsx`); web: `useSchemas`, hub refresh button and list refresh.
+- M[x] W[x] CACHE-02 User ratings (viewer list): in-memory 5-minute cache, cleared after create, update and delete. Tests: `apps/mobile/src/lib/ratings.test.ts`, `apps/web/src/lib/ratings.test.ts` (`invalidateRatings`).
 - M[x] W[x] CACHE-03 Community stats: one request per item ID, issued in parallel for the visible items, cached 5 minutes per item, cleared per item on rating mutation and fully on list pull-to-refresh. A failed request leaves that item without stats. (The new API may offer a batch endpoint; the visible behavior stays the same.) Mobile: per-item clear on rating mutation is #131 (`COMMUNITY_KEY`).
 - M[x] W[x] CACHE-04 Item lists, pagination state, search and filters are kept per type in memory for the session; the load-once flag is a single boolean for all types, so after the first type loads, opening another type loads nothing until pull-to-refresh **(decision D-27)**. Mobile: lists and pagination per type via the Query key; search and filters per type are #128.
 - M[x] W[x] CACHE-05 Request timeout 30 s (connect, send, receive). Default page size 20.
-- M[ ] W[ ] CACHE-06 Error mapping to user messages: timeouts → timeout message, connection errors and unknown transport errors → network message, HTTP errors → the response `message` field or `Server error occurred`; the Go API mostly answers with `error`, so the generic text usually shows **(decision D-19)**.
-- M[ ] W[ ] CACHE-07 The ETag from the schema list is stored but never sent back (no conditional requests). Not required for parity.
+- M[ ] W[ ] CACHE-06 Error mapping to user messages: timeouts → timeout message, connection errors and unknown transport errors → network message, HTTP errors → the response `message` field or `Server error occurred`; the Go API mostly answers with `error`, so the generic text usually shows **(decision D-19)**. Open on both: failing actions show their own generic message; nothing maps timeouts, transport errors or HTTP errors to `requestTimeout`, `connectionFailedCheckNetwork` or `serverError` (keys unused); owners #197 (mobile) and #198 (web).
+- M[x] W[x] CACHE-07 The ETag from the schema list is stored but never sent back (no conditional requests). Not required for parity. No `If-None-Match` or ETag handling in either app.
 
 ## 18. Internationalization
 
 Source: `l10n/app_en.arb`, `l10n/app_fr.arb`, `providers/locale_provider.dart`, `utils/localization_utils.dart`, [`docs/features/internationalization.md`](../features/internationalization.md). Migration to `packages/i18n` is plan 5.2.
 
-- M[ ] W[ ] I18N-01 Two locales, English and French, with identical key sets (513 keys in each ARB at the time of writing, including 10 ICU plural keys such as `ratingsCount` and `sharedWithCount`). No key may exist in one language only.
-- M[ ] W[ ] I18N-02 Plural messages keep correct singular/plural forms in both languages.
+- M[x] W[x] I18N-01 Two locales, English and French, with identical key sets (513 keys in each ARB at the time of writing, including 10 ICU plural keys such as `ratingsCount` and `sharedWithCount`). No key may exist in one language only. Test: `packages/i18n/src/index.test.ts` (same keys and placeholders). 583 keys now, including keys that exist only in the new clients.
+- M[x] W[x] I18N-02 Plural messages keep correct singular/plural forms in both languages. Test: `packages/i18n/src/index.test.ts` (`ratingsCount`, `validationMinLength`, `validationMaxLength`, EN and FR).
 - M[x] W[x] I18N-03 Locale resolution: saved preference, else device language when French or English, else English. The initial locale before preferences load is French. [W] Flutter web always starts in English; the rewrite should follow the browser language **(decision D-10)**.
 - M[x] W[x] I18N-04 Switching the language updates all visible text immediately and persists (SET-03).
-- M[ ] W[ ] I18N-05 Item type names are localized for cheese, gin, wine, coffee, chili-sauce; the localized name is used in the item list title, add-button tooltip, empty states, search hint, the detail `rateThisItem` button, the rating-edit fallback title and the privacy screen; the home hub shows the raw API `display_name`. Other types fall back to the capitalized key **(D-20)**. **Decision D-20:** keep the map for these five types in all places including the hub; other types fall back to the schema `display_name`.
-- M[ ] W[ ] I18N-06 Category filter labels are localized for these keys: `type`, `origin`, `producer`, `profile`, `color`, `country`, `region`, `roaster`, `processing_method`, `roast_level`; any other key is shown as-is (**decision D-11**). **Decision D-11:** keep the map for these ten keys; any other key falls back to the schema field `label`, then the key.
-- M[ ] W[ ] I18N-07 Schema-provided strings (display names, field labels, option values) come from the API untranslated.
-- M[ ] W[ ] I18N-08 Hard-coded English strings in Flutter (inventory in D-08) are localized.
-- M[x] W[ ] I18N-09 Numbers use `.` as the decimal separator in Flutter even in French (grades, averages); keep or localize deliberately. **Decision (default):** format with the active locale and one decimal (`4.5` in English, `4,5` in French) through a shared helper (localized `toFixed`).
+- M[ ] W[x] I18N-05 Item type names are localized for cheese, gin, wine, coffee, chili-sauce; the localized name is used in the item list title, add-button tooltip, empty states, search hint, the detail `rateThisItem` button, the rating-edit fallback title and the privacy screen; the home hub shows the raw API `display_name`. Other types fall back to the capitalized key **(D-20)**. **Decision D-20:** keep the map for these five types in all places including the hub; other types fall back to the schema `display_name`. Web: `typeName` in `apps/web/src/lib/schemas.ts`, test `home.test.tsx`; rating edit has no `Type #id` fallback (it loads the item, else not-found). Mobile open: every screen shows the raw `display_name` (#197).
+- M[x] W[x] I18N-06 Category filter labels are localized for these keys: `type`, `origin`, `producer`, `profile`, `color`, `country`, `region`, `roaster`, `processing_method`, `roast_level`; any other key is shown as-is (**decision D-11**). **Decision D-11:** keep the map for these ten keys; any other key falls back to the schema field `label`, then the key. `CATEGORY_LABEL_KEYS` and `filterChips` in `packages/domain/src/client.ts`, test `client.test.ts`; both filter bars use them.
+- M[x] W[x] I18N-07 Schema-provided strings (display names, field labels, option values) come from the API untranslated.
+- M[x] W[x] I18N-08 Hard-coded English strings in Flutter (inventory in D-08) are localized. Every string of D-08 has a catalog key or no longer exists; no user-facing literal in the `src` trees (grep) and `index.test.ts` keeps EN and FR in step. Web uses Google's own localized button (D-14).
+- M[x] W[x] I18N-09 Numbers use `.` as the decimal separator in Flutter even in French (grades, averages); keep or localize deliberately. **Decision (default):** format with the active locale and one decimal (`4.5` in English, `4,5` in French) through a shared helper (localized `toFixed`). Helper: `formatGrade` per app (`apps/web/src/lib/ratings.ts`, `apps/mobile/src/lib/ratings.ts`), not one shared function.
 
 ## 19. Notifications and feedback
 
 Source: `utils/notification_helper.dart`, [`docs/client/features/notification-system.md`](../client/features/notification-system.md).
 
-- M[x] W[ ] FEED-01 Success toast: green, check icon, 2 s, floating.
-- M[x] W[ ] FEED-02 Error toast: orange, 3 s, `Dismiss` action.
-- M[x] W[ ] FEED-03 Loading toast: blue with spinner, stays until replaced or cleared (30 s cap).
-- M[x] W[ ] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image).
-- M[ ] W[ ] FEED-05 Every failing network action shows a user-readable message; none fail silently except where noted (Google sign-out, community stats, avatar images, image delete, item-detail share/delete (D-24), token validation errors at startup that sign the user out, D-15).
+- M[x] W[ ] FEED-01 Success toast: green, check icon, 2 s, floating. Web open: sonner defaults (neutral, about 4 s), #198.
+- M[x] W[ ] FEED-02 Error toast: orange, 3 s, `Dismiss` action. Web open: sonner defaults (neutral, no `Dismiss` action), #198.
+- M[x] W[ ] FEED-03 Loading toast: blue with spinner, stays until replaced or cleared (30 s cap). Web open: sonner loading toast, no blue and no 30 s cap, #198.
+- M[x] W[x] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image). Web: `AlertDialog` for each (`user-menu.tsx`, `item-detail.tsx`, `settings.tsx`, `privacy.tsx`, `item-image-field.tsx`); tests `privacy.dom.test.tsx`, `item-image-field.dom.test.tsx`.
+- M[x] W[x] FEED-05 Every failing network action shows a user-readable message; none fail silently except where noted (Google sign-out, community stats, avatar images, image delete, item-detail share/delete (D-24), token validation errors at startup that sign the user out, D-15). Each action has its own localized message (no timeout/network distinction, see CACHE-06); load errors have retry panels, including a failed next page.
 
 ## 20. Design tokens and presentation
 
 Source: `utils/constants.dart`, `utils/schema_icon_utils.dart`, `models/rateable_item.dart`.
 
-- M[x] W[ ] DSN-01 Semantic colors: personal rating = deep purple, recommendation = green, community = orange, error = red, success = green, warning = orange.
-- M[x] W[ ] DSN-02 Spacing scale 4 / 8 / 16 / 24 / 32 / 48, radii 2 / 4 / 8 / 12 / 16, content max width 600. (Visual values may be translated to the shared `packages/ui` tokens; the hierarchy must stay.)
-- M[ ] W[x] DSN-03 Schema icon and color: `icon` is a Material-style name from the API (about 60 supported names, e.g. `LocalPizza`, `LocalBar`, `WineBar`, `LocalCafe`, `Whatshot`; unknown → default help icon); `color` is a hex string, falling back to grey when unparsable. Per-type icons/colors from the type helper are used (not the schema's) on the item list title and switcher, list empty state, rating-create context card, image placeholders and the image picker; only home cards and the form header use the schema's icon and color, so a new schema looks like the default in lists (D-04, HOME-09). Per-type values: cheese pizza/orange, gin bar/teal, wine wine-bar/purple, beer/amber, coffee/brown, chili-sauce fire/red, default category/grey. The Expo and web apps need an icon-name mapping table covering at least the names used by the seeded schemas.
-- M[ ] W[ ] DSN-04 Category label map: see I18N-06.
-- M[ ] W[ ] DSN-05 Light and dark variants for every screen.
-- M[x] W[ ] DSN-06 Responsive: single-column phone layout; wide screens center the 600 px column; dialogs cap at 500 px.
-- M[ ] W[ ] DSN-07 Pull-to-refresh on home, item list tabs and item detail.
-- M[ ] W[ ] DSN-08 Accessibility is not specified by Flutter beyond tooltips on icon buttons (`backToHub`, `editItemTooltip`, `showFilters`, …); keep those as accessible labels.
+- M[x] W[ ] DSN-01 Semantic colors: personal rating = deep purple, recommendation = green, community = orange, error = red, success = green, warning = orange. Web open: only `--personal`, `--recommendation`, `--community` and `--destructive` exist; no success or warning color (#198).
+- M[x] W[x] DSN-02 Spacing scale 4 / 8 / 16 / 24 / 32 / 48, radii 2 / 4 / 8 / 12 / 16, content max width 600. (Visual values may be translated to the shared `packages/ui` tokens; the hierarchy must stay.) Web: Tailwind spacing scale, `--radius` tokens of `packages/ui`, 600 px column in `components/screen.tsx`.
+- M[x] W[x] DSN-03 Schema icon and color: `icon` is a Material-style name from the API (about 60 supported names, e.g. `LocalPizza`, `LocalBar`, `WineBar`, `LocalCafe`, `Whatshot`; unknown → default help icon); `color` is a hex string, falling back to grey when unparsable. Per-type icons/colors from the type helper are used (not the schema's) on the item list title and switcher, list empty state, rating-create context card, image placeholders and the image picker; only home cards and the form header use the schema's icon and color, so a new schema looks like the default in lists (D-04, HOME-09). Per-type values: cheese pizza/orange, gin bar/teal, wine wine-bar/purple, beer/amber, coffee/brown, chili-sauce fire/red, default category/grey. The Expo and web apps need an icon-name mapping table covering at least the names used by the seeded schemas. **Decision (default):** both clients use the schema icon and color on every surface (HOME-09), no per-type helper. Mobile: `materialIconName` (`lib/icons.ts`, every Flutter name resolves, `icons.test.ts`) and `schemaColor` (`schemas.test.ts`).
+- M[x] W[x] DSN-04 Category label map: see I18N-06.
+- M[x] W[x] DSN-05 Light and dark variants for every screen. Every screen reads colors from `theme.ts` (mobile) or the `packages/ui` tokens (web); the only fixed colors are the dialog scrim, the viewer backdrop and the web lightbox. The visual pass in both schemes is a release manual check (#85, #151).
+- M[x] W[x] DSN-06 Responsive: single-column phone layout; wide screens center the 600 px column; dialogs cap at 500 px. Web: **Decision (default):** dialogs cap at `sm:max-w-lg` (512 px), the `packages/ui` default, visually equal to 500 px.
+- M[x] W[x] DSN-07 Pull-to-refresh on home, item list tabs and item detail. Web: a refresh button on the hub, the item list and the item detail (no pull gesture).
+- M[x] W[x] DSN-08 Accessibility is not specified by Flutter beyond tooltips on icon buttons (`backToHub`, `editItemTooltip`, `showFilters`, …); keep those as accessible labels. `backToHub`, `editItemTooltip`, `showFilters` are `accessibilityLabel` (mobile) or `aria-label` (web).
 - [x] DSN-09 [M] UI kit: hand-rolled primitives on plain React Native and the `src/theme.ts` tokens (**decision, owner**). No `react-native-paper` or other component library.
 
 ## 21. API calls the client makes
@@ -365,8 +365,8 @@ For the contract tests and the new `packages/api-client`. Paths below are the Go
 | Sharing | `PUT /api/rating/:id/share`, `PUT /api/rating/:id/hide` |
 | Bulk privacy | `PUT /api/rating/bulk/private`, `PUT /api/rating/bulk/unshare/:userId` |
 
-- M[ ] W[ ] API-01 Every capability above has a working equivalent in the new app.
-- M[ ] W[ ] API-02 Not used by any Flutter screen and therefore not required: `/api/cheese/*`, `/user/*` (legacy user selection), `GET /api/rating/author/:id`, `GET /api/rating/:itemId`, `DELETE /api/items/:type/:id` (no UI). They were reachable from provider code with no UI caller. **Decision (default):** confirmed, not ported and not needed in `packages/api-client`.
+- M[x] W[x] API-01 Every capability above has a working equivalent in the new app. `GET /api/schemas/:type` is not called: the list already carries the fields.
+- M[x] W[x] API-02 Not used by any Flutter screen and therefore not required: `/api/cheese/*`, `/user/*` (legacy user selection), `GET /api/rating/author/:id`, `GET /api/rating/:itemId`, `DELETE /api/items/:type/:id` (no UI). They were reachable from provider code with no UI caller. **Decision (default):** confirmed, not ported and not needed in `packages/api-client`. `packages/api-client` is generated from the whole OpenAPI, so the types of those routes exist; no app calls them (grep).
 
 ## 22. Legacy quirks and open decisions
 
