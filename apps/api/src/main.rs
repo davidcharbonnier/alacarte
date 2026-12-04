@@ -1,4 +1,6 @@
-use api::{AppState, config::Config, router};
+use std::env;
+
+use api::{AppState, config::Config, cors, router};
 use sqlx::postgres::PgPoolOptions;
 use tokio::{net::TcpListener, signal};
 use tracing_subscriber::EnvFilter;
@@ -19,9 +21,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = TcpListener::bind(("0.0.0.0", config.port)).await?;
     tracing::info!(port = config.port, "listening");
-    axum::serve(listener, router(state))
-        .with_graceful_shutdown(shutdown())
-        .await?;
+    axum::serve(
+        listener,
+        router(state).layer(cors::layer(env::var("ALLOWED_ORIGINS").ok().as_deref())),
+    )
+    .with_graceful_shutdown(shutdown())
+    .await?;
     Ok(())
 }
 
