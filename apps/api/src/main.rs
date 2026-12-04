@@ -23,7 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!(port = config.port, "listening");
     axum::serve(
         listener,
-        router(state).layer(cors::layer(env::var("ALLOWED_ORIGINS").ok().as_deref())),
+        cors::apply(router(state), env::var("ALLOWED_ORIGINS").ok().as_deref()),
     )
     .with_graceful_shutdown(shutdown())
     .await?;
