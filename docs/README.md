@@ -73,6 +73,7 @@ Welcome to the centralized documentation for the À la carte platform.
 - [CI/CD Setup](operations/ci-cd-setup.md) - GitHub Actions and automation
 - [GitHub Secrets](operations/github-secrets.md) - Secrets and variables management
 - [Deployment Setup](operations/deployment-setup.md) - One-time Cloud Run, Neon, WIF and Cloudflare Pages setup for deploys
+- [API Cutover and Rollback](operations/api-rollback.md) - Go → Rust promotion checklist, env, DB compatibility, rollback to the Go image
 - [CI/CD Refactor Plan](operations/ci-cd-refactor-plan.md) - Planned pipeline rebuild
 
 ## 📚 Documentation Philosophy

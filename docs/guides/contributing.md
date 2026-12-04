@@ -137,7 +137,7 @@ Versioning is driven by your commit messages and automated by `release.yml` (rel
    - `BREAKING CHANGE:` footer or `!` → major bump (0.1.0 → 1.0.0)
    - `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `style` never release on their own
 
-2. **Independent versioning:** api (`legacy/api-go`), client (`legacy/client-flutter`) and admin (`apps/admin`) are versioned separately, tags `api-vX.Y.Z`, `client-vX.Y.Z`, `admin-vX.Y.Z`
+2. **Independent versioning:** api (`apps/api`), client (`legacy/client-flutter`) and admin (`apps/admin`) are versioned separately, tags `api-vX.Y.Z`, `client-vX.Y.Z`, `admin-vX.Y.Z`
 
 3. **Release PRs:** after each merge to master, release-please opens or updates one release PR per app with releasable commits (version bump + `CHANGELOG.md`). CI runs on it. Merge it when you want to release.
 

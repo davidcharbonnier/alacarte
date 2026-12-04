@@ -69,8 +69,8 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 **Trigger:** Pull request to `master` opened, updated or reopened. Fork PRs are skipped (read-only token, no variables). Not a required check, so unaffected apps and docs-only PRs simply build nothing.
 
 **Jobs:**
-- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin` and `@alacarte/mobile`. Legacy apps (outside the pnpm workspace): `git diff` on `legacy/api-go/` and `legacy/client-flutter/`; editing `pr-snapshot.yml` itself affects both, and the mobile app. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
-- `build-api` (API affected): Docker image to GHCR as `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` and `:pr-{number}-latest`. Docker layer cache in GHA.
+- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin` and `@alacarte/mobile`. API (`apps/api/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`) and legacy client (`legacy/client-flutter/`) by `git diff`; editing `pr-snapshot.yml` itself affects both, and the mobile app. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
+- `build-api` (`apps/api`, Cargo files or `rust-toolchain.toml` affected): Docker image from `apps/api/Dockerfile` to GHCR as `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` and `:pr-{number}-latest`. Docker layer cache in GHA.
 - `build-client` (Flutter client affected, environment `dev`): debug APK with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID`, uploaded as artifact `alacarte-client-pr-{number}.{increment}` (30 days); the comment links the artifact directly.
 - `build-mobile` (Expo mobile affected, environment `dev`): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17, arm64-v8a only: it will not install on 32-bit phones or x86_64 emulators), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter `applicationId` and is signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). The Gradle home/build cache (`setup-gradle`) is cached per PR (owner PRs only, so bot PRs always build cold): GitHub only lets a PR read its own caches and the base branch's, and nothing runs on `master`, so the first build of a PR is cold and later pushes are faster. Details: [docs/mobile](/docs/mobile/README.md).
 - Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
@@ -97,13 +97,13 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 
 | Path | Tag | Release type |
 |---|---|---|
-| `legacy/api-go` | `api-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
+| `apps/api` | `api-v*` | `rust` (`CHANGELOG.md`, `Cargo.toml`, plus `Cargo.lock` at the repo root through `extra-files`); first Rust release `4.0.0` (the `BREAKING CHANGE:` footer of the cutover `ci(api)!` commit over manifest `3.0.0`; release-please reads commit messages, and this repo merges by rebase). Go releases up to `api-v3.0.0` came from `legacy/api-go` |
 | `legacy/client-flutter` | `client-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
 | `apps/admin` | `admin-v*` | `node` (`CHANGELOG.md`, `package.json`) |
 | `apps/web` | `web-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `1.0.0` (`initial-version`, manifest `0.0.0`) |
 | `apps/mobile` | `mobile-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `3.0.0` (`initial-version`, manifest `0.0.0`), see [docs/mobile](/docs/mobile/README.md#first-release) |
 
-`feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` footer or `!` → major. Other types (`docs`, `chore`, `ci`, ...) do not release. Add a path to the config and manifest when a new app is added (`apps/api`, with its job in `release.yml`).
+`feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` footer or `!` → major. Other types (`docs`, `chore`, `ci`, ...) do not release. Add a path to the config and manifest when a new app is added, with its job in `release.yml`.
 
 **Flow:**
 1. A merge to `master` makes release-please open or update one release PR per app with releasable commits (`chore(release): release api 3.0.1`: bumps the version and changelog).
@@ -112,13 +112,13 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 4. Build jobs check out the tag, not `master` HEAD.
 
 **Build jobs** (environment `prod`):
-1. **`build-api`:** Docker image `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
+1. **`build-api`:** Rust image from `apps/api/Dockerfile` (context = repo root), `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`. Go images (`3.0.0` and older) stay under their tags: [rollback](api-rollback.md)
 2. **`build-client`:** Flutter 3.35.4 + Java 17, signed release APK with production configuration, attached to the GitHub Release as `alacarte-client-{version}.apk`
 3. **`build-admin`:** Vite build with the `prod` environment's `ADMIN_VITE_*` variables, `dist/` zipped and attached to the GitHub Release as `admin-dist-{version}.zip`
 4. **`build-web`:** same with `WEB_VITE_*`, attached as `web-dist-{version}.zip`
 5. **`build-mobile`:** `expo prebuild` + Gradle `assembleRelease` (Java 17, all ABIs) with the `prod` environment's `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` (as `EXPO_PUBLIC_*`), signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets; fails when the secret is missing instead of debug-signing). Checks that `apps/mobile/package.json` matches the tag, then the APK's `applicationId`, `versionCode` and signing certificate (same as the Flutter release APK) before attaching it to the GitHub Release as `alacarte-mobile-{version}.apk`. Details and why Gradle instead of EAS: [docs/mobile](/docs/mobile/README.md#first-release)
 
-**Rebuild:** run `release.yml` manually with a `tag` (e.g. `api-v3.0.1`): the matching job rebuilds that tag, re-pushes assets (`--clobber`) and does not create a Release (it must already exist). Rebuilding an API tag also re-points `:latest` to it. Only tags created after the monorepo move build: older tags have a different layout.
+**Rebuild:** run `release.yml` manually with a `tag` (e.g. `api-v3.0.1`): the matching job rebuilds that tag, re-pushes assets (`--clobber`) and does not create a Release (it must already exist). Rebuilding an API tag also re-points `:latest` to it. Only tags created after the monorepo move build (never `api-v3.0.0` and older: Go layout; redeploy that image with `Deploy API`, see [api-rollback.md](api-rollback.md)).
 
 **Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `client` 2.2.1, `admin` 2.1.0, `web` 0.0.0: its first release is 1.0.0). `mobile`: its first release PR lists every `apps/mobile` commit since the skeleton and proposes 3.0.0 (`initial-version`). Manual steps and checks: [docs/mobile](/docs/mobile/README.md#first-release).
 
@@ -142,7 +142,7 @@ Needed once; `release.yml` fails at `Create App token` until it exists. Create u
 
 One-time cloud setup (Neon `staging` branch, WIF, Artifact Registry, Cloud Run, Cloudflare Pages, secrets and variables): [deployment-setup.md](deployment-setup.md).
 
-**`deploy-api.yml`** (reusable, inputs `environment` + `version`, runs in the GitHub environment of that name): authenticates to GCP with Workload Identity Federation (`google-github-actions/auth`, no keys), copies the GHCR image to Artifact Registry (`docker buildx imagetools create`, Cloud Run cannot pull from ghcr.io), deploys it with `google-github-actions/deploy-cloudrun` (image only: env vars and secrets stay as set on the service), then `curl /health`. `release.yml` calls it for `staging`, then `prod` (`needs`), so a failed staging deploy or smoke test stops the rollout. It is the only job that knows about GCP: moving the API elsewhere means replacing this file.
+**`deploy-api.yml`** (reusable and `workflow_dispatch`, inputs `environment` + `version` = any tag already in GHCR, e.g. a rollback or a PR snapshot; runs in the GitHub environment of that name): authenticates to GCP with Workload Identity Federation (`google-github-actions/auth`, no keys), copies the GHCR image to Artifact Registry (`docker buildx imagetools create`, Cloud Run cannot pull from ghcr.io), deploys it with `google-github-actions/deploy-cloudrun` (image only: env vars and secrets stay as set on the service), then `curl /health`. `release.yml` calls it for `staging`, then `prod` (`needs`), so a failed staging deploy or smoke test stops the rollout. It is the only job that knows about GCP: moving the API elsewhere means replacing this file.
 
 **`deploy-admin.yml`** (reusable, inputs `environment`, `branch`, `ref`): builds the SPA with that environment's `ADMIN_VITE_*` variables and runs `wrangler pages deploy` (`cloudflare/wrangler-action`). Pages branch `master` = production, `staging` = stable alias for auth tests against the staging API, `pr-<number>` = PR preview. `release.yml` deploys `staging` then `prod` on an admin release.
 
