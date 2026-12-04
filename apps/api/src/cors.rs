@@ -50,6 +50,7 @@ pub fn apply(router: Router, origins: Option<&str>) -> Router {
 }
 
 // Go (gin-contrib/cors): no Origin = untouched, unknown origin = 403, any OPTIONS = 204 preflight.
+// Dropped on purpose: Go's skip when Origin equals the API's own host (no same-origin page).
 async fn handle(State(patterns): State<Arc<Vec<Vec<char>>>>, req: Request, next: Next) -> Response {
     let Some(origin) = req.headers().get(header::ORIGIN).cloned() else {
         return next.run(req).await;

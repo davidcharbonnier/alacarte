@@ -338,7 +338,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 
 **Required Secrets:** 4 for signed Android releases (`CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`) and `RELEASE_APP_PRIVATE_KEY` (see [github-secrets.md](github-secrets.md)). `GITHUB_TOKEN` is automatic.  
 **Repository Variables:** `RELEASE_APP_ID`, `CLOUDFLARE_PAGES_PROJECT`, `CLOUDFLARE_PAGES_PROJECT_WEB`  
-**Required Variables:** 6 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID in dev + prod; ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in prod), plus the deploy variables in `staging` and `prod`  
+**Required Variables:** 6 (CLIENT_API_BASE_URL, CLIENT_GOOGLE_CLIENT_ID in staging + prod; ADMIN_VITE_API_URL, ADMIN_VITE_GOOGLE_CLIENT_ID in prod), plus the deploy variables in `staging` and `prod`  
 **Deploy secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GCP uses WIF: no secret)  
 **Workflows:** 8 (ci, pr-title, pr-snapshot, release, deploy-api, deploy-admin, admin-preview, web-preview)  
 **Environments:** 2 (staging, prod)
