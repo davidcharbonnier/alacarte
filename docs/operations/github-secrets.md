@@ -71,7 +71,7 @@ Variables to add:
    - Get from: Google Cloud Console → APIs & Services → Credentials
    - Used by: PR snapshot builds of Flutter client
 
-### Environment: `staging` (staging deploys, admin and web PR previews)
+### Environment: `staging` (staging deploys, admin, web and mobile PR previews)
 
 No protection rules or branch restrictions: PR previews run in it.
 
@@ -86,6 +86,7 @@ No protection rules or branch restrictions: PR previews run in it.
 | `ADMIN_VITE_GOOGLE_CLIENT_ID` | Admin Google OAuth Web Client ID |
 | `WEB_VITE_API_URL` | Staging API URL (baked into staging and preview web builds) |
 | `WEB_VITE_GOOGLE_CLIENT_ID` | Web app Google OAuth Web Client ID |
+| `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` | Staging API URL and Google OAuth client ID baked into the Expo mobile PR snapshot APK (`EXPO_PUBLIC_*`). The Flutter client snapshot still uses `dev` |
 
 ### Environment: `prod` (for production releases)
 

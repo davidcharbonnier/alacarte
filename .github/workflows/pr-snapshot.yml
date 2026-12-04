@@ -129,7 +129,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
-    environment: dev
+    environment: staging
     outputs:
       apk-url: ${{ steps.apk.outputs.artifact-url }}
       signed: ${{ steps.keystore.outputs.path != '' }}
@@ -152,8 +152,8 @@ jobs:
     - name: Generate the Android project
       working-directory: apps/mobile
       run: |
-        : "${EXPO_PUBLIC_API_BASE_URL:?CLIENT_API_BASE_URL is not set in the dev environment}"
-        : "${EXPO_PUBLIC_GOOGLE_CLIENT_ID:?CLIENT_GOOGLE_CLIENT_ID is not set in the dev environment}"
+        : "${EXPO_PUBLIC_API_BASE_URL:?CLIENT_API_BASE_URL is not set in the staging environment}"
+        : "${EXPO_PUBLIC_GOOGLE_CLIENT_ID:?CLIENT_GOOGLE_CLIENT_ID is not set in the staging environment}"
         pnpm exec expo prebuild --platform android --no-install
     # Writes are off by default on non-default branches and this workflow only runs on PRs, so enable them for owner PRs only:
     # bot PRs (Renovate) would fill the shared 10 GB cache budget with entries only they can read.
