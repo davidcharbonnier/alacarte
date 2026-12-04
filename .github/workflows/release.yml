@@ -26,8 +26,8 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.rp.outputs['legacy/api-go--release_created'] }}
-      api_tag: ${{ steps.rp.outputs['legacy/api-go--tag_name'] }}
+      api: ${{ steps.rp.outputs['apps/api--release_created'] }}
+      api_tag: ${{ steps.rp.outputs['apps/api--tag_name'] }}
       client: ${{ steps.rp.outputs['legacy/client-flutter--release_created'] }}
       client_tag: ${{ steps.rp.outputs['legacy/client-flutter--tag_name'] }}
       mobile: ${{ steps.rp.outputs['apps/mobile--release_created'] }}
@@ -89,8 +89,8 @@ jobs:
     - name: Build and push API
       uses: docker/build-push-action@v5
       with:
-        context: ./legacy/api-go
-        file: ./legacy/api-go/Dockerfile
+        context: .
+        file: ./apps/api/Dockerfile
         push: true
         tags: |
           ghcr.io/${{ github.repository }}-api:${{ steps.version.outputs.version }}
