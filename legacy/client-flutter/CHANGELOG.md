@@ -1,3 +1,12 @@
+# Changelog
+
+## [2.3.0](https://github.com/davidcharbonnier/alacarte/compare/client-v2.2.1...client-v2.3.0) (2026-12-04)
+
+
+### Features
+
+* **i18n:** add shared i18n package ([5041dd1](https://github.com/davidcharbonnier/alacarte/commit/5041dd148223ac3b7aef8ab84ab724ce8d3b72d2)), closes [#78](https://github.com/davidcharbonnier/alacarte/issues/78)
+
 ## [1.4.1](https://github.com/davidcharbonnier/alacarte/compare/client-v1.4.0...client-v1.4.1) (2026-02-15)
 
 
@@ -5,7 +14,7 @@
 
 * **ci:** fixing concurrency issues on version workflow ([43ca2bb](https://github.com/davidcharbonnier/alacarte/commit/43ca2bb12e150f6e566c5ebe53f6c770b163734b))
 
-# [1.4.0](https://github.com/davidcharbonnier/alacarte/compare/client-v1.3.0...client-v1.4.0) (2026-02-15)
+## [1.4.0](https://github.com/davidcharbonnier/alacarte/compare/client-v1.3.0...client-v1.4.0) (2026-02-15)
 
 
 ### Bug Fixes
