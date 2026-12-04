@@ -90,7 +90,7 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 
 | Path | Tag | Release type |
 |---|---|---|
-| `apps/api` | `api-v*` | `rust` (`CHANGELOG.md`, `Cargo.toml`, plus `Cargo.lock` and `packages/api-client/openapi.json` (`info.version`, which follows the crate version) at the repo root through `extra-files`); first Rust release `4.0.0` (the `BREAKING CHANGE:` footer of the cutover `ci(api)!` commit over manifest `3.0.0`; release-please reads commit messages, and this repo merges by rebase). Go releases up to `api-v3.0.0` came from `legacy/api-go` |
+| `apps/api` | `api-v*` | `rust` (`CHANGELOG.md`, `Cargo.toml`, plus `/Cargo.lock` and `/packages/api-client/openapi.json` (`info.version`, which follows the crate version) through `extra-files`); first Rust release `4.0.0` (the `BREAKING CHANGE:` footer of the cutover `ci(api)!` commit over manifest `3.0.0`; release-please reads commit messages, and this repo merges by rebase). Go releases up to `api-v3.0.0` came from `legacy/api-go` |
 | `legacy/client-flutter` | `client-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
 | `apps/admin` | `admin-v*` | `node` (`CHANGELOG.md`, `package.json`) |
 | `apps/web` | `web-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `1.0.0` (`initial-version`, manifest `0.0.0`) |
