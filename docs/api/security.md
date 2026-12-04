@@ -96,7 +96,7 @@ For per-endpoint details see [endpoints.md](endpoints.md).
 
 ## CORS
 
-`setupCORS` in `main.go`:
+`setupCORS` in `legacy/api-go/main.go`, reproduced by `apps/api/src/cors.rs` (same `ALLOWED_ORIGINS` semantics):
 
 - Origins come from `ALLOWED_ORIGINS` (comma-separated). Default if unset: `http://localhost:3000,http://localhost:8080`.
 - Each entry is matched with Go's `path.Match`, so shell-style wildcards (`*`, `?`) are supported, e.g. `https://*.example.com` (useful for Cloud Run preview URLs).

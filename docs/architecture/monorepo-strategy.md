@@ -64,12 +64,12 @@ Notes:
 
 | Path | Tag | Release type |
 |---|---|---|
-| `legacy/api-go` | `api-v*` | `simple` |
+| `apps/api` | `api-v*` | `rust` (also bumps the root `Cargo.lock` through `extra-files`); was `legacy/api-go` (`simple`) up to `api-v3.0.0` |
 | `legacy/client-flutter` | `client-v*` | `simple` |
 | `apps/admin` | `admin-v*` | `node` (also bumps `package.json`) |
 | `apps/web` | `web-v*` | `node` (also bumps `package.json`); first release `1.0.0` |
 
-Add the new path to both files when an app is added (`apps/api`, `apps/mobile`) and a build job to `release.yml`. The manifest is updated by each release PR; do not edit it by hand except to bootstrap an app.
+Add the new path to both files when an app is added and a build job to `release.yml`. The manifest is updated by each release PR; do not edit it by hand except to bootstrap an app.
 
 ### **Conventional Commits** - Commit Format Standard
 
@@ -250,7 +250,7 @@ pr-{pr_number}.{increment}
 
 ### **Auto-Generated Markdown Changelogs Per App**
 
-Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (`legacy/api-go/CHANGELOG.md`, `legacy/client-flutter/CHANGELOG.md`, `apps/admin/CHANGELOG.md`), updated by release-please in each release PR. The GitHub Release body is the same entry.
+Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (`apps/api/CHANGELOG.md`, `legacy/client-flutter/CHANGELOG.md`, `apps/admin/CHANGELOG.md`), updated by release-please in each release PR. The GitHub Release body is the same entry.
 
 **Format:** `### Features`, `### Bug Fixes` sections, each entry linking to the commit, plus compare links between tags:
 

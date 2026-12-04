@@ -1,6 +1,6 @@
 # Rust API (`apps/api`)
 
-Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images, since PR 3.4 ratings, sharing and privacy. The Go API ([legacy/api-go](/legacy/api-go/README.md)) stays in production until cutover.
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images, since PR 3.4 ratings, sharing and privacy. Production runs Rust since the cutover ([api-rollback.md](/docs/operations/api-rollback.md): promotion checklist, rollback to Go); [legacy/api-go](/legacy/api-go/README.md) stays in the repo until its removal (plan PR 4.2).
 
 ## Configuration
 
@@ -10,6 +10,7 @@ Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overha
 | `JWT_SECRET_KEY` | required | HMAC secret of the session JWT. Must equal the Go API's value during the cutover so existing sessions stay valid |
 | `GOOGLE_CLIENT_ID` | required | Expected `aud` of Google ID tokens (same client as the Go API) |
 | `INITIAL_ADMIN_EMAIL` | empty | Account that is always admin and cannot be demoted |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS origins, comma-separated, `*` and `?` wildcards as Go's `path.Match` (never match `/`): `src/cors.rs`. Credentials allowed; unknown origins get no CORS headers |
 | `STORAGE_BUCKET_NAME` | required | S3 bucket for item images |
 | `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | required | Static S3 credentials (R2 API token, GCS HMAC key, RustFS user). No IAM-role fallback |
 | `STORAGE_ENDPOINT` | empty | S3 API `host[:port]` without scheme (`<account>.r2.cloudflarestorage.com`, `storage:9000`); empty = AWS S3 (then `STORAGE_PUBLIC_ENDPOINT` is required) |

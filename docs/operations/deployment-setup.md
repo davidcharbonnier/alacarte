@@ -14,12 +14,12 @@ Overview: [ci-cd-setup.md](ci-cd-setup.md#3-deploys). Variable/secret reference:
 | PR touching `apps/web/**`, `packages/**` (`web-preview.yml`) | Pages preview `pr-<number>.<web-project>.pages.dev` (staging API vars, no sign-in), never production. Manual run of `Web Preview` (`workflow_dispatch`): the selected ref to the `staging` alias. |
 | PR touching `apps/admin/**`, `packages/**` | Pages preview `pr-<number>.<project>.pages.dev` (staging API vars, no sign-in), URL shown as a GitHub deployment and in the job summary |
 
-Rollback: run `release.yml` manually with an older tag (`api-v*` / `admin-v*` / `web-v*`); it rebuilds that tag and redeploys it to staging then prod.
+Rollback: for the API, run `Deploy API` (`workflow_dispatch`) with an environment and an existing image tag (Go `3.0.0` too), or shift Cloud Run traffic: [api-rollback.md](api-rollback.md). For admin and web, run `release.yml` manually with an older tag (`admin-v*` / `web-v*`); it rebuilds that tag and redeploys it to staging then prod.
 
 ## 1. Neon (database)
 
-1. In the existing Neon project, create a branch `staging` from the production branch (Branches → New branch). Reset it from production whenever you want fresh data; the API (Go for now) applies migrations at startup, so staging gets each new schema first.
-2. Copy the pooled connection string of each branch. They become the `DATABASE_URL` secrets in step 3.
+1. In the existing Neon project, create a branch `staging` from the production branch (Branches → New branch). Reset it from production whenever you want fresh data; the API applies migrations at startup (Rust: `apps/api/migrations`), so staging gets each new schema first.
+2. Copy the connection string of each branch: the **direct** host for the Rust API (migrations take a session advisory lock: not the `-pooler` host). They become the `DATABASE_URL` secrets in step 3.
 
 ## 2. Google Cloud: Workload Identity Federation
 
@@ -77,8 +77,8 @@ for env in staging prod; do
   run_sa=alacarte-run-$env@<PROJECT_ID>.iam.gserviceaccount.com
   gcloud iam service-accounts create alacarte-run-$env
 
-  # repeat for each secret: database-url, jwt-secret-key (add storage-access-key, storage-secret-key if the bucket needs them)
-  for name in database-url jwt-secret-key; do
+  # repeat for each secret: database-url, jwt-secret-key, storage-access-key, storage-secret-key
+  for name in database-url jwt-secret-key storage-access-key storage-secret-key; do
     read -rsp "$env $name: " v; echo   # prompts: nothing lands in shell history
     printf %s "$v" | gcloud secrets create alacarte-$env-$name --data-file=-
     gcloud secrets add-iam-policy-binding alacarte-$env-$name \
@@ -105,7 +105,7 @@ gcloud run deploy alacarte-api-staging --region=<REGION> --allow-unauthenticated
   --set-env-vars='^;^GOOGLE_CLIENT_ID=<id>;INITIAL_ADMIN_EMAIL=<email>;ALLOWED_ORIGINS=https://staging.<PAGES_PROJECT>.pages.dev;STORAGE_BUCKET_NAME=<bucket>;STORAGE_ENDPOINT=<host>;STORAGE_REGION=<region>'
 ```
 
-Repeat for `alacarte-api` (prod): same command with the prod secrets, `alacarte-run-prod`, and `ALLOWED_ORIGINS=<prod admin origin>,<any Flutter web origin>`. Keep `--max-instances=1` (in-memory schema cache). Add `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` via `--set-secrets` (from the `storage-*` secrets) if the bucket needs them. The placeholder image is replaced by the first deploy.
+Repeat for `alacarte-api` (prod): same command with the prod secrets, `alacarte-run-prod`, and `ALLOWED_ORIGINS=<prod admin origin>,<any Flutter web origin>`. Keep `--max-instances=1` during the soak after the Rust cutover (only Go needed it: in-memory schema cache) and set `--memory=1Gi` (large image decode). The Rust API requires `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` (`--set-secrets` from the `storage-*` secrets; add them to the `for name in` list above), plus `STORAGE_PUBLIC_ENDPOINT` when `STORAGE_ENDPOINT` is empty. Cutover checklist: [api-rollback.md](api-rollback.md). The placeholder image is replaced by the first deploy.
 
 Then let each deployer manage only its own service:
 

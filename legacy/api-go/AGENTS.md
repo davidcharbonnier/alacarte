@@ -8,7 +8,7 @@ Go backend for the À la carte rating platform. Serves all API endpoints for cli
 
 - Code: `legacy/api-go/`
 - Docs: `docs/api/`
-- Release tag: `api-v*` (release-please, see root `AGENTS.md` Versioning)
+- Release tag: none: `api-v*` now belongs to `apps/api` (the last Go release is `api-v3.0.0`, image `ghcr.io/{repo}-api:3.0.0`, kept for rollback: `docs/operations/api-rollback.md`). Deleted in plan PR 4.2 after the soak
 - Docker image: `ghcr.io/{repo}-api`
 - Module: `github.com/davidcharbonnier/alacarte-api`
 
