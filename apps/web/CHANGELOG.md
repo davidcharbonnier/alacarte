@@ -1,0 +1,31 @@
+# Changelog
+
+## 1.0.0 (2026-12-04)
+
+
+### Features
+
+* **web:** add home hub ([7fd84ed](https://github.com/davidcharbonnier/alacarte/commit/7fd84edfbd60d6e01090406ee9ffc0e5256d369c))
+* **web:** add item list all tab ([b953397](https://github.com/davidcharbonnier/alacarte/commit/b9533978f6045ebe8060d9dc6c919c0d27c53a1d)), closes [#140](https://github.com/davidcharbonnier/alacarte/issues/140)
+* **web:** add item list my list tab ([48f5c20](https://github.com/davidcharbonnier/alacarte/commit/48f5c20b24f252eb018e322cdd6542ab86aa7267))
+* **web:** add route table, session gates and avatar menu ([67e0bf0](https://github.com/davidcharbonnier/alacarte/commit/67e0bf040ef6973b1c11828e708d4e6c321b1926))
+* **web:** add settings and account ([e9e1ad2](https://github.com/davidcharbonnier/alacarte/commit/e9e1ad27693228d957d5720b693a22e6cd6a4f40)), closes [#149](https://github.com/davidcharbonnier/alacarte/issues/149)
+* **web:** add web app skeleton ([1e36c33](https://github.com/davidcharbonnier/alacarte/commit/1e36c33e6a6b29ddc99173d11021892577b6ec4f))
+* **web:** item create and edit form ([83c6774](https://github.com/davidcharbonnier/alacarte/commit/83c6774a443dd4fab79efbb0504fc69bd329e5fd))
+* **web:** item detail ([81e8abf](https://github.com/davidcharbonnier/alacarte/commit/81e8abf80c6223ce715d7e0b37222d145704d68b))
+* **web:** item image section in the item form ([6563459](https://github.com/davidcharbonnier/alacarte/commit/65634590754d89b6b44beb213762a1d1de1e1930))
+* **web:** mirror mobile my list ordering and refresh ([2e8749a](https://github.com/davidcharbonnier/alacarte/commit/2e8749a5d64fc3dfc84fab141b9a9c61e8ac5739))
+* **web:** privacy settings ([a728f3a](https://github.com/davidcharbonnier/alacarte/commit/a728f3a1fb43938c5341066011d2121a4fc8818c)), closes [#148](https://github.com/davidcharbonnier/alacarte/issues/148)
+* **web:** profile setup ([962b253](https://github.com/davidcharbonnier/alacarte/commit/962b2530e0768bd501b345271e1940ba69143df7))
+* **web:** rate an item (create, edit, delete) ([ffdb832](https://github.com/davidcharbonnier/alacarte/commit/ffdb832a6fbda890e736cfe602e4f18a876a91bf)), closes [#146](https://github.com/davidcharbonnier/alacarte/issues/146)
+* **web:** search and filters on the item list ([542ff88](https://github.com/davidcharbonnier/alacarte/commit/542ff889ec07aa2714089c9cedb158571cc852d1))
+* **web:** server-unavailable panel ([5df8695](https://github.com/davidcharbonnier/alacarte/commit/5df86950e4ed176cd0a1713d2f32b6e165d4b23f))
+* **web:** share a rating ([b968a27](https://github.com/davidcharbonnier/alacarte/commit/b968a27b4c492c2d872c8db3fb27be6c63db13ea))
+
+
+### Bug Fixes
+
+* **api:** allow re-rating an item after its rating was deleted ([afc9e27](https://github.com/davidcharbonnier/alacarte/commit/afc9e27296c890f3b92a9f6b6019a2fb9922de8c)), closes [#179](https://github.com/davidcharbonnier/alacarte/issues/179)
+* **mobile:** align list badges and item form with web ([6b5ab96](https://github.com/davidcharbonnier/alacarte/commit/6b5ab9663dc4949998f0cf0cd6dc848cd149451c))
+* **mobile:** close inventory audit gaps in back, hub refresh, type names and request errors ([26b5bb9](https://github.com/davidcharbonnier/alacarte/commit/26b5bb9b696a5588938d4762cd558f7257435b2b)), closes [#197](https://github.com/davidcharbonnier/alacarte/issues/197)
+* **web:** close the inventory audit gaps in toasts, errors, avatar and hub refresh ([5326faf](https://github.com/davidcharbonnier/alacarte/commit/5326faf07fc4d14c9da0af5ad7b6730ba565f46c))
