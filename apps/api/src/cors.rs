@@ -25,9 +25,13 @@ fn glob(pattern: &[char], s: &[char]) -> bool {
 }
 
 fn allowed(patterns: &[Vec<char>], origin: &HeaderValue) -> bool {
+    // the glob retries every `*` position: a bound keeps a crafted header cheap
     let Ok(origin) = origin.to_str() else {
         return false;
     };
+    if origin.len() > 512 {
+        return false;
+    }
     let origin: Vec<char> = origin.chars().collect();
     patterns.iter().any(|p| glob(p, &origin))
 }
@@ -131,6 +135,12 @@ mod tests {
                 .unwrap()
                 .contains("authorization")
         );
+    }
+
+    #[test]
+    fn refuses_a_very_long_origin() {
+        let long = HeaderValue::from_str(&format!("https://{}.dev", "a".repeat(600))).unwrap();
+        assert!(!allowed(&["https://*.dev".chars().collect()], &long));
     }
 
     #[test]
