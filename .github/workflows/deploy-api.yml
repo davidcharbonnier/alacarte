@@ -1,8 +1,19 @@
 name: Deploy API
 
-# Reusable. The only job that knows about GCP: to move the API off Cloud Run, replace this file.
+# Reusable, and runnable by hand (Actions → Deploy API) to redeploy any image already in GHCR: rollback
+# or a PR snapshot on staging (docs/operations/api-rollback.md). The only job that knows about GCP: to move the API off Cloud Run, replace this file.
 # Config comes from the GitHub environment (`staging` or `prod`): see docs/operations/deployment-setup.md.
 on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        required: true
+        type: choice
+        options: [staging, prod]
+      version:
+        description: Image tag already pushed to GHCR (e.g., 3.0.0, or pr-206.1 for a PR snapshot)
+        required: true
+        type: string
   workflow_call:
     inputs:
       environment:

@@ -3,7 +3,17 @@
   "separate-pull-requests": true,
   "pull-request-title-pattern": "chore(release): release${component} ${version}",
   "packages": {
-    "legacy/api-go": { "release-type": "simple", "component": "api" },
+    "apps/api": {
+      "release-type": "rust",
+      "component": "api",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "/Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value=='api')].version"
+        }
+      ]
+    },
     "legacy/client-flutter": { "release-type": "simple", "component": "client" },
     "apps/admin": { "release-type": "node", "component": "admin" },
     "apps/web": { "release-type": "node", "component": "web", "initial-version": "1.0.0" },

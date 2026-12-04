@@ -47,7 +47,7 @@ jobs:
       run: |
         # legacy dirs are outside the pnpm workspace: turbo cannot see them, diff paths instead
         files=$(git diff --name-only "$TURBO_SCM_BASE...HEAD")
-        grep -qE '^(legacy/api-go/|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "api=true" >> "$GITHUB_OUTPUT" || true
+        grep -qE '^(apps/api/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "api=true" >> "$GITHUB_OUTPUT" || true
         grep -qE '^(legacy/client-flutter/|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "client=true" >> "$GITHUB_OUTPUT" || true
         # dry run lists tasks of affected packages and their dependents (a shared package affects admin)
         plan=$(pnpm turbo run build --affected --dry=json)
@@ -76,8 +76,8 @@ jobs:
     - name: Build and push API
       uses: docker/build-push-action@v5
       with:
-        context: ./legacy/api-go
-        file: ./legacy/api-go/Dockerfile
+        context: .
+        file: ./apps/api/Dockerfile
         push: true
         tags: |
           ghcr.io/${{ github.repository }}-api:${{ needs.changes.outputs.version }}
