@@ -64,7 +64,7 @@ Notes:
 
 | Path | Tag | Release type |
 |---|---|---|
-| `apps/api` | `api-v*` | `rust` (also bumps the root `Cargo.lock` through `extra-files`); was `legacy/api-go` (`simple`) up to `api-v3.0.0` |
+| `apps/api` | `api-v*` | `rust` (also bumps the root `Cargo.lock` and `packages/api-client/openapi.json` `info.version` through `extra-files`); was `legacy/api-go` (`simple`) up to `api-v3.0.0` |
 | `legacy/client-flutter` | `client-v*` | `simple` |
 | `apps/admin` | `admin-v*` | `node` (also bumps `package.json`) |
 | `apps/web` | `web-v*` | `node` (also bumps `package.json`); first release `1.0.0` |
