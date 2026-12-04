@@ -231,7 +231,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 ### Snapshot Build Failures
 
 **Issue:** API Docker build fails
-- Check `legacy/api-go/Dockerfile` exists
+- Check `apps/api/Dockerfile` exists (build context: the repo root)
 - Verify GHCR credentials are set (GITHUB_TOKEN)
 - Review build logs for specific errors
 - Check if base images are accessible
