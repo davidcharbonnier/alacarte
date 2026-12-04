@@ -89,7 +89,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
-    environment: dev
+    environment: staging
     outputs:
       apk-url: ${{ steps.apk.outputs.artifact-url }}
     steps:
