@@ -14,6 +14,7 @@
 
 - `openapi.json` and `src/schema.d.ts` are generated, committed and excluded from Biome. Never edit them by hand
 - `pnpm turbo run generate` runs `@alacarte/api#openapi` (cargo, writes `openapi.json`), then `openapi-typescript` (writes `src/schema.d.ts`). Regenerating twice gives no diff
+- `openapi.json` `info.version` is the `apps/api` crate version; release-please bumps it in the api release PR (`extra-files`), so never hand-edit it
 - CI job `api` runs `generate` and fails if `packages/api-client` changes; it also triggers on edits to this package
 - Source-only package (no build): `main`/`types`/`exports` point to `src/index.ts`
 - API: `createApiClient(baseUrl)` returns `{ client, $api }` (openapi-fetch client, openapi-react-query hooks); types `paths`, `components`, `Middleware` (so apps can type `client.use` middleware without depending on `openapi-fetch`)
