@@ -10,7 +10,7 @@ Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overha
 | `JWT_SECRET_KEY` | required | HMAC secret of the session JWT. Must equal the Go API's value during the cutover so existing sessions stay valid |
 | `GOOGLE_CLIENT_ID` | required | Expected `aud` of Google ID tokens (same client as the Go API) |
 | `INITIAL_ADMIN_EMAIL` | empty | Account that is always admin and cannot be demoted |
-| `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS origins, comma-separated, `*` and `?` wildcards as Go's `path.Match` (never match `/`): `src/cors.rs`. Credentials allowed; unknown origins get no CORS headers |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS origins, comma-separated, `*` and `?` wildcards as Go's `path.Match` (never match `/`): `src/cors.rs`. Credentials allowed; an unknown origin gets 403, a preflight 204 (same as Go) |
 | `STORAGE_BUCKET_NAME` | required | S3 bucket for item images |
 | `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | required | Static S3 credentials (R2 API token, GCS HMAC key, RustFS user). No IAM-role fallback |
 | `STORAGE_ENDPOINT` | empty | S3 API `host[:port]` without scheme (`<account>.r2.cloudflarestorage.com`, `storage:9000`); empty = AWS S3 (then `STORAGE_PUBLIC_ENDPOINT` is required) |

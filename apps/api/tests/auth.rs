@@ -150,3 +150,20 @@ async fn google_sign_in_validates_its_input() {
         json!({"error": "Invalid Google ID token or missing profile data"})
     );
 }
+
+// The CORS layer wraps the real router: a preflight to a protected route is answered before auth.
+#[tokio::test]
+async fn cors_preflight_is_answered_before_auth() {
+    let req = Request::builder()
+        .method("OPTIONS")
+        .uri("/api/user/me")
+        .header("origin", "http://localhost:3000")
+        .body(Body::empty())
+        .unwrap();
+    let res = api::cors::apply(app(), None).oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        res.headers()["access-control-allow-origin"],
+        "http://localhost:3000"
+    );
+}

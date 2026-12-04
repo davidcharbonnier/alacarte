@@ -5,6 +5,4 @@
 //
 // A listed test must still fail on Rust: if it passes, the run fails until the entry is removed.
 // An entry that matches no test also fails the run. Phase 3 PRs delete the entries they fix.
-export const rustGaps: Record<string, string[]> = {
-  health: ['CORS*'],
-};
+export const rustGaps: Record<string, string[]> = {};

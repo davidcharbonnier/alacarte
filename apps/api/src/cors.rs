@@ -1,13 +1,15 @@
 //! CORS like the Go API (`setupCORS` in `legacy/api-go/main.go`): `ALLOWED_ORIGINS` is a
 //! comma-separated list of origins, each a `path.Match` pattern (`*` and `?` never match `/`).
 
-use std::time::Duration;
+use std::sync::Arc;
 
-use axum::http::{
-    HeaderName, HeaderValue, Method,
-    header::{AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, ORIGIN, PRAGMA},
+use axum::{
+    Router,
+    extract::{Request, State},
+    http::{HeaderValue, Method, StatusCode, header},
+    middleware::{Next, from_fn_with_state},
+    response::{IntoResponse, Response},
 };
-use tower_http::cors::{AllowOrigin, CorsLayer};
 
 const DEFAULT_ORIGINS: &str = "http://localhost:3000,http://localhost:8080";
 
@@ -36,44 +38,69 @@ fn allowed(patterns: &[Vec<char>], origin: &HeaderValue) -> bool {
     patterns.iter().any(|p| glob(p, &origin))
 }
 
-/// `origins` is the raw `ALLOWED_ORIGINS` value; unset or empty falls back to the localhost default.
-pub fn layer(origins: Option<&str>) -> CorsLayer {
+/// Wraps `router` (every route, preflights included). `origins` is the raw `ALLOWED_ORIGINS`
+/// value; unset or empty falls back to the localhost default.
+pub fn apply(router: Router, origins: Option<&str>) -> Router {
     let origins = origins.filter(|v| !v.is_empty()).unwrap_or(DEFAULT_ORIGINS);
     let patterns: Vec<Vec<char>> = origins
         .split(',')
         .map(|p| p.trim().chars().collect())
         .collect();
-    CorsLayer::new()
-        .allow_origin(AllowOrigin::predicate(move |origin, _| {
-            allowed(&patterns, origin)
-        }))
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::PATCH,
-            Method::DELETE,
-            Method::OPTIONS,
-        ])
-        .allow_headers(
-            [ORIGIN, CONTENT_TYPE, AUTHORIZATION, CACHE_CONTROL, PRAGMA] as [HeaderName; 5]
-        )
-        .allow_credentials(true)
-        .max_age(Duration::from_secs(12 * 3600))
+    router.layer(from_fn_with_state(Arc::new(patterns), handle))
+}
+
+// Go (gin-contrib/cors): no Origin = untouched, unknown origin = 403, any OPTIONS = 204 preflight.
+async fn handle(State(patterns): State<Arc<Vec<Vec<char>>>>, req: Request, next: Next) -> Response {
+    let Some(origin) = req.headers().get(header::ORIGIN).cloned() else {
+        return next.run(req).await;
+    };
+    if !allowed(&patterns, &origin) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let preflight = req.method() == Method::OPTIONS;
+    let mut res = if preflight {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        next.run(req).await
+    };
+    let h = res.headers_mut();
+    h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+    h.insert(
+        header::ACCESS_CONTROL_ALLOW_CREDENTIALS,
+        HeaderValue::from_static("true"),
+    );
+    h.append(header::VARY, HeaderValue::from_static("Origin"));
+    if preflight {
+        h.insert(
+            header::ACCESS_CONTROL_ALLOW_METHODS,
+            HeaderValue::from_static("GET,POST,PUT,PATCH,DELETE,OPTIONS"),
+        );
+        h.insert(
+            header::ACCESS_CONTROL_ALLOW_HEADERS,
+            HeaderValue::from_static("Origin,Content-Type,Authorization,Cache-Control,Pragma"),
+        );
+        h.insert(
+            header::ACCESS_CONTROL_MAX_AGE,
+            HeaderValue::from_static("43200"),
+        );
+    }
+    res
 }
 
 #[cfg(test)]
 mod tests {
-    use axum::{Router, body::Body, http::Request, routing::get};
+    use axum::{body::Body, routing::get};
     use tower::ServiceExt;
 
     use super::*;
 
-    async fn headers(origins: Option<&str>, req: Request<Body>) -> axum::http::HeaderMap {
-        let app = Router::new()
-            .route("/", get(|| async { "ok" }))
-            .layer(layer(origins));
-        app.oneshot(req).await.unwrap().headers().clone()
+    async fn send(
+        origins: Option<&str>,
+        req: Request<Body>,
+    ) -> (StatusCode, axum::http::HeaderMap) {
+        let app = apply(Router::new().route("/", get(|| async { "ok" })), origins);
+        let res = app.oneshot(req).await.unwrap();
+        (res.status(), res.headers().clone())
     }
 
     fn with_origin(method: &str, origin: &str) -> Request<Body> {
@@ -81,18 +108,18 @@ mod tests {
             .method(method)
             .uri("/")
             .header("origin", origin)
-            .header("access-control-request-method", "GET")
             .body(Body::empty())
             .unwrap()
     }
 
     #[tokio::test]
     async fn echoes_an_allowed_origin_with_credentials() {
-        let h = headers(
+        let (status, h) = send(
             Some("https://admin.example.com"),
             with_origin("GET", "https://admin.example.com"),
         )
         .await;
+        assert_eq!(status, StatusCode::OK);
         assert_eq!(
             h["access-control-allow-origin"],
             "https://admin.example.com"
@@ -101,40 +128,49 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn refuses_other_origins() {
-        let h = headers(
+    async fn leaves_requests_without_origin_alone() {
+        let req = Request::get("/").body(Body::empty()).unwrap();
+        let (status, h) = send(None, req).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(!h.contains_key("access-control-allow-origin"));
+    }
+
+    #[tokio::test]
+    async fn rejects_other_origins_with_403() {
+        let (status, h) = send(
             Some("https://admin.example.com"),
             with_origin("GET", "https://evil.example.com"),
         )
         .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
         assert!(!h.contains_key("access-control-allow-origin"));
     }
 
     #[tokio::test]
     async fn defaults_to_localhost_when_unset_or_empty() {
         for unset in [None, Some("")] {
-            let h = headers(unset, with_origin("GET", "http://localhost:3000")).await;
+            let (_, h) = send(unset, with_origin("GET", "http://localhost:3000")).await;
             assert_eq!(h["access-control-allow-origin"], "http://localhost:3000");
         }
     }
 
     #[tokio::test]
-    async fn answers_preflight_with_the_go_lists() {
-        let h = headers(
+    async fn answers_preflight_with_204_and_the_go_lists() {
+        let (status, h) = send(
             Some("https://a.example.com"),
             with_origin("OPTIONS", "https://a.example.com"),
         )
         .await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
         assert_eq!(
             h["access-control-allow-methods"],
             "GET,POST,PUT,PATCH,DELETE,OPTIONS"
         );
-        assert!(
-            h["access-control-allow-headers"]
-                .to_str()
-                .unwrap()
-                .contains("authorization")
+        assert_eq!(
+            h["access-control-allow-headers"],
+            "Origin,Content-Type,Authorization,Cache-Control,Pragma"
         );
+        assert_eq!(h["access-control-max-age"], "43200");
     }
 
     #[test]
