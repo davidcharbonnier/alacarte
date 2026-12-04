@@ -9,7 +9,7 @@ Rust replacement for the Go API (`legacy/api-go`), built as a drop-in (same rout
 - Code: `apps/api/` (Cargo workspace root is the repo root: `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`)
 - Docs: `docs/api/rust-api.md`
 - Docker image: `apps/api/Dockerfile`, built by `release.yml` (`build-api`, context = repo root) as `ghcr.io/{repo}-api:{version}` + `:latest`
-- Release: `release-please-config.json` entry `apps/api` (type `rust`: bumps `apps/api/Cargo.toml`; `extra-files` bumps the `api` package in the root `Cargo.lock`, which `cargo build --locked` in the Dockerfile needs), tag `api-v*`. First Rust release is `4.0.0` (manifest `3.0.0` plus the breaking cutover commit); never hand-edit the version
+- Release: `release-please-config.json` entry `apps/api` (type `rust`: bumps `apps/api/Cargo.toml`; `extra-files` bumps the `api` package in the root `Cargo.lock`, which `cargo build --locked` in the Dockerfile needs, and `info.version` in `packages/api-client/openapi.json`, which utoipa takes from the crate version, so the CI drift check passes on the release PR), tag `api-v*`. First Rust release is `4.0.0` (manifest `3.0.0` plus the breaking cutover commit); never hand-edit the version
 - Cutover, promotion and rollback to the Go image: `docs/operations/api-rollback.md`
 
 ## Local Contracts
