@@ -53,25 +53,9 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
 
 Navigate to: `Settings` → `Environments`
 
-You need **three environments**: `dev`, `staging` and `prod`. `staging` and the `GCP_*` / `CLOUD_RUN_SERVICE` variables below are used by the deploy workflows; cloud-side setup is in [deployment-setup.md](deployment-setup.md).
+You need **two environments**: `staging` and `prod`. `staging` and the `GCP_*` / `CLOUD_RUN_SERVICE` variables below are used by the deploy workflows; cloud-side setup is in [deployment-setup.md](deployment-setup.md).
 
-### Environment: `dev` (for PR snapshots)
-
-Variables to add:
-
-1. **`CLIENT_API_BASE_URL`**
-   - Development API URL for Flutter client
-   - Example: `https://alacarte-api-dev-123456.run.app`
-   - Or: `http://10.0.2.2:8080` (for Android emulator)
-   - Used by: PR snapshot builds of Flutter client
-
-2. **`CLIENT_GOOGLE_CLIENT_ID`**
-   - Development Google OAuth Client ID for Flutter client
-   - Format: `xxxxx-yyyyy.apps.googleusercontent.com`
-   - Get from: Google Cloud Console → APIs & Services → Credentials
-   - Used by: PR snapshot builds of Flutter client
-
-### Environment: `staging` (staging deploys, admin, web and mobile PR previews)
+### Environment: `staging` (staging deploys, admin and web PR previews, PR snapshot APKs)
 
 No protection rules or branch restrictions: PR previews run in it.
 
@@ -86,7 +70,7 @@ No protection rules or branch restrictions: PR previews run in it.
 | `ADMIN_VITE_GOOGLE_CLIENT_ID` | Admin Google OAuth Web Client ID |
 | `WEB_VITE_API_URL` | Staging API URL (baked into staging and preview web builds) |
 | `WEB_VITE_GOOGLE_CLIENT_ID` | Web app Google OAuth Web Client ID |
-| `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` | Staging API URL and Google OAuth client ID baked into the Expo mobile PR snapshot APK (`EXPO_PUBLIC_*`). The Flutter client snapshot still uses `dev` |
+| `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` | Staging API URL and Google OAuth client ID baked into the PR snapshot APKs (Flutter client and Expo mobile, as `EXPO_PUBLIC_*`) |
 
 ### Environment: `prod` (for production releases)
 
@@ -196,9 +180,9 @@ After setting up all secrets and variables, verify by:
    - Settings → Secrets and variables → Actions → Secrets
    - Should see: `CLIENT_KEYSTORE_BASE64`, `CLIENT_KEYSTORE_PASSWORD`, `CLIENT_KEY_ALIAS`, `CLIENT_KEY_PASSWORD`, `RELEASE_APP_PRIVATE_KEY`
 
-2. **Check Dev Environment:**
-   - Settings → Environments → dev → Environment variables
-   - Should see: `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`
+2. **Check Staging Environment:**
+   - Settings → Environments → staging → Environment variables
+   - Should see: `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID`, plus the `GCP_*`, `ADMIN_VITE_*` and `WEB_VITE_*` variables
 
 3. **Check Prod Environment:**
    - Settings → Environments → prod → Environment variables
@@ -212,8 +196,8 @@ After setting up all secrets and variables, verify by:
 - **Client variables are prefixed with `CLIENT_`** to avoid conflicts
 - **Admin variables are prefixed with `ADMIN_`** to avoid conflicts
 - **API app doesn't need any variables** (no build-time configuration needed)
-- **Environment separation** ensures dev builds use dev services, prod builds use prod services
-- **Google OAuth requires separate client IDs** for dev and prod environments
+- **Environment separation** ensures PR snapshots and staging use the staging API, prod builds use prod services
+- **Google OAuth requires separate client IDs** for staging and prod environments
 
 ---
 
