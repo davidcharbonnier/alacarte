@@ -92,7 +92,7 @@ The app is a static bundle hosted on Cloudflare Pages like the admin ([plan](/do
 
 - `.github/workflows/deploy-admin.yml` (reusable, the only job that knows Pages) takes an `app` input: `admin` (default) or `web`. `web` has its own build step (`@alacarte/web`, `WEB_VITE_API_URL` / `WEB_VITE_GOOGLE_CLIENT_ID` from the GitHub environment) and deploy step (project `CLOUDFLARE_PAGES_PROJECT_WEB`); the admin steps are unchanged.
 - `.github/workflows/web-preview.yml`: PRs touching `apps/web/**`, `packages/**`, `pnpm-lock.yaml` or the two workflows deploy `pr-<number>.<web-project>.pages.dev` (built with the `staging` variables, no sign-in). *Run workflow* (`workflow_dispatch`) deploys the selected ref to the stable `staging` alias, where auth is tested against the staging API.
-- Releases: `release.yml` (release-please component `web`, tag `web-v*`, see [Release](#release)) builds the tag with the `prod` variables (`build-web`), then `deploy-web-staging` → `deploy-web-prod` call `deploy-admin.yml` with `app: web` (Pages branches `staging`, then `master` = production).
+- Releases: `release.yml` (release-please component `web`, tag `web-v*`, see [Release](#release)) runs `deploy-web-staging` → `deploy-web-prod`, which call `deploy-admin.yml` with `app: web` (Pages branches `staging`, then `master` = production).
 - Not verified in CI from this repo: the workflows run only with the Cloudflare secrets and the variables below, so the first run happens after merge (see manual checks).
 
 ### What the owner creates
@@ -111,7 +111,7 @@ Full setup: [deployment-setup.md](/docs/operations/deployment-setup.md#4-cloudfl
 
 ### Release
 
-release-please opens a release PR for `apps/web` (component `web`, type `node`: `CHANGELOG.md` + `package.json`) from commits touching the app, like the admin. The first one is `1.0.0` (`initial-version` in `release-please-config.json`, manifest entry `0.0.0`; release-please treats a `0.0.0` manifest version as "never released"). Merging it tags `web-v1.0.0` and runs `build-web` (environment `prod`: builds with `WEB_VITE_*` from `prod`, attaches `web-dist-<version>.zip` to the GitHub Release), then `deploy-web-staging` and `deploy-web-prod`. Rollback or rebuild: *Release* → *Run workflow* with an existing `web-v*` tag. Do not merge the first release PR before the manual checks below pass.
+release-please opens a release PR for `apps/web` (component `web`, type `node`: `CHANGELOG.md` + `package.json`) from commits touching the app, like the admin. The first one is `1.0.0` (`initial-version` in `release-please-config.json`, manifest entry `0.0.0`; release-please treats a `0.0.0` manifest version as "never released"). Merging it tags `web-v1.0.0` and runs `deploy-web-staging` (unattended) and `deploy-web-prod` (prod reviewers; builds with `WEB_VITE_*` from `prod`, attaches `web-dist-<version>.zip` to the GitHub Release). Rollback or rebuild: *Release* → *Run workflow* with an existing `web-v*` tag. Do not merge the first release PR before the manual checks below pass.
 
 ### PR snapshot
 
