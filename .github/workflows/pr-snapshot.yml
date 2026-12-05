@@ -2,7 +2,7 @@ name: PR Snapshot
 
 # Builds only the apps the PR affects and keeps one sticky comment with every artifact link.
 # Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped.
-# The mobile APK is built here (expo prebuild + Gradle) and signed with the Flutter keystore secrets (owner PRs only; others use the debug keystore).
+# The mobile APK is built here (expo prebuild + Gradle) and signed with the release keystore secrets (owner PRs only; others use the debug keystore).
 # Admin and web have no build here: their Pages previews come from admin-preview.yml and web-preview.yml (see docs/operations/ci-cd-setup.md).
 on:
   pull_request:
@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.diff.outputs.api }}
-      client: ${{ steps.diff.outputs.client }}
       admin: ${{ steps.diff.outputs.admin }}
       web: ${{ steps.diff.outputs.web }}
       mobile: ${{ steps.diff.outputs.mobile }}
@@ -48,7 +47,6 @@ jobs:
         # legacy dirs are outside the pnpm workspace: turbo cannot see them, diff paths instead
         files=$(git diff --name-only "$TURBO_SCM_BASE...HEAD")
         grep -qE '^(apps/api/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "api=true" >> "$GITHUB_OUTPUT" || true
-        grep -qE '^(legacy/client-flutter/|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "client=true" >> "$GITHUB_OUTPUT" || true
         # dry run lists tasks of affected packages and their dependents (a shared package affects admin)
         plan=$(pnpm turbo run build --affected --dry=json)
         # jq -e exits 1 for "false"; any other code (bad JSON) fails the step
@@ -85,46 +83,6 @@ jobs:
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
-  build-client:
-    needs: changes
-    if: needs.changes.outputs.client == 'true'
-    runs-on: ubuntu-latest
-    environment: staging
-    outputs:
-      apk-url: ${{ steps.apk.outputs.artifact-url }}
-    steps:
-    - uses: actions/checkout@v4
-    - name: Create .env file
-      working-directory: ./legacy/client-flutter
-      run: |
-        cat << EOF > .env
-        API_BASE_URL=${{ vars.CLIENT_API_BASE_URL }}
-        GOOGLE_CLIENT_ID=${{ vars.CLIENT_GOOGLE_CLIENT_ID }}
-        APP_VERSION=${{ needs.changes.outputs.version }}
-        EOF
-    - uses: subosito/flutter-action@v2
-      with:
-        flutter-version: "3.35.4"
-        channel: "stable"
-    - uses: actions/setup-java@v4
-      with:
-        distribution: "zulu"
-        java-version: "17"
-        cache: "gradle"
-    - name: Build APK
-      working-directory: ./legacy/client-flutter
-      run: |
-        flutter pub get
-        flutter gen-l10n
-        flutter build apk --debug
-    - name: Upload APK artifact
-      id: apk
-      uses: actions/upload-artifact@v4
-      with:
-        name: alacarte-client-${{ needs.changes.outputs.version }}
-        path: legacy/client-flutter/build/app/outputs/flutter-apk/app-debug.apk
-        retention-days: 30
-
   build-mobile:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
@@ -160,7 +118,7 @@ jobs:
     - uses: gradle/actions/setup-gradle@v4
       with:
         cache-read-only: ${{ github.event.pull_request.user.login != github.repository_owner }}
-    # Same keystore as the Flutter release builds, so the APK installs over the Flutter app.
+    # Same keystore as the release builds, so the APK installs over the released app.
     # Only the repository owner's PRs get it: the Gradle build runs node_modules code, and a bot
     # (Renovate) PR must never see the signing key. Other PRs fall back to the debug keystore.
     - name: Set up the release keystore
@@ -191,7 +149,7 @@ jobs:
         retention-days: 30
 
   comment:
-    needs: [changes, build-api, build-client, build-mobile]
+    needs: [changes, build-api, build-mobile]
     if: ${{ !cancelled() && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -221,14 +179,9 @@ jobs:
               ? `**API image:** \`${image}:${version}\` (latest of this PR: \`${image}:pr-${pr}-latest\`)\n\`\`\`bash\ndocker pull ${image}:${version}\n\`\`\``
               : `**API image:** ${failed}`);
           }
-          if (needs['build-client'].result !== 'skipped') {
-            rows.push(needs['build-client'].result === 'success'
-              ? `**Client APK:** [alacarte-client-${version}](${needs['build-client'].outputs['apk-url']}) (debug build, 30 days)`
-              : `**Client APK:** ${failed}`);
-          }
           if (needs['build-mobile'].result !== 'skipped') {
             rows.push(needs['build-mobile'].result === 'success'
-              ? `**Mobile APK:** [alacarte-mobile-${version}](${needs['build-mobile'].outputs['apk-url']}) (${needs['build-mobile'].outputs.signed === 'true' ? 'release keystore, installs over the Flutter app' : 'debug keystore'}, 30 days)`
+              ? `**Mobile APK:** [alacarte-mobile-${version}](${needs['build-mobile'].outputs['apk-url']}) (${needs['build-mobile'].outputs.signed === 'true' ? 'release keystore, installs over the released app' : 'debug keystore'}, 30 days)`
               : `**Mobile APK:** ${failed}`);
           }
           if (needs.changes.outputs.admin === 'true') {
