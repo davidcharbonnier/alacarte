@@ -135,7 +135,7 @@ Settings → Secrets and variables → Actions.
 
 Repository **secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Repository **variable**: `CLOUDFLARE_PAGES_PROJECT` = `<PAGES_PROJECT>` (repository level, not per environment: the PR snapshot comment builds the preview link from it).
 
-Settings → Environments: create `staging` (keep it free of protection rules and branch restrictions: PR previews run in it) and use the existing `prod` (restrict its deployment branches to `master`; optionally add yourself as required reviewer: it gates the prod deploy jobs, and admin releases ask twice because `build-admin` also runs in `prod`). Environment **variables**, set in both:
+Settings → Environments: create `staging` (keep it free of protection rules and branch restrictions: PR previews run in it) and use the existing `prod` (restrict its deployment branches to `master`; optionally add yourself as required reviewer: it gates the prod deploy jobs; builds and staging deploys of api, admin and web run unattended, only `build-mobile` also runs in `prod`). Environment **variables**, set in both:
 
 | Variable | `staging` | `prod` |
 |---|---|---|

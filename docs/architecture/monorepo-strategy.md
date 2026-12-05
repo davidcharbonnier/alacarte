@@ -200,8 +200,8 @@ git push origin feat/add-wine-filtering
 **3. Merge → release PR → release** (`release.yml`):
 
 1. Merge to `master`: release-please opens or updates a release PR per app with releasable commits; CI runs on it
-2. Merge the release PR: release-please tags and creates the GitHub Release; the matching build job runs in the same run (gated on `<path>--release_created`)
-3. Builds: API Docker image (`{version}` + `latest`) → ghcr.io; signed mobile release APK and admin/web `dist/` zips attached to the GitHub Release
+2. Merge the release PR: release-please tags and creates the GitHub Release; the matching build or deploy job runs in the same run (gated on `<path>--release_created`)
+3. Builds: API Docker image (`{version}` + `latest`) → ghcr.io; signed mobile release APK attached to the GitHub Release; admin/web `dist/` zips attached by the prod deploy
 
 ## 🎭 Snapshot Builds for QA
 
@@ -228,7 +228,7 @@ pr-{pr_number}.{increment}
 | Admin | Cloudflare Pages preview `pr-{n}.{project}.pages.dev`, deployed by `admin-preview.yml` | Cloudflare Pages |
 | Web | Cloudflare Pages preview `pr-{n}.{web-project}.pages.dev`, deployed by `web-preview.yml` | Cloudflare Pages |
 
-**PR comment:** A single `github-actions[bot]` comment on the PR lists the snapshot version, commit, run link and one entry per affected artifact, plus one `docker pull` line for the API image. It is updated in place on each push; unaffected apps are not listed.
+**PR comment:** A single `github-actions[bot]` comment on the PR lists the snapshot version, commit, run link and one entry per affected artifact, plus a `docker pull` line and a link to the manual staging deploy for the API image. It is updated in place on each push; unaffected apps are not listed.
 
 **No automated cleanup:** Snapshot Docker tags on ghcr.io are not pruned by any workflow. Remove stale `pr-*` tags manually via the ghcr.io package page if they accumulate.
 
@@ -269,7 +269,7 @@ Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (
 
 Two stages: **PR snapshots** for QA (affected-only `pr-{n}.{increment}` builds, no version bump) and **releases** on master push (release-please release PR → merge → tag + GitHub Release → build, in one `release.yml` run).
 
-`.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-mobile` / `build-admin` / `build-web` gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
+`.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-mobile` and the admin / web deploys gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
 
 ## 📚 Resources
 

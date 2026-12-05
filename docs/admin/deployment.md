@@ -53,7 +53,7 @@ In Google Cloud Console → APIs & Services → Credentials:
 | PR touching `apps/admin/**` or `packages/**` (`admin-preview.yml`) | `pr-<number>` | `pr-<number>.<project>.pages.dev` (shown on the PR as a deployment) | staging, no sign-in |
 | Admin release PR merged (`release.yml`) | `staging`, then `master` | `staging.<project>.pages.dev`, then production | staging, then prod |
 
-Previews cannot sign in (Google OAuth origins are fixed): test auth on the `staging` alias. The release also attaches `admin-dist-{version}.zip` (prod build) to the GitHub Release. Rollback: run `release.yml` manually with an older `admin-v*` tag.
+Previews cannot sign in (Google OAuth origins are fixed): test auth on the `staging` alias. The prod deploy also attaches `admin-dist-{version}.zip` (prod build) to the GitHub Release. Rollback: run `release.yml` manually with an older `admin-v*` tag.
 
 ```bash
 git checkout -b feat/admin-enhancements

@@ -99,7 +99,7 @@ Variables to add:
 
 5. **`WEB_VITE_API_URL`** and **`WEB_VITE_GOOGLE_CLIENT_ID`**
    - Production API URL and Google OAuth Web Client ID for the web app (its own client, not the admin's)
-   - Used by: `build-web` and `deploy-web-prod` (baked into the bundle as `VITE_API_URL` / `VITE_GOOGLE_CLIENT_ID`)
+   - Used by: `deploy-web-prod` (baked into the bundle as `VITE_API_URL` / `VITE_GOOGLE_CLIENT_ID`)
 
 6. **Deploy variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` (`alacarte-deployer-prod@…`), `CLOUD_RUN_SERVICE` (`alacarte-api`): same meaning as in `staging`
 

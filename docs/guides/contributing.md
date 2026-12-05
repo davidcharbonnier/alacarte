@@ -141,7 +141,7 @@ Versioning is driven by your commit messages and automated by `release.yml` (rel
 
 3. **Release PRs:** after each merge to master, release-please opens or updates one release PR per app with releasable commits (version bump + `CHANGELOG.md`). CI runs on it. Merge it when you want to release.
 
-4. **Release automation:** merging a release PR makes `release.yml` tag and create the GitHub Release, then build that app in the same run (API image pushed to ghcr.io; mobile APK or admin/web `dist/` zip attached to the release)
+4. **Release automation:** merging a release PR makes `release.yml` tag and create the GitHub Release, then build that app in the same run (API image pushed to ghcr.io; mobile APK attached to the release; admin/web `dist/` zip attached by the prod deploy)
 
 ### Example Workflow
 

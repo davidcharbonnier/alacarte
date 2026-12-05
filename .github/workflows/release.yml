@@ -1,7 +1,7 @@
 name: Release
 
 # release-please opens one release PR per app (api, mobile, admin, web). Merging it tags and
-# publishes the GitHub Release, and the matching build job runs in the same run.
+# publishes the GitHub Release, and the matching build job (api, mobile) or deploy job (admin, web) runs in the same run.
 # workflow_dispatch rebuilds the code at an existing tag (only tags created after the
 # monorepo move: older tags have a different layout).
 on:
@@ -190,96 +190,8 @@ jobs:
         cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "alacarte-mobile-$VERSION.apk"
         gh release upload "$TAG" "alacarte-mobile-$VERSION.apk" --clobber
 
-  build-admin:
-    needs: release-please
-    if: needs.release-please.outputs.admin == 'true' || startsWith(inputs.tag, 'admin-v')
-    runs-on: ubuntu-latest
-    environment: prod
-    permissions:
-      contents: write
-    env:
-      TAG: ${{ inputs.tag || needs.release-please.outputs.admin_tag }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-      with:
-        ref: ${{ env.TAG }}
-        persist-credentials: false
-
-    - name: Extract version
-      id: version
-      run: echo "version=${TAG#admin-v}" >> "$GITHUB_OUTPUT"
-
-    - uses: pnpm/action-setup@v6
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version-file: .node-version
-        cache: pnpm
-
-    - name: Install dependencies
-      run: pnpm install --frozen-lockfile --ignore-scripts
-
-    - name: Build SPA
-      run: pnpm turbo build --filter=@alacarte/admin
-      env:
-        VITE_API_URL: ${{ vars.ADMIN_VITE_API_URL }}
-        VITE_GOOGLE_CLIENT_ID: ${{ vars.ADMIN_VITE_GOOGLE_CLIENT_ID }}
-
-    - name: Attach dist to release
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        VERSION: ${{ steps.version.outputs.version }}
-      run: |
-        (cd apps/admin/dist && zip -qr "$GITHUB_WORKSPACE/admin-dist-$VERSION.zip" .)
-        gh release upload "$TAG" "admin-dist-$VERSION.zip" --clobber
-
-  build-web:
-    needs: release-please
-    if: needs.release-please.outputs.web == 'true' || startsWith(inputs.tag, 'web-v')
-    runs-on: ubuntu-latest
-    environment: prod
-    permissions:
-      contents: write
-    env:
-      TAG: ${{ inputs.tag || needs.release-please.outputs.web_tag }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-      with:
-        ref: ${{ env.TAG }}
-        persist-credentials: false
-
-    - name: Extract version
-      id: version
-      run: echo "version=${TAG#web-v}" >> "$GITHUB_OUTPUT"
-
-    - uses: pnpm/action-setup@v6
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version-file: .node-version
-        cache: pnpm
-
-    - name: Install dependencies
-      run: pnpm install --frozen-lockfile --ignore-scripts
-
-    - name: Build SPA
-      run: pnpm turbo build --filter=@alacarte/web
-      env:
-        VITE_API_URL: ${{ vars.WEB_VITE_API_URL }}
-        VITE_GOOGLE_CLIENT_ID: ${{ vars.WEB_VITE_GOOGLE_CLIENT_ID }}
-
-    - name: Attach dist to release
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        VERSION: ${{ steps.version.outputs.version }}
-      run: |
-        (cd apps/web/dist && zip -qr "$GITHUB_WORKSPACE/web-dist-$VERSION.zip" .)
-        gh release upload "$TAG" "web-dist-$VERSION.zip" --clobber
-
-  # Deploys follow their build job (skipped with it). Staging first; prod only if staging is healthy.
-  # Required reviewers on `prod` gate the prod deploy (build-api has no environment; build-admin and build-web do).
+  # Staging builds and deploys unattended; prod only if staging is healthy. Required reviewers on `prod` gate the
+  # prod deploy only (build-api has no environment; admin and web build inside their deploy job, mobile in `prod`).
   deploy-api-staging:
     needs: build-api
     permissions:
@@ -304,7 +216,8 @@ jobs:
 
   # `staging` is a stable Pages alias (preview deployment of branch `staging`); `master` is the production branch
   deploy-admin-staging:
-    needs: [release-please, build-admin]
+    needs: release-please
+    if: needs.release-please.outputs.admin == 'true' || startsWith(inputs.tag, 'admin-v')
     permissions:
       contents: read
       deployments: write
@@ -318,17 +231,19 @@ jobs:
   deploy-admin-prod:
     needs: [release-please, deploy-admin-staging]
     permissions:
-      contents: read
+      contents: write
       deployments: write
     uses: ./.github/workflows/deploy-admin.yml
     with:
       environment: prod
       branch: master
+      attach_to_release: true
       ref: ${{ inputs.tag || needs.release-please.outputs.admin_tag }}
     secrets: inherit
 
   deploy-web-staging:
-    needs: [release-please, build-web]
+    needs: release-please
+    if: needs.release-please.outputs.web == 'true' || startsWith(inputs.tag, 'web-v')
     permissions:
       contents: read
       deployments: write
@@ -343,12 +258,13 @@ jobs:
   deploy-web-prod:
     needs: [release-please, deploy-web-staging]
     permissions:
-      contents: read
+      contents: write
       deployments: write
     uses: ./.github/workflows/deploy-admin.yml
     with:
       app: web
       environment: prod
       branch: master
+      attach_to_release: true
       ref: ${{ inputs.tag || needs.release-please.outputs.web_tag }}
     secrets: inherit

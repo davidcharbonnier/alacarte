@@ -176,7 +176,7 @@ jobs:
           if (needs['build-api'].result !== 'skipped') {
             const image = `ghcr.io/${owner}/${repo}-api`;
             rows.push(needs['build-api'].result === 'success'
-              ? `**API image:** \`${image}:${version}\` (latest of this PR: \`${image}:pr-${pr}-latest\`)\n\`\`\`bash\ndocker pull ${image}:${version}\n\`\`\``
+              ? `**API image:** \`${image}:${version}\` (latest of this PR: \`${image}:pr-${pr}-latest\`)\n\`\`\`bash\ndocker pull ${image}:${version}\n\`\`\`\nDeploy it to staging (optional: replaces what runs there and applies this PR's migrations to the staging DB): [Deploy API](${process.env.GITHUB_SERVER_URL}/${owner}/${repo}/actions/workflows/deploy-api.yml) → Run workflow → \`staging\`, \`${version}\``
               : `**API image:** ${failed}`);
           }
           if (needs['build-mobile'].result !== 'skipped') {
