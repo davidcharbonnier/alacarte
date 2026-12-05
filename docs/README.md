@@ -12,6 +12,7 @@ Welcome to the centralized documentation for the À la carte platform.
 ### Architecture
 - ⭐ [Monorepo Strategy](architecture/monorepo-strategy.md) - release-please, conventional commits, and release management
 - [Overhaul Plan](architecture/overhaul-plan.md) - Rust API, Expo, web app, pnpm + turborepo, CI rebuild: decisions and PR roadmap
+- [Postgres JSON Plan](architecture/postgres-json-plan.md) - Single `jsonb` store for item values, jsonb sort, filter and search: decisions and PR roadmap
 - [Flutter Feature Inventory](architecture/flutter-feature-inventory.md) - Parity record of the deleted Flutter client, ticked by the Expo and web rewrites
 
 ### Features (Cross-App)
