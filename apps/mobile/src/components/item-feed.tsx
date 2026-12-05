@@ -166,11 +166,20 @@ export function ItemFeed({
         initialNumToRender={8}
         windowSize={5}
         onEndReachedThreshold={0.3}
-        onEndReached={() => {
-          // !isFetching also holds paging back while a refresh reloads page 1.
-          // shortcut: a dropped call is not retried until the content length changes or the user scrolls; fine for a spinner footer.
-          if (query.hasNextPage && !query.isFetching && !query.isFetchNextPageError)
-            query.fetchNextPage();
+        onEndReached={async () => {
+          // Not a plain `isFetching` guard: the background refetch of a stale cached list also sets
+          // it, and a dropped call is never retried (same content length), so the footer spun
+          // forever. Join that refetch first: fetchNextPage would cancel it and mark stale pages fresh.
+          // `refreshing` holds paging back while a pull-to-refresh reloads page 1.
+          if (
+            !query.hasNextPage ||
+            query.isFetchingNextPage ||
+            refreshing ||
+            query.isFetchNextPageError
+          )
+            return;
+          if (query.isFetching) await query.refetch({ cancelRefetch: false });
+          query.fetchNextPage();
         }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={

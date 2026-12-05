@@ -193,7 +193,7 @@ describe('item list', () => {
     expect(mockFetchNext).toHaveBeenCalledTimes(1);
   });
 
-  it('does not page while fetching or after a page error, and Retry loads it', async () => {
+  it('does not page after a page error, and Retry loads it', async () => {
     withItems([page([item(1)])], { hasNextPage: true, isFetchNextPageError: true });
     await mount();
     await fireEvent(screen.getByTestId('items-list'), 'endReached');
@@ -202,9 +202,34 @@ describe('item list', () => {
     expect(mockFetchNext).toHaveBeenCalledTimes(1);
   });
 
-  it('does not page while a fetch or refresh is running', async () => {
+  it('does not page while a page is loading', async () => {
+    withItems([page([item(1)])], { hasNextPage: true, isFetchingNextPage: true });
+    await mount();
+    await fireEvent(screen.getByTestId('items-list'), 'endReached');
+    expect(mockFetchNext).not.toHaveBeenCalled();
+  });
+
+  it('waits for a background refetch of cached pages, then pages', async () => {
+    let done: () => void = () => {};
+    mockRefetch.mockReturnValueOnce(new Promise<void>((r) => (done = r)));
     withItems([page([item(1)])], { hasNextPage: true, isFetching: true });
     await mount();
+    await act(async () => {
+      screen.getByTestId('items-list').props.onEndReached();
+    });
+    expect(mockRefetch).toHaveBeenCalledWith({ cancelRefetch: false });
+    expect(mockFetchNext).not.toHaveBeenCalled();
+    await act(async () => done());
+    expect(mockFetchNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not page while a pull-to-refresh reloads page 1', async () => {
+    mockRefetch.mockReturnValueOnce(new Promise(() => {}));
+    withItems([page([item(1)])], { hasNextPage: true });
+    await mount();
+    await act(async () => {
+      screen.getByTestId('items-list').props.refreshControl.props.onRefresh();
+    });
     await fireEvent(screen.getByTestId('items-list'), 'endReached');
     expect(mockFetchNext).not.toHaveBeenCalled();
   });
