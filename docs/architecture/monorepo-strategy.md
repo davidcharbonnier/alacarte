@@ -28,9 +28,6 @@ alacarte/
 │   │   ├── Dockerfile
 │   │   ├── CHANGELOG.md          # maintained by release-please
 │   │   └── ... (Go code)
-│   └── client-flutter/           # Flutter app (Android APK + Web + desktop)
-│       ├── CHANGELOG.md
-│       └── ... (Flutter code)
 ├── package.json                  # Root: packageManager pin, turbo scripts
 ├── pnpm-workspace.yaml           # apps/*, packages/*
 ├── turbo.json                    # build / typecheck / test / dev tasks
@@ -49,7 +46,7 @@ alacarte/
 Notes:
 
 - The root `package.json` only drives the pnpm workspace and turbo; release-please runs only in `release.yml` (no local install). commitlint, Biome and lefthook are root `devDependencies`; `pnpm install` installs the git hooks (see [Troubleshooting](#issue-git-hook-not-working)). `pr-title.yml` runs commitlint on PR titles.
-- The client has **no Dockerfile** — it ships as a signed Android APK artifact, plus web/desktop targets built locally.
+- The mobile app has **no Dockerfile** — it ships as a signed Android APK; web and admin ship as static `dist/` bundles.
 - Admin has a Dockerfile for local use, but CI builds a static `dist/` artifact (no Docker release).
 
 ## 🛠️ Tooling Stack
@@ -65,7 +62,7 @@ Notes:
 | Path | Tag | Release type |
 |---|---|---|
 | `apps/api` | `api-v*` | `rust` (also bumps the root `Cargo.lock` and `packages/api-client/openapi.json` `info.version` through `extra-files`); was `legacy/api-go` (`simple`) up to `api-v3.0.0` |
-| `legacy/client-flutter` | `client-v*` | `simple` |
+| `apps/mobile` | `mobile-v*` | `node` (also bumps `package.json`); first release `3.0.0` |
 | `apps/admin` | `admin-v*` | `node` (also bumps `package.json`) |
 | `apps/web` | `web-v*` | `node` (also bumps `package.json`); first release `1.0.0` |
 
@@ -204,7 +201,7 @@ git push origin feat/add-wine-filtering
 
 1. Merge to `master`: release-please opens or updates a release PR per app with releasable commits; CI runs on it
 2. Merge the release PR: release-please tags and creates the GitHub Release; the matching build job runs in the same run (gated on `<path>--release_created`)
-3. Builds: API Docker image (`{version}` + `latest`) → ghcr.io; client signed release APK and admin `dist/` zip attached to the GitHub Release
+3. Builds: API Docker image (`{version}` + `latest`) → ghcr.io; signed mobile release APK and admin/web `dist/` zips attached to the GitHub Release
 
 ## 🎭 Snapshot Builds for QA
 
@@ -227,7 +224,7 @@ pr-{pr_number}.{increment}
 | App | Artifact | Where |
 |---|---|---|
 | API | Docker image `ghcr.io/{owner}/{repo}-api:pr-{n}.{i}` + convenience tag `:pr-{n}-latest` | ghcr.io |
-| Client | Debug APK artifact `alacarte-client-pr-{n}.{i}` (30-day retention) | Workflow artifacts |
+| Mobile | APK artifact `alacarte-mobile-pr-{n}.{i}` (30-day retention) | Workflow artifacts |
 | Admin | Cloudflare Pages preview `pr-{n}.{project}.pages.dev`, deployed by `admin-preview.yml` | Cloudflare Pages |
 | Web | Cloudflare Pages preview `pr-{n}.{web-project}.pages.dev`, deployed by `web-preview.yml` | Cloudflare Pages |
 
@@ -241,7 +238,7 @@ pr-{pr_number}.{increment}
 |---|---|---|
 | Trigger | PR opened/synchronized | Merge of a release-please release PR on master |
 | Version | `pr-{n}.{increment}` | Semver from conventional commits |
-| Client build | Debug APK artifact | Signed release APK on GitHub Release |
+| Mobile build | Snapshot APK artifact | Signed release APK on GitHub Release |
 | Admin build | Pages preview URL | `dist/` zip on GitHub Release |
 | API build | Docker image on ghcr.io | Docker image `{version}` + `latest` on ghcr.io |
 | Changelog | None | App CHANGELOG.md + GitHub Release notes (from the release PR) |
@@ -250,7 +247,7 @@ pr-{pr_number}.{increment}
 
 ### **Auto-Generated Markdown Changelogs Per App**
 
-Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (`apps/api/CHANGELOG.md`, `legacy/client-flutter/CHANGELOG.md`, `apps/admin/CHANGELOG.md`), updated by release-please in each release PR. The GitHub Release body is the same entry.
+Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (`apps/api/CHANGELOG.md`, `apps/admin/CHANGELOG.md`), updated by release-please in each release PR. The GitHub Release body is the same entry.
 
 **Format:** `### Features`, `### Bug Fixes` sections, each entry linking to the commit, plus compare links between tags:
 
@@ -266,13 +263,13 @@ Each released app maintains a standard **Markdown** `CHANGELOG.md` at its root (
 * **api:** migrate from MySQL to Postgres ([...](...))
 ```
 
-- Older entries (up to `api-v2.3.2`, `client-v1.4.1`) come from the previous release tooling; there is none for admin before its first release PR.
+- Older entries (up to `api-v2.3.2`; the Flutter client's last release is `client-v2.2.1`) come from the previous release tooling; there is none for admin before its first release PR.
 
 ## 🏗️ CI/CD Pipeline
 
 Two stages: **PR snapshots** for QA (affected-only `pr-{n}.{increment}` builds, no version bump) and **releases** on master push (release-please release PR → merge → tag + GitHub Release → build, in one `release.yml` run).
 
-`.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-client` / `build-admin` / `build-web` gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
+`.github/workflows/`: `pr-snapshot.yml` (stage 1), `release.yml` (stage 2: release-please, then `build-api` / `build-mobile` / `build-admin` / `build-web` gated on the release outputs). `release.yml` can also be triggered manually (`workflow_dispatch`) with an existing tag to rebuild it.
 
 ## 📚 Resources
 

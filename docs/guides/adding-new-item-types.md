@@ -13,7 +13,7 @@ This guide covers how to add new consumable types to the À la carte platform us
 
 Previously, adding a new item type required coordinated changes across three codebases:
 - **Backend:** New Go model, controller, routes, migrations (~65 min)
-- **Frontend:** New Dart model, service, provider, form strategy, localization (~50 min)
+- **Frontend:** New client model, service, provider, form strategy, localization (~50 min)
 - **Admin:** Config entry, color definition (~5 min)
 - **Total:** ~2 hours of development time
 
@@ -126,7 +126,7 @@ curl http://localhost:8080/api/items/craft-beer \
 
 ### Step 4: Verify in Client App
 
-1. Open the Flutter client app
+1. Open the web or mobile app
 2. The new item type appears automatically in the home screen
 3. Tap it to see the list view
 4. Tap "+" to create a new item with the dynamic form
@@ -182,9 +182,8 @@ If you need a field type not supported by the schema system (e.g., date picker, 
 
 ### Client Extension
 
-1. Add a new field renderer widget in `legacy/client-flutter/lib/widgets/forms/`
-2. Register it in `DynamicForm` widget
-3. Add localization strings for the new field type
+1. Add a field renderer to the item form of each client (`apps/web/src/pages/item-form.tsx`, `apps/mobile/src/components/item-form.tsx`), and to the shared form helpers in `packages/domain` if the value shape changes
+2. Add localization strings for the new field type to `packages/i18n`
 
 ### Admin Extension
 
@@ -215,9 +214,8 @@ For custom display beyond the standard field renderers:
 
 Override the default item card for a specific schema:
 
-1. Create a custom widget in `legacy/client-flutter/lib/widgets/items/`
-2. Register it in `item_type_screen.dart` (or the dynamic form widgets) based on schema name
-3. Use schema display hints to control when to use the custom layout
+1. Create a custom card component in `apps/web/src/components/item-card.tsx` / `apps/mobile/src/components/item-card.tsx` (or beside them) and pick it by schema name
+2. Use schema display hints to control when to use the custom layout
 
 ---
 
@@ -378,7 +376,7 @@ See the [Migration Process Guide](/docs/guides/migration-process.md) for detaile
 - [Schema Management Guide](/docs/admin/schema-management.md) - Detailed admin UI guide
 - [API Endpoints Reference](/docs/api/endpoints.md) - Dynamic schema and item API
 - [Dynamic Schema Management](../admin/schema-management.md) - Schema system reference
-- [Client Architecture](/docs/client/README.md) - Flutter client schema discovery
+- [Mobile](/docs/mobile/README.md) and [Web](/docs/web/README.md) - client schema discovery
 
 ---
 

@@ -3,7 +3,7 @@
 **Last Updated:** November 2026
 **Status:** ✅ Dynamic Schema System Active
 
-This guide shows how to add an enum/select field (a dropdown with a fixed set of valid values) to any item type. The dynamic schema system supports enum fields end-to-end — admin, API, and Flutter client — with no code changes.
+This guide shows how to add an enum/select field (a dropdown with a fixed set of valid values) to any item type. The dynamic schema system supports enum fields end-to-end — admin, API, and the web and mobile clients — with no code changes.
 
 **Example:** Wine color (Rouge, Blanc, Rosé, Mousseux, Orange)
 
@@ -74,11 +74,11 @@ Notes:
 
 ### Step 3: Client Rendering (Automatic)
 
-**Item form** — the Flutter client renders any field of type `select` or `enum` as a `DropdownButtonFormField` populated from the schema's `options` (`lib/widgets/forms/dynamic_form.dart`, `_buildSelectField`/`_buildEnumField`; enum delegates to the select builder). Users cannot enter values outside the options list.
+**Item form** — the web and mobile clients render any field of type `select` or `enum` as a select populated from the schema's `options` (`ItemForm` in each app). Users cannot enter values outside the options list.
 
 **Detail views** — display hints control placement: `badge: true` shows the value as a colored pill on item cards, `primary`/`secondary` control heading placement (see [docs/admin/schema-management.md](/docs/admin/schema-management.md)).
 
-**Filters** — every `select`/`enum` field with a non-empty options list automatically becomes a filter chip in the client list view (`ItemFilterHelper` extracts options from the schema; filtering runs server-side against the EAV database). Adding the field to the schema adds the filter with no client release. See [docs/features/filtering-system.md](/docs/features/filtering-system.md).
+**Filters** — every `select`/`enum` field with a non-empty options list automatically becomes a filter chip in the client list view (options come from the schema; filtering runs server-side against the EAV database). Adding the field to the schema adds the filter with no client release. See [docs/features/filtering-system.md](/docs/features/filtering-system.md).
 
 ---
 

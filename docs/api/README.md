@@ -30,7 +30,7 @@ For feature documentation that spans multiple applications (API, Client, Admin):
 
 ### App-Specific Documentation
 - **[API Implementation Details](/legacy/api-go/README.md)** - Detailed API setup and usage
-- **[Client Documentation](/docs/client/)** - Flutter client documentation
+- **[Mobile](/docs/mobile/README.md)** and **[Web](/docs/web/README.md)** - client documentation
 - **[Admin Documentation](/docs/admin/)** - Admin SPA documentation
 
 ## 🚀 Quick Links

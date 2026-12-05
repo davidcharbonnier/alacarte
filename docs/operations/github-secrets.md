@@ -8,30 +8,30 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
 
 ### Required Secrets (Repository Level)
 
-#### Android Signing (Client App)
+#### Android Signing (Mobile App)
 
 1. **`CLIENT_KEYSTORE_BASE64`**
    - Base64-encoded Android release keystore file
-   - Create the keystore with `keytool` first: see [Release Keystore Setup](/docs/client/setup/android-oauth-setup.md#release-keystore-setup)
+   - Create the keystore with `keytool` first: see [Release Keystore Setup](/docs/mobile/oauth-setup.md#release-keystore-setup)
    - How to encode it:
      ```bash
      base64 -i release-keystore.jks | tr -d '\n' > keystore.txt
      # Copy content of keystore.txt
      ```
-   - Used by: Production release builds of Flutter client (`build-client`) and Expo mobile app (`build-mobile`), and PR snapshot builds of the Expo mobile app (the other `CLIENT_KEY*` secrets too: same keystore, so the APK installs over the Flutter app). The mobile snapshot exposes them only to PRs opened by the repository owner
+   - Used by: Production release builds of the Expo mobile app (`build-mobile`) and its PR snapshot builds (the other `CLIENT_KEY*` secrets too: same keystore as the last Flutter release, so the APK installs over the Flutter app). The mobile snapshot exposes them only to PRs opened by the repository owner
 
 2. **`CLIENT_KEYSTORE_PASSWORD`**
    - Password for the keystore file
-   - Used by: Production release builds of Flutter client
+   - Used by: `build-mobile`
 
 3. **`CLIENT_KEY_ALIAS`**
    - Alias of the key in the keystore
    - Example: `release` or `alacarte`
-   - Used by: Production release builds of Flutter client
+   - Used by: `build-mobile`
 
 4. **`CLIENT_KEY_PASSWORD`**
    - Password for the specific key (often same as keystore password)
-   - Used by: Production release builds of Flutter client
+   - Used by: `build-mobile`
 
 5. **`RELEASE_APP_PRIVATE_KEY`**
    - Private key (`.pem` content) of the release GitHub App; the App ID goes in the repository **variable** `RELEASE_APP_ID` (Settings → Secrets and variables → Actions → Variables)
@@ -70,23 +70,23 @@ No protection rules or branch restrictions: PR previews run in it.
 | `ADMIN_VITE_GOOGLE_CLIENT_ID` | Admin Google OAuth Web Client ID |
 | `WEB_VITE_API_URL` | Staging API URL (baked into staging and preview web builds) |
 | `WEB_VITE_GOOGLE_CLIENT_ID` | Web app Google OAuth Web Client ID |
-| `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` | Staging API URL and Google OAuth client ID baked into the PR snapshot APKs (Flutter client and Expo mobile, as `EXPO_PUBLIC_*`) |
+| `CLIENT_API_BASE_URL`, `CLIENT_GOOGLE_CLIENT_ID` | Staging API URL and Google OAuth client ID baked into the PR snapshot APKs (Expo mobile, as `EXPO_PUBLIC_*`) |
 
 ### Environment: `prod` (for production releases)
 
 Variables to add:
 
 1. **`CLIENT_API_BASE_URL`**
-   - Production API URL for Flutter client
+   - Production API URL for the mobile app
    - Example: `https://alacarte-api-prod-123456.run.app`
-   - Used by: Production release builds of Flutter client and Expo mobile app (`EXPO_PUBLIC_API_BASE_URL`)
+   - Used by: Production release builds of the Expo mobile app (`EXPO_PUBLIC_API_BASE_URL`)
 
 2. **`CLIENT_GOOGLE_CLIENT_ID`**
-   - Production Google OAuth Client ID for Flutter client
+   - Production Google OAuth Client ID for the mobile app
    - Format: `xxxxx-yyyyy.apps.googleusercontent.com`
    - Get from: Google Cloud Console → APIs & Services → Credentials
    - ⚠️ Must be different from dev client ID
-   - Used by: Production release builds of Flutter client and Expo mobile app (`EXPO_PUBLIC_GOOGLE_CLIENT_ID`, the web client ID)
+   - Used by: Production release builds of the Expo mobile app (`EXPO_PUBLIC_GOOGLE_CLIENT_ID`, the web client ID)
 
 3. **`ADMIN_VITE_API_URL`**
    - Production API URL for Admin SPA

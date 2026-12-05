@@ -207,7 +207,7 @@ Values must match one of the predefined options. This is automatic for select an
 
 ## Display Hints
 
-Display hints control how fields render in the Flutter client app.
+Display hints control how fields render in the web and mobile apps.
 
 ### Badge
 

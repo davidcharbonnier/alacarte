@@ -26,7 +26,7 @@ Navigate to: `Settings` → `Environments`
 
 #### Create `staging` Environment
 
-Used by `deploy-api.yml`, `deploy-admin.yml` and the admin, web and PR snapshot APK builds. No protection rules or branch restrictions (PR previews run in it). Variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_API_URL` (staging API), `ADMIN_VITE_GOOGLE_CLIENT_ID`, `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID`, and `CLIENT_API_BASE_URL` (staging API) / `CLIENT_GOOGLE_CLIENT_ID` for the Flutter and mobile PR snapshot APKs. Full table and cloud-side setup: [deployment-setup.md](deployment-setup.md).
+Used by `deploy-api.yml`, `deploy-admin.yml` and the admin, web and PR snapshot APK builds. No protection rules or branch restrictions (PR previews run in it). Variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_ARTIFACT_REPOSITORY`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_API_URL` (staging API), `ADMIN_VITE_GOOGLE_CLIENT_ID`, `WEB_VITE_API_URL`, `WEB_VITE_GOOGLE_CLIENT_ID`, and `CLIENT_API_BASE_URL` (staging API) / `CLIENT_GOOGLE_CLIENT_ID` for the mobile PR snapshot APKs. Full table and cloud-side setup: [deployment-setup.md](deployment-setup.md).
 
 #### Create `prod` Environment
 
@@ -48,12 +48,11 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 - `contract`: matrix `go`/`rust` (checks `contract (go)`, `contract (rust)`, not required: see `contract-ok`). Runs only if `legacy/api-go/**`, `apps/api/**`, `packages/api-client/**`, `packages/contract-tests/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changed. Builds the API image of the target, starts `packages/contract-tests/compose.yaml` (Postgres, RustFS, the image), runs `pnpm --filter @alacarte/contract-tests contract` with `CONTRACT_TARGET=<target>`, dumps the compose logs on failure and tears the stack down. Go must pass fully; Rust passes through the gap list in `packages/contract-tests/src/rust-gaps.ts` (see [its AGENTS.md](/packages/contract-tests/AGENTS.md)).
 - `contract-ok`: always runs, passes when `contract` succeeded or was skipped, fails when any matrix leg failed or was cancelled. This is the required check for the suite.
 - `legacy-api-go`: `go test ./...`. Runs only if `legacy/api-go/**` or `ci.yml` changed.
-- `legacy-client-flutter`: `flutter gen-l10n && flutter test` (Flutter 3.35.4). Runs only if `legacy/client-flutter/**` or `ci.yml` changed.
-- `changes`: computes the `api`, `contract` and legacy flags from `git diff`. (Legacy dirs are outside the pnpm workspace, so turbo cannot track them; `api` needs its own toolchain job.)
+- `changes`: computes the `api`, `contract` and `api-go` flags from `git diff`. (Legacy dirs are outside the pnpm workspace, so turbo cannot track them; `api` needs its own toolchain job.)
 
 **`pr-title.yml`:** runs commitlint (`commitlint.config.js`) on the PR title. Squash merge makes the title the commit on `master`.
 
-**Required checks on `master`** (Settings → Branches → rule for `master`): `js`, `pr-title`, `changes`, `api`, `contract-ok`, `legacy-api-go`, `legacy-client-flutter`. `changes` must be required too: if it fails, the `api` and legacy jobs are skipped and would otherwise pass. Jobs skipped by a job-level `if` report as skipped and satisfy a required check, so a PR touching only one app is never blocked by the others. Require `contract-ok`, not `contract (go)`/`contract (rust)`: a matrix job skipped by its job-level `if` reports one unexpanded check, which would never satisfy the expanded names. Do not add workflow-level `paths:` filters: filtered workflows never report and leave required checks pending. Drop the legacy checks from the rule when the legacy dirs are deleted.
+**Required checks on `master`** (Settings → Branches → rule for `master`): `js`, `pr-title`, `changes`, `api`, `contract-ok`, `legacy-api-go`. `changes` must be required too: if it fails, the `api` and legacy jobs are skipped and would otherwise pass. Jobs skipped by a job-level `if` report as skipped and satisfy a required check, so a PR touching only one app is never blocked by the others. Require `contract-ok`, not `contract (go)`/`contract (rust)`: a matrix job skipped by its job-level `if` reports one unexpanded check, which would never satisfy the expanded names. Do not add workflow-level `paths:` filters: filtered workflows never report and leave required checks pending. Drop the legacy checks from the rule when the legacy dirs are deleted.
 
 **Renovate (`renovate.json`):** weekly (Monday before 6am UTC), 3-day minimum release age, `chore(deps)` titles (`fix(deps)` for production npm/cargo dependencies, per `config:recommended`; security PRs get a lowercase `[security]` suffix so they pass the title lint). One PR per ecosystem (npm, cargo, github actions, docker) for minor updates, plus a separate PR for major updates; all patch updates share one PR that automerges when required checks pass. `legacy/**` is ignored. Automerge relies on the required checks above; without them Renovate merges as soon as it sees no failing status.
 
@@ -62,10 +61,9 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 **Trigger:** Pull request to `master` opened, updated or reopened. Fork PRs are skipped (read-only token, no variables). Not a required check, so unaffected apps and docs-only PRs simply build nothing.
 
 **Jobs:**
-- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin` and `@alacarte/mobile`. API (`apps/api/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`) and legacy client (`legacy/client-flutter/`) by `git diff`; editing `pr-snapshot.yml` itself affects both, and the mobile app. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
+- `changes`: decides what the PR affects, against `origin/<base>` (`TURBO_SCM_BASE`, like `ci.yml`). JS apps: `turbo run build --affected --dry=json` lists tasks of affected packages **and their dependents**, so a change in a shared package affects `@alacarte/admin` and `@alacarte/mobile`. API (`apps/api/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`) by `git diff`; editing `pr-snapshot.yml` itself affects the API and the mobile app. Also outputs the version `pr-{number}.{increment}`, where `increment` is the number of commits in the PR (`github.event.pull_request.commits`).
 - `build-api` (`apps/api`, Cargo files or `rust-toolchain.toml` affected): Docker image from `apps/api/Dockerfile` to GHCR as `ghcr.io/{owner}/{repo}-api:pr-{number}.{increment}` and `:pr-{number}-latest`. Docker layer cache in GHA.
-- `build-client` (Flutter client affected, environment `staging`): debug APK with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID`, uploaded as artifact `alacarte-client-pr-{number}.{increment}` (30 days); the comment links the artifact directly.
-- `build-mobile` (Expo mobile affected, environment `staging`: the APK talks to the staging API): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17, arm64-v8a only: it will not install on 32-bit phones or x86_64 emulators), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter `applicationId` and is signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). The Gradle home/build cache (`setup-gradle`) is cached per PR (owner PRs only, so bot PRs always build cold): GitHub only lets a PR read its own caches and the base branch's, and nothing runs on `master`, so the first build of a PR is cold and later pushes are faster. Details: [docs/mobile](/docs/mobile/README.md).
+- `build-mobile` (Expo mobile affected, environment `staging`: the APK talks to the staging API): `expo prebuild --platform android` + `./gradlew assembleRelease` (Java 17, arm64-v8a only: it will not install on 32-bit phones or x86_64 emulators), with `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` baked in as `EXPO_PUBLIC_API_BASE_URL` / `EXPO_PUBLIC_GOOGLE_CLIENT_ID`. The APK uses the Flutter app's `applicationId` and is signed with its release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets), so it installs over the Flutter app. Only PRs opened by the repository owner get the keystore (the Gradle build runs `node_modules` code, so bot PRs such as Renovate must not see the key). Other PRs, or a missing secret, fall back to the debug keystore (the comment says which). Uploaded as artifact `alacarte-mobile-pr-{number}.{increment}` (30 days). The Gradle home/build cache (`setup-gradle`) is cached per PR (owner PRs only, so bot PRs always build cold): GitHub only lets a PR read its own caches and the base branch's, and nothing runs on `master`, so the first build of a PR is cold and later pushes are faster. Details: [docs/mobile](/docs/mobile/README.md).
 - Admin has no build job: its preview is built and deployed by `admin-preview.yml` (Cloudflare Pages, see `deployment-setup.md`, added by #97). `comment` only links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT}.pages.dev` when the admin is affected. Tests, lint and typecheck are `ci.yml`'s job.
 - Web (`apps/web`) has no build job, like the admin: `changes` outputs `web` when `@alacarte/web` is affected and `comment` links `https://pr-{number}.{CLOUDFLARE_PAGES_PROJECT_WEB}.pages.dev`, or "unavailable" while the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` is not set. `web-preview.yml` deploys that preview (same alias scheme as the admin: `pr-{number}`).
 - `comment`: always runs after `changes` (even when a build failed). It creates or updates **one** comment per PR, identified by the hidden marker `<!-- pr-snapshot -->`, with version, commit, run link and one entry per affected artifact (failed builds show a link to the logs). Nothing affected and no earlier comment: no comment. Nothing affected now but an earlier comment exists: it is rewritten to "No app affected by this PR".
@@ -91,7 +89,6 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 | Path | Tag | Release type |
 |---|---|---|
 | `apps/api` | `api-v*` | `rust` (`CHANGELOG.md`, `Cargo.toml`, plus `/Cargo.lock` and `/packages/api-client/openapi.json` (`info.version`, which follows the crate version) through `extra-files`); first Rust release `4.0.0` (the `BREAKING CHANGE:` footer of the cutover `ci(api)!` commit over manifest `3.0.0`; release-please reads commit messages, and this repo merges by rebase). Go releases up to `api-v3.0.0` came from `legacy/api-go` |
-| `legacy/client-flutter` | `client-v*` | `simple` (`CHANGELOG.md`, `version.txt`) |
 | `apps/admin` | `admin-v*` | `node` (`CHANGELOG.md`, `package.json`) |
 | `apps/web` | `web-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `1.0.0` (`initial-version`, manifest `0.0.0`) |
 | `apps/mobile` | `mobile-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `3.0.0` (`initial-version`, manifest `0.0.0`), see [docs/mobile](/docs/mobile/README.md#first-release) |
@@ -101,19 +98,18 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 **Flow:**
 1. A merge to `master` makes release-please open or update one release PR per app with releasable commits (`chore(release): release api 3.0.1`: bumps the version and changelog).
 2. The PR is created with a GitHub App token, so `ci.yml`, `pr-title.yml` and `pr-snapshot.yml` run on it (events from `GITHUB_TOKEN` start no workflows).
-3. Merging the release PR makes the next `release.yml` run create the tag and the GitHub Release (notes from the changelog) and set `<path>--release_created`. The matching build job runs in that same run (gated on the output, mapped to the `release-please` job outputs `api`, `client`, `mobile`, `admin`, `web`). A push without a merged release PR builds nothing.
+3. Merging the release PR makes the next `release.yml` run create the tag and the GitHub Release (notes from the changelog) and set `<path>--release_created`. The matching build job runs in that same run (gated on the output, mapped to the `release-please` job outputs `api`, `mobile`, `admin`, `web`). A push without a merged release PR builds nothing.
 4. Build jobs check out the tag, not `master` HEAD.
 
 **Build jobs** (environment `prod`):
 1. **`build-api`:** Rust image from `apps/api/Dockerfile` (context = repo root), `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`. Go images (`3.0.0` and older) stay under their tags: [rollback](api-rollback.md)
-2. **`build-client`:** Flutter 3.35.4 + Java 17, signed release APK with production configuration, attached to the GitHub Release as `alacarte-client-{version}.apk`
-3. **`build-admin`:** Vite build with the `prod` environment's `ADMIN_VITE_*` variables, `dist/` zipped and attached to the GitHub Release as `admin-dist-{version}.zip`
-4. **`build-web`:** same with `WEB_VITE_*`, attached as `web-dist-{version}.zip`
-5. **`build-mobile`:** `expo prebuild` + Gradle `assembleRelease` (Java 17, all ABIs) with the `prod` environment's `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` (as `EXPO_PUBLIC_*`), signed with the Flutter release keystore (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets; fails when the secret is missing instead of debug-signing). Checks that `apps/mobile/package.json` matches the tag, then the APK's `applicationId`, `versionCode` and signing certificate (same as the Flutter release APK) before attaching it to the GitHub Release as `alacarte-mobile-{version}.apk`. Details and why Gradle instead of EAS: [docs/mobile](/docs/mobile/README.md#first-release)
+2. **`build-admin`:** Vite build with the `prod` environment's `ADMIN_VITE_*` variables, `dist/` zipped and attached to the GitHub Release as `admin-dist-{version}.zip`
+3. **`build-web`:** same with `WEB_VITE_*`, attached as `web-dist-{version}.zip`
+4. **`build-mobile`:** `expo prebuild` + Gradle `assembleRelease` (Java 17, all ABIs) with the `prod` environment's `CLIENT_API_BASE_URL` / `CLIENT_GOOGLE_CLIENT_ID` (as `EXPO_PUBLIC_*`), signed with the release keystore of the last Flutter release (`CLIENT_KEYSTORE_*`, `CLIENT_KEY_*` secrets; fails when the secret is missing instead of debug-signing). Checks that `apps/mobile/package.json` matches the tag, then the APK's `applicationId`, `versionCode` and signing certificate (same as the `client-v2.2.1` APK) before attaching it to the GitHub Release as `alacarte-mobile-{version}.apk`. Details and why Gradle instead of EAS: [docs/mobile](/docs/mobile/README.md#first-release)
 
 **Rebuild:** run `release.yml` manually with a `tag` (e.g. `api-v3.0.1`): the matching job rebuilds that tag, re-pushes assets (`--clobber`) and does not create a Release (it must already exist). Rebuilding an API tag also re-points `:latest` to it. Only tags created after the monorepo move build (never `api-v3.0.0` and older: Go layout; redeploy that image with `Deploy API`, see [api-rollback.md](api-rollback.md)).
 
-**Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `client` 2.2.1, `admin` 2.1.0, `web` 0.0.0: its first release is 1.0.0). `mobile`: its first release PR lists every `apps/mobile` commit since the skeleton and proposes 3.0.0 (`initial-version`). Manual steps and checks: [docs/mobile](/docs/mobile/README.md#first-release).
+**Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `admin` 3.0.0, `web` 1.0.0, `mobile` 3.0.0). The Flutter client (`client-v*`, last release `client-v2.2.1`) is gone from the config; its GitHub Release and APK stay because `build-mobile` verifies the signing certificate against them. Mobile first-release notes: [docs/mobile](/docs/mobile/README.md#first-release).
 
 #### Release GitHub App
 
@@ -128,7 +124,7 @@ Needed once; `release.yml` fails at `Create App token` until it exists. Create u
 
 **Outputs:**
 - API Docker image: `ghcr.io/{owner}/{repo}-api:{version}` + `:latest`
-- GitHub Release per app (tag, changelog notes), with the client or mobile APK or the admin or web `dist/` zip attached
+- GitHub Release per app (tag, changelog notes), with the mobile APK or the admin or web `dist/` zip attached
 - `CHANGELOG.md` per released app, committed by the release PR
 
 ### 3. Deploys
@@ -199,8 +195,8 @@ gcloud run deploy alacarte-api-qa \
 
 # Admin snapshot: open the preview link from the PR comment (no sign-in on previews)
 
-# Client APK: open the link from the PR comment, or:
-gh run download <run-id> -n alacarte-client-pr-123.5
+# Mobile APK: open the link from the PR comment, or:
+gh run download <run-id> -n alacarte-mobile-pr-123.5
 ```
 
 ## 📊 Monitoring
@@ -229,12 +225,6 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - Review build logs for specific errors
 - Check if base images are accessible
 
-**Issue:** Flutter APK build fails
-- Verify Flutter version 3.35.4 is available
-- Check if `pubspec.yaml` dependencies resolve
-- Ensure localization files are valid
-- Review Java 17 setup logs
-
 **Issue:** No admin preview link, or the link does not load
 - The comment says `CLOUDFLARE_PAGES_PROJECT` is not set: add it as a repository variable (see [PR Snapshot](#1-pr-snapshot-pr-snapshotyml))
 - The link answers only after the `Admin Preview` workflow run succeeded for that commit
@@ -250,10 +240,6 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 
 **Issue:** API tests fail
 - Run `go test ./...` locally in `legacy/api-go`
-- Check for test flakiness
-
-**Issue:** Client tests fail
-- Run `flutter gen-l10n && flutter test` locally in `legacy/client-flutter`
 - Check for test flakiness
 
 **Issue:** Admin tests fail
@@ -285,7 +271,7 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - `actions/setup-go@v5` (`ci.yml` reads `legacy/api-go/go.mod`)
 - `actions/cache@v4` (`.turbo/cache` in `ci.yml`)
 - `gradle/actions/setup-gradle@v4` (`pr-snapshot.yml` and `release.yml`, after `expo prebuild`)
-- `actions/setup-java@v3` in `release.yml` (`build-client`), `@v4` in `release.yml` (`build-mobile`) and `pr-snapshot.yml` (Java 17, Zulu)
+- `actions/setup-java@v4` in `release.yml` (`build-mobile`) and `pr-snapshot.yml` (Java 17, Zulu)
 - `actions/upload-artifact@v4`
 - `actions/create-github-app-token@v2`
 - `google-github-actions/auth@v3`, `google-github-actions/deploy-cloudrun@v3`
@@ -294,16 +280,14 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - `docker/setup-buildx-action@v3`
 - `docker/login-action@v3`
 - `docker/build-push-action@v5`
-- `subosito/flutter-action@v2` (Flutter 3.35.4)
 - `actions/github-script@v7` (sticky comment in `pr-snapshot.yml`)
 
 ### Build Specifications
-- **Flutter:** 3.35.4 (stable channel)
 - **Java:** 17 (Zulu distribution)
 - **Node:** 20.x
 - **Go:** 1.21
 - **Docker Platform:** linux/amd64
-- **Gradle Cache:** Enabled for Flutter builds (`release.yml` and `build-client`, `setup-java`) and for the mobile snapshot and `build-mobile` (`setup-gradle`)
+- **Gradle Cache:** Enabled for the mobile snapshot and `build-mobile` (`setup-gradle`)
 
 ### Environment Variables
 - **Staging / Prod:** `GCP_*`, `CLOUD_RUN_SERVICE`, `ADMIN_VITE_*` (see deployment-setup.md); repository variable `CLOUDFLARE_PAGES_PROJECT`; web: `WEB_VITE_*` and repository variable `CLOUDFLARE_PAGES_PROJECT_WEB`
@@ -350,9 +334,9 @@ gh run download <run-id> -n alacarte-client-pr-123.5
 - PR touching admin → Cloudflare Pages preview; PR touching web → web preview
 
 **Artifact Retention:**
-- Snapshot client APK artifact: 30 days
+- Snapshot mobile APK artifact: 30 days
 - Snapshot GHCR tags: never pruned automatically
-- Release client APK and admin `dist/` zip: attached to the GitHub Release (no expiry)
+- Release mobile APK and admin or web `dist/` zip: attached to the GitHub Release (no expiry)
 
 ## 📚 Additional Resources
 

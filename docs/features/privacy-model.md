@@ -101,67 +101,15 @@ The detailed backend privacy implementation—including rating visibility logic,
 
 ### Privacy Settings Screen
 
-**Progressive Item Loading:**
-- Shows all shared ratings with item information
-- Progressively loads missing item data
-- Visual feedback during loading
-
-**Item Type Filtering:**
-- Filter ratings by item type (cheese, gin, etc.)
-- Auto-populates filter chips
-
-**Individual Rating Management:**
-- Manage sharing for each rating
-- View who has access
-- Quick unshare actions
-
-**Bulk Privacy Actions:**
-- "Make All Ratings Private" - Remove all shares
-- "Remove Person from All Shares" - Remove one chosen person from all your shares
-- Confirmation dialogs with impact preview
+- Lists all shared ratings with item information, loading missing item data progressively.
+- Filters by item type.
+- Per-rating sharing management: see who has access, quick unshare.
+- Bulk actions with confirmation and impact preview: "Make All Ratings Private", "Remove Person from All Shares".
+- The only statistics are two client-side counts: shared ratings and unique recipients.
 
 ### Sharing Dialog
 
-**Location**: `lib/widgets/rating/share_rating_dialog.dart`
-
-**Enhanced Features:**
-- ✅ Pre-checked boxes show current sharing state
-- ✅ Only shows users with completed profiles
-- ✅ Real user avatars
-- ✅ Change detection (button enabled only when changed)
-- ✅ **"Make Private" button for quick unsharing of all users**
-- ✅ **Batch operations - single API call per action type**
-- ✅ Previous connections shown first, discoverable users second
-
-**State Management:**
-```dart
-// Calculate sharing changes (batch operations)
-final shareWith = newlySelected - currentlyShared      // Users to add
-final unshareFrom = currentlyShared - newlySelected    // Users to remove
-
-// Apply changes with batch API calls
-if (shareWith.isNotEmpty) {
-  await ratingService.shareRating(ratingId, shareWith);
-}
-if (unshareFrom.isNotEmpty) {
-  await ratingService.unshareRatingFromUsers(ratingId, unshareFrom);
-}
-
-// Success notification based on actions taken
-if (shareWith.isEmpty && unshareFrom.isNotEmpty) {
-  showMessage(context.l10n.ratingUnsharedFromUsers(unshareFrom.length));
-} else if (shareWith.isNotEmpty && unshareFrom.isEmpty) {
-  showMessage(context.l10n.shareRatingSuccess);
-} else {
-  showMessage(context.l10n.sharingPreferencesUpdated);
-}
-```
-
-### Privacy Analytics
-
-The only statistics are two client-side counts on the privacy settings screen: shared ratings and unique recipients.
-
-**See:** [Client Privacy Implementation](/docs/client/privacy-model.md) for frontend details
+Pre-checked boxes show the current sharing state, only users with completed profiles are listed (previous connections first, then discoverable users), change detection enables the button only on change, **Make Private** unshares everyone, and changes are sent as one batch call per action type. Details: [Sharing System](/docs/features/sharing-system.md).
 
 ---
 
@@ -241,7 +189,6 @@ Admins have additional access for platform management:
 
 ### Implementation Details
 - [Backend Privacy Model](/docs/api/privacy-model.md) - Database and API implementation
-- [Client Privacy Settings](/docs/client/privacy-model.md) - UI and state management
 
 ### Related Features
 - [Authentication System](/docs/features/authentication.md) - User identity

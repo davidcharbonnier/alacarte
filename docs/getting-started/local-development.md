@@ -7,7 +7,7 @@ This guide explains how to run all À la carte applications locally.
 - Docker & Docker Compose
 - Node.js >= 20 (for the admin SPA)
 - Go >= 1.25 (optional, if running API outside Docker)
-- Flutter SDK >= 3.32 (for client development)
+- JDK 17 and the Android SDK (only for the mobile app)
 
 ## Quick Start - All Apps
 
@@ -24,23 +24,14 @@ This will start:
 - **MinIO**: http://localhost:9000 (API), http://localhost:9001 (Console)
 - **Admin Panel**: http://localhost:3000
 
-### 2. Run Flutter Client
-
-The Flutter client runs outside Docker for development:
+### 2. Run the Clients
 
 ```bash
-cd legacy/client-flutter
-flutter pub get
-
-# Android (the only target where Google sign-in works today):
-flutter run -d android
-
-# UI work without sign-in:
-# flutter run -d chrome
-# flutter run -d linux
+pnpm install
+pnpm --filter @alacarte/web dev   # web app (VITE_API_URL, VITE_GOOGLE_CLIENT_ID)
 ```
 
-Google sign-in currently works only on Android (web and desktop sign-in are a known gap, see [authentication](/docs/client/authentication-system.md)); use an Android emulator or device for anything behind login. On an emulator set `API_BASE_URL=http://10.0.2.2:8080` in `legacy/client-flutter/.env`. On a physical device use your computer's LAN IP, and see the cleartext note in [android-setup.md](/docs/client/setup/android-setup.md).
+The mobile app (Expo, Android) needs a generated native project: see [docs/mobile](/docs/mobile/README.md#build-an-apk-locally). On an emulator the API is `http://10.0.2.2:8080`.
 
 ## Individual App Development
 
@@ -68,13 +59,15 @@ pnpm install
 pnpm --filter @alacarte/admin dev
 ```
 
-### Client Only
+### Web Only
 
 ```bash
-cd legacy/client-flutter
-flutter pub get
-flutter run -d android  # sign-in works on Android only
+pnpm --filter @alacarte/web dev   # requires the API
 ```
+
+### Mobile Only
+
+See [docs/mobile](/docs/mobile/README.md#build-an-apk-locally).
 
 ## Environment Variables
 
@@ -82,13 +75,13 @@ Each app has its own environment configuration:
 
 - **API**: Copy `legacy/api-go/.env.example` to `legacy/api-go/.env`
 - **Admin**: Copy `apps/admin/.env.example` to `apps/admin/.env` (Docker) or `.env.local` (bare Vite)
-- **Client**: Create `legacy/client-flutter/.env` with API URL and OAuth configuration
+- **Web**: `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID`; **mobile**: `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_GOOGLE_CLIENT_ID` (see [docs/mobile](/docs/mobile/README.md#configuration))
 
 Make sure these are configured before running.
 
 ## Networking
 
-The API, Postgres and MinIO share the `alacarte-network` bridge network (the admin container is only on `default`). The admin SPA and the client call the API from the browser/device through the published port (`http://localhost:8080`), not through container networking. Postgres and MinIO ports are published for direct debugging.
+The API, Postgres and MinIO share the `alacarte-network` bridge network (the admin container is only on `default`). The admin and web SPAs and the mobile app call the API from the browser/device through the published port (`http://localhost:8080`), not through container networking. Postgres and MinIO ports are published for direct debugging.
 
 ## Stopping Services
 
@@ -127,10 +120,9 @@ docker-compose exec postgres psql -U rest_api -d rest_api
 
 ### Client Can't Connect to API
 
-1. Update `legacy/client-flutter/.env` with correct API URL
+1. Set the API URL (`VITE_API_URL` for web, `EXPO_PUBLIC_API_BASE_URL` for mobile)
 2. For Android emulator, use `10.0.2.2:8080` instead of `localhost:8080`
-3. For iOS simulator, use `localhost:8080`
-4. For web, use `http://localhost:8080`
+3. For web, use `http://localhost:8080`
 
 ### MinIO File Storage
 

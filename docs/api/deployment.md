@@ -39,7 +39,7 @@ The API runs on Google Cloud Run backed by a serverless Postgres database (Neon)
 |----------|-------------|
 | `GIN_MODE` | Go only, ignored by Rust |
 | `TRUSTED_PROXIES` | Go only, ignored by Rust |
-| `ALLOWED_ORIGINS` | Comma-separated CORS origins. Must include the admin SPA's static-host origin and any Flutter web origin. If unset, defaults to `http://localhost:3000,http://localhost:8080`; if set, the default no longer applies |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins. Must include the admin SPA's static-host origin and the web app's origin. If unset, defaults to `http://localhost:3000,http://localhost:8080`; if set, the default no longer applies |
 | `RUN_SEEDING` | Go only, ignored by Rust |
 | `RUN_CLEANUP_MIGRATION` | Go only, ignored by Rust. Never set it after the Rust migrations ran: [api-rollback.md](/docs/operations/api-rollback.md) |
 

@@ -14,7 +14,7 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 ## Local Contracts
 
 - Framework: Vite + React 19 + TypeScript (strict), Tailwind v4 + shadcn/ui from `@alacarte/ui` (`packages/ui`)
-- Design system: semantic tokens from `@alacarte/ui/styles.css` (M3 palette from the deep purple seed, parity with Flutter client); components imported per file from `@alacarte/ui/components/<name>`. Token classes only — no hex, no palette classes, no MUI/Emotion. Missing component → add it to `packages/ui`. Link buttons use `Button asChild` + typed `Link`
+- Design system: semantic tokens from `@alacarte/ui/styles.css` (M3 palette from the deep purple seed, parity with the web and mobile apps); components imported per file from `@alacarte/ui/components/<name>`. Token classes only — no hex, no palette classes, no MUI/Emotion. Missing component → add it to `packages/ui`. Link buttons use `Button asChild` + typed `Link`
 - Shell: fixed header + permanent sidebar on `bg-popover`/`bg-card` — see `src/components/layout/app-shell.tsx`
 - Routing: TanStack Router (file-based via `@tanstack/router-plugin`); route files in `src/routes/`, page components in `src/pages/` (router-agnostic, receive params as props)
 - Auth: `@react-oauth/google` → `POST /auth/google` → JWT in `sessionStorage` → `openapi-fetch` middleware (`Authorization` header, 401 clears the token and goes to `/login`). Admin check via `GET /api/auth/check-admin` post-login

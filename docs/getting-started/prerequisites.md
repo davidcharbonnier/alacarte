@@ -19,10 +19,8 @@ Before you can run the À la carte project locally, you'll need to install the f
 - **Installation:** [Download Go](https://golang.org/dl/)
 - **Verification:** `go version`
 
-### Flutter SDK
-- **Version:** >= 3.32 (Dart ^3.8.1)
-- **Installation:** [Install Flutter](https://docs.flutter.dev/get-started/install)
-- **Verification:** `flutter --version`
+### Android toolchain (mobile app only)
+- **Needs:** JDK 17 and the Android SDK (`ANDROID_HOME`), see [docs/mobile](/docs/mobile/README.md#build-an-apk-locally)
 
 ### Docker & Docker Compose
 - **Docker:** [Install Docker](https://docs.docker.com/get-docker/)

@@ -22,7 +22,7 @@ The À la carte platform supports image uploads for all item types (cheese, gin,
 - ✅ Backend API endpoints (upload, delete) at `/api/items/:type/:id/image`
 - ✅ Image validation and processing
 - ✅ Admin panel display (thumbnails, full-size, zoom via `generic-item-detail.tsx` / `generic-item-table.tsx`)
-- ✅ Client app display (`item_image.dart`) and upload (`item_image_picker.dart` + `image_service.dart`)
+- ✅ Web and mobile display and upload (`item-image-field.tsx` in each app)
 
 ---
 
@@ -308,7 +308,7 @@ STORAGE_USE_SSL=true
 
 ### API Client
 
-The admin makes no image upload/delete calls (the `$api` client could, the spec has the routes) — image management is done from the Flutter client and the API directly. The admin displays images read-only: `generic-item-table.tsx` (thumbnails) and `generic-item-detail.tsx` (full-size, zoom). The item list can filter on images with `filter[has_image]` (`generic-item-table.tsx`).
+The admin makes no image upload/delete calls (the `$api` client could, the spec has the routes) — image management is done from the web and mobile apps and the API directly. The admin displays images read-only: `generic-item-table.tsx` (thumbnails) and `generic-item-detail.tsx` (full-size, zoom). The item list can filter on images with `filter[has_image]` (`generic-item-table.tsx`).
 
 ### Display Components
 
@@ -395,7 +395,7 @@ curl -X POST \
   http://localhost:8080/api/items/wine/1/image
 
 # Verify in admin panel
-# Navigate to http://localhost:3000 (admin) or the Flutter client item page
+# Navigate to http://localhost:3000 (admin) or an item page in the web app
 ```
 
 **Delete Test:**

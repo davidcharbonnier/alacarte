@@ -105,7 +105,7 @@ gcloud run deploy alacarte-api-staging --region=<REGION> --allow-unauthenticated
   --set-env-vars='^;^GOOGLE_CLIENT_ID=<id>;INITIAL_ADMIN_EMAIL=<email>;ALLOWED_ORIGINS=https://staging.<PAGES_PROJECT>.pages.dev;STORAGE_BUCKET_NAME=<bucket>;STORAGE_ENDPOINT=<host>;STORAGE_REGION=<region>'
 ```
 
-Repeat for `alacarte-api` (prod): same command with the prod secrets, `alacarte-run-prod`, and `ALLOWED_ORIGINS=<prod admin origin>,<any Flutter web origin>`. Keep `--max-instances=1` during the soak after the Rust cutover (only Go needed it: in-memory schema cache) and keep `--memory=1Gi` (large image decode). The Rust API requires `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` (the `storage-*` secrets, set above), plus `STORAGE_PUBLIC_ENDPOINT` when `STORAGE_ENDPOINT` is empty. Cutover checklist: [api-rollback.md](api-rollback.md). The placeholder image is replaced by the first deploy.
+Repeat for `alacarte-api` (prod): same command with the prod secrets, `alacarte-run-prod`, and `ALLOWED_ORIGINS=<prod admin origin>,<prod web origin>`. Keep `--max-instances=1` during the soak after the Rust cutover (only Go needed it: in-memory schema cache) and keep `--memory=1Gi` (large image decode). The Rust API requires `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` (the `storage-*` secrets, set above), plus `STORAGE_PUBLIC_ENDPOINT` when `STORAGE_ENDPOINT` is empty. Cutover checklist: [api-rollback.md](api-rollback.md). The placeholder image is replaced by the first deploy.
 
 Then let each deployer manage only its own service:
 

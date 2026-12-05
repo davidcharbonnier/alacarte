@@ -12,7 +12,7 @@ Welcome to the centralized documentation for the À la carte platform.
 ### Architecture
 - ⭐ [Monorepo Strategy](architecture/monorepo-strategy.md) - release-please, conventional commits, and release management
 - [Overhaul Plan](architecture/overhaul-plan.md) - Rust API, Expo, web app, pnpm + turborepo, CI rebuild: decisions and PR roadmap
-- [Flutter Feature Inventory](architecture/flutter-feature-inventory.md) - Acceptance checklist for the Expo and web rewrites, derived from the Flutter code
+- [Flutter Feature Inventory](architecture/flutter-feature-inventory.md) - Parity record of the deleted Flutter client, ticked by the Expo and web rewrites
 
 ### Features (Cross-App)
 - [Authentication](features/authentication.md) - Google OAuth, JWT, and user management
@@ -21,7 +21,6 @@ Welcome to the centralized documentation for the À la carte platform.
 - [Sharing System](features/sharing-system.md) - Rating sharing and permissions
 - [Filtering System](features/filtering-system.md) - Search and filtering
 - [Image Upload](features/image-upload.md) - File storage and image handling
-- [Offline Handling](features/offline-handling.md) - Connectivity management
 - [Internationalization](features/internationalization.md) - French/English localization
 - [Dynamic item validation](features/dynamic-item-validation.md) - `packages/domain`: validators and form/display helpers built from the schemas
 
@@ -43,25 +42,9 @@ Welcome to the centralized documentation for the À la carte platform.
 - [Security](api/security.md) - Security improvements
 - [Privacy Model](api/privacy-model.md) - API privacy implementation
 
-#### Client (Frontend)
-- [Authentication System](client/authentication-system.md) - OAuth and token management
-- [Privacy Model](client/privacy-model.md) - Client privacy implementation
-- [Cache Management](client/cache-management.md) - Data caching strategies
-
-##### Setup
-- [Android Setup](client/setup/android-setup.md) - Android development setup
-- [Android OAuth Setup](client/setup/android-oauth-setup.md) - Android OAuth configuration
-- [Google OAuth Setup](client/setup/google-oauth-setup.md) - Cross-platform OAuth
-
-##### Architecture
-- [Router Architecture](client/architecture/router-architecture.md) - Navigation and routing
-
-##### Features
-- [Notification System](client/features/notification-system.md) - Push notifications
-- [Settings System](client/features/settings-system.md) - User preferences
-
 #### Mobile (Expo)
 - [Mobile Overview](mobile/README.md) - Expo app: stack, configuration, Android identity and signing, local APK build, manual checks
+- [Google OAuth Setup](mobile/oauth-setup.md) - OAuth clients, SHA-1, release keystore
 
 #### Admin (Panel)
 - [Authentication System](admin/authentication-system.md) - Admin OAuth and session management
@@ -98,11 +81,11 @@ This documentation is organized by **purpose** rather than by app:
 - Add a new feature → Check [Features](features/) for existing patterns
 - Understand releases → [Monorepo Strategy](architecture/monorepo-strategy.md)
 - Set up image upload → [Image Upload](features/image-upload.md)
-- Implement caching → [Cache Management](client/cache-management.md)
+- Set up Google sign-in → [Google OAuth Setup](mobile/oauth-setup.md)
 
 **I'm a...**
 - Backend developer → Start with [API Overview](api/README.md)
-- Frontend developer → Start with [Client Authentication](client/authentication-system.md)
+- Frontend developer → Start with [Authentication](features/authentication.md)
 - DevOps engineer → Start with [Operations](operations/)
 - New team member → Start with [Getting Started](getting-started/)
 - Admin panel developer → Start with [Admin Authentication](admin/authentication-system.md)
