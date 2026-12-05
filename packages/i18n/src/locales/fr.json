@@ -262,8 +262,6 @@
   "signOut": "Se Déconnecter",
   "signOutConfirmation": "Êtes-vous sûr de vouloir vous déconnecter ? Vous devrez vous reconnecter pour accéder à vos évaluations.",
   "appPreferences": "Préférences de l'App",
-  "darkMode": "Mode Sombre",
-  "darkModeDescription": "Utiliser le thème sombre dans toute l'application",
   "theme": "Thème",
   "themeDescription": "Choisissez le thème clair, sombre ou celui de votre appareil",
   "themeSystem": "Système",

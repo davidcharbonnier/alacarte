@@ -15,7 +15,7 @@ export function createI18n(lng: Language = 'en'): i18n {
     lng,
     fallbackLng: 'en',
     supportedLngs: languages,
-    keySeparator: false, // flat keys, same names as the legacy Flutter ARB keys
+    keySeparator: false, // flat keys, same names as the old Flutter ARB keys
     interpolation: { escapeValue: false }, // React and React Native already escape
     initAsync: false,
   });

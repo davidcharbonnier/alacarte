@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`@alacarte/i18n`: EN/FR messages and i18next setup shared by the web and mobile (Expo) clients. Catalogs were converted from the Flutter ARB files in `legacy/client-flutter/lib/l10n/`.
+`@alacarte/i18n`: EN/FR messages and i18next setup shared by the web and mobile (Expo) clients. Catalogs were converted from the ARB files of the deleted Flutter client (tag `client-v2.2.1`, `legacy/client-flutter/lib/l10n/`).
 
 ## Ownership
 
@@ -18,8 +18,8 @@
 - Plural forms follow CLDR (`Intl.PluralRules`): FR 0 is singular. Mobile: if Hermes lacks `Intl.PluralRules`, load the `intl-pluralrules` polyfill before `createI18n`
 - Both catalogs hold the same keys with the same placeholders (enforced by `src/index.test.ts`)
 - Item type and category names (D-20, D-11) are looked up in the catalog by the consumer: type `cheese|gin|wine|coffee` → key of the same name, `chili-sauce` → `chiliSauce`; category `type|origin|producer|country|region` → same name, `profile` → `profileLabel`, `color` → `colorLabel`, `roaster` → `roasterLabel`, `processing_method` → `processingMethodLabel`, `roast_level` → `roastLevelLabel`. Anything else falls back to the schema `display_name` / `label`, not to a key here
-- Messages with a decimal (`averageRating`, `originalRating`) take a pre-formatted `{{rating}}` string; the locale-aware format (`4,5` in French, I18N-09) belongs to the caller, not the catalog. `averageRating` keeps its fixed `/ 5.0` suffix (mirrors the ARB); change both together when the Flutter client is deleted
-- Theme labels: `theme`, `themeSystem`, `themeLight`, `themeDark` (SET-02); `darkMode` / `darkModeDescription` stay for Flutter only
+- Messages with a decimal (`averageRating`, `originalRating`) take a pre-formatted `{{rating}}` string; the locale-aware format (`4,5` in French, I18N-09) belongs to the caller, not the catalog. `averageRating` keeps its fixed `/ 5.0` suffix (inherited from the ARB)
+- Theme labels: `theme`, `themeSystem`, `themeLight`, `themeDark` (SET-02)
 - Dynamic form and `ValidationRule` messages are `validation*` keys (`validationMinLength` / `validationMaxLength` are plurals taking `count`)
 - API: `createI18n(lng)` (sync-initialised i18next instance), `languages`, `Language`, `resources`
 - `react-i18next`, language detection and persistence belong to the consumer apps, not this package
@@ -28,7 +28,7 @@
 ## Work Guidance
 
 - Add or change a message in both `en.json` and `fr.json`
-- Until `legacy/client-flutter` is deleted, mirror message changes in its ARB files by hand, except keys for strings Flutter hard-codes (decision D-08 in the feature inventory, e.g. `continueWithGoogle`, `signingIn`): those exist in the JSON catalogs only. New-client-only keys (no Flutter string at all, e.g. `ratingAlreadyExists`, the duplicate-rating API error of #132, `failedToLoadUsers`, the share dialog's load error of #133, `cameraPermissionDenied` and `imageProcessFailed` of the item photo, #131) are JSON-only too
+- Keys for strings the Flutter client hard-coded (decision D-08 in the feature inventory, e.g. `continueWithGoogle`, `signingIn`) and keys added after the rewrite (e.g. `ratingAlreadyExists`, the duplicate-rating API error of #132, `failedToLoadUsers`, the share dialog's load error of #133, `cameraPermissionDenied` and `imageProcessFailed` of the item photo, #131) exist in the JSON catalogs only
 
 ## Verification
 

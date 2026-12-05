@@ -262,8 +262,6 @@
   "signOut": "Sign Out",
   "signOutConfirmation": "Are you sure you want to sign out? You will need to sign in again to access your ratings.",
   "appPreferences": "App Preferences",
-  "darkMode": "Dark Mode",
-  "darkModeDescription": "Use dark theme throughout the app",
   "theme": "Theme",
   "themeDescription": "Choose light, dark or follow your device",
   "themeSystem": "System",
