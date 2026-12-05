@@ -1,0 +1,34 @@
+# Changelog
+
+## [4.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v3.0.0...api-v4.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** the api component is now the Rust API in apps/api; the Go API (legacy/api-go, last release 3.0.0) no longer ships. Rollback
+
+### Features
+
+* **admin:** use api-client and domain instead of axios calls ([b46f5d2](https://github.com/davidcharbonnier/alacarte/commit/b46f5d2f396899d9bc5852446b85c97a5fcb597e))
+* **api-client:** export openapi spec and generate ts client ([f09fccd](https://github.com/davidcharbonnier/alacarte/commit/f09fccd73994d89c5f56965eb28c81bcf144141c)), closes [#67](https://github.com/davidcharbonnier/alacarte/issues/67)
+* **api:** add auth and users parity with the go api ([0a22aa0](https://github.com/davidcharbonnier/alacarte/commit/0a22aa0cf0fe7eae04c584b844482ba8ff73a137)), closes [#69](https://github.com/davidcharbonnier/alacarte/issues/69)
+* **api:** add dynamic items parity with the go api ([7673b6e](https://github.com/davidcharbonnier/alacarte/commit/7673b6e0e9638e93d9539c84806554f9aef1e1a4))
+* **api:** add images parity with the go api ([cddad1f](https://github.com/davidcharbonnier/alacarte/commit/cddad1ff32217a2307e2f8ae51b216e35814b66c))
+* **api:** add rust api skeleton ([e697da0](https://github.com/davidcharbonnier/alacarte/commit/e697da0d587793a671e1ac69d35eae88a200f4cf))
+* **api:** add schema registry and validation engine ([8730691](https://github.com/davidcharbonnier/alacarte/commit/873069180a2e030c5866d7ed91cb143e8339224b))
+* **api:** populate item in rating responses ([16605c2](https://github.com/davidcharbonnier/alacarte/commit/16605c2c7883cb247979a74c7606776845ba37dd)), closes [#116](https://github.com/davidcharbonnier/alacarte/issues/116)
+* **api:** ratings, sharing, privacy parity ([a5cc8f6](https://github.com/davidcharbonnier/alacarte/commit/a5cc8f68e4e29b138bd138ca56c6643c8298b1fe)), closes [#72](https://github.com/davidcharbonnier/alacarte/issues/72)
+* **domain:** add runtime validators from dynamic schemas ([9efe5a1](https://github.com/davidcharbonnier/alacarte/commit/9efe5a18edb51afbc97e01b49b0fe29896fcd458))
+
+
+### Bug Fixes
+
+* **api:** allow re-rating an item after its rating was deleted ([afc9e27](https://github.com/davidcharbonnier/alacarte/commit/afc9e27296c890f3b92a9f6b6019a2fb9922de8c)), closes [#179](https://github.com/davidcharbonnier/alacarte/issues/179)
+* **api:** bound the origin length matched against cors patterns ([82e8be5](https://github.com/davidcharbonnier/alacarte/commit/82e8be5440d17a6c8600b09ba1f659918aed5649))
+* **api:** match go's cors answers exactly and drop the cors gap ([2977052](https://github.com/davidcharbonnier/alacarte/commit/297705224ab6da8bc247d346da3e1b9ccd6b3a22))
+* **api:** serve cors from the allowed origins setting like the go api ([61bbf71](https://github.com/davidcharbonnier/alacarte/commit/61bbf71146ebcb9abd9c3462dad4a4273cb37712))
+
+
+### Continuous Integration
+
+* **api:** release and deploy the rust api from apps/api ([c8cf58a](https://github.com/davidcharbonnier/alacarte/commit/c8cf58afaafb8e7373c8a17cbdcb13d496753ee0))

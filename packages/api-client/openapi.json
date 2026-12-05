@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.0.0"
+    "version": "4.0.0"
   },
   "paths": {
     "/admin/items/{type}/seed": {
