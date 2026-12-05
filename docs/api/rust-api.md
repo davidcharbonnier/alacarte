@@ -44,7 +44,7 @@ Sign-in verifies the Google ID token locally against Google's published keys (RS
 Tests use a fixture key set, so the live Google path needs one manual pass on staging before cutover:
 
 1. Deploy with `GOOGLE_CLIENT_ID` and `JWT_SECRET_KEY` equal to the Go staging values.
-2. Sign in from the Flutter APK (or admin) against the Rust API: expect 200 with `token` and `user`, and a new row in `users`.
+2. Sign in from the mobile APK (or admin) against the Rust API: expect 200 with `token` and `user`, and a new row in `users`.
 3. Reuse a session issued by the Go API (same secret) on the Rust API: `GET /api/user/me` returns 200. Do the reverse with a Rust-issued token.
 4. Sign in with the initial admin account: `GET /api/auth/check-admin` returns `{"is_admin": true}`.
 5. Delete a throwaway user from the admin UI (`DELETE /admin/user/:id`): the one write path no automated test covers. It must answer 200 and the user must disappear from the list.

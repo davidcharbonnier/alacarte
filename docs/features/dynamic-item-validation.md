@@ -35,7 +35,7 @@ Known differences from the API (the API stays authoritative and re-validates):
 
 ## Form and display helpers
 
-Framework-neutral data, following the Flutter client:
+Framework-neutral data (behavior inherited from the former Flutter client):
 
 - `formFields(schema)`: fields in `order`, `{ key, label, input, required, group?, options, constraints }`; `enum` is a select, an unknown `field_type` is a text input. `constraints` are hints for the input (keyboard, maxLength); the engine judges
 - `initialValues(fields, item?)` and `toPayload(fields, values)`: blank inputs become `null`, number inputs become numbers when they parse, checkboxes are booleans

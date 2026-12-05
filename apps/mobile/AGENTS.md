@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Expo (React Native, Android; iOS later) replacement for `legacy/client-flutter`. Skeleton: Expo Router tree and session gates, i18n, Query + MMKV startup cache, secure-store JWT, Google sign-in, Gradle APK in CI. Feature screens come in 7.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
+Expo (React Native, Android; iOS later) replacement for the deleted Flutter client (last release `client-v2.2.1`, kept: `build-mobile` verifies the signing certificate against its APK). Skeleton: Expo Router tree and session gates, i18n, Query + MMKV startup cache, secure-store JWT, Google sign-in, Gradle APK in CI. Feature screens come in 7.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
 
 ## Ownership
 

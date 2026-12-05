@@ -1,10 +1,10 @@
 # Flutter Feature Inventory — Acceptance Checklist
 
-Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of `legacy/client-flutter`. Delivered by PR 7.0 of the [overhaul plan](overhaul-plan.md). Feature PRs (7.x, 8.x) tick the items they implement; the first `mobile-v*` release (7.n) requires every mobile item ticked, dropped or covered by a decision in [section 22](#22-legacy-quirks-and-open-decisions). Every decision in section 22 is recorded (owner decisions and overrulable defaults), so no slice waits on an open question.
+Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of the Flutter client. The Flutter client was deleted in PR 9.1 (#88); this file stays as the parity record, and the code it cites is at tag `client-v2.2.1` (the paths below are relative to `legacy/client-flutter/lib` there). Delivered by PR 7.0 of the [overhaul plan](overhaul-plan.md). Feature PRs (7.x, 8.x) tick the items they implement; the first `mobile-v*` release (7.n) requires every mobile item ticked, dropped or covered by a decision in [section 22](#22-legacy-quirks-and-open-decisions). Every decision in section 22 is recorded (owner decisions and overrulable defaults), so no slice waits on an open question.
 
 ## How to use this checklist
 
-- Derived from the Flutter code under [`legacy/client-flutter/lib`](../../legacy/client-flutter/lib), not from the feature docs. Where code and docs disagree, the code won. Paths in backticks are relative to `legacy/client-flutter/lib` unless they start with another top-level directory.
+- Derived from the Flutter code under `legacy/client-flutter/lib` (tag `client-v2.2.1`), not from the feature docs. Where code and docs disagree, the code won. Paths in backticks are relative to `legacy/client-flutter/lib` unless they start with another top-level directory.
 - Item IDs (`AUTH-03`) are stable. Cite them in PR descriptions.
 - Platform tags: untagged = mobile and web. `[M]` = mobile (Expo) only. `[W]` = web only.
 - Ticks are per client, so the mobile (#84) and web (#87) tracks do not share a box. An untagged item has two boxes, `M[ ] W[ ]`: the mobile PR ticks `M`, the web PR ticks `W` (`M[x] W[ ]` = done on mobile only). A tagged item keeps one `- [ ]` box. `[-]`, `M[-]` or `W[-]` = dropped by a decision, nothing to build for that client. Tick in the PR that ships the item for that client. A box left open names its owner on the item: an open issue (#85 mobile release, #151 web release) when the check is manual (device, real browser, real Google account, staging), otherwise a follow-up issue (#197 mobile, #198 web).
@@ -15,7 +15,7 @@ Acceptance checklist for the Expo mobile (phase 7) and web (phase 8) rewrites of
 
 ## 1. App shell and build
 
-Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.dart`, [`android/app/build.gradle.kts`](../../legacy/client-flutter/android/app/build.gradle.kts), [`android/app/src/main/AndroidManifest.xml`](../../legacy/client-flutter/android/app/src/main/AndroidManifest.xml).
+Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.dart`, `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`.
 
 - M[x] W[x] APP-01 Required runtime config: `API_BASE_URL`, `APP_VERSION`, `GOOGLE_CLIENT_ID`. The app fails fast with a clear error when one is missing (Flutter throws on first access). Mobile: no `APP_VERSION`, the native version comes from `apps/mobile/package.json`. Web: `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` (no `APP_VERSION`), `apps/web/src/lib/config.ts` throws at import.
 - M[x] W[x] APP-02 App title `À la carte`; Material-style light and dark themes seeded from deep purple.
@@ -25,7 +25,7 @@ Source: `main.dart`, `config/`, `providers/app_provider.dart`, `utils/constants.
 - [x] APP-06 [M] Debug build uses the `.debug` ID suffix and label `À la carte (Debug)`; release label `À la carte`.
 - [x] APP-07 [M] Release builds sign with the keystore from `key.properties`; without it they fall back to the debug keystore (CI without secrets still builds).
 - [x] APP-08 [M] Release builds are minified and resource-shrunk.
-- M[ ] W[ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/client/setup/`](../client/setup/google-oauth-setup.md). Open: the clients exist only in the Google Console, so this needs real credentials. Owners: #85 (mobile, [manual checks](../mobile/README.md#manual-checks-before-the-first-release-cannot-run-in-ci)) and #151 (web, [manual checks](../web/README.md#manual-checks-need-real-credentials-cannot-run-in-ci)).
+- M[ ] W[ ] APP-09 Google OAuth client IDs are configured per platform (Android client bound to the signing certificates; web client ID used as the server client ID). Setup is documented in [`docs/mobile/oauth-setup.md`](../mobile/oauth-setup.md). Open: the clients exist only in the Google Console, so this needs real credentials. Owners: #85 (mobile, [manual checks](../mobile/README.md#manual-checks-before-the-first-release-cannot-run-in-ci)) and #151 (web, [manual checks](../web/README.md#manual-checks-need-real-credentials-cannot-run-in-ci)).
 - M[x] W[x] APP-10 Shared in-memory state (auth, ratings, item lists, schemas) is cleared on sign-out and account deletion (Flutter resets auth state; rating state resets when the user changes).
 
 ## 2. Routing and navigation
@@ -267,7 +267,7 @@ Source: `widgets/rating/share_rating_dialog.dart`, `widgets/items/my_rating_sect
 
 ## 15. Settings and account
 
-Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `providers/app_provider.dart`, `providers/locale_provider.dart`, [`docs/client/features/settings-system.md`](../client/features/settings-system.md).
+Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `providers/app_provider.dart`, `providers/locale_provider.dart`, `docs/client/features/settings-system.md` (removed in 9.1, see git history).
 
 - M[x] W[x] SET-01 Settings screen: back arrow to hub, no avatar menu. Sections: App preferences, Profile and account, About.
 - M[x] W[x] SET-02 Theme row (`darkMode`): `system`, `light` or `dark`, default `system`; persisted and restored at launch. **Decision (owner):** replaces Flutter's dark mode switch (`dark_mode`, always light by default); the choice follows the OS until the user picks one.
@@ -282,7 +282,7 @@ Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `pro
 
 ## 16. Connectivity and offline
 
-Source: `services/api_service.dart` (connectivity section), `providers/connectivity_provider.dart`, `screens/common/fullscreen_offline_screen.dart`, `main.dart`, [`docs/features/offline-handling.md`](../features/offline-handling.md).
+Source: `services/api_service.dart` (connectivity section), `providers/connectivity_provider.dart`, `screens/common/fullscreen_offline_screen.dart`, `main.dart`, `docs/features/offline-handling.md` (removed in 9.1, see git history).
 
 - [x] OFF-01 [M] Three states: `online`, `networkOffline` (no network interface), `serverOffline` (network present, API unreachable).
 - [x] OFF-02 [M] Detection: network changes are debounced 500 ms; when a network exists, the API is probed with `GET <API_BASE_URL>/health` (3 s timeout); HTTP 200 → online, anything else or error → serverOffline; no network → networkOffline.
@@ -295,7 +295,7 @@ Source: `services/api_service.dart` (connectivity section), `providers/connectiv
 
 ## 17. Caching and data freshness
 
-Source: `services/schema_service.dart`, `services/rating_service.dart`, `services/api_service.dart`, `providers/dynamic_item_provider.dart`, [`docs/client/cache-management.md`](../client/cache-management.md).
+Source: `services/schema_service.dart`, `services/rating_service.dart`, `services/api_service.dart`, `providers/dynamic_item_provider.dart`, `docs/client/cache-management.md` (removed in 9.1, see git history).
 
 **Decision (default), CACHE-01..04:** the TanStack Query cache replaces these in-memory caches. Keep the visible behavior (freshness window, invalidation on mutation) but do not port the quirks (single load-once flag, stale refetches).
 
@@ -323,7 +323,7 @@ Source: `l10n/app_en.arb`, `l10n/app_fr.arb`, `providers/locale_provider.dart`, 
 
 ## 19. Notifications and feedback
 
-Source: `utils/notification_helper.dart`, [`docs/client/features/notification-system.md`](../client/features/notification-system.md).
+Source: `utils/notification_helper.dart`, `docs/client/features/notification-system.md` (removed in 9.1, see git history).
 
 - M[x] W[x] FEED-01 Success toast: green, check icon, 2 s, floating. Web: `notify.success` (`src/lib/toast.ts`), `--success` fill from the `Toaster` of `@alacarte/ui`, sonner check icon, 2 s.
 - M[x] W[x] FEED-02 Error toast: orange, 3 s, `Dismiss` action. Web: `notify.error` (and `notify.warning`, same look), `--warning` fill, 3 s, `Dismiss` action (`dismiss`).

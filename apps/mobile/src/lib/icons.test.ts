@@ -1,6 +1,6 @@
 import { materialIconName } from './icons';
 
-// Every name in legacy/client-flutter/lib/utils/schema_icon_utils.dart except the fallback itself.
+// Every name in legacy/client-flutter/lib/utils/schema_icon_utils.dart (tag client-v2.2.1) except the fallback itself.
 const FLUTTER_NAMES =
   `LocalPizza LocalBar WineBar LocalCafe Whatshot Egg Fastfood Restaurant LocalDining Cake Icecream
 Bakery Liquor LocalFlorist Grass Spa Science Bio Help Star StarOutline Favorite FavoriteOutline Check CheckCircle

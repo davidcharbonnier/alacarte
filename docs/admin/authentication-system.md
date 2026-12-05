@@ -39,7 +39,7 @@ is_admin → navigate to /
 not admin → navigate to /access-denied
 ```
 
-The `GoogleLogin` `credential` is the Google `id_token` — exactly what the backend `/auth/google` endpoint verifies. `access_token` is omitted (optional for the backend); the Flutter client also sends `access_token`.
+The `GoogleLogin` `credential` is the Google `id_token` — exactly what the backend `/auth/google` endpoint verifies. `access_token` is omitted (optional for the backend); the mobile app also sends `access_token`.
 
 `AuthProvider` rebuilds the `User` object from JWT claims on page load (`jwtDecode`, `sub` = user id), so a page refresh inside the same tab restores the session without a backend round-trip.
 

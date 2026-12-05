@@ -28,7 +28,7 @@ git checkout -b fix/bug-description
 
 ### 2. Make Your Changes
 
-- Edit code in `legacy/api-go`, `legacy/client-flutter`, or `apps/admin`
+- Edit code in `apps/api`, `apps/admin`, `apps/web`, `apps/mobile` or `packages/*`
 - Follow existing code style and patterns
 - Add tests if applicable
 - Update documentation if needed
@@ -81,7 +81,7 @@ We use **conventional commits** with **required scopes** to enable automated ver
 Every commit MUST include one of these scopes:
 
 - `api` - Backend API changes
-- `client` - Flutter app changes
+- `mobile` / `web` - mobile and web app changes
 - `admin` - Admin panel changes
 - `deps` - Dependency updates
 - `ci` - CI/CD workflow changes
@@ -137,11 +137,11 @@ Versioning is driven by your commit messages and automated by `release.yml` (rel
    - `BREAKING CHANGE:` footer or `!` → major bump (0.1.0 → 1.0.0)
    - `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `style` never release on their own
 
-2. **Independent versioning:** api (`apps/api`), client (`legacy/client-flutter`) and admin (`apps/admin`) are versioned separately, tags `api-vX.Y.Z`, `client-vX.Y.Z`, `admin-vX.Y.Z`
+2. **Independent versioning:** api (`apps/api`), admin (`apps/admin`), web (`apps/web`) and mobile (`apps/mobile`) are versioned separately, tags `api-vX.Y.Z`, `admin-vX.Y.Z`, `web-vX.Y.Z`, `mobile-vX.Y.Z`
 
 3. **Release PRs:** after each merge to master, release-please opens or updates one release PR per app with releasable commits (version bump + `CHANGELOG.md`). CI runs on it. Merge it when you want to release.
 
-4. **Release automation:** merging a release PR makes `release.yml` tag and create the GitHub Release, then build that app in the same run (API image pushed to ghcr.io; client APK or admin `dist/` zip attached to the release)
+4. **Release automation:** merging a release PR makes `release.yml` tag and create the GitHub Release, then build that app in the same run (API image pushed to ghcr.io; mobile APK or admin/web `dist/` zip attached to the release)
 
 ### Example Workflow
 
@@ -235,14 +235,7 @@ For non-urgent bugs, follow normal workflow:
 - Use meaningful variable names
 - Handle errors explicitly
 
-### Dart/Flutter (Client)
-
-- Follow [Effective Dart](https://dart.dev/guides/language/effective-dart)
-- Use `dart format` for formatting
-- Use Riverpod for state management
-- Follow existing widget patterns
-
-### TypeScript/React (Admin)
+### TypeScript/React (Admin, Web, Mobile)
 
 - Follow [React best practices](https://react.dev/learn)
 - Use TypeScript strictly (no `any`)
@@ -267,7 +260,7 @@ Update docs when you:
 
 - **General features:** `docs/features/`
 - **API-specific:** `docs/api/`
-- **Client-specific:** `docs/client/`
+- **Mobile / web:** `docs/mobile/`, `docs/web/`
 - **Admin-specific:** `docs/admin/`
 - **Architecture:** `docs/architecture/`
 - **Operations:** `docs/operations/`

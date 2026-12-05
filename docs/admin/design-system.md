@@ -5,7 +5,7 @@
 
 ## Overview
 
-The admin panel is built on **Tailwind CSS v4 and shadcn/ui components from the shared `@alacarte/ui` package** (`packages/ui`). Colors come from the semantic tokens (`--background`, `--primary`, …) defined once in `packages/ui/src/styles.css`; the palette is the Material 3 tonal palette derived from the **deep purple seed**, matching the Flutter client. Dark mode is a `.dark` class on `<html>`.
+The admin panel is built on **Tailwind CSS v4 and shadcn/ui components from the shared `@alacarte/ui` package** (`packages/ui`). Colors come from the semantic tokens (`--background`, `--primary`, …) defined once in `packages/ui/src/styles.css`; the palette is the Material 3 tonal palette derived from the **deep purple seed**, matching the web and mobile apps. Dark mode is a `.dark` class on `<html>`.
 
 **Related Documentation:**
 

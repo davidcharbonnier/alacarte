@@ -8,13 +8,13 @@ Multi-platform rating and sharing system for consumables (cheese, gin, wine, bee
 alacarte/
 ├── apps/
 │   ├── admin/            # Vite + React admin SPA
+│   ├── mobile/           # Expo (Android) app
 │   └── web/              # Vite + React web app for end users
 ├── packages/
 │   ├── tsconfig/         # Shared TS configs
 │   └── ui/               # Shared shadcn/ui + Tailwind (@alacarte/ui)
 ├── legacy/               # Pending replacement (see docs/architecture/overhaul-plan.md)
-│   ├── api-go/           # Go REST API (Gin + GORM + Postgres)
-│   └── client-flutter/   # Flutter cross-platform app
+│   └── api-go/           # Go REST API (Gin + GORM + Postgres)
 ├── docs/             # Consolidated documentation
 └── .github/
     └── workflows/    # CI/CD pipelines
@@ -25,7 +25,6 @@ alacarte/
 ### Prerequisites
 - Node.js (see `.node-version`) and pnpm (`corepack enable`)
 - Go >= 1.25
-- Flutter SDK >= 3.32
 - Docker & Docker Compose
 
 ### Installation
@@ -38,7 +37,6 @@ cd alacarte
 # Install dependencies for all apps (pnpm workspace: apps/*, packages/*)
 pnpm install
 (cd legacy/api-go && go mod download)
-(cd legacy/client-flutter && flutter pub get)
 
 # Build all JS/TS apps through turbo
 pnpm turbo build
@@ -50,8 +48,8 @@ pnpm turbo build
 # Start backend services (API + Postgres + MinIO + Admin)
 docker-compose up -d
 
-# Run Flutter client (separate terminal)
-cd legacy/client-flutter && flutter run -d android   # Google sign-in works on Android only (see legacy/client-flutter/README.md)
+# Run the web app (separate terminal); the mobile app: docs/mobile/README.md
+pnpm --filter @alacarte/web dev
 ```
 
 See [Getting Started Guide](./docs/getting-started/) for detailed setup instructions.
@@ -82,7 +80,7 @@ The rules live in `commitlint.config.js` and are checked by a lefthook `commit-m
 
 1. **Make conventional commits** and squash-merge to `master`
 2. **release-please runs on master push** (`release.yml`) and opens or updates one **release PR per app** (version bump + `CHANGELOG.md`), only for apps whose directory has releasable commits
-3. **Merge the release PR**: the same `release.yml` run tags, creates the GitHub Release and builds that app (API image to GHCR, client APK or admin `dist/` zip attached to the release)
+3. **Merge the release PR**: the same `release.yml` run tags, creates the GitHub Release and builds that app (API image to GHCR, mobile APK or admin and web `dist/` zip attached to the release)
 
 **Version bumps** (per app, from commits touching its directory; the scope does not matter):
 - `feat:` → minor bump (0.3.1 → 0.4.0)
@@ -90,11 +88,11 @@ The rules live in `commitlint.config.js` and are checked by a lefthook `commit-m
 - `BREAKING CHANGE:` footer or `!` → major bump (0.3.1 → 1.0.0)
 - Other types (`docs`, `chore`, `test`, `build`, `ci`, `refactor`, `style`) never release
 
-Each app (api, client, admin, web) is versioned independently with tags:
+Each app (api, admin, web, mobile) is versioned independently with tags:
 - `api-v1.2.3` - API releases
-- `client-v1.2.3` - Client releases
 - `admin-v1.2.3` - Admin releases
 - `web-v1.2.3` - Web releases
+- `mobile-v1.2.3` - Mobile releases
 
 See [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md) for complete details (including the one-time release GitHub App setup).
 
@@ -110,13 +108,13 @@ Example: pr-123.5
 The API Docker image is published automatically to GHCR:
 - `ghcr.io/{owner}/alacarte-api:pr-123.5`
 
-The client APK is uploaded as a GitHub Actions artifact (`alacarte-client-pr-123.5`); admin PRs get a Cloudflare Pages preview. One sticky PR comment links every affected artifact.
+The mobile APK is uploaded as a GitHub Actions artifact (`alacarte-mobile-pr-123.5`); admin and web PRs get a Cloudflare Pages preview. One sticky PR comment links every affected artifact.
 
 ## 🏗️ Technology Stack
 
 - **API:** Go + Gin + GORM + Postgres
-- **Client:** Flutter + Riverpod
-- **Admin:** Vite + React 19 + TypeScript
+- **Web / Admin:** Vite + React 19 + TypeScript
+- **Mobile:** Expo (React Native)
 - **Infrastructure:** Google Cloud Run + Neon Postgres
 - **CI/CD:** GitHub Actions + GHCR (GitHub Container Registry)
 - **Release Automation:** release-please + Conventional Commits
@@ -129,7 +127,7 @@ The client APK is uploaded as a GitHub Actions artifact (`alacarte-client-pr-123
 
 - **Schema Management UI** - Create, edit, and manage item type schemas in the admin panel
 - **Dynamic API Endpoints** - `/api/items/:type` automatically adapts to any active schema
-- **Client Discovery** - Flutter client fetches schemas at startup and renders forms dynamically
+- **Client Discovery** - Clients fetch schemas at startup and render forms dynamically
 - **Validation Engine** - Server-side validation based on schema-defined rules
 - **Hybrid Storage** - JSON column for fast reads + EAV pattern for efficient filtering
 - **Schema Versioning** - Immutable versions preserve data integrity as schemas evolve
@@ -164,7 +162,8 @@ Hardcoded item types were migrated to the dynamic schema system once, in product
 - [CI/CD Setup Guide](./docs/operations/ci-cd-setup.md)
 - [Local Development Guide](./docs/getting-started/local-development.md)
 - [API Documentation](./docs/api/README.md)
-- [Client Documentation](./docs/client/README.md)
+- [Mobile Documentation](./docs/mobile/README.md)
+- [Web Documentation](./docs/web/README.md)
 - [Admin Documentation](./docs/admin/README.md)
 - [Schema Management Guide](./docs/admin/schema-management.md) - Admin UI for managing item types
 - [Adding New Item Types](./docs/guides/adding-new-item-types.md) - Dynamic schema guide

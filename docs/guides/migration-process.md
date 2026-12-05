@@ -226,7 +226,7 @@ curl http://localhost:8080/admin/schemas \
 
 ### Step 9: Verify Client App
 
-1. Open the Flutter client
+1. Open the web or mobile app
 2. Confirm all existing item types appear
 3. Verify items display correctly with fields
 4. Test creating a new item

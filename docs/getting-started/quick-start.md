@@ -42,13 +42,10 @@ cp apps/admin/.env.example apps/admin/.env
 
 ```
 
-### Client Configuration
+### Web and Mobile Configuration
 ```bash
-# Create .env file in legacy/client-flutter/
-# The client may not have a .env.example file, so create from scratch:
-# - API_BASE_URL=http://localhost:8080
-# - GOOGLE_CLIENT_ID=your_google_client_id
-# - APP_VERSION=1.0.0-dev   (required: the app throws when the Settings screen opens without it)
+# Web: apps/web, VITE_API_URL=http://localhost:8080 and VITE_GOOGLE_CLIENT_ID
+# Mobile: EXPO_PUBLIC_API_BASE_URL and EXPO_PUBLIC_GOOGLE_CLIENT_ID, see docs/mobile
 ```
 
 ## 3. Start Backend Services
@@ -67,22 +64,11 @@ docker-compose up -d
 ## 4. Start Client Application
 
 ```bash
-# Navigate to client directory
-cd legacy/client-flutter
-
-# Install dependencies
-flutter pub get
-
-# Run the application
-# Android (the only target where Google sign-in works today):
-flutter run -d android
-
-# UI work without sign-in:
-# flutter run -d chrome
-# flutter run -d linux
+pnpm install
+pnpm --filter @alacarte/web dev
 ```
 
-Google sign-in currently works only on Android (web and desktop sign-in are a known gap, see [authentication](/docs/client/authentication-system.md)); use an Android emulator or device for anything behind login. On an emulator set `API_BASE_URL=http://10.0.2.2:8080` in `legacy/client-flutter/.env`. On a physical device use your computer's LAN IP, and see the cleartext note in [android-setup.md](/docs/client/setup/android-setup.md).
+The mobile app (Expo, Android) is built with Gradle: see [docs/mobile](/docs/mobile/README.md#build-an-apk-locally). On an emulator the API is `http://10.0.2.2:8080`.
 
 ## 5. Verify Services
 
@@ -103,7 +89,7 @@ curl -I http://localhost:3000
 
 - **API:** http://localhost:8080
 - **Admin Panel:** http://localhost:3000
-- **Client Web:** http://localhost:<port> (Flutter web picks an ephemeral port unless you pass `--web-port`)
+- **Web app:** the URL `pnpm --filter @alacarte/web dev` prints
 - **MinIO Console:** http://localhost:9001 (for file storage management)
 - **Postgres:** localhost:5432 (connection string: see `legacy/api-go/.env.example`)
 

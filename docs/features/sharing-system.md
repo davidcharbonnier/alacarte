@@ -57,54 +57,21 @@ The À la carte sharing system lets users share their ratings with specific othe
 
 ---
 
-## 📱 Client Implementation
+## 📱 Client Behavior
 
-### Share Rating Dialog
+The share dialog (mobile and web) opens pre-checked with the rating's current viewers and loads `GET /api/users/shareable` (previous connections and discoverable users, sorted alphabetically by display name; each with checkbox, display name, avatar or initials).
 
-**Location**: `lib/widgets/rating/share_rating_dialog.dart`
-
-The dialog is opened from the share button in `MyRatingSection` (item detail screen), next to the Edit and Delete buttons.
-
-**User experience:**
-
-1. Dialog opens pre-checked with the rating's current viewers (`currentlySharedWith`).
-2. User list loads from `GET /api/users/shareable` — previous connections and discoverable users, combined and sorted alphabetically by display name.
-3. Each user appears as a card with checkbox, display name, and avatar (network image or initials fallback).
-4. Changes are detected against the initial selection; the confirm button is disabled until something changes ("No Changes" label).
-5. **Make Private** button (shown only when the rating is currently shared) clears the selection so the rating can be unshared from everyone in one save.
-6. Saving computes two diffs and issues **one API call per action type**:
-   - `shareWithUserIds` = newly selected users → `PUT /api/rating/:id/share`
-   - `removeFromUserIds` = previously shared users now deselected → `PUT /api/rating/:id/hide` with `user_ids`
-7. Success feedback depends on the action taken:
-   - Unshare only → `ratingUnsharedFromUsers(count)`
-   - Share only → `shareRatingSuccess`
-   - Both → `sharingPreferencesUpdated`
-8. Data refreshes after saving.
-
-**States:** loading users (`loadingUsers`), load error with retry (`tryAgain`), and empty state when no users are available (`noUsersAvailable`).
+- Confirm is disabled until the selection differs from the initial one.
+- **Make Private** (shown only when the rating is shared) clears the selection so one save unshares from everyone.
+- Saving computes two diffs and issues **one API call per action type**: newly selected users → `PUT /api/rating/:id/share`; deselected users → `PUT /api/rating/:id/hide` with `user_ids`.
+- Feedback depends on the action: unshare only → `ratingUnsharedFromUsers(count)`, share only → `shareRatingSuccess`, both → `sharingPreferencesUpdated`.
+- States: loading (`loadingUsers`), load error with retry (`tryAgain`), no users (`noUsersAvailable`).
 
 ### Recipient Experience — "Recommendations"
 
-Shared ratings surface as recommendations in two places:
-
-- **Item detail screen** (`SharedRatingsList` in `lib/widgets/items/shared_ratings_list.dart`): renders each shared rating as a recommendation-colored card with the author's avatar, display name, and star grade. Only the privacy-safe display name is shown (`rating.authorName`); an "Anonymous User" fallback uses the localized `anonymousUser` string. Empty state shows `noSharedRatings` ("No Recommendations") with `noSharedRatingsMessage(itemName)` ("No one has shared their recommendations for {itemName} with you yet").
-- **Item type list** (e.g. cheeses): a "Recommendations" filter (`recommendationsFilter`) separates items recommended by others from the user's own rated items.
-
-The client fetches shared ratings via `GET /api/rating/viewer/:id` (ratings where the user is author or viewer) and `GET /api/rating/:id` (per-item visibility via the `rating_viewers` subquery).
-
-### Client Service Layer
-
-**`lib/services/rating_service.dart`** — sharing methods over the API:
-
-- `shareRating(id, userIds)` — requires a non-empty `user_ids` array; sends one batch call to `PUT /api/rating/:id/share`.
-- `unshareRatingFromUsers(ratingId, userIds)` — batch unshare via `PUT /api/rating/:id/hide` with `user_ids`.
-- `unshareRatingFromUser(ratingId, userId)` — legacy singular unshare via `user_id` (kept for backward compatibility).
-- `hideRating(id)` — deprecated placeholder; the backend `/hide` endpoint requires at least one user, so callers should use the batch methods or "Make Private" instead.
-- `getRatingsByAuthor(id)` / `getRatingsByViewer(id)` — own ratings (with viewer lists) and ratings shared with the user; the viewer list is cached.
-
-**`lib/providers/rating_provider.dart`** — Riverpod state: exposes `shareRating()` and `makeAllRatingsPrivate()` to widgets, holds load/error state, and triggers refresh after share/unshare so dialogs and lists stay in sync.
-
-**`lib/config/api_config.dart`** — all sharing route constants (`ratingShare`, `ratingHide`, `ratingBulkPrivate`, `ratingBulkUnshare`).
+- **Item detail:** each shared rating is a recommendation card with the author's avatar, display name (`rating.authorName`, localized `anonymousUser` fallback) and star grade. Empty state: `noSharedRatings` / `noSharedRatingsMessage(itemName)`.
+- **Item list:** a "Recommendations" filter separates items recommended by others from the user's own.
+- Shared ratings come from `GET /api/rating/viewer/:id` (author or viewer) and `GET /api/rating/:id` (per-item visibility via the `rating_viewers` subquery).
 
 ### Delete Warning
 
@@ -114,16 +81,16 @@ Deleting a shared rating warns about the impact first:
 
 ### Bulk Privacy Actions
 
-**Location**: `lib/screens/settings/privacy_settings_screen.dart`
+On the privacy settings screen:
 
-- **Make All Ratings Private** (`makeAllRatingsPrivate` / `makeAllRatingsPrivateDescription`) — confirmation dialog with impact preview, then `PUT /api/rating/bulk/private`. Removes all viewers from all the user's ratings.
-- **Remove User from Shares** (`removeUserFromShares` with `removeUserWarning`) — removes one user from all shared ratings via `PUT /api/rating/bulk/unshare/:userId`, so they no longer see any of the user's recommendations.
+- **Make All Ratings Private** (`makeAllRatingsPrivate` / `makeAllRatingsPrivateDescription`) — confirmation with impact preview, then `PUT /api/rating/bulk/private`.
+- **Remove User from Shares** (`removeUserFromShares` with `removeUserWarning`) — `PUT /api/rating/bulk/unshare/:userId`; that user no longer sees any of the user's recommendations.
 
 ---
 
 ## 🌍 Localization Keys
 
-All sharing strings are localized in `lib/l10n/app_en.arb` and `lib/l10n/app_fr.arb`.
+All sharing strings are localized in `packages/i18n` (`en.json`, `fr.json`).
 
 | Key | EN | FR |
 |---|---|---|
@@ -176,7 +143,6 @@ All sharing strings are localized in `lib/l10n/app_en.arb` and `lib/l10n/app_fr.
 - [Rating System](/docs/features/rating-system.md) — rating CRUD and user flows
 - [API Privacy Model](/docs/api/privacy-model.md) — backend privacy implementation
 - [API Endpoints](/docs/api/endpoints.md) — full endpoint reference
-- [Client Privacy Implementation](/docs/client/privacy-model.md) — frontend privacy UI and state
 
 ---
 
