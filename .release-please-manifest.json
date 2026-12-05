@@ -2,5 +2,5 @@
   "apps/api": "3.0.0",
   "apps/admin": "3.0.0",
   "apps/web": "1.0.0",
-  "apps/mobile": "3.0.0"
+  "apps/mobile": "3.0.1"
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.0.0...mobile-v3.0.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **mobile:** keep paging the item list during a background refetch ([3d5597e](https://github.com/davidcharbonnier/alacarte/commit/3d5597e68f768a642d149389224977e2a437ae1c))
+
 ## 3.0.0 (2026-12-04)
 
 
