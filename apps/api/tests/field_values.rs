@@ -395,7 +395,7 @@ async fn create_stores_values_typed_so_string_numbers_still_match(pool: PgPool) 
     );
     let body = json!({"name": "four", "score": "4", "organic": "1", "gone": null});
     let fields = body.as_object().unwrap();
-    api::items::db::create(&pool, &schema, None, user, fields)
+    api::items::db::create(pool.begin().await.unwrap(), &schema, None, user, fields)
         .await
         .ok()
         .unwrap();
@@ -417,7 +417,14 @@ async fn create_stores_values_typed_so_string_numbers_still_match(pool: PgPool) 
     for score in [json!(4), json!("4")] {
         let again = json!({"name": "x", "score": score});
         assert!(matches!(
-            api::items::db::create(&pool, &schema, None, user, again.as_object().unwrap()).await,
+            api::items::db::create(
+                pool.begin().await.unwrap(),
+                &schema,
+                None,
+                user,
+                again.as_object().unwrap()
+            )
+            .await,
             Err(api::items::db::Error::Duplicate)
         ));
     }

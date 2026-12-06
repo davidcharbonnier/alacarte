@@ -66,12 +66,29 @@ pub fn is_unique_violation(e: &sqlx::Error) -> bool {
         .is_some_and(|d| d.is_unique_violation())
 }
 
+/// Writes of one schema (item create/update, schema update) run one at a time: each takes this
+/// lock first and reads the schema under it, so a write never uses a schema a concurrent update
+/// is changing (a stripped key written back, a re-typed value written in the old type), and two
+/// requests cannot both pass the duplicate check (no unique index backs it). Released with the
+/// transaction.
+pub async fn lock(conn: &mut PgConnection, schema_id: i64) -> sqlx::Result<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock($1)")
+        .bind(schema_id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 pub async fn find(db: &PgPool, name: &str) -> sqlx::Result<Option<Schema>> {
+    find_on(&mut *db.acquire().await?, name).await
+}
+
+pub async fn find_on(conn: &mut PgConnection, name: &str) -> sqlx::Result<Option<Schema>> {
     let row: Option<SchemaRow> = sqlx::query_as(AssertSqlSafe(format!(
         "SELECT {SCHEMA_COLS} FROM item_type_schemas WHERE name = $1 AND deleted_at IS NULL"
     )))
     .bind(name)
-    .fetch_optional(db)
+    .fetch_optional(&mut *conn)
     .await?;
     let Some(row) = row else { return Ok(None) };
     let fields = sqlx::query_as(AssertSqlSafe(format!(
@@ -79,7 +96,7 @@ pub async fn find(db: &PgPool, name: &str) -> sqlx::Result<Option<Schema>> {
          WHERE schema_id = $1 AND deleted_at IS NULL ORDER BY \"order\", id"
     )))
     .bind(row.id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     Ok(Some(row.into_schema(fields)))
 }

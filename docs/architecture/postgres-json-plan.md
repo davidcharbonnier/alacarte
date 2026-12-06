@@ -32,6 +32,7 @@ Plan PR 4.2 ([#76](https://github.com/davidcharbonnier/alacarte/issues/76)) has 
 | Filter | URL value coerced by the field type (`"5"` to `5`, `"true"` to `true`), then `field_values @> jsonb_build_object($key, $value)` | Exact match as before, uses the GIN index |
 | Search | Values of `text`/`textarea` fields only (`name` included when it is such a field): `EXISTS (SELECT 1 FROM jsonb_each_text(i.field_values) e WHERE e.key = ANY($keys) AND strpos(lower(e.value), $term) > 0)` | Key names no longer match; enough without an index at this scale |
 | Duplicate check | Advisory lock kept; the query uses the same `@>` containment | No generic unique index can cover per-schema keys |
+| Writes vs schema update (json.3, #237) | Item create/update/seed and schema update take the same per-schema advisory lock and read the schema under it | The strip/re-type touches every item of the schema; without the lock a concurrent item write restored a retired key or kept a value of the old type |
 | Item JSON assembly | Stays in Rust (`items/rules.rs`), not `jsonb_build_object` in SQL | Pure and unit-tested; values are already in the row |
 | Rollback | Restore a Neon branch created right before the prod deploy; no two-phase migration | The migration is destructive and runs at startup; a previous image reads EAV and breaks. Two phases would keep the dual-write a whole release |
 

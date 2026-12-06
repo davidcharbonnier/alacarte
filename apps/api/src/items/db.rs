@@ -5,7 +5,8 @@
 
 use serde_json::{Map, Value};
 use sqlx::{
-    Arguments, AssertSqlSafe, FromRow, PgConnection, PgExecutor, PgPool, postgres::PgArguments,
+    Arguments, AssertSqlSafe, FromRow, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
+    postgres::PgArguments,
 };
 
 use super::{
@@ -91,16 +92,6 @@ pub async fn count_matching(
     scalar(db, &query::count_matching(schema_id, None, conds)).await
 }
 
-/// Writes of one schema run one at a time, so two requests cannot both pass the duplicate
-/// check (the baseline has no unique index for it). Released with the transaction.
-async fn lock(conn: &mut PgConnection, schema_id: i64) -> sqlx::Result<()> {
-    sqlx::query("SELECT pg_advisory_xact_lock($1)")
-        .bind(schema_id)
-        .execute(conn)
-        .await?;
-    Ok(())
-}
-
 async fn is_duplicate(
     conn: &mut PgConnection,
     schema: &Schema,
@@ -116,16 +107,15 @@ async fn is_duplicate(
 }
 
 /// Inserts the item (values typed by their field, `null`s dropped, like an update); returns its
-/// id. `image_url` is never written here: it is set by the image endpoints only.
+/// id. `image_url` is never written here: it is set by the image endpoints only. The caller's
+/// transaction holds the schema lock (`schemas::db::lock`) and `schema` was read under it.
 pub async fn create(
-    pool: &PgPool,
+    mut tx: Transaction<'_, Postgres>,
     schema: &Schema,
     version_id: Option<i64>,
     user_id: i64,
     fields: &Map<String, Value>,
 ) -> Result<i64, Error> {
-    let mut tx = pool.begin().await?;
-    lock(&mut tx, schema.id).await?;
     if is_duplicate(&mut tx, schema, None, fields).await? {
         return Err(Error::Duplicate);
     }
@@ -145,16 +135,14 @@ pub async fn create(
 }
 
 /// Merges the provided fields into `field_values` (`null` clears one). Only the owner may
-/// update.
+/// update. The caller's transaction holds the schema lock, like `create`.
 pub async fn update(
-    pool: &PgPool,
+    mut tx: Transaction<'_, Postgres>,
     schema: &Schema,
     id: i64,
     user_id: i64,
     fields: &Map<String, Value>,
 ) -> Result<(), Error> {
-    let mut tx = pool.begin().await?;
-    lock(&mut tx, schema.id).await?;
     let owner: Option<i64> = sqlx::query_scalar(
         "SELECT user_id FROM items WHERE id = $1 AND schema_id = $2 AND deleted_at IS NULL",
     )

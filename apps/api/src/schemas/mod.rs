@@ -427,17 +427,26 @@ pub async fn update(
     Path(name): Path<String>,
     body: Bytes,
 ) -> Result<Json<SchemaUpdated>, Fail> {
-    let current = find_or_404(&s, &name).await?;
+    let known = find_or_404(&s, &name).await?;
     let body = parse_json::<Option<UpdateBody>>(&body)
         .ok_or_else(invalid_body)?
         .unwrap_or_default();
-    let id = current.id;
+    let id = known.id;
 
     let mut tx = s
         .pool
         .begin()
         .await
         .map_err(ApiError::internal("Failed to load schema"))?;
+    db::lock(&mut tx, id)
+        .await
+        .map_err(ApiError::internal("Failed to load schema"))?;
+    // Read under the lock: the changes and the re-typed keys are worked out against the
+    // schema as the writes before this one left it.
+    let current = db::find_on(&mut tx, &name)
+        .await
+        .map_err(ApiError::internal("Failed to load schema"))?
+        .ok_or_else(not_found)?;
     let changes = rules::changes(&current, &body);
     if changes.any() {
         db::update_metadata(&mut tx, id, &changes)
