@@ -187,9 +187,9 @@ git commit -m "docs(docs): update wine documentation"
 After snapshot build completes:
 
 ```bash
-# Deploy API snapshot (image must be reachable by Cloud Run, e.g. via an Artifact Registry remote repo for ghcr.io)
+# Deploy API snapshot (Cloud Run pulls ghcr.io only through an Artifact Registry remote repository)
 gcloud run deploy alacarte-api-qa \
-  --image=ghcr.io/owner/repo-api:pr-123.5 \
+  --image=<REGION>-docker.pkg.dev/<PROJECT_ID>/ghcr/<OWNER>/<REPO>-api:pr-123.5 \
   --region=northamerica-northeast1
 
 # Admin snapshot: open the preview link from the PR comment (no sign-in on previews)

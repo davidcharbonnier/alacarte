@@ -25,7 +25,7 @@ Rollback: for the API, run `Deploy API` (`workflow_dispatch`) with an environmen
 
 No JSON keys: GitHub's OIDC token is exchanged for short-lived credentials.
 
-Cloud Run cannot pull from ghcr.io, so each project needs an Artifact Registry **remote repository** of `https://ghcr.io`, named `ghcr` (variable `GCP_ARTIFACT_REPOSITORY`) in `<REGION>`: Console → Artifact Registry → Create repository → Docker → Remote → Custom → `https://ghcr.io` (add a GitHub token with `read:packages` as the credential when the package is private). The workflow does not push anything: it deploys `<REGION>-docker.pkg.dev/<PROJECT_ID>/ghcr/<OWNER>/<REPO>-api:<version>` and Cloud Run pulls through the repository.
+Cloud Run cannot pull from ghcr.io, so each project needs an Artifact Registry **remote repository** of `https://ghcr.io`, named `ghcr` (variable `GCP_ARTIFACT_REPOSITORY`) in `<REGION>`: Console → Artifact Registry → Create repository → Docker → Remote → Custom → `https://ghcr.io` (a private package also needs a GitHub username and a Secret Manager secret holding a `read:packages` token as the repository credential). The workflow does not push anything: it deploys `<REGION>-docker.pkg.dev/<PROJECT_ID>/ghcr/<OWNER>/<REPO>-api:<version>` and Cloud Run pulls through the repository.
 
 ```bash
 gcloud config set project <PROJECT_ID>
