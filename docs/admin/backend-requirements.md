@@ -367,7 +367,7 @@ DELETE /admin/user/:id
 - Remove user as viewer from all ratings
 - Delete sharing relationships
 - Delete user account
-- Cascade deletes via GORM
+- Cascade deletes in the database
 
 **Response (200):**
 ```json
@@ -584,70 +584,7 @@ PATCH /api/user/notifications/:id/read
 
 ## 🔧 Implementation Guidelines
 
-### Admin Authorization Pattern
-
-```go
-// Middleware for admin-only endpoints
-func RequireAdmin() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        user := c.MustGet("user").(models.User)
-        if !user.IsAdmin {
-            c.JSON(403, gin.H{"error": "Admin access required"})
-            c.Abort()
-            return
-        }
-        c.Next()
-    }
-}
-
-// Apply to admin routes
-admin := router.Group("/admin")
-admin.Use(RequireAuth(), RequireAdmin())
-{
-    admin.GET("/cheese/:id/delete-impact", GetCheeseDeleteImpact)
-    admin.DELETE("/cheese/:id", DeleteCheese)
-    // ... other admin routes
-}
-```
-
-### GORM Field Naming
-
-**Important:** GORM uses uppercase field names by default:
-- `ID` not `id`
-- `CreatedAt` not `created_at`
-- `UpdatedAt` not `updated_at`
-
-**Admin panel handles this via transformation:**
-```typescript
-function transformCheese(backend: any): Cheese {
-  return {
-    id: backend.ID,              // uppercase → lowercase
-    created_at: backend.CreatedAt,
-    updated_at: backend.UpdatedAt,
-    // ... other fields
-  };
-}
-```
-
-### Natural Key Matching for Seeding
-
-Use `name + origin` as natural key for duplicate detection:
-
-```go
-// Check if cheese already exists
-var existing Cheese
-err := db.Where("name = ? AND origin = ?", cheese.Name, cheese.Origin).First(&existing).Error
-
-if err == nil {
-  // Already exists - skip
-  skipped++
-  continue
-}
-
-// Create new cheese
-db.Create(&cheese)
-added++
-```
+> Historical: the Go snippets that stood here (admin middleware, GORM field naming, natural-key seeding) went with the Go source (tag `api-v3.0.0`). Today: admin routes sit behind `require_full` + `require_admin` ([security.md](/docs/api/security.md)); the API still sends the capitalised keys `ID`, `CreatedAt`, `UpdatedAt`, `DeletedAt` on users, items and ratings, so clients map them; seeding matches existing items by the schema's `unique_fields` ([Rust API](/docs/api/rust-api.md)).
 
 ---
 

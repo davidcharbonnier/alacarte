@@ -8,13 +8,12 @@ Multi-platform rating and sharing system for consumables (cheese, gin, wine, bee
 alacarte/
 ├── apps/
 │   ├── admin/            # Vite + React admin SPA
+│   ├── api/              # Rust REST API (axum + sqlx + Postgres)
 │   ├── mobile/           # Expo (Android) app
 │   └── web/              # Vite + React web app for end users
 ├── packages/
 │   ├── tsconfig/         # Shared TS configs
 │   └── ui/               # Shared shadcn/ui + Tailwind (@alacarte/ui)
-├── legacy/               # Pending replacement (see docs/architecture/overhaul-plan.md)
-│   └── api-go/           # Go REST API (Gin + GORM + Postgres)
 ├── docs/             # Consolidated documentation
 └── .github/
     └── workflows/    # CI/CD pipelines
@@ -24,7 +23,7 @@ alacarte/
 
 ### Prerequisites
 - Node.js (see `.node-version`) and pnpm (`corepack enable`)
-- Go >= 1.25
+- Rust (pinned by `rust-toolchain.toml`, installed by `rustup`)
 - Docker & Docker Compose
 
 ### Installation
@@ -36,7 +35,6 @@ cd alacarte
 
 # Install dependencies for all apps (pnpm workspace: apps/*, packages/*)
 pnpm install
-(cd legacy/api-go && go mod download)
 
 # Build all JS/TS apps through turbo
 pnpm turbo build
@@ -45,8 +43,11 @@ pnpm turbo build
 ### Development
 
 ```bash
-# Start backend services (API + Postgres + MinIO + Admin)
+# Start Postgres + MinIO + Admin
 docker-compose up -d
+
+# Run the API (env: docs/getting-started/local-development.md)
+cargo run -p api
 
 # Run the web app (separate terminal); the mobile app: docs/mobile/README.md
 pnpm --filter @alacarte/web dev
@@ -112,7 +113,7 @@ The mobile APK is uploaded as a GitHub Actions artifact (`alacarte-mobile-pr-123
 
 ## 🏗️ Technology Stack
 
-- **API:** Go + Gin + GORM + Postgres
+- **API:** Rust + axum + sqlx + Postgres
 - **Web / Admin:** Vite + React 19 + TypeScript
 - **Mobile:** Expo (React Native)
 - **Infrastructure:** Google Cloud Run + Neon Postgres

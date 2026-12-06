@@ -4,7 +4,7 @@
 
 ## Validation
 
-`validateCreate(name, schema, fields)` and `validateUpdate(name, schema, fields)` return a list of `{ field, label?, code, message, details? }`, the same shape, codes and messages as the API's 400 errors. They are a port of the Rust engine (`apps/api/src/schemas/engine.rs`, itself the Go `ValidationEngine`):
+`validateCreate(name, schema, fields)` and `validateUpdate(name, schema, fields)` return a list of `{ field, label?, code, message, details? }`, the same shape, codes and messages as the API's 400 errors. They are a port of the Rust engine (`apps/api/src/schemas/engine.rs`, itself ported from the Go `ValidationEngine`):
 
 - `required`: missing or `null`; text fields also when blank. On update, any blank value (checkbox excepted) counts as `null` and only fails when required
 - `text`/`textarea`: `minLength`, `maxLength` (UTF-8 bytes, not characters), `pattern` (unanchored, an invalid pattern never matches)
@@ -25,7 +25,7 @@ const result = itemSchema(schema).safeParse(toPayload(fields, values));
 
 ### Same rules as the API
 
-`apps/api/tests/fixtures/validation.json` (schemas, payloads and expected errors) is checked by the Rust engine (`apps/api/tests/validation.rs`), the Go engine (`legacy/api-go/services/validation_fixtures_test.go`) and this package (`packages/domain/src/engine.test.ts`). To change a rule, change the fixture and all three engines. CI runs the domain tests when the fixture changes.
+`apps/api/tests/fixtures/validation.json` (schemas, payloads and expected errors) is checked by the Rust engine (`apps/api/tests/validation.rs`) and this package (`packages/domain/src/engine.test.ts`). To change a rule, change the fixture and both engines. CI runs the domain tests when the fixture changes.
 
 Known differences from the API (the API stays authoritative and re-validates):
 

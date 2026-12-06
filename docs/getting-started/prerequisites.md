@@ -14,10 +14,10 @@ Before you can run the À la carte project locally, you'll need to install the f
 - **Installation:** `corepack enable` (or [install pnpm](https://pnpm.io/installation))
 - **Verification:** `pnpm --version`
 
-### Go
-- **Version:** >= 1.25 (go.mod requires 1.25.0)
-- **Installation:** [Download Go](https://golang.org/dl/)
-- **Verification:** `go version`
+### Rust
+- **Version:** pinned by `rust-toolchain.toml` (rustup installs it on first `cargo` run)
+- **Installation:** [rustup](https://rustup.rs/)
+- **Verification:** `cargo --version`
 
 ### Android toolchain (mobile app only)
 - **Needs:** JDK 17 and the Android SDK (`ANDROID_HOME`), see [docs/mobile](/docs/mobile/README.md#build-an-apk-locally)

@@ -37,11 +37,11 @@ The API runs on Google Cloud Run backed by a serverless Postgres database (Neon)
 
 | Variable | Description |
 |----------|-------------|
-| `GIN_MODE` | Go only, ignored by Rust |
-| `TRUSTED_PROXIES` | Go only, ignored by Rust |
+| `GIN_MODE` | Go image only (rollback target), ignored by Rust |
+| `TRUSTED_PROXIES` | Go image only, ignored by Rust |
 | `ALLOWED_ORIGINS` | Comma-separated CORS origins. Must include the admin SPA's static-host origin and the web app's origin. If unset, defaults to `http://localhost:3000,http://localhost:8080`; if set, the default no longer applies |
-| `RUN_SEEDING` | Go only, ignored by Rust |
-| `RUN_CLEANUP_MIGRATION` | Go only, ignored by Rust. Never set it after the Rust migrations ran: [api-rollback.md](/docs/operations/api-rollback.md) |
+| `RUN_SEEDING` | Go image only, ignored by Rust |
+| `RUN_CLEANUP_MIGRATION` | Go image only, ignored by Rust. Never set it after the Rust migrations ran: [api-rollback.md](/docs/operations/api-rollback.md) |
 
 ## Database Connection
 
@@ -57,13 +57,13 @@ Neon provides this string directly from the dashboard. For local development, us
 
 ### Automated (release)
 
-Merging an API release PR runs `release.yml`: build image to GHCR, then `deploy-api.yml` for `staging` and, if its `/health` smoke test passes, `prod`. Authentication is Workload Identity Federation (no keys). The workflow only replaces the image: env vars, secrets and scaling live on the Cloud Run service. Rollback (to Go `3.0.0` too): [api-rollback.md](/docs/operations/api-rollback.md): `Deploy API` workflow with an existing image tag, or `gcloud run services update-traffic` to a previous revision. See [CI/CD Setup](../operations/ci-cd-setup.md#3-deploys).
+Merging an API release PR runs `release.yml`: build image to GHCR, then `deploy-api.yml` for `staging` and, if its `/health` smoke test passes, `prod`. Authentication is Workload Identity Federation (no keys). The workflow only replaces the image: env vars, secrets and scaling live on the Cloud Run service. Rollback (to the Go image `3.0.0` too): [api-rollback.md](/docs/operations/api-rollback.md): `Deploy API` workflow with an existing image tag, or `gcloud run services update-traffic` to a previous revision. See [CI/CD Setup](../operations/ci-cd-setup.md#3-deploys).
 
 ### First Setup
 
 Create the Neon `staging` branch, Artifact Registry `ghcr` remote repository, WIF pool, deployer service accounts and both Cloud Run services once: [Deployment Setup](../operations/deployment-setup.md).
 
-On startup, GORM `AutoMigrate` creates or updates the Postgres schema before the server accepts requests (staging gets each schema change before prod). Verify: `curl https://<service-url>/health`.
+On startup the API applies pending sqlx migrations (`apps/api/migrations/`) before the server accepts requests (staging gets each schema change before prod). Verify: `curl https://<service-url>/health`.
 
 ## Local Development
 

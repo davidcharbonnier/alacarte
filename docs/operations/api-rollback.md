@@ -1,10 +1,12 @@
 # API cutover, promotion and rollback (Go → Rust)
 
-Runbook for plan PR 4.1 ([#75](https://github.com/davidcharbonnier/alacarte/issues/75)). The Rust API (`apps/api`) replaces the Go API (`legacy/api-go`) in place: same Cloud Run services, same URLs, same Neon databases. Deploy mechanics: [deployment-setup.md](deployment-setup.md).
+Runbook for plan PR 4.1 ([#75](https://github.com/davidcharbonnier/alacarte/issues/75)). The Rust API (`apps/api`) replaced the Go API in place: same Cloud Run services, same URLs, same Neon databases. Deploy mechanics: [deployment-setup.md](deployment-setup.md).
+
+The Go source was deleted from `master` in plan PR 4.2 ([#76](https://github.com/davidcharbonnier/alacarte/issues/76)); it stays at tag `api-v3.0.0` and in git history. Rollback needs only the Go **image**.
 
 ## Facts that make rollback cheap
 
-- Go image: `ghcr.io/davidcharbonnier/alacarte-api:3.0.0` (last Go release, tag `api-v3.0.0`). Redeploy this exact tag. It is never rebuilt: every later release pushes its own version tag.
+- Go image: `ghcr.io/davidcharbonnier/alacarte-api:3.0.0` (last Go release, tag `api-v3.0.0`). Redeploy this exact tag. It is never rebuilt: every later release pushes its own version tag. Never delete this image tag, `go-final` or the `api-v3.0.0` GitHub release.
 - `:latest` moves to Rust at the first release. Never use `latest` to roll back. Nothing in the repo consumes it.
 - Rollback never needs `release.yml`: it would build `apps/api` at the old tag, whose layout is Go. Use the `Deploy API` workflow (below) or Cloud Run revisions.
 - Sessions survive in both directions: the JWT format and `JWT_SECRET_KEY` are the same, so users stay signed in.
@@ -16,7 +18,7 @@ Runbook for plan PR 4.1 ([#75](https://github.com/davidcharbonnier/alacarte/issu
 | `0001_baseline.sql` | Never run in prod. You record it as applied once (below) | Go ignores `_sqlx_migrations` |
 | `0002_ratings_unique_live.sql` | Runs at the first Rust start. Replaces `idx_ratings_user_item` (unique on `user_id, item_id`) by a partial unique index `WHERE deleted_at IS NULL`, same name | Safe. Go's AutoMigrate finds the index by name and skips it |
 
-Rollback to Go after `0002` is safe. No column or table changes, and the data Rust writes is read by Go (`item_field_values` rows, `rating_viewers`, `deleted_at`, image keys and URLs: pinned by the contract suite that runs against both images). What differs after a rollback:
+Rollback to Go after `0002` is safe. No column or table changes, and the data Rust writes is read by Go (`item_field_values` rows, `rating_viewers`, `deleted_at`, image keys and URLs: pinned by the contract suite, which ran against both images until the Go target was removed in PR 4.2). What differs after a rollback:
 
 - Go does not know the partial index: a rating deleted and re-created while Rust ran stays valid (a soft-deleted row and a live row for the same item). Go reads only live rows.
 - Never set `RUN_CLEANUP_MIGRATION=true` on Go after `0002`: it drops the index and AutoMigrate cannot rebuild a full unique one once an item was re-rated.
@@ -80,7 +82,7 @@ Merging the first release PR (api `4.0.0`) builds `ghcr.io/davidcharbonnier/alac
    - Existing images from before the cutover still load
 5. **Roll back staging if anything is red** (below) and fix forward; do not approve prod.
 6. Approve the `prod` deploy of `deploy-api-prod`. Check `Smoke test /health`, then repeat a short pass (sign in, one item list, one rating, one image) on the real mobile app and admin.
-7. Watch Cloud Run logs (JSON, `severity`) for 10 minutes. Soak: leave `legacy/api-go` in the repo until plan PR 4.2 (#76).
+7. Watch Cloud Run logs (JSON, `severity`) for 10 minutes. Soak is over: `legacy/api-go` was deleted in plan PR 4.2 (#76).
 
 ## Rollback
 
@@ -95,7 +97,7 @@ gcloud run services update-traffic alacarte-api --region <REGION> --to-revisions
 
 The pin stays: later deploys (the workflow too) create their revision with no traffic, and their `/health` smoke test still passes because Go answers. After a pinned rollback, go forward only with `gcloud run services update-traffic <service> --region <REGION> --to-latest`.
 
-**B. Redeploy the Go image with the workflow.** Actions → `Deploy API` → environment `prod` (approval), version `3.0.0`. It deploys `ghcr.io/davidcharbonnier/alacarte-api:3.0.0` (through the Artifact Registry `ghcr` remote repository) and smoke-tests `/health`. Staging first if there is time. Use `go-final` if `3.0.0` went missing.
+**B. Redeploy the Go image with the workflow.** Actions → `Deploy API` → environment `prod` (approval), version `3.0.0`. It deploys `ghcr.io/davidcharbonnier/alacarte-api:3.0.0` (through the Artifact Registry `ghcr` remote repository) and smoke-tests `/health`. Staging first if there is time. Use `go-final` if `3.0.0` went missing. The Go source for debugging is at tag `api-v3.0.0` (`git checkout api-v3.0.0`).
 
 **After a rollback:**
 

@@ -71,20 +71,10 @@ Authorization: Bearer <backend-jwt>
 Response: { "is_admin": true/false }
 ```
 
-Backend logic in `utils/auth.go`:
-
-```go
-func IsUserAdmin(user *models.User) bool {
-    if user == nil {
-        return false
-    }
-    initialAdminEmail := GetEnv("INITIAL_ADMIN_EMAIL", "")
-    return user.IsAdmin || (initialAdminEmail != "" && user.Email == initialAdminEmail)
-}
-```
+Backend logic (`users::rules::is_admin`, `apps/api/src/users/rules.rs`):
 
 - `is_admin` database flag (persistent), **or** email matches `INITIAL_ADMIN_EMAIL` (bootstrap admin)
-- Checked once per login in the SPA; backend also enforces `RequireAdmin` on every admin endpoint (defense in depth)
+- Checked once per login in the SPA; backend also enforces `require_admin` on every admin endpoint (defense in depth)
 
 ---
 

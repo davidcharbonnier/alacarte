@@ -15,7 +15,7 @@ Clients send only parameters the Rust API declares: `search`, `rated=true` (My l
 
 ### Endpoint
 
-`GET /api/items/:type` (`legacy/api-go/controllers/dynamicItemController.go`, `DynamicItemList`) — the dynamic item list endpoint registered under the `/api/items` group in `legacy/api-go/main.go`.
+`GET /api/items/:type` (`items::list_items`, `apps/api/src/items/mod.rs`) — the dynamic item list endpoint under `/api/items`.
 
 ### Query Parameters
 
@@ -33,13 +33,13 @@ Full reference: [docs/api/endpoints.md — Query Parameters](/docs/api/endpoints
 
 ### How It Works
 
-`parseFilterParams` scans the query string for keys of the form `filter[...]` and collects them into a map. `filter[has_image]` is handled separately and mapped to a boolean `HasImage` flag.
+The handler collects the query keys of the form `filter[...]`; `filter[has_image]` is handled separately as a boolean.
 
-`EAVQueryBuilder.BuildListQuery` (`legacy/api-go/services/query_builder.go`) composes the SQL:
+`apps/api/src/items/query.rs` composes the SQL (constant text plus `$n` placeholders, never client text as SQL):
 
-1. **Base scope** — items of the schema resolved by `:type` (schema resolved from the in-memory registry, refreshed on demand).
-2. **Search** — if `search` is non-empty (lowercased), it matches items where the serialized `field_values` JSON contains the term, **or** where the item has any EAV value in a field flagged `"searchable": true`. Known gap: that EAV subquery does not compare the search term, so such items match every search.
-3. **Field filters** — for each `filter[key]=value`, the field is resolved via the schema registry; unknown keys are silently skipped. String values match exactly (`value = ?`), arrays match with `IN (?)`.
+1. **Base scope** — items of the schema resolved by `:type` (schema read from Postgres per request).
+2. **Search** — if `search` is non-empty, it matches items whose stored values text contains the term, case-insensitively (`strpos`: `%` and `_` are literal).
+3. **Field filters** — for each `filter[key]=value`, the field is resolved via the schema registry; unknown keys are silently skipped. String values match exactly (`value = $n`).
 4. **Has image** — `filter[has_image]=true` filters `image_url IS NOT NULL AND image_url != ''` (inverted for `false`).
 5. **Sort** — `name`, `created_at`, `updated_at` sort directly on the items table; any other sortable field joins `item_field_values` on the matching schema field and sorts on the EAV value. `sort=-field` reverses direction.
 6. **Pagination** — applied last (`OFFSET`/`LIMIT`), with the total count computed before pagination so the client receives `total`, `page`, `per_page`, and `total_pages`.
