@@ -425,8 +425,8 @@ GET /api/items/:type?page=1&per_page=20&sort=name&search=query&filter[field_key]
 | `page` | integer | 1 | Page number |
 | `per_page` | integer | 20 | Items per page (max 100) |
 | `sort` | string | - | Sort field (prefix with `-` for descending) |
-| `search` | string | - | Search across all fields |
-| `filter[field_key]` | string | - | Filter by field value (stored text, exact match) |
+| `search` | string | - | Case-insensitive search in `text`/`textarea` field values |
+| `filter[field_key]` | string | - | Filter by field value, read as the field type (exact match) |
 | `filter[has_image]` | boolean | - | Filter items with/without images |
 
 **Response:**
@@ -626,7 +626,7 @@ Content-Type: application/json
 - `badge`: boolean - shows as pill on item cards
 - `primary`: boolean - primary subtitle field
 - `secondary`: boolean - secondary subtitle field
-- `searchable`: boolean - field is included in full-text `search=` matching
+- `searchable`: boolean - informational: `search=` reads every `text`/`textarea` field regardless
 
 **Constraints:**
 - `name` must be unique; kebab-case is convention, not enforced (e.g., `chili-sauce`)
@@ -812,8 +812,8 @@ Validation failures return `error: "validation_failed"` with a structured `error
 | `page` | integer | `1` | Page number for pagination |
 | `per_page` | integer | `20` | Items per page (default: 20, max: 100) |
 | `sort` | string | `name` or `-created_at` | Sort field. Prefix with `-` for descending |
-| `search` | string | `mountain` | Full-text search across all fields |
-| `filter[field_key]` | string | `filter[origin]=Quebec` | Filter by field value (stored text, exact match) |
+| `search` | string | `mountain` | Case-insensitive search in `text`/`textarea` field values |
+| `filter[field_key]` | string | `filter[origin]=Quebec` | Filter by field value, read as the field type (exact match) |
 | `filter[has_image]` | boolean | `true` | Filter items with images only |
 | `rated` | boolean | `true` | "My List" — only items the current user has rated. The user is always derived from the JWT token; a client-provided user ID is never trusted |
 

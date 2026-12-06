@@ -37,6 +37,7 @@ fn args(b: &Built) -> PgArguments {
         match bind {
             Bind::Int(i) => a.add(*i),
             Bind::Text(t) => a.add(t.clone()),
+            Bind::TextArray(t) => a.add(t.clone()),
         }
         .expect("bind a value");
     }

@@ -47,7 +47,7 @@ Plan PR 4.2 ([#76](https://github.com/davidcharbonnier/alacarte/issues/76)) has 
 - `docs/operations/api-rollback.md`: create a Neon branch before the prod deploy of this release; restoring it is the rollback.
 - Done when: the contract suite passes unchanged; docs and `apps/api/AGENTS.md` describe the single store.
 
-### PR B: query behavior changes
+### PR B: query behavior changes (done: json.2, #218)
 
 - Field sort by `field_values->key` (jsonb order).
 - Typed filter with `@>` (GIN).

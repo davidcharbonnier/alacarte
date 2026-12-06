@@ -24,8 +24,8 @@ Clients send only parameters the Rust API declares: `search`, `rated=true` (My l
 | `page` | integer | 1 | Page number |
 | `per_page` | integer | 20 | Items per page (max 100) |
 | `sort` | string | `name ASC` | Sort field; prefix `-` for descending |
-| `search` | string | - | Full-text search across searchable fields |
-| `filter[field_key]` | string | - | Exact-match filter on a field value (stored text) |
+| `search` | string | - | Case-insensitive search in `text`/`textarea` field values |
+| `filter[field_key]` | string | - | Exact-match filter on a field value, read as the field's type (`5` is a number, `true` a boolean) |
 | `filter[has_image]` | boolean | - | `true` = items with image, `false` = items without |
 | `rated` | boolean | false | Restrict to items the current user rated or that are shared with them |
 
@@ -38,10 +38,10 @@ The handler collects the query keys of the form `filter[...]`; `filter[has_image
 `apps/api/src/items/query.rs` composes the SQL (constant text plus `$n` placeholders, never client text as SQL):
 
 1. **Base scope** — items of the schema resolved by `:type` (schema read from Postgres per request).
-2. **Search** — if `search` is non-empty, it matches items whose stored values text contains the term, case-insensitively (`strpos`: `%` and `_` are literal).
-3. **Field filters** — for each `filter[key]=value`, the field is resolved via the schema registry; unknown keys are silently skipped. String values match exactly (`value = $n`).
+2. **Search** — if `search` is non-empty, it matches items with a `text` or `textarea` field value that contains the term, case-insensitively (`strpos`: `%` and `_` are literal; key names and other field types never match).
+3. **Field filters** — for each `filter[key]=value`, the field is resolved via the schema registry; unknown keys are silently skipped. The value is read as the field's type (`"5"` is `5`, `"true"` is `true`), then matched with `field_values @> {key: value}`: numbers match by value (`4` and `4.0`).
 4. **Has image** — `filter[has_image]=true` filters `image_url IS NOT NULL AND image_url != ''` (inverted for `false`).
-5. **Sort** — `name`, `created_at`, `updated_at` sort directly on the items table; any other sortable field sorts on its stored text (`field_values->>key`). `sort=-field` reverses direction.
+5. **Sort** — `name`, `created_at`, `updated_at` sort directly on the items table; any other sortable field sorts on its jsonb value (`field_values->key`: numbers numeric, `9` before `10`). `sort=-field` reverses direction.
 6. **Pagination** — applied last (`OFFSET`/`LIMIT`), with the total count computed before pagination so the client receives `total`, `page`, `per_page`, and `total_pages`.
 
 The response is a paginated envelope:
@@ -65,7 +65,7 @@ Because filtering happens in SQL, filters compose with pagination correctly: eve
 ## Extending the System
 
 - **New filterable field:** add a `select`/`enum` field with options to the schema in the admin ([schema-management.md](/docs/admin/schema-management.md)). The clients pick it up automatically; the server filters on any known field key.
-- **Searchable field:** the search matches the serialized `field_values` JSON; see the known gap above before relying on `"searchable": true`.
+- **Searchable field:** `search` reads every `text`/`textarea` field; the `"searchable"` display flag does not change it.
 - **New server-side filter:** extend `parse_filters` (`apps/api/src/items/rules.rs`) and `restrict` (`apps/api/src/items/query.rs`) in the API; document it in [endpoints.md](/docs/api/endpoints.md).
 
 ## Related Documents

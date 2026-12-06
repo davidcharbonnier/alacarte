@@ -9,6 +9,7 @@
 pub enum Bind {
     Int(i64),
     Text(String),
+    TextArray(Vec<String>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -22,10 +23,9 @@ pub struct Built {
 pub enum Cond {
     /// `items.name = value` (Go's unique check on `name`).
     Name(String),
-    /// The item's `field_values` has this text (`->>`) under this key (a URL filter).
-    Field(String, String),
-    /// The same for a JSON value (its text), read by Postgres like the stored one: `1234567`
-    /// is `1234567` on both sides, where Go's `%v` text of it would be `1.234567e+06`.
+    /// The item's `field_values` contain this JSON value (its text) under this key (`@>`, so the
+    /// GIN index applies). Postgres compares numbers by value: a stored `4.0` or `1e5` matches
+    /// `4` and `100000`.
     Json(String, String),
 }
 
@@ -34,7 +34,8 @@ pub enum Sort {
     Name(bool),
     CreatedAt(bool),
     UpdatedAt(bool),
-    /// By the stored text of a field key, like Go (so `10` sorts before `9`). `true` = descending.
+    /// By the jsonb value under a field key (numbers numeric, so `9` before `10`). `true` =
+    /// descending.
     Field(String, bool),
 }
 
@@ -51,10 +52,12 @@ pub struct List {
     pub sort: Sort,
     /// Lowercased.
     pub search: Option<String>,
+    /// The keys of the schema's `text`/`textarea` fields: the only values a search reads.
+    pub search_keys: Vec<String>,
     pub has_image: Option<bool>,
     /// Items this user rated or was shared.
     pub rated_by: Option<i64>,
-    pub filters: Vec<(String, String)>,
+    pub filters: Vec<Cond>,
 }
 
 pub const ITEM_COLS: &str = "i.id, COALESCE(i.name, '') AS name, i.image_url, \
@@ -85,20 +88,13 @@ impl Sql {
                 let p = self.bind(Bind::Text(v.clone()));
                 self.and(&format!("i.name = {p}"));
             }
-            Cond::Field(key, v) => {
-                let (k, p) = (
-                    self.bind(Bind::Text(key.clone())),
-                    self.bind(Bind::Text(v.clone())),
-                );
-                self.and(&format!("i.field_values->>{k}::text = {p}"));
-            }
             Cond::Json(key, v) => {
                 let (k, p) = (
                     self.bind(Bind::Text(key.clone())),
                     self.bind(Bind::Text(v.clone())),
                 );
                 self.and(&format!(
-                    "i.field_values->>{k}::text = ({p}::jsonb #>> '{{}}')"
+                    "i.field_values @> jsonb_build_object({k}::text, {p}::jsonb)"
                 ));
             }
         }
@@ -133,9 +129,15 @@ fn restrict(q: &mut Sql, p: &List) {
         None => {}
     }
     if let Some(term) = &p.search {
-        // strpos, not LIKE: `%` and `_` in the term stay literal.
-        let t = q.bind(Bind::Text(term.clone()));
-        q.and(&format!("strpos(lower(i.field_values::text), {t}) > 0"));
+        // strpos, not LIKE: `%` and `_` in the term stay literal. Values only, never key names.
+        let (keys, t) = (
+            q.bind(Bind::TextArray(p.search_keys.clone())),
+            q.bind(Bind::Text(term.clone())),
+        );
+        q.and(&format!(
+            "EXISTS (SELECT 1 FROM jsonb_each_text(i.field_values) e \
+             WHERE e.key = ANY({keys}) AND strpos(lower(e.value), {t}) > 0)"
+        ));
     }
     if let Some(user) = p.rated_by {
         let u = q.bind(Bind::Int(user));
@@ -145,8 +147,8 @@ fn restrict(q: &mut Sql, p: &List) {
              WHERE v.user_id = {u} AND r.deleted_at IS NULL))"
         ));
     }
-    for (key, value) in &p.filters {
-        q.cond(&Cond::Field(key.clone(), value.clone()));
+    for c in &p.filters {
+        q.cond(c);
     }
 }
 
@@ -163,7 +165,7 @@ pub fn list(schema_id: i64, p: &List) -> (Built, Built) {
         Sort::UpdatedAt(desc) => format!("i.updated_at {}", dir(*desc)),
         Sort::Field(key, desc) => {
             let k = page.bind(Bind::Text(key.clone()));
-            format!("i.field_values->>{k}::text {}", dir(*desc))
+            format!("i.field_values->{k}::text {}", dir(*desc))
         }
     };
     live(&mut page);
@@ -229,7 +231,8 @@ mod tests {
             page: 1,
             per_page: 10,
             search: Some(hostile.into()),
-            filters: vec![("brand".into(), hostile.into())],
+            search_keys: vec!["brand".into()],
+            filters: vec![Cond::Json("brand".into(), hostile.into())],
             rated_by: Some(9),
             has_image: Some(true),
             ..List::default()
@@ -243,12 +246,17 @@ mod tests {
         assert!(
             count
                 .sql
-                .contains("strpos(lower(i.field_values::text), $2) > 0")
+                .contains("e.key = ANY($2) AND strpos(lower(e.value), $3) > 0")
         );
-        assert!(count.sql.contains("user_id = $3"));
-        assert!(count.sql.contains("i.field_values->>$4::text = $5"));
-        assert_eq!(count.binds.len(), 5);
-        assert_eq!(count.binds[3], Bind::Text("brand".into()));
+        assert!(count.sql.contains("user_id = $4"));
+        assert!(
+            count
+                .sql
+                .contains("i.field_values @> jsonb_build_object($5::text, $6::jsonb)")
+        );
+        assert_eq!(count.binds.len(), 6);
+        assert_eq!(count.binds[1], Bind::TextArray(vec!["brand".into()]));
+        assert_eq!(count.binds[4], Bind::Text("brand".into()));
     }
 
     #[test]
@@ -258,23 +266,25 @@ mod tests {
             per_page: 5,
             sort: Sort::Field("score".into(), true),
             search: Some("a".into()),
+            search_keys: vec!["name".into()],
             ..List::default()
         };
         let (page, count) = list(1, &p);
-        assert!(!count.sql.contains("->>"));
+        assert!(!count.sql.contains("->$"));
         assert!(
             page.sql
-                .contains("strpos(lower(i.field_values::text), $3) > 0")
+                .contains("e.key = ANY($3) AND strpos(lower(e.value), $4) > 0")
         );
         assert!(
             page.sql
-                .ends_with(" ORDER BY i.field_values->>$2::text DESC, i.id LIMIT $4 OFFSET $5")
+                .ends_with(" ORDER BY i.field_values->$2::text DESC, i.id LIMIT $5 OFFSET $6")
         );
         assert_eq!(
             page.binds,
             [
                 Bind::Int(1),
                 Bind::Text("score".into()),
+                Bind::TextArray(vec!["name".into()]),
                 Bind::Text("a".into()),
                 Bind::Int(5),
                 Bind::Int(0)
@@ -293,11 +303,11 @@ mod tests {
     }
 
     #[test]
-    fn a_json_condition_compares_the_text_postgres_reads_on_both_sides() {
+    fn a_json_condition_is_a_containment_so_postgres_compares_numbers_by_value() {
         let q = count_matching(2, None, &[Cond::Json("score".into(), "1234567".into())]);
         assert!(
             q.sql
-                .contains("i.field_values->>$2::text = ($3::jsonb #>> '{}')")
+                .contains("i.field_values @> jsonb_build_object($2::text, $3::jsonb)")
         );
         assert_eq!(
             q.binds,
@@ -316,12 +326,12 @@ mod tests {
             Some(5),
             &[
                 Cond::Name("Brie".into()),
-                Cond::Field("brand".into(), "Bel".into()),
+                Cond::Json("brand".into(), "\"Bel\"".into()),
             ],
         );
         assert!(
             q.sql
-                .contains("i.id <> $2 AND i.name = $3 AND i.field_values->>$4::text = $5")
+                .contains("i.id <> $2 AND i.name = $3 AND i.field_values @> jsonb_build_object($4::text, $5::jsonb)")
         );
         assert_eq!(
             q.binds,
@@ -330,7 +340,7 @@ mod tests {
                 Bind::Int(5),
                 Bind::Text("Brie".into()),
                 Bind::Text("brand".into()),
-                Bind::Text("Bel".into())
+                Bind::Text("\"Bel\"".into())
             ]
         );
     }

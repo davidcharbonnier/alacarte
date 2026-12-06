@@ -153,8 +153,9 @@ fn parse_sort(sort: Option<&str>, schema: &Schema) -> Sort {
 }
 
 /// `filter[key]=value`: the first value of each key, empty ones ignored, keys that are not
-/// fields of the schema ignored.
-fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<(String, String)> {
+/// fields of the schema ignored. The value is read as the field's type (`"5"` is `5` for a
+/// number, `"true"` is `true` for a checkbox), then matched by containment.
+fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<Cond> {
     let mut seen = Vec::new();
     let mut filters = Vec::new();
     for (k, v) in params {
@@ -166,7 +167,10 @@ fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<(String, S
         }
         seen.push(key);
         if let (false, Some(f)) = (v.is_empty(), schema.fields.iter().find(|f| f.key == key)) {
-            filters.push((f.key.clone(), v.clone()));
+            filters.push(Cond::Json(
+                f.key.clone(),
+                typed(&f.field_type, v).to_string(),
+            ));
         }
     }
     filters
@@ -186,6 +190,12 @@ pub fn list_params(params: &[(String, String)], schema: &Schema, user_id: i64) -
         search: first(params, "search")
             .filter(|s| !s.is_empty())
             .map(str::to_lowercase),
+        search_keys: schema
+            .fields
+            .iter()
+            .filter(|f| matches!(f.field_type.as_str(), "text" | "textarea"))
+            .map(|f| f.key.clone())
+            .collect(),
         has_image: first(params, "filter[has_image]")
             .filter(|v| !v.is_empty())
             .map(|v| v == "true"),
@@ -522,8 +532,9 @@ mod tests {
             &s,
             1,
         );
-        assert_eq!(p.filters, [("brand".to_string(), "Bel".to_string())]);
+        assert_eq!(p.filters, [Cond::Json("brand".into(), "\"Bel\"".into())]);
         assert_eq!(p.has_image, Some(true));
+        assert_eq!(p.search_keys, ["name", "brand"]);
         let p = list_params(
             &q(&[
                 ("filter[has_image]", "nope"),
@@ -537,6 +548,36 @@ mod tests {
         assert_eq!(p.rated_by, Some(5));
         assert_eq!(p.search.as_deref(), Some("brie"));
         assert_eq!(list_params(&q(&[("rated", "1")]), &s, 5).rated_by, None);
+    }
+
+    #[test]
+    fn filter_values_are_read_as_the_field_type() {
+        let f = |k, v| list_params(&q(&[(k, v)]), &schema(""), 1).filters;
+        assert_eq!(
+            f("filter[score]", "5"),
+            [Cond::Json("score".into(), "5".into())]
+        );
+        assert_eq!(
+            f("filter[score]", "4.0"),
+            [Cond::Json("score".into(), "4".into())]
+        );
+        assert_eq!(
+            f("filter[score]", "1e5"),
+            [Cond::Json("score".into(), "100000".into())]
+        );
+        // a number that does not parse stays text, like a retyped stored value
+        assert_eq!(
+            f("filter[score]", "x"),
+            [Cond::Json("score".into(), "\"x\"".into())]
+        );
+        assert_eq!(
+            f("filter[organic]", "true"),
+            [Cond::Json("organic".into(), "true".into())]
+        );
+        assert_eq!(
+            f("filter[organic]", "no"),
+            [Cond::Json("organic".into(), "false".into())]
+        );
     }
 
     #[test]

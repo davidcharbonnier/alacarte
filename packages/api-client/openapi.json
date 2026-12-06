@@ -1003,7 +1003,7 @@
         "tags": [
           "items"
         ],
-        "summary": "`filter[<field key>]=value` (equality on the stored text, several are ANDed) and\n`filter[has_image]=true|false` restrict the list. Unknown filters are ignored.",
+        "summary": "`filter[<field key>]=value` (exact match on the value read as the field's type, several are ANDed) and\n`filter[has_image]=true|false` restrict the list. Unknown filters are ignored.",
         "operationId": "list_items",
         "parameters": [
           {
@@ -1038,7 +1038,7 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "`name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; the stored text is compared",
+            "description": "`name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; a field sorts by its jsonb value (numbers numeric)",
             "required": false,
             "schema": {
               "type": "string"
@@ -1047,7 +1047,7 @@
           {
             "name": "search",
             "in": "query",
-            "description": "Case-insensitive match on the stored values",
+            "description": "Case-insensitive match on the values of `text` and `textarea` fields",
             "required": false,
             "schema": {
               "type": "string"
