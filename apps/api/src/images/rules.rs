@@ -1,4 +1,4 @@
-//! Upload rules and naming, ported from `legacy/api-go/utils/image_validation.go`. Pure: no I/O.
+//! Upload rules and naming, ported from `api-v3.0.0:apps/api/utils/image_validation.go`. Pure: no I/O.
 //! Messages are the Go ones (clients show them), hence `String` errors.
 
 pub const MAX_BYTES: usize = 5 * 1024 * 1024;

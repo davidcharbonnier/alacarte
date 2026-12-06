@@ -1,6 +1,6 @@
 //! Pure rules of the rating routes (no I/O, no sqlx types in signatures): who may act on a
 //! rating, who may receive a share, request bodies and the JSON assembly. Pinned to
-//! `legacy/api-go/controllers/ratingController.go`.
+//! `api-v3.0.0:apps/api/controllers/ratingController.go`.
 
 use std::collections::HashMap;
 

@@ -1,7 +1,7 @@
 //! Validation engine for item values against a schema. Pure: no I/O, no sqlx types, schemas
 //! come in as `registry::Schema`. Same rules, codes and messages as Go's `ValidationEngine`
-//! (`legacy/api-go/services/validation_engine.go`); `tests/fixtures/validation.json` pins them
-//! on both sides (`tests/validation.rs`, `services/validation_fixtures_test.go`).
+//! (`api-v3.0.0:apps/api/services/validation_engine.go`); `tests/fixtures/validation.json` pins them
+//! (`tests/validation.rs`, `packages/domain/src/engine.test.ts`).
 //!
 //! Rules, per field in schema order (create) or per provided key (update):
 //! - `required`: missing or `null`; for `text`/`textarea` also blank after trimming. Update
@@ -395,7 +395,7 @@ pub fn parse_float(s: &str) -> Option<f64> {
 mod tests {
     use super::*;
 
-    // Expected strings come from Go (`fmt.Sprintf("%v", f)`), see legacy/api-go tests.
+    // Expected strings come from Go (`fmt.Sprintf("%v", f)`), see the Go tests at tag api-v3.0.0.
     #[test]
     fn go_float_matches_fmt() {
         for (f, want) in [

@@ -1,6 +1,6 @@
 //! Dynamic items: `/api/items/:type`, `/api/stats/type/:type` and the admin seed, validate and
 //! delete-impact routes. Same routes, payloads, status codes and messages as the Go API
-//! (`legacy/api-go/controllers/dynamicItemController.go`, `services/query_builder.go`). Pure
+//! (`api-v3.0.0:apps/api/controllers/dynamicItemController.go`, `services/query_builder.go`). Pure
 //! rules and SQL building live in `rules.rs` and `query.rs`, the SQL in `db.rs`, the seed URL
 //! fetch in `fetch.rs`; handlers only glue them to HTTP. The image routes are in `images`.
 

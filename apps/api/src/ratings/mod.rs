@@ -1,6 +1,6 @@
 //! Ratings, sharing and the privacy model: `/api/rating/*` and `/api/stats/community/:id`.
 //! Same routes, payloads, status codes and messages as the Go API
-//! (`legacy/api-go/controllers/ratingController.go`). Who may do what is decided by the pure
+//! (`api-v3.0.0:apps/api/controllers/ratingController.go`). Who may do what is decided by the pure
 //! functions in `rules.rs`, the SQL is in `db.rs`; handlers only glue them to HTTP. A rating is
 //! private to its author and the users in `rating_viewers`; only the author can change it.
 

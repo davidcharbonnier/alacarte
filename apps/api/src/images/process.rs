@@ -1,5 +1,5 @@
 //! Decode, orient, shrink and re-encode an upload as JPEG, like `processImage` in
-//! `legacy/api-go/utils/image_validation.go`. Pure: bytes in, bytes out.
+//! `api-v3.0.0:apps/api/utils/image_validation.go`. Pure: bytes in, bytes out.
 
 use std::io::Cursor;
 

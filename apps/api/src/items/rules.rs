@@ -1,6 +1,6 @@
 //! Pure item rules: query parameters, request bodies, the shape of an item in a response, the
 //! values written next to it, seed input. No I/O: `db.rs` and the handlers do the I/O around
-//! these. The conversions mirror Go (`legacy/api-go/services/query_builder.go`,
+//! these. The conversions mirror Go (`api-v3.0.0:apps/api/services/query_builder.go`,
 //! `controllers/dynamicItemController.go`).
 
 use std::{
