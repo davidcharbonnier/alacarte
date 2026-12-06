@@ -166,6 +166,7 @@ async fn update_waits_and_is_checked_against_the_updated_schema(pool: PgPool) {
 
     let (status, out) = update.await.unwrap();
     assert_eq!(status, StatusCode::BAD_REQUEST, "{out}");
+    assert_eq!(out["errors"][0]["code"], "unknown_field");
     let stored: Value = sqlx::query_scalar("SELECT field_values FROM items WHERE id = $1")
         .bind(id)
         .fetch_one(&pool)
