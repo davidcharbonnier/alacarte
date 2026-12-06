@@ -370,7 +370,10 @@ describe('item', () => {
     expect(await names('filter[score]=4.0')).toEqual(['Brie']);
     expect(await names('filter[score]=4.5')).toEqual(['Comte']);
     expect(await names('filter[score]=abc')).toEqual([]);
-    expect(await names('filter[organic]=true')).toEqual(['Brie']);
+    // a number sent as a string is stored as a number
+    await createItem(admin, type, { name: 'Edam', score: '7', organic: '1' });
+    expect(await names('filter[score]=7')).toEqual(['Edam']);
+    expect(await names('filter[organic]=true')).toEqual(['Brie', 'Edam']);
     expect(await names('filter[organic]=false')).toEqual(['Comte']);
   });
 

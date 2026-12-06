@@ -17,7 +17,7 @@ use utoipa::ToSchema;
 use super::query::{Cond, List, Sort};
 use crate::schemas::{
     engine::{ValidationError, go_value, num, parse_float, validate_create},
-    registry::Schema,
+    registry::{Field, Schema},
 };
 
 pub const DEFAULT_PER_PAGE: i64 = 20;
@@ -264,6 +264,12 @@ pub fn split_update(schema: &Schema, fields: &Map<String, Value>) -> (Value, Vec
     )
 }
 
+/// The JSON text of a body value as the field stores it (`typed()`), so a duplicate check
+/// compares like with like.
+fn typed_json(f: &Field, v: &Value) -> String {
+    typed(&f.field_type, &go_value(v)).to_string()
+}
+
 /// What makes the item a duplicate: its unique fields, only when it has all of them. No
 /// conditions means nothing to check (Go: the check passes).
 pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
@@ -277,8 +283,8 @@ pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
         };
         if key == "name" {
             conds.push(Cond::Name(go_value(value)));
-        } else if schema.fields.iter().any(|f| &f.key == key) {
-            conds.push(Cond::Json(key.clone(), value.to_string()));
+        } else if let Some(f) = schema.fields.iter().find(|f| &f.key == key) {
+            conds.push(Cond::Json(key.clone(), typed_json(f, value)));
         }
     }
     conds
@@ -334,9 +340,8 @@ pub fn seed_conds(schema: &Schema, item: &Map<String, Value>) -> Vec<Cond> {
         .flatten()
         .filter_map(|key| {
             let value = item.get(key)?;
-            let known = schema.fields.iter().any(|f| &f.key == key);
-            (known && !go_value(value).is_empty())
-                .then(|| Cond::Json(key.clone(), value.to_string()))
+            let f = schema.fields.iter().find(|f| &f.key == key)?;
+            (!go_value(value).is_empty()).then(|| Cond::Json(key.clone(), typed_json(f, value)))
         })
         .collect()
 }
@@ -606,13 +611,24 @@ mod tests {
     #[test]
     fn unique_check_needs_every_unique_field() {
         let s = schema(r#"["name","brand"]"#);
+        // typed by the field, as it is stored: a number sent to a text field is its text
         assert_eq!(
             unique_conds(&s, &map(json!({"name": "Brie", "brand": 4.5}))),
             [
                 Cond::Name("Brie".into()),
-                Cond::Json("brand".into(), "4.5".into())
+                Cond::Json("brand".into(), "\"4.5\"".into())
             ]
         );
+        let s = schema(r#"["score","organic"]"#);
+        for score in [json!(4), json!("4"), json!(4.0)] {
+            assert_eq!(
+                unique_conds(&s, &map(json!({"score": score, "organic": "1"}))),
+                [
+                    Cond::Json("score".into(), "4".into()),
+                    Cond::Json("organic".into(), "true".into())
+                ]
+            );
+        }
         assert!(unique_conds(&s, &map(json!({"name": "Brie"}))).is_empty());
         assert!(unique_conds(&s, &map(json!({"name": "Brie", "brand": null}))).is_empty());
         assert!(unique_conds(&schema(""), &map(json!({"name": "Brie"}))).is_empty());
