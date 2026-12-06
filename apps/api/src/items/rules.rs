@@ -47,8 +47,8 @@ pub struct ItemOut {
     pub user_id: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
-    /// The stored values by key. Always sent; kept optional in the spec so clients do not change.
-    #[schema(value_type = HashMap<String, Value>, required = false)]
+    /// The stored values by key. Always sent.
+    #[schema(value_type = HashMap<String, Value>)]
     pub field_values: Map<String, Value>,
     /// One key per field that has a value, typed by the field (`number`, `checkbox`: text
     /// otherwise). A key above wins over a field of the same name.

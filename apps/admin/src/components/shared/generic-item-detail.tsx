@@ -18,7 +18,7 @@ import { getAccentColor, resolveIcon } from '../../lib/icons/icon-registry';
 type ItemOut = components['schemas']['ItemOut'];
 
 function getFieldValue(item: ItemOut, fieldKey: string) {
-  return item.field_values?.[fieldKey];
+  return item.field_values[fieldKey];
 }
 
 function formatFieldValue(field: SchemaField, value: unknown) {

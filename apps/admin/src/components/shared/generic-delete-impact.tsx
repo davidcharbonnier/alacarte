@@ -28,7 +28,7 @@ export function GenericDeleteImpact({
   const [showError, setShowError] = useState(false);
 
   const displayName = schema?.display_name || itemType;
-  const itemName = String(item.field_values?.name || item.title || `Item #${item.id}`);
+  const itemName = String(item.field_values.name || item.title || `Item #${item.id}`);
   const canDelete = confirmText === itemName;
 
   const deleteMutation = $api.useMutation('delete', '/api/items/{type}/{id}', {
