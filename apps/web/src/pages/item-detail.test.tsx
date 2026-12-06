@@ -94,6 +94,7 @@ const item = {
   user_id: 1,
   created_at: '',
   updated_at: '',
+  field_values: {},
   image_url: 'https://img.test/a.jpg',
   // The API sends every field with a value as a top-level key.
   kind: 'Red',

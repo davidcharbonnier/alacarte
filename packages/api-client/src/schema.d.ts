@@ -679,8 +679,8 @@ export interface components {
         ItemOut: {
             /** Format: date-time */
             created_at: string;
-            /** @description The stored values by key. Always sent; kept optional in the spec so clients do not change. */
-            field_values?: {
+            /** @description The stored values by key. Always sent. */
+            field_values: {
                 [key: string]: unknown;
             };
             /** Format: int64 */

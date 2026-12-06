@@ -81,7 +81,7 @@ export function ItemCard({
   aside?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { badge, subtitle } = itemDisplay(schema, item.field_values ?? {});
+  const { badge, subtitle } = itemDisplay(schema, item.field_values);
   const show = (v: DisplayValue) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   const Icon = resolveIcon(schema.icon);
   const color = accentColor(schema.color) ?? 'var(--muted-foreground)';

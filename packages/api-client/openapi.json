@@ -3361,7 +3361,8 @@
           "schema_type",
           "user_id",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "field_values"
         ],
         "properties": {
           "created_at": {
@@ -3370,7 +3371,7 @@
           },
           "field_values": {
             "type": "object",
-            "description": "The stored values by key. Always sent; kept optional in the spec so clients do not change.",
+            "description": "The stored values by key. Always sent.",
             "additionalProperties": {},
             "propertyNames": {
               "type": "string"
