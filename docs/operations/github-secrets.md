@@ -62,7 +62,7 @@ No protection rules or branch restrictions: PR previews run in it.
 | Variable | Description |
 |---|---|
 | `GCP_PROJECT_ID`, `GCP_REGION` | Google Cloud project and Cloud Run / Artifact Registry region |
-| `GCP_ARTIFACT_REPOSITORY` | Artifact Registry Docker repo that receives the API image |
+| `GCP_ARTIFACT_REPOSITORY` | Artifact Registry remote repository of ghcr.io (`ghcr`) the API image is pulled through |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
 | `GCP_SERVICE_ACCOUNT` | Deployer service account (`alacarte-deployer-staging@<project>.iam.gserviceaccount.com`) |
 | `CLOUD_RUN_SERVICE` | Staging Cloud Run service (`alacarte-api-staging`) |

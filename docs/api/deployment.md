@@ -9,7 +9,7 @@ The API runs on Google Cloud Run backed by a serverless Postgres database (Neon)
 | Compute | Cloud Run | Scale-to-zero, `min-instances: 0`. Keep `max-instances: 1` at least during the soak after the Rust cutover (Go's schema registry cache is in-memory; Rust reads Postgres per request, so it could scale out later). Memory ≥ 1 GiB: image decode |
 | Database | Neon | Serverless Postgres 16, free tier; ~1s cold-start on first request after idle (always-on is a paid toggle) |
 | Storage | MinIO / S3-compatible | Image uploads |
-| Registry | GitHub Container Registry (ghcr.io), copied to Artifact Registry at deploy time | Cloud Run cannot pull from ghcr.io |
+| Registry | GitHub Container Registry (ghcr.io), pulled through an Artifact Registry remote repository (`ghcr`) | Cloud Run cannot pull from ghcr.io directly |
 | Environments | Cloud Run `staging` (Neon `staging` branch) and `prod` | Deployed in that order by `release.yml` |
 
 ## Environment Variables
@@ -61,7 +61,7 @@ Merging an API release PR runs `release.yml`: build image to GHCR, then `deploy-
 
 ### First Setup
 
-Create the Neon `staging` branch, Artifact Registry repo, WIF pool, deployer service accounts and both Cloud Run services once: [Deployment Setup](../operations/deployment-setup.md).
+Create the Neon `staging` branch, Artifact Registry `ghcr` remote repository, WIF pool, deployer service accounts and both Cloud Run services once: [Deployment Setup](../operations/deployment-setup.md).
 
 On startup, GORM `AutoMigrate` creates or updates the Postgres schema before the server accepts requests (staging gets each schema change before prod). Verify: `curl https://<service-url>/health`.
 

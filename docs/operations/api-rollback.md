@@ -95,7 +95,7 @@ gcloud run services update-traffic alacarte-api --region <REGION> --to-revisions
 
 The pin stays: later deploys (the workflow too) create their revision with no traffic, and their `/health` smoke test still passes because Go answers. After a pinned rollback, go forward only with `gcloud run services update-traffic <service> --region <REGION> --to-latest`.
 
-**B. Redeploy the Go image with the workflow.** Actions → `Deploy API` → environment `prod` (approval), version `3.0.0`. It copies `ghcr.io/davidcharbonnier/alacarte-api:3.0.0` to Artifact Registry as `alacarte-api:3.0.0`, deploys it and smoke-tests `/health`. Staging first if there is time. Use `go-final` if `3.0.0` went missing.
+**B. Redeploy the Go image with the workflow.** Actions → `Deploy API` → environment `prod` (approval), version `3.0.0`. It deploys `ghcr.io/davidcharbonnier/alacarte-api:3.0.0` (through the Artifact Registry `ghcr` remote repository) and smoke-tests `/health`. Staging first if there is time. Use `go-final` if `3.0.0` went missing.
 
 **After a rollback:**
 
