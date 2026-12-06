@@ -4,7 +4,7 @@ import { env } from './env';
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
-/** HS256 JWT with the claims the Go API issues (`utils/jwt.go`). */
+/** HS256 JWT with the claims the API issues. */
 export function signJwt(claims: Record<string, unknown>, secret = env.jwtSecret) {
   const data = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(claims)}`;
   return `${data}.${createHmac('sha256', secret).update(data).digest('base64url')}`;

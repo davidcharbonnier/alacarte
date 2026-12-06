@@ -1,12 +1,11 @@
 import { createApiClient } from '@alacarte/api-client';
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { env } from '../src/env';
 import { call } from '../src/http';
-import { suite } from '../src/suite';
 
 const origin = 'http://localhost:3000';
 
-suite('health', (test) => {
+describe('health', () => {
   test('GET /health returns 200 with an empty body (typed api-client)', async () => {
     const { response } = await createApiClient(env.apiUrl).client.GET('/health');
     expect(response.status).toBe(200);

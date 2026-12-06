@@ -1,11 +1,10 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createAdmin, createUser, uid } from '../src/auth';
 import { db } from '../src/db';
 import { createItem, createSchema, type Item, type ItemList, insertItem } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 import { jpegRotated, jpegSize } from '../src/jpeg';
 import { png } from '../src/png';
-import { suite } from '../src/suite';
 
 const unknownType = () => `nope-${uid()}`;
 const unknownId = 2_000_000_000;
@@ -51,7 +50,7 @@ async function upload(path: string, token: string, image: Buffer, filename?: str
   return download(res.body.image_url);
 }
 
-suite('image', (test) => {
+describe('image', () => {
   test('POST /api/items/:type/:id/image stores a JPEG and sets image_url', async () => {
     const { admin, type, item, path } = await fixture();
     const res = await call<{ message: string; image_url: string }>('POST', path, {

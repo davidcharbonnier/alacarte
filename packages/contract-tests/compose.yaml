@@ -1,5 +1,5 @@
 # Contract-test stack: Postgres + RustFS (S3) + the API image under test.
-#   API_IMAGE=alacarte-api-go:local docker compose -f packages/contract-tests/compose.yaml up -d --wait
+#   API_IMAGE=alacarte-api-rust:local docker compose -f packages/contract-tests/compose.yaml up -d --wait
 name: alacarte-contract
 services:
   postgres:
@@ -13,7 +13,7 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
-  # S3-compatible store for the images (both APIs check the bucket on startup; it is public-read
+  # S3-compatible store for the images (the API checks the bucket on startup; it is public-read
   # so the tests can fetch the stored image URLs, as clients do)
   storage:
     image: rustfs/rustfs:1.0.7

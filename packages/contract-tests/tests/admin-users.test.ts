@@ -1,12 +1,11 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createAdmin, createUser, initialAdmin, uid } from '../src/auth';
 import { insertItem, insertRating, type User } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 const notFound = 'User not found';
 
-suite('admin-users', (test) => {
+describe('admin-users', () => {
   test('GET /admin/users/all lists every user, newest first', async () => {
     const admin = await createAdmin();
     const user = await createUser();
