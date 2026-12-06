@@ -457,6 +457,29 @@ describe('schema', () => {
     expect(back).not.toHaveProperty('brand');
   });
 
+  test('a JSON number in a unique text field gives the same text as a number field re-typed to text', async () => {
+    const admin = await createAdmin();
+    const nameField = { key: 'name', label: 'Name', field_type: 'text', required: true };
+    const code = (field_type: string) => ({ key: 'code', label: 'Code', field_type });
+    const name = await createSchema(admin, { unique_fields: ['code'] }, [
+      nameField,
+      code('number'),
+    ]);
+    const item = await createItem(admin, name, { name: 'A', code: 1234567 });
+    const put = (fields: unknown[]) =>
+      call('PUT', `/admin/schemas/${name}`, { token: admin.token, json: { fields } });
+    expect((await put([nameField, code('text')])).status).toBe(200);
+    const read = await call<Item>('GET', `/api/items/${name}/${item.id}`, { token: admin.token });
+    expect(read.body.field_values).toEqual({ name: 'A', code: '1234567' });
+    for (const sent of [1234567, '1234567']) {
+      const dup = await call('POST', `/api/items/${name}`, {
+        token: admin.token,
+        json: { name: 'B', code: sent },
+      });
+      expectError(dup, 400, 'duplicate item');
+    }
+  });
+
   test('PUT /admin/schemas/:type validates field types and the schema name', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);

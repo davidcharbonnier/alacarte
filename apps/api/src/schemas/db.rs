@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use sqlx::{AssertSqlSafe, FromRow, PgConnection, PgExecutor, PgPool};
 
-use crate::items::rules::typed;
+use crate::items::rules::{stored_text, typed};
 
 use super::{
     registry::{Field, Schema, Version},
@@ -313,14 +313,21 @@ pub async fn retype_values(
     field_type: &str,
 ) -> sqlx::Result<()> {
     let rows: Vec<(i64, String)> = sqlx::query_as(
-        "SELECT id, field_values->>$2 FROM items \
-         WHERE schema_id = $1 AND field_values->>$2 IS NOT NULL",
+        "SELECT id, (field_values->$2)::text FROM items \
+         WHERE schema_id = $1 AND field_values->$2 IS NOT NULL",
     )
     .bind(schema_id)
     .bind(key)
     .fetch_all(&mut *conn)
     .await?;
-    for (id, text) in rows {
+    for (id, json) in rows {
+        // the same text as a value written through the API (`stored_text`), not Postgres' `->>`
+        let Some(text) = serde_json::from_str(&json)
+            .ok()
+            .and_then(|v| stored_text(&v))
+        else {
+            continue;
+        };
         sqlx::query(
             "UPDATE items SET field_values = jsonb_set(field_values, ARRAY[$2], $3::jsonb) \
              WHERE id = $1",

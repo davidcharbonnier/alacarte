@@ -236,6 +236,40 @@ async fn the_duplicate_check_finds_large_numbers(pool: PgPool) {
     );
 }
 
+#[sqlx::test]
+async fn a_json_number_in_a_unique_text_field_matches_a_retyped_number(pool: PgPool) {
+    use api::items::{
+        db::count_matching,
+        rules::{split_update, unique_conds},
+    };
+    let (user, id) = seed(&pool).await;
+    // Stored as numbers (the field was a number), then the field becomes text.
+    let a = item(&pool, user, id, Some(r#"{"code": 1234567}"#)).await;
+    let b = item(&pool, user, id, Some(r#"{"code": 4.5}"#)).await;
+    let mut conn = pool.acquire().await.unwrap();
+    retype_values(&mut conn, id, "code", "text").await.unwrap();
+    assert_eq!(values(&pool, a).await, json!({"code": "1234567"}));
+    assert_eq!(values(&pool, b).await, json!({"code": "4.5"}));
+
+    let schema = schema_with(id, r#"["code"]"#, &[("code", "text")]);
+    for (sent, stored) in [
+        (json!(1234567), a),
+        (json!(1234567.0), a),
+        (json!("1234567"), a),
+        (json!(4.5), b),
+    ] {
+        let body = json!({ "code": sent }).as_object().unwrap().clone();
+        // The write stores what the retype stored, and the duplicate check finds it.
+        assert_eq!(split_update(&schema, &body).0, values(&pool, stored).await);
+        let conds = unique_conds(&schema, &body);
+        assert_eq!(
+            count_matching(&pool, id, &conds).await.unwrap(),
+            1,
+            "{sent}"
+        );
+    }
+}
+
 /// A schema with these `(key, type)` fields and unique fields (a JSON array).
 fn schema_with(id: i64, unique: &str, fields: &[(&str, &str)]) -> api::schemas::registry::Schema {
     use api::schemas::registry::{Field, Schema};
