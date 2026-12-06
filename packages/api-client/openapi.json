@@ -3354,7 +3354,7 @@
       },
       "ItemOut": {
         "type": "object",
-        "description": "An item as the Go API serializes it. Beside the fixed keys, every field with a value is a\ntop-level key (`brand`, `score`...); `field_values` is the stored JSON copy.",
+        "description": "An item as the Go API serializes it. Beside the fixed keys, every field with a value is a\ntop-level key (`brand`, `score`...); `field_values` is the stored JSON.",
         "required": [
           "id",
           "name",
@@ -3370,7 +3370,7 @@
           },
           "field_values": {
             "type": "object",
-            "description": "The values as written, absent when the column is empty.",
+            "description": "The stored values by key. Always sent; kept optional in the spec so clients do not change.",
             "additionalProperties": {},
             "propertyNames": {
               "type": "string"

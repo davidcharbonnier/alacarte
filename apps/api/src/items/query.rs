@@ -1,8 +1,8 @@
 //! Pure SQL building for the item queries: no I/O, no sqlx types. The output is a statement
 //! made only of constant fragments and `$n` placeholders, plus the values to bind in order.
 //! Nothing a client sends is ever spliced into the text: a sort or filter key is resolved to a
-//! field id by `rules`, and ids, strings and numbers all travel as binds. `db.rs` runs the
-//! result.
+//! field of the schema by `rules`, and keys, strings and numbers all travel as binds. `db.rs`
+//! runs the result.
 
 /// A value for a `$n` placeholder.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,17 +22,20 @@ pub struct Built {
 pub enum Cond {
     /// `items.name = value` (Go's unique check on `name`).
     Name(String),
-    /// The item has this value for this field (an `item_field_values` row).
-    Field(i64, String),
+    /// The item's `field_values` has this text (`->>`) under this key (a URL filter).
+    Field(String, String),
+    /// The same for a JSON value (its text), read by Postgres like the stored one: `1234567`
+    /// is `1234567` on both sides, where Go's `%v` text of it would be `1.234567e+06`.
+    Json(String, String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Sort {
     Name(bool),
     CreatedAt(bool),
     UpdatedAt(bool),
-    /// By the stored text of a field, like Go (so `10` sorts before `9`). `true` = descending.
-    Field(i64, bool),
+    /// By the stored text of a field key, like Go (so `10` sorts before `9`). `true` = descending.
+    Field(String, bool),
 }
 
 impl Default for Sort {
@@ -51,7 +54,7 @@ pub struct List {
     pub has_image: Option<bool>,
     /// Items this user rated or was shared.
     pub rated_by: Option<i64>,
-    pub filters: Vec<(i64, String)>,
+    pub filters: Vec<(String, String)>,
 }
 
 pub const ITEM_COLS: &str = "i.id, COALESCE(i.name, '') AS name, i.image_url, \
@@ -82,11 +85,20 @@ impl Sql {
                 let p = self.bind(Bind::Text(v.clone()));
                 self.and(&format!("i.name = {p}"));
             }
-            Cond::Field(id, v) => {
-                let (f, p) = (self.bind(Bind::Int(*id)), self.bind(Bind::Text(v.clone())));
+            Cond::Field(key, v) => {
+                let (k, p) = (
+                    self.bind(Bind::Text(key.clone())),
+                    self.bind(Bind::Text(v.clone())),
+                );
+                self.and(&format!("i.field_values->>{k}::text = {p}"));
+            }
+            Cond::Json(key, v) => {
+                let (k, p) = (
+                    self.bind(Bind::Text(key.clone())),
+                    self.bind(Bind::Text(v.clone())),
+                );
                 self.and(&format!(
-                    "i.id IN (SELECT item_id FROM item_field_values \
-                     WHERE field_id = {f} AND value = {p} AND deleted_at IS NULL)"
+                    "i.field_values->>{k}::text = ({p}::jsonb #>> '{{}}')"
                 ));
             }
         }
@@ -133,8 +145,8 @@ fn restrict(q: &mut Sql, p: &List) {
              WHERE v.user_id = {u} AND r.deleted_at IS NULL))"
         ));
     }
-    for (id, value) in &p.filters {
-        q.cond(&Cond::Field(*id, value.clone()));
+    for (key, value) in &p.filters {
+        q.cond(&Cond::Field(key.clone(), value.clone()));
     }
 }
 
@@ -145,17 +157,13 @@ pub fn list(schema_id: i64, p: &List) -> (Built, Built) {
     restrict(&mut count, p);
 
     let mut page = start(&format!("SELECT {ITEM_COLS}"), schema_id);
-    let order = match p.sort {
-        Sort::Name(desc) => format!("i.name {}", dir(desc)),
-        Sort::CreatedAt(desc) => format!("i.created_at {}", dir(desc)),
-        Sort::UpdatedAt(desc) => format!("i.updated_at {}", dir(desc)),
-        Sort::Field(id, desc) => {
-            let f = page.bind(Bind::Int(id));
-            page.sql.push_str(&format!(
-                " LEFT JOIN item_field_values sv ON sv.item_id = i.id \
-                 AND sv.field_id = {f} AND sv.deleted_at IS NULL"
-            ));
-            format!("sv.value {}", dir(desc))
+    let order = match &p.sort {
+        Sort::Name(desc) => format!("i.name {}", dir(*desc)),
+        Sort::CreatedAt(desc) => format!("i.created_at {}", dir(*desc)),
+        Sort::UpdatedAt(desc) => format!("i.updated_at {}", dir(*desc)),
+        Sort::Field(key, desc) => {
+            let k = page.bind(Bind::Text(key.clone()));
+            format!("i.field_values->>{k}::text {}", dir(*desc))
         }
     };
     live(&mut page);
@@ -221,7 +229,7 @@ mod tests {
             page: 1,
             per_page: 10,
             search: Some(hostile.into()),
-            filters: vec![(4, hostile.into())],
+            filters: vec![("brand".into(), hostile.into())],
             rated_by: Some(9),
             has_image: Some(true),
             ..List::default()
@@ -238,38 +246,35 @@ mod tests {
                 .contains("strpos(lower(i.field_values::text), $2) > 0")
         );
         assert!(count.sql.contains("user_id = $3"));
-        assert!(count.sql.contains("field_id = $4 AND value = $5"));
+        assert!(count.sql.contains("i.field_values->>$4::text = $5"));
         assert_eq!(count.binds.len(), 5);
+        assert_eq!(count.binds[3], Bind::Text("brand".into()));
     }
 
     #[test]
-    fn field_sort_joins_the_field_by_id() {
+    fn field_sort_reads_the_key_from_field_values() {
         let p = List {
             page: 1,
             per_page: 5,
-            sort: Sort::Field(42, true),
+            sort: Sort::Field("score".into(), true),
             search: Some("a".into()),
             ..List::default()
         };
         let (page, count) = list(1, &p);
-        assert!(!count.sql.contains("item_field_values"));
-        assert!(page.sql.contains(
-            "LEFT JOIN item_field_values sv ON sv.item_id = i.id AND sv.field_id = $2 \
-             AND sv.deleted_at IS NULL WHERE i.schema_id = $1"
-        ));
+        assert!(!count.sql.contains("->>"));
         assert!(
             page.sql
                 .contains("strpos(lower(i.field_values::text), $3) > 0")
         );
         assert!(
             page.sql
-                .ends_with(" ORDER BY sv.value DESC, i.id LIMIT $4 OFFSET $5")
+                .ends_with(" ORDER BY i.field_values->>$2::text DESC, i.id LIMIT $4 OFFSET $5")
         );
         assert_eq!(
             page.binds,
             [
                 Bind::Int(1),
-                Bind::Int(42),
+                Bind::Text("score".into()),
                 Bind::Text("a".into()),
                 Bind::Int(5),
                 Bind::Int(0)
@@ -288,15 +293,35 @@ mod tests {
     }
 
     #[test]
+    fn a_json_condition_compares_the_text_postgres_reads_on_both_sides() {
+        let q = count_matching(2, None, &[Cond::Json("score".into(), "1234567".into())]);
+        assert!(
+            q.sql
+                .contains("i.field_values->>$2::text = ($3::jsonb #>> '{}')")
+        );
+        assert_eq!(
+            q.binds,
+            [
+                Bind::Int(2),
+                Bind::Text("score".into()),
+                Bind::Text("1234567".into())
+            ]
+        );
+    }
+
+    #[test]
     fn matching_excludes_the_item_itself() {
         let q = count_matching(
             2,
             Some(5),
-            &[Cond::Name("Brie".into()), Cond::Field(3, "Bel".into())],
+            &[
+                Cond::Name("Brie".into()),
+                Cond::Field("brand".into(), "Bel".into()),
+            ],
         );
         assert!(
             q.sql
-                .contains("i.id <> $2 AND i.name = $3 AND i.id IN (SELECT")
+                .contains("i.id <> $2 AND i.name = $3 AND i.field_values->>$4::text = $5")
         );
         assert_eq!(
             q.binds,
@@ -304,7 +329,7 @@ mod tests {
                 Bind::Int(2),
                 Bind::Int(5),
                 Bind::Text("Brie".into()),
-                Bind::Int(3),
+                Bind::Text("brand".into()),
                 Bind::Text("Bel".into())
             ]
         );

@@ -145,11 +145,11 @@ fn body_fields(body: &Bytes) -> Result<Map<String, Value>, Fail> {
 
 /// The item as the API shows it, read back after a write.
 async fn read_item(s: &AppState, schema: &Schema, id: i64) -> Result<Json<ItemOut>, Fail> {
-    let (row, values) = db::get(&s.pool, schema.id, id)
+    let row = db::get(&s.pool, schema.id, id)
         .await
         .map_err(ApiError::internal("Failed to load item"))?
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, "item not found"))?;
-    Ok(Json(rules::item_out(row, schema, &values)))
+    Ok(Json(rules::item_out(row, schema)))
 }
 
 async fn current_version(s: &AppState, schema: &Schema) -> Result<Option<i64>, Fail> {
@@ -185,13 +185,13 @@ pub async fn list_items(
 ) -> Result<Json<ItemPage>, Fail> {
     let schema = schema_or_404(&s, &schema_type).await?;
     let p = rules::list_params(&params, &schema, user.id);
-    let (rows, values, total) = db::list(&s.pool, schema.id, &p)
+    let (rows, total) = db::list(&s.pool, schema.id, &p)
         .await
         .map_err(ApiError::internal("Failed to query items"))?;
     Ok(Json(ItemPage {
         items: rows
             .into_iter()
-            .map(|r| rules::item_out(r, &schema, &values))
+            .map(|r| rules::item_out(r, &schema))
             .collect(),
         total,
         page: p.page,

@@ -1,9 +1,7 @@
 //! All SQL of the item endpoints. The dynamic statements come from `query.rs` (constant text
-//! plus `$n` placeholders, values bound here); the rest is static. An item is its `items` row
-//! (with the values as JSON in `field_values`) plus one `item_field_values` row per field
-//! with a value, written in the same transaction: Go filters and sorts on those rows, and a
-//! rollback to the Go API must keep finding them. Soft-deleted rows (`deleted_at`) are
-//! invisible, like GORM.
+//! plus `$n` placeholders, values bound here); the rest is static. An item is one `items` row,
+//! its values are the JSON in `field_values`. Soft-deleted rows (`deleted_at`) are invisible,
+//! like GORM.
 
 use serde_json::{Map, Value};
 use sqlx::{
@@ -12,7 +10,7 @@ use sqlx::{
 
 use super::{
     query::{self, Bind, Built, ITEM_COLS},
-    rules::{self, ItemRow, ValueRow},
+    rules::{self, ItemRow},
 };
 use crate::schemas::registry::Schema;
 
@@ -60,47 +58,27 @@ where
         .await
 }
 
-/// The value rows of these items, in id order.
-pub async fn values_of(db: impl PgExecutor<'_>, ids: &[i64]) -> sqlx::Result<Vec<ValueRow>> {
-    sqlx::query_as(
-        "SELECT item_id, field_id, value FROM item_field_values \
-         WHERE item_id = ANY($1) AND deleted_at IS NULL ORDER BY id",
-    )
-    .bind(ids)
-    .fetch_all(db)
-    .await
-}
-
-/// A page of items with their value rows, and how many items match in all.
+/// A page of items, and how many items match in all.
 pub async fn list(
     pool: &PgPool,
     schema_id: i64,
     p: &query::List,
-) -> sqlx::Result<(Vec<ItemRow>, Vec<ValueRow>, i64)> {
+) -> sqlx::Result<(Vec<ItemRow>, i64)> {
     let (page, count) = query::list(schema_id, p);
     let total = scalar(pool, &count).await?;
-    let items: Vec<ItemRow> = rows(pool, &page).await?;
-    let ids: Vec<i64> = items.iter().map(|i| i.id).collect();
-    let values = values_of(pool, &ids).await?;
-    Ok((items, values, total))
+    let items = rows(pool, &page).await?;
+    Ok((items, total))
 }
 
-pub async fn get(
-    db: &PgPool,
-    schema_id: i64,
-    id: i64,
-) -> sqlx::Result<Option<(ItemRow, Vec<ValueRow>)>> {
-    let item: Option<ItemRow> = sqlx::query_as(AssertSqlSafe(format!(
+pub async fn get(db: &PgPool, schema_id: i64, id: i64) -> sqlx::Result<Option<ItemRow>> {
+    sqlx::query_as(AssertSqlSafe(format!(
         "SELECT {ITEM_COLS} FROM items i \
          WHERE i.id = $1 AND i.schema_id = $2 AND i.deleted_at IS NULL"
     )))
     .bind(id)
     .bind(schema_id)
     .fetch_optional(db)
-    .await?;
-    let Some(item) = item else { return Ok(None) };
-    let values = values_of(db, &[item.id]).await?;
-    Ok(Some((item, values)))
+    .await
 }
 
 /// How many items match every condition (the duplicate check of a seed).
@@ -136,29 +114,8 @@ async fn is_duplicate(
     Ok(scalar(conn, &check).await? > 0)
 }
 
-async fn put_value(
-    conn: &mut PgConnection,
-    item_id: i64,
-    field_id: i64,
-    text: &str,
-) -> sqlx::Result<()> {
-    // A soft-deleted row (Go clears a value that way) keeps the unique index: revive it.
-    sqlx::query(
-        "INSERT INTO item_field_values (created_at, updated_at, item_id, field_id, value) \
-         VALUES (now(), now(), $1, $2, $3) \
-         ON CONFLICT (item_id, field_id) DO UPDATE \
-         SET value = EXCLUDED.value, updated_at = now(), deleted_at = NULL",
-    )
-    .bind(item_id)
-    .bind(field_id)
-    .bind(text)
-    .execute(conn)
-    .await?;
-    Ok(())
-}
-
-/// Inserts the item and its value rows; returns its id. `image_url` is never written here:
-/// it is set by the image endpoints only.
+/// Inserts the item; returns its id. `image_url` is never written here: it is set by the image
+/// endpoints only.
 pub async fn create(
     pool: &PgPool,
     schema: &Schema,
@@ -182,17 +139,12 @@ pub async fn create(
     .bind(version_id)
     .fetch_one(&mut *tx)
     .await?;
-    for f in &schema.fields {
-        if let Some(text) = fields.get(&f.key).and_then(rules::stored_text) {
-            put_value(&mut tx, id, f.id, &text).await?;
-        }
-    }
     tx.commit().await?;
     Ok(id)
 }
 
-/// Applies the provided fields (`null` clears one), then rebuilds `field_values` from the
-/// value rows like Go does. Only the owner may update.
+/// Merges the provided fields into `field_values` (`null` clears one). Only the owner may
+/// update.
 pub async fn update(
     pool: &PgPool,
     schema: &Schema,
@@ -217,36 +169,23 @@ pub async fn update(
     if is_duplicate(&mut tx, schema, Some(id), fields).await? {
         return Err(Error::Duplicate);
     }
-    for f in &schema.fields {
-        let Some(value) = fields.get(&f.key) else {
-            continue;
-        };
-        match rules::stored_text(value) {
-            Some(text) => put_value(&mut tx, id, f.id, &text).await?,
-            None => {
-                sqlx::query("DELETE FROM item_field_values WHERE item_id = $1 AND field_id = $2")
-                    .bind(id)
-                    .bind(f.id)
-                    .execute(&mut *tx)
-                    .await?;
-            }
-        }
-    }
-    let values = values_of(&mut *tx, &[id]).await?;
+    let (set, clear) = rules::split_update(schema, fields);
     sqlx::query(
-        "UPDATE items SET name = COALESCE($2, name), field_values = $3::jsonb, updated_at = now() \
+        "UPDATE items SET name = COALESCE($2, name), \
+         field_values = (field_values || $3::jsonb) - $4::text[], updated_at = now() \
          WHERE id = $1",
     )
     .bind(id)
     .bind(rules::name_of(fields))
-    .bind(rules::rebuild_field_values(&values, schema))
+    .bind(set.to_string())
+    .bind(clear)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
     Ok(())
 }
 
-/// Soft-deletes the item and its value rows (ratings stay, like Go). Owner or admin.
+/// Soft-deletes the item (ratings stay, like Go). Owner or admin.
 pub async fn delete(
     pool: &PgPool,
     schema_id: i64,
@@ -268,12 +207,6 @@ pub async fn delete(
         Some(owner) if !is_admin && owner != user_id => return Err(Error::Forbidden),
         Some(_) => {}
     }
-    sqlx::query(
-        "UPDATE item_field_values SET deleted_at = now() WHERE item_id = $1 AND deleted_at IS NULL",
-    )
-    .bind(id)
-    .execute(&mut *tx)
-    .await?;
     sqlx::query("UPDATE items SET deleted_at = now() WHERE id = $1")
         .bind(id)
         .execute(&mut *tx)

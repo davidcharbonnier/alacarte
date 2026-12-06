@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createAdmin } from '../src/auth';
-import { createSchema, insertItem, itemFields } from '../src/fixtures';
+import { createItem, createSchema, type Item, insertItem, itemFields } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 
 type SchemaField = {
@@ -429,6 +429,32 @@ describe('schema', () => {
     expect(after.body.version_hash).not.toBe(before);
     expect(after.body.version_hash).toBe(res.body.schema.version_hash);
     expect(after.body.fields.map((f) => f.key)).toEqual(['name', 'extra']);
+  });
+
+  test('PUT /admin/schemas/:type strips retired keys and re-types changed ones on the items', async () => {
+    const admin = await createAdmin();
+    const [nameField, brand, score] = itemFields.slice(0, 3);
+    const name = await createSchema(admin, {}, [nameField, brand, score]);
+    const item = await createItem(admin, name, { name: 'Brie', brand: 'Bel', score: 7.5 });
+    const put = (fields: unknown[]) =>
+      call('PUT', `/admin/schemas/${name}`, { token: admin.token, json: { fields } });
+    const read = async () =>
+      (await call<Item>('GET', `/api/items/${name}/${item.id}`, { token: admin.token })).body;
+
+    // brand retired, score number -> text
+    const asText = { key: 'score', label: 'Score', field_type: 'text' };
+    expect((await put([nameField, asText])).status).toBe(200);
+    const retyped = await read();
+    expect(retyped.field_values).toEqual({ name: 'Brie', score: '7.5' });
+    expect(retyped.score).toBe('7.5');
+    expect(retyped).not.toHaveProperty('brand');
+
+    // the key comes back empty; score text -> number
+    expect((await put([nameField, brand, score])).status).toBe(200);
+    const back = await read();
+    expect(back.field_values).toEqual({ name: 'Brie', score: 7.5 });
+    expect(back.score).toBe(7.5);
+    expect(back).not.toHaveProperty('brand');
   });
 
   test('PUT /admin/schemas/:type validates field types and the schema name', async () => {
