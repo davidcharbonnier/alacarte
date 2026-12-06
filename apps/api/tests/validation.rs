@@ -1,5 +1,5 @@
-//! The validation engine against `tests/fixtures/validation.json`, shared with the Go API
-//! (`legacy/api-go/services/validation_fixtures_test.go`): both must give the same errors.
+//! The validation engine against `tests/fixtures/validation.json`, shared with the TS port
+//! (`packages/domain/src/engine.test.ts`): both must give the same errors.
 
 use api::schemas::{
     engine::{ValidationError, validate_create, validate_update},

@@ -1,4 +1,4 @@
-//! CORS like the Go API (`setupCORS` in `legacy/api-go/main.go`): `ALLOWED_ORIGINS` is a
+//! CORS like the Go API (`setupCORS` in `api-v3.0.0:apps/api/main.go`): `ALLOWED_ORIGINS` is a
 //! comma-separated list of origins, each a `path.Match` pattern (`*` and `?` never match `/`).
 
 use std::sync::Arc;

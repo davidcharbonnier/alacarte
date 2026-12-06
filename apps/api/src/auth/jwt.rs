@@ -1,5 +1,5 @@
 //! Go-compatible session JWT: HS256 over `JWT_SECRET_KEY`, 24 h expiry, issuer `alacarte-api`
-//! (`legacy/api-go/utils/jwt.go`). Pure: the clock is a parameter, no I/O.
+//! (`api-v3.0.0:apps/api/utils/jwt.go`). Pure: the clock is a parameter, no I/O.
 
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
@@ -89,8 +89,8 @@ mod tests {
         assert_eq!(verify(SECRET, &rust, GO_IAT + 60).unwrap().user_id, 42);
     }
 
-    // The exact token Go's `ValidateJWT` must accept: `legacy/api-go/utils/jwt_test.go`
-    // holds the same string (exp 4102444800 = 2100-01-01).
+    // The exact token Go's `ValidateJWT` must accept: `4cc141d5:legacy/api-go/utils/jwt_test.go`
+    // (the last commit with the Go tree) held the same string (exp 4102444800 = 2100-01-01).
     #[test]
     fn rust_fixture_for_go_is_current() {
         let t = issue(

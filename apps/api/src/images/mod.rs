@@ -1,5 +1,5 @@
 //! Item images: `POST|DELETE /api/items/:type/:id/image`. Same routes, limits, messages and
-//! URLs as the Go API (`legacy/api-go/controllers/imageController.go`). `rules.rs` and
+//! URLs as the Go API (`api-v3.0.0:apps/api/controllers/imageController.go`). `rules.rs` and
 //! `process.rs` are pure, `db.rs` is the SQL, `storage.rs` the S3 adapter.
 
 pub mod db;
