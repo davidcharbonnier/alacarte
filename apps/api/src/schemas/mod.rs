@@ -478,6 +478,15 @@ pub async fn update(
                     BAD_REQUEST,
                     format!("Failed to create field: {}", field.key),
                 ))?;
+                let retyped = current
+                    .fields
+                    .iter()
+                    .any(|f| f.key == field.key && f.field_type != field.field_type);
+                if retyped {
+                    db::retype_values(&mut tx, id, &field.key, &field.field_type)
+                        .await
+                        .map_err(ApiError::internal("Failed to retype item values"))?;
+                }
             }
             let keep: Vec<String> = fields.into_iter().map(|f| f.key).collect();
             db::retire_fields_except(&mut tx, id, &keep)

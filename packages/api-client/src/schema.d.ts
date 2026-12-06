@@ -674,12 +674,12 @@ export interface components {
         };
         /**
          * @description An item as the Go API serializes it. Beside the fixed keys, every field with a value is a
-         *     top-level key (`brand`, `score`...); `field_values` is the stored JSON copy.
+         *     top-level key (`brand`, `score`...); `field_values` is the stored JSON.
          */
         ItemOut: {
             /** Format: date-time */
             created_at: string;
-            /** @description The values as written, absent when the column is empty. */
+            /** @description The stored values by key. Always sent; kept optional in the spec so clients do not change. */
             field_values?: {
                 [key: string]: unknown;
             };

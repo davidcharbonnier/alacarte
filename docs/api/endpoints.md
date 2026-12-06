@@ -426,7 +426,7 @@ GET /api/items/:type?page=1&per_page=20&sort=name&search=query&filter[field_key]
 | `per_page` | integer | 20 | Items per page (max 100) |
 | `sort` | string | - | Sort field (prefix with `-` for descending) |
 | `search` | string | - | Search across all fields |
-| `filter[field_key]` | string | - | Filter by EAV field value |
+| `filter[field_key]` | string | - | Filter by field value (stored text, exact match) |
 | `filter[has_image]` | boolean | - | Filter items with/without images |
 
 **Response:**
@@ -482,7 +482,7 @@ Content-Type: application/json
 **Notes:**
 - `name` is stored as a first-class column (fast queries)
 - Field values are validated against the schema's validation rules
-- Dual-write: JSON column (fast reads) + EAV rows (filterable)
+- Values live in one JSON column (`field_values`); filters and field sorts compare its text
 - Uniqueness is enforced based on schema's `unique_fields` configuration
 
 **Validation Error Response (400):** — `errors` is an array of structured validation errors:
@@ -813,7 +813,7 @@ Validation failures return `error: "validation_failed"` with a structured `error
 | `per_page` | integer | `20` | Items per page (default: 20, max: 100) |
 | `sort` | string | `name` or `-created_at` | Sort field. Prefix with `-` for descending |
 | `search` | string | `mountain` | Full-text search across all fields |
-| `filter[field_key]` | string | `filter[origin]=Quebec` | Filter by EAV field value |
+| `filter[field_key]` | string | `filter[origin]=Quebec` | Filter by field value (stored text, exact match) |
 | `filter[has_image]` | boolean | `true` | Filter items with images only |
 | `rated` | boolean | `true` | "My List" — only items the current user has rated. The user is always derived from the JWT token; a client-provided user ID is never trusted |
 

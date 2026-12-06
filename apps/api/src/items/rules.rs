@@ -29,23 +29,15 @@ pub struct ItemRow {
     pub id: i64,
     pub name: String,
     pub image_url: Option<String>,
-    /// The `field_values` jsonb column as text.
-    pub field_values: Option<String>,
+    /// The `field_values` jsonb column as text (always a JSON object).
+    pub field_values: String,
     pub user_id: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-/// An `item_field_values` row (the per-field copy of a value, which filters and sorts use).
-#[derive(FromRow)]
-pub struct ValueRow {
-    pub item_id: i64,
-    pub field_id: i64,
-    pub value: Option<String>,
-}
-
 /// An item as the Go API serializes it. Beside the fixed keys, every field with a value is a
-/// top-level key (`brand`, `score`...); `field_values` is the stored JSON copy.
+/// top-level key (`brand`, `score`...); `field_values` is the stored JSON.
 #[derive(Serialize, ToSchema)]
 pub struct ItemOut {
     pub id: i64,
@@ -55,10 +47,9 @@ pub struct ItemOut {
     pub user_id: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
-    /// The values as written, absent when the column is empty.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[schema(value_type = Option<HashMap<String, Value>>, nullable = false)]
-    pub field_values: Option<Value>,
+    /// The stored values by key. Always sent; kept optional in the spec so clients do not change.
+    #[schema(value_type = HashMap<String, Value>, required = false)]
+    pub field_values: Map<String, Value>,
     /// One key per field that has a value, typed by the field (`number`, `checkbox`: text
     /// otherwise). A key above wins over a field of the same name.
     #[serde(flatten)]
@@ -88,7 +79,7 @@ const FIXED_KEYS: [&str; 8] = [
 
 /// A stored value text as the field's type (Go `buildItemMap`): numbers and checkboxes are
 /// converted, everything else stays text.
-fn typed(field_type: &str, text: &str) -> Value {
+pub fn typed(field_type: &str, text: &str) -> Value {
     match field_type {
         "number" => parse_float(text)
             .filter(|n| n.is_finite())
@@ -98,26 +89,20 @@ fn typed(field_type: &str, text: &str) -> Value {
     }
 }
 
-/// The item of a response. `values` are its `item_field_values` rows, in id order.
-pub fn item_out(row: ItemRow, schema: &Schema, values: &[ValueRow]) -> ItemOut {
-    let mut fields = BTreeMap::new();
-    for v in values.iter().filter(|v| v.item_id == row.id) {
-        let Some(text) = &v.value else { continue };
-        let Some(f) = schema.fields.iter().find(|f| f.id == v.field_id) else {
-            continue;
-        };
-        if !FIXED_KEYS.contains(&f.key.as_str()) {
-            fields
-                .entry(f.key.clone())
-                .or_insert_with(|| typed(&f.field_type, text));
-        }
-    }
-    // Go unmarshals into a map: an object or `null` is kept, anything else is dropped.
-    let field_values = row
-        .field_values
-        .filter(|s| !s.is_empty())
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-        .filter(|v| v.is_object() || v.is_null());
+/// The item of a response: `fields` holds the stored values of the schema's live fields,
+/// typed by the field.
+pub fn item_out(row: ItemRow, schema: &Schema) -> ItemOut {
+    let field_values: Map<String, Value> =
+        serde_json::from_str(&row.field_values).unwrap_or_default();
+    let fields = schema
+        .fields
+        .iter()
+        .filter(|f| !FIXED_KEYS.contains(&f.key.as_str()))
+        .filter_map(|f| {
+            let text = stored_text(field_values.get(&f.key)?)?;
+            Some((f.key.clone(), typed(&f.field_type, &text)))
+        })
+        .collect();
     ItemOut {
         id: row.id,
         name: row.name,
@@ -129,19 +114,6 @@ pub fn item_out(row: ItemRow, schema: &Schema, values: &[ValueRow]) -> ItemOut {
         field_values,
         fields,
     }
-}
-
-/// The `field_values` column rebuilt from every value row (Go `BuildFieldValuesJSON`), after
-/// an update.
-pub fn rebuild_field_values(values: &[ValueRow], schema: &Schema) -> String {
-    let mut out = Map::new();
-    for v in values {
-        if let (Some(text), Some(f)) = (&v.value, schema.fields.iter().find(|f| f.id == v.field_id))
-        {
-            out.insert(f.key.clone(), typed(&f.field_type, text));
-        }
-    }
-    Value::Object(out).to_string()
 }
 
 pub fn total_pages(total: i64, per_page: i64) -> i64 {
@@ -176,13 +148,13 @@ fn parse_sort(sort: Option<&str>, schema: &Schema) -> Sort {
             .fields
             .iter()
             .find(|f| f.key == key)
-            .map_or_else(Sort::default, |f| Sort::Field(f.id, desc)),
+            .map_or_else(Sort::default, |f| Sort::Field(f.key.clone(), desc)),
     }
 }
 
 /// `filter[key]=value`: the first value of each key, empty ones ignored, keys that are not
 /// fields of the schema ignored.
-fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<(i64, String)> {
+fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<(String, String)> {
     let mut seen = Vec::new();
     let mut filters = Vec::new();
     for (k, v) in params {
@@ -194,7 +166,7 @@ fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<(i64, Stri
         }
         seen.push(key);
         if let (false, Some(f)) = (v.is_empty(), schema.fields.iter().find(|f| f.key == key)) {
-            filters.push((f.id, v.clone()));
+            filters.push((f.key.clone(), v.clone()));
         }
     }
     filters
@@ -250,7 +222,7 @@ pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
     Some(fields)
 }
 
-/// The text a value is stored as in `item_field_values` (Go `%v`); `null` stores nothing.
+/// The text of a stored value (Go `%v`); `null` is no value.
 pub fn stored_text(v: &Value) -> Option<String> {
     (!v.is_null()).then(|| go_value(v))
 }
@@ -258,6 +230,28 @@ pub fn stored_text(v: &Value) -> Option<String> {
 /// The `items.name` column: the `name` value when it is a string (Go reads nothing else).
 pub fn name_of(fields: &Map<String, Value>) -> Option<&str> {
     fields.get("name").and_then(Value::as_str)
+}
+
+/// An update body as the two halves of the SQL merge: the values to set, typed by their field
+/// (so `"9"` for a number field is stored as `9`, like the value rows always read), and the
+/// keys sent as `null` to clear.
+pub fn split_update(schema: &Schema, fields: &Map<String, Value>) -> (Value, Vec<String>) {
+    let (clear, set): (Vec<_>, Vec<_>) = fields.iter().partition(|(_, v)| v.is_null());
+    let set = set
+        .into_iter()
+        .map(|(k, v)| {
+            let typed = schema
+                .fields
+                .iter()
+                .find(|f| &f.key == k)
+                .map(|f| typed(&f.field_type, &go_value(v)));
+            (k.clone(), typed.unwrap_or_else(|| v.clone()))
+        })
+        .collect();
+    (
+        Value::Object(set),
+        clear.into_iter().map(|(k, _)| k.clone()).collect(),
+    )
 }
 
 /// What makes the item a duplicate: its unique fields, only when it has all of them. No
@@ -271,11 +265,10 @@ pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
         let Some(value) = fields.get(key).filter(|v| !v.is_null()) else {
             return Vec::new();
         };
-        let text = go_value(value);
         if key == "name" {
-            conds.push(Cond::Name(text));
-        } else if let Some(f) = schema.fields.iter().find(|f| &f.key == key) {
-            conds.push(Cond::Field(f.id, text));
+            conds.push(Cond::Name(go_value(value)));
+        } else if schema.fields.iter().any(|f| &f.key == key) {
+            conds.push(Cond::Json(key.clone(), value.to_string()));
         }
     }
     conds
@@ -330,9 +323,10 @@ pub fn seed_conds(schema: &Schema, item: &Map<String, Value>) -> Vec<Cond> {
         .iter()
         .flatten()
         .filter_map(|key| {
-            let text = go_value(item.get(key)?);
-            let f = schema.fields.iter().find(|f| &f.key == key)?;
-            (!text.is_empty()).then_some(Cond::Field(f.id, text))
+            let value = item.get(key)?;
+            let known = schema.fields.iter().any(|f| &f.key == key);
+            (known && !go_value(value).is_empty())
+                .then(|| Cond::Json(key.clone(), value.to_string()))
         })
         .collect()
 }
@@ -497,8 +491,14 @@ mod tests {
         let s = schema("");
         assert_eq!(parse_sort(None, &s), Sort::Name(false));
         assert_eq!(parse_sort(Some("-created_at"), &s), Sort::CreatedAt(true));
-        assert_eq!(parse_sort(Some("score"), &s), Sort::Field(12, false));
-        assert_eq!(parse_sort(Some("-score"), &s), Sort::Field(12, true));
+        assert_eq!(
+            parse_sort(Some("score"), &s),
+            Sort::Field("score".into(), false)
+        );
+        assert_eq!(
+            parse_sort(Some("-score"), &s),
+            Sort::Field("score".into(), true)
+        );
         // not a field: the default, whatever the direction
         assert_eq!(parse_sort(Some("-bogus"), &s), Sort::Name(false));
         assert_eq!(
@@ -522,7 +522,7 @@ mod tests {
             &s,
             1,
         );
-        assert_eq!(p.filters, [(11, "Bel".to_string())]);
+        assert_eq!(p.filters, [("brand".to_string(), "Bel".to_string())]);
         assert_eq!(p.has_image, Some(true));
         let p = list_params(
             &q(&[
@@ -567,50 +567,44 @@ mod tests {
         let s = schema(r#"["name","brand"]"#);
         assert_eq!(
             unique_conds(&s, &map(json!({"name": "Brie", "brand": 4.5}))),
-            [Cond::Name("Brie".into()), Cond::Field(11, "4.5".into())]
+            [
+                Cond::Name("Brie".into()),
+                Cond::Json("brand".into(), "4.5".into())
+            ]
         );
         assert!(unique_conds(&s, &map(json!({"name": "Brie"}))).is_empty());
         assert!(unique_conds(&s, &map(json!({"name": "Brie", "brand": null}))).is_empty());
         assert!(unique_conds(&schema(""), &map(json!({"name": "Brie"}))).is_empty());
     }
 
-    #[test]
-    fn item_json_reads_values_by_field_type() {
-        let s = schema("");
-        let row = ItemRow {
+    fn row(field_values: &str) -> ItemRow {
+        ItemRow {
             id: 1,
             name: "Brie".into(),
             image_url: None,
-            field_values: Some(r#"{"name": "Brie"}"#.into()),
+            field_values: field_values.into(),
             user_id: 2,
             created_at: DateTime::default(),
             updated_at: DateTime::default(),
-        };
-        let values = |rows: &[(i64, Option<&str>)]| -> Vec<ValueRow> {
-            rows.iter()
-                .map(|(field_id, v)| ValueRow {
-                    item_id: 1,
-                    field_id: *field_id,
-                    value: v.map(Into::into),
-                })
-                .collect()
-        };
-        let rows = values(&[
-            (10, Some("Brie")),
-            (11, None),
-            (12, Some("9")),
-            (13, Some("1")),
-        ]);
-        let out = serde_json::to_value(item_out(row, &s, &rows)).unwrap();
+        }
+    }
+
+    #[test]
+    fn item_json_reads_values_by_field_type() {
+        let s = schema("");
+        // `score` and `organic` are stored as text (an old row): reads type them by the field.
+        let stored = r#"{"name": "Brie", "brand": null, "score": "9", "organic": "1", "gone": 1}"#;
+        let out = serde_json::to_value(item_out(row(stored), &s)).unwrap();
         assert_eq!(out["score"], json!(9));
         assert!(out["score"].is_i64(), "whole numbers serialize as integers");
         assert_eq!(out["organic"], json!(true));
+        assert_eq!(out["name"], json!("Brie"));
         assert_eq!(out["image_url"], Value::Null);
-        assert_eq!(out["field_values"], json!({"name": "Brie"}));
-        assert!(out.get("brand").is_none());
-        assert_eq!(
-            rebuild_field_values(&rows, &s),
-            r#"{"name":"Brie","organic":true,"score":9}"#
+        assert_eq!(out["field_values"]["gone"], json!(1));
+        assert!(out.get("brand").is_none(), "a null value is no value");
+        assert!(
+            out.get("gone").is_none(),
+            "a key outside the live schema is not a field"
         );
     }
 
@@ -618,23 +612,22 @@ mod tests {
     fn a_field_never_overwrites_a_fixed_key() {
         let mut s = schema("");
         s.fields.push(field(14, "user_id", "text"));
-        let row = ItemRow {
-            id: 1,
-            name: String::new(),
-            image_url: None,
-            field_values: None,
-            user_id: 2,
-            created_at: DateTime::default(),
-            updated_at: DateTime::default(),
-        };
-        let rows = [ValueRow {
-            item_id: 1,
-            field_id: 14,
-            value: Some("spoof".into()),
-        }];
-        let out = serde_json::to_value(item_out(row, &s, &rows)).unwrap();
+        let out = serde_json::to_value(item_out(row(r#"{"user_id": "spoof"}"#), &s)).unwrap();
         assert_eq!(out["user_id"], json!(2));
-        assert!(out.get("field_values").is_none());
+        assert_eq!(out["field_values"], json!({"user_id": "spoof"}));
+    }
+
+    #[test]
+    fn an_update_splits_into_values_to_set_and_keys_to_clear() {
+        let s = schema("");
+        let (set, clear) = split_update(
+            &s,
+            &map(json!({"brand": "Bel", "score": null, "organic": "1", "name": "B"})),
+        );
+        assert_eq!(set, json!({"brand": "Bel", "organic": true, "name": "B"}));
+        assert_eq!(clear, ["score"]);
+        let (set, _) = split_update(&s, &map(json!({"score": "9"})));
+        assert_eq!(set, json!({"score": 9}));
     }
 
     #[test]
@@ -669,7 +662,7 @@ mod tests {
         let s = schema(r#"["name","brand"]"#);
         assert_eq!(
             seed_conds(&s, &map(json!({"name": "A", "brand": "", "x": 1}))),
-            [Cond::Field(10, "A".into())]
+            [Cond::Json("name".into(), "\"A\"".into())]
         );
         assert!(seed_conds(&s, &map(json!({"x": 1}))).is_empty());
     }

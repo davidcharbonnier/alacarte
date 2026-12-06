@@ -17,13 +17,45 @@ The Go source was deleted from `master` in plan PR 4.2 ([#76](https://github.com
 |---|---|---|
 | `0001_baseline.sql` | Never run in prod. You record it as applied once (below) | Go ignores `_sqlx_migrations` |
 | `0002_ratings_unique_live.sql` | Runs at the first Rust start. Replaces `idx_ratings_user_item` (unique on `user_id, item_id`) by a partial unique index `WHERE deleted_at IS NULL`, same name | Safe. Go's AutoMigrate finds the index by name and skips it |
+| `0003_field_values_only.sql` | Rebuilds `items.field_values` from the value rows, drops `item_field_values`, `json` to `jsonb` | **Not safe.** Go and Rust 4.0.x read `item_field_values`: only a Neon restore rolls back (see [Before deploying the json release](#before-deploying-the-json-release-migration-0003)) |
 
-Rollback to Go after `0002` is safe. No column or table changes, and the data Rust writes is read by Go (`item_field_values` rows, `rating_viewers`, `deleted_at`, image keys and URLs: pinned by the contract suite, which ran against both images until the Go target was removed in PR 4.2). What differs after a rollback:
+Rollback to Go after `0002` (before `0003`) is safe. No column or table changes, and the data Rust writes is read by Go (`item_field_values` rows, `rating_viewers`, `deleted_at`, image keys and URLs: pinned by the contract suite, which ran against both images until the Go target was removed in PR 4.2). What differs after a rollback:
 
 - Go does not know the partial index: a rating deleted and re-created while Rust ran stays valid (a soft-deleted row and a live row for the same item). Go reads only live rows.
 - Never set `RUN_CLEANUP_MIGRATION=true` on Go after `0002`: it drops the index and AutoMigrate cannot rebuild a full unique one once an item was re-rated.
 - Do not drop `_sqlx_migrations` or index `idx_ratings_user_item` to "clean up". Going forward to Rust again needs nothing: the rows are still recorded.
 - Data Rust refuses or fixes differs from Go in listed edge cases (e.g. clearing a field deletes its value row instead of soft-deleting it): [rust-api.md](/docs/api/rust-api.md), [apps/api/AGENTS.md](/apps/api/AGENTS.md).
+
+## Before deploying the json release (migration `0003`)
+
+`0003_field_values_only.sql` runs at the first start of the release that carries it and cannot be undone: it rewrites `items.field_values` and drops `item_field_values`, which every earlier image reads. Rolling back the Cloud Run revision after it breaks item reads and filters, so the rollback is the database.
+
+1. **Drift count (read-only), on a Neon branch of prod, before the deploy.** The migration trusts `item_field_values` over `field_values` (reads trusted it). This counts live items where the two differ for the live fields of the item's schema, compared as text (a number stored as `7.0` in `field_values` and `7` in the value row shows as drift: harmless, the migration rewrites it as `7`):
+
+   ```sql
+   SELECT count(*) AS items, count(*) FILTER (WHERE eav <> fv) AS drifted
+   FROM (
+     SELECT
+       COALESCE((SELECT jsonb_object_agg(f.key, v.value)
+                 FROM item_field_values v
+                 JOIN item_type_fields f
+                   ON f.id = v.field_id AND f.schema_id = i.schema_id AND f.deleted_at IS NULL
+                 WHERE v.item_id = i.id AND v.deleted_at IS NULL AND v.value IS NOT NULL),
+                '{}'::jsonb) AS eav,
+       COALESCE((SELECT jsonb_object_agg(e.key, e.value)
+                 FROM jsonb_each_text(CASE WHEN jsonb_typeof(i.field_values) = 'object'
+                                           THEN i.field_values ELSE '{}'::jsonb END) e
+                 WHERE e.value IS NOT NULL
+                   AND e.key IN (SELECT key FROM item_type_fields
+                                 WHERE schema_id = i.schema_id AND deleted_at IS NULL)),
+                '{}'::jsonb) AS fv
+     FROM items i WHERE i.deleted_at IS NULL
+   ) d;
+   ```
+
+   `drifted = 0` means no value the API shows today changes. The migration still drops keys that are not live fields and types number and checkbox values (`"9"` becomes `9`, `"1"` becomes `true`). Otherwise look at a few rows (`eav` is what the API shows today and what the migration keeps) before going on.
+2. **Create a Neon branch from the production branch right before the prod deploy** (for example `pre-json-1`) and keep it until the release is verified.
+3. Rollback, in this order: first send all traffic to the previous revision (revision pin, or the `Deploy API` workflow with the previous version), because a new-image instance that starts after the restore would run `0003` again. Then restore the production branch from `pre-json-1` in Neon. Then check that `SELECT version FROM _sqlx_migrations` does not list 3 (if it does, the old image cannot start). Everything written after the branch was created is lost: prefer fixing forward.
 
 ## Before the first Rust start (staging, then prod)
 

@@ -8,6 +8,8 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use sqlx::{AssertSqlSafe, FromRow, PgConnection, PgExecutor, PgPool};
 
+use crate::items::rules::typed;
+
 use super::{
     registry::{Field, Schema, Version},
     rules::{Changes, NewField},
@@ -210,7 +212,7 @@ pub async fn insert_field(
     sqlx::query(
         "INSERT INTO item_type_fields (created_at, updated_at, schema_id, key, label, field_type, \
          required, \"order\", \"group\", validation, display, options) \
-         VALUES (now(), now(), $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::json, $10::json)",
+         VALUES (now(), now(), $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb)",
     )
     .bind(schema_id)
     .bind(&f.key)
@@ -236,7 +238,7 @@ pub async fn upsert_field(
 ) -> sqlx::Result<()> {
     let updated = sqlx::query(
         "UPDATE item_type_fields SET label = $3, field_type = $4, required = $5, \"order\" = $6, \
-         \"group\" = $7, validation = $8::jsonb, display = $9::json, options = $10::json, \
+         \"group\" = $7, validation = $8::jsonb, display = $9::jsonb, options = $10::jsonb, \
          updated_at = now() \
          WHERE id = (SELECT id FROM item_type_fields \
                      WHERE schema_id = $1 AND key = $2 AND deleted_at IS NULL ORDER BY id LIMIT 1)",
@@ -259,20 +261,59 @@ pub async fn upsert_field(
     Ok(())
 }
 
-/// Soft-deletes the live fields whose key is not in `keep` (all of them for an empty list).
+/// Soft-deletes the live fields whose key is not in `keep` (all of them for an empty list) and
+/// strips their keys from every item of the schema, so a field added again starts empty.
 pub async fn retire_fields_except(
     conn: &mut PgConnection,
     schema_id: i64,
     keep: &[String],
 ) -> sqlx::Result<()> {
-    sqlx::query(
+    let retired: Vec<String> = sqlx::query_scalar(
         "UPDATE item_type_fields SET deleted_at = now() \
-         WHERE schema_id = $1 AND deleted_at IS NULL AND NOT (key = ANY($2))",
+         WHERE schema_id = $1 AND deleted_at IS NULL AND NOT (key = ANY($2)) RETURNING key",
     )
     .bind(schema_id)
     .bind(keep)
-    .execute(conn)
+    .fetch_all(&mut *conn)
     .await?;
+    if retired.is_empty() {
+        return Ok(());
+    }
+    sqlx::query("UPDATE items SET field_values = field_values - $2::text[] WHERE schema_id = $1")
+        .bind(schema_id)
+        .bind(retired)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Re-types the stored value of `key` on every item of the schema after its field type
+/// changed. A value that does not convert stays a string.
+pub async fn retype_values(
+    conn: &mut PgConnection,
+    schema_id: i64,
+    key: &str,
+    field_type: &str,
+) -> sqlx::Result<()> {
+    let rows: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT id, field_values->>$2 FROM items \
+         WHERE schema_id = $1 AND field_values->>$2 IS NOT NULL",
+    )
+    .bind(schema_id)
+    .bind(key)
+    .fetch_all(&mut *conn)
+    .await?;
+    for (id, text) in rows {
+        sqlx::query(
+            "UPDATE items SET field_values = jsonb_set(field_values, ARRAY[$2], $3::jsonb) \
+             WHERE id = $1",
+        )
+        .bind(id)
+        .bind(key)
+        .bind(typed(field_type, &text).to_string())
+        .execute(&mut *conn)
+        .await?;
+    }
     Ok(())
 }
 
@@ -303,7 +344,7 @@ pub async fn insert_version(
 ) -> sqlx::Result<()> {
     sqlx::query(
         "INSERT INTO schema_versions (created_at, updated_at, schema_id, version, fields, is_active) \
-         VALUES (now(), now(), $1, $2, $3::json, true)",
+         VALUES (now(), now(), $1, $2, $3::jsonb, true)",
     )
     .bind(schema_id)
     .bind(version)
