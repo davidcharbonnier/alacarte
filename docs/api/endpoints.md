@@ -482,7 +482,7 @@ Content-Type: application/json
 **Notes:**
 - `name` is stored as a first-class column (fast queries)
 - Field values are validated against the schema's validation rules
-- Values live in one JSON column (`field_values`); filters and field sorts compare its text
+- Values live in one `jsonb` column (`field_values`), typed by their field; filters and the duplicate check use containment, field sorts the jsonb value
 - Uniqueness is enforced based on schema's `unique_fields` configuration
 
 **Validation Error Response (400):** — `errors` is an array of structured validation errors:

@@ -250,12 +250,11 @@ pub fn split_update(schema: &Schema, fields: &Map<String, Value>) -> (Value, Vec
     let set = set
         .into_iter()
         .map(|(k, v)| {
-            let typed = schema
-                .fields
-                .iter()
-                .find(|f| &f.key == k)
-                .map(|f| typed(&f.field_type, &go_value(v)));
-            (k.clone(), typed.unwrap_or_else(|| v.clone()))
+            let f = schema.fields.iter().find(|f| &f.key == k);
+            (
+                k.clone(),
+                f.map_or_else(|| v.clone(), |f| typed_value(f, v)),
+            )
         })
         .collect();
     (
@@ -264,10 +263,10 @@ pub fn split_update(schema: &Schema, fields: &Map<String, Value>) -> (Value, Vec
     )
 }
 
-/// The JSON text of a body value as the field stores it (`typed()`), so a duplicate check
-/// compares like with like.
-fn typed_json(f: &Field, v: &Value) -> String {
-    typed(&f.field_type, &go_value(v)).to_string()
+/// A body value as the field stores it. The write and the duplicate check both use it, so the
+/// check compares like with like.
+fn typed_value(f: &Field, v: &Value) -> Value {
+    typed(&f.field_type, &go_value(v))
 }
 
 /// What makes the item a duplicate: its unique fields, only when it has all of them. No
@@ -284,7 +283,7 @@ pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
         if key == "name" {
             conds.push(Cond::Name(go_value(value)));
         } else if let Some(f) = schema.fields.iter().find(|f| &f.key == key) {
-            conds.push(Cond::Json(key.clone(), typed_json(f, value)));
+            conds.push(Cond::Json(key.clone(), typed_value(f, value).to_string()));
         }
     }
     conds
@@ -341,7 +340,8 @@ pub fn seed_conds(schema: &Schema, item: &Map<String, Value>) -> Vec<Cond> {
         .filter_map(|key| {
             let value = item.get(key)?;
             let f = schema.fields.iter().find(|f| &f.key == key)?;
-            (!go_value(value).is_empty()).then(|| Cond::Json(key.clone(), typed_json(f, value)))
+            (!go_value(value).is_empty())
+                .then(|| Cond::Json(key.clone(), typed_value(f, value).to_string()))
         })
         .collect()
 }
