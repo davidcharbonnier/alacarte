@@ -62,7 +62,7 @@ Root: `Cargo.toml` (workspace, members `["apps/api"]`), `pnpm-workspace.yaml`, `
 
 - Every PR updates its docs and the owning `AGENTS.md` (DOX).
 - Keep the Rust validation engine and SQL query building pure (no I/O, no sqlx types in signatures). Only the handler/DB edge changes if the API ever targets Cloudflare Workers. No abstraction layer beyond that.
-- A client feature PR (phases 6.2, 7.x, 8.x) depends on the phase 3 PR that adds its endpoints to the spec.
+- A client feature PR (phases 6.2, 7.2, 8.2) depends on the phase 3 PR that adds its endpoints to the spec.
 
 ## Phases and PRs
 
@@ -131,27 +131,27 @@ Each PR adds Rust endpoints, their spec, and contract tests passing on both Go a
 |---|---|---|
 | 7.0 | [Flutter feature inventory](flutter-feature-inventory.md) as acceptance checklist (screens, offline, sharing, filters, i18n, image upload) | — |
 | 7.1 | Skeleton: Expo Router, i18n, Query + MMKV, secure-store, Google sign-in, Gradle APK in CI with Flutter app ID + keystore | 3.1, 5.2, 1.4 |
-| 7.x | Feature PRs ticking the checklist | Matching phase 3 PR, 5.3 |
-| 7.n | First `mobile-v*` release, installs over Flutter | Checklist complete |
+| 7.2 | Feature PRs ticking the checklist | Matching phase 3 PR, 5.3 |
+| 7.3 | First `mobile-v*` release, installs over Flutter | Checklist complete |
 
 ### Phase 8 — Web
 
 | PR | Scope | Depends on |
 |---|---|---|
 | 8.1 | Skeleton: Vite, TanStack Router, `packages/ui`, auth, Pages deploy | 3.1, 5.1, 5.2 |
-| 8.x | Feature PRs against the same checklist | Matching phase 3 PR, 5.3 |
+| 8.2 | Feature PRs against the same checklist | Matching phase 3 PR, 5.3 |
 
 ### Phase 9 — Cleanup
 
 | PR | Scope | Depends on |
 |---|---|---|
-| 9.1 | Delete `legacy/client-flutter`, final docs/DOX pass | 7.n |
+| 9.1 | Delete `legacy/client-flutter`, final docs/DOX pass | 7.3 |
 
 ### Parallel tracks
 
 - Critical path: 0 → 1 → 2 → 3 → 4.
 - After phase 0: 5.1, 5.2, 6.1, 7.0.
-- During phase 3: each finished domain unblocks matching 6.2 / 7.x / 8.x work.
+- During phase 3: each finished domain unblocks matching 6.2 / 7.2 / 8.2 work.
 
 ## Out of Scope (later)
 

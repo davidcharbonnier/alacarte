@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Browser app for end users, replacing the unsupported Flutter web build. Route table, session gates, avatar menu, Google sign-in, profile setup, home hub, settings, i18n, API client wiring; screens other than sign-in, profile setup, the home hub, the item list (All and My list tabs, search and filters), item detail, the item create/edit form, rating create/edit/delete, share, settings and privacy are stubs. Feature screens come in 8.x PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
+Browser app for end users, replacing the unsupported Flutter web build. Route table, session gates, avatar menu, Google sign-in, profile setup, home hub, settings, i18n, API client wiring; screens other than sign-in, profile setup, the home hub, the item list (All and My list tabs, search and filters), item detail, the item create/edit form, rating create/edit/delete, share, settings and privacy are stubs. Feature screens come in 8.2 PRs ticking [`docs/architecture/flutter-feature-inventory.md`](../../docs/architecture/flutter-feature-inventory.md).
 
 ## Ownership
 

@@ -1,6 +1,6 @@
 # Mobile (Expo) Documentation
 
-`apps/mobile` is the Expo (Android) app that replaced the Flutter client (deleted; its last release is `client-v2.2.1`, and that GitHub Release and its APK must stay: `build-mobile` downloads it to verify the signing certificate). The skeleton (7.1), UI primitives (7.0.x) and the navigation shell (7.x.1, #122) are in; features follow in 7.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md). The first release (7.n, `mobile-v3.0.0`) is described in [First release](#first-release).
+`apps/mobile` is the Expo (Android) app that replaced the Flutter client (deleted; its last release is `client-v2.2.1`, and that GitHub Release and its APK must stay: `build-mobile` downloads it to verify the signing certificate). The skeleton (7.1), UI primitives (7.2.0) and the navigation shell (7.2.1, #122) are in; features follow in 7.2 against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md). The first release (7.3, `mobile-v3.0.0`) is described in [First release](#first-release).
 
 ## Stack
 
@@ -85,13 +85,13 @@ Routes follow the NAV-01 table of the inventory (`src/app/`):
 | `index.tsx` | `/` | redirects to `/initialization` |
 | `initialization.tsx` | `/initialization` | startup spinner (`restoringSession`), then routes by session |
 | `auth.tsx` | `/auth` | sign-in (icon, title, tagline, Google button with the Google mark, privacy note, error banner) |
-| `setup.tsx` | `/setup` | display-name setup (7.x.3, #124): prefilled name, debounced availability check (`src/lib/availability.ts`), discoverable switch, privacy cards; no header |
+| `setup.tsx` | `/setup` | display-name setup (7.2.3, #124): prefilled name, debounced availability check (`src/lib/availability.ts`), discoverable switch, privacy cards; no header |
 | `home.tsx` | `/home` | item type hub: active schema cards with counts, loading/error/empty states, pull-to-refresh; header + avatar menu |
-| `items/[itemType]/index.tsx` | `/items/:itemType` | item list, All and My list tabs (7.x.5 #126, 7.x.6 #127, section below); avatar header with back arrow and type switcher |
+| `items/[itemType]/index.tsx` | `/items/:itemType` | item list, All and My list tabs (7.2.5 #126, 7.2.6 #127, section below); avatar header with back arrow and type switcher |
 | `items/[itemType]/create.tsx`, `edit/[itemId].tsx`, `[itemId].tsx` | `/items/:itemType[/create \| /edit/:itemId \| /:itemId]` | create and edit are the schema-driven form (no header), detail has the avatar header; a non-numeric id shows the not-found screen |
-| `rating/create/[itemType]/[itemId].tsx`, `rating/edit/[ratingId].tsx` | `/rating/…` | rate an item, edit a rating (7.x.11 #132, section Rating below); no header |
+| `rating/create/[itemType]/[itemId].tsx`, `rating/edit/[ratingId].tsx` | `/rating/…` | rate an item, edit a rating (7.2.11 #132, section Rating below); no header |
 | `settings.tsx` | `/settings` | settings and account (below) |
-| `privacy.tsx` | `/privacy` | privacy settings (7.x.13 #134, section Privacy below); no header |
+| `privacy.tsx` | `/privacy` | privacy settings (7.2.13 #134, section Privacy below); no header |
 | `+not-found.tsx` | any other path | not-found screen (D-12) |
 
 Session states (`useAuth()`): `token === undefined` while the stored token is restored and validated (startup screen); `null` signed out (only `/auth`); a token with `setupRequired` (only `/setup`); otherwise the app screens. The three `Stack.Protected` groups in `_layout.tsx` hide the screens of the other states, and Expo Router falls back to `/initialization`, which redirects to the right place (NAV-02).
@@ -226,7 +226,7 @@ The PR snapshot flow builds the APK only when the mobile app or a package it dep
 
 ## First release
 
-`mobile-v3.0.0` is the first Expo release (plan 7.n, #85). It must install as an **update** over the Flutter app (`client-v2.2.1` and later): same `applicationId`, same signing key, higher `versionCode`.
+`mobile-v3.0.0` is the first Expo release (plan 7.3, #85). It must install as an **update** over the Flutter app (`client-v2.2.1` and later): same `applicationId`, same signing key, higher `versionCode`.
 
 ### How the release works
 
@@ -287,9 +287,9 @@ All of it is in [Manual checks before the first release](#manual-checks-before-t
 6. Session expiry: with a token past its `exp` (or the staging `JWT_SECRET_KEY` rotated), reopening the app returns to `/auth`. Airplane mode with a valid token: the app stays signed in (no sign-out on network errors).
 7. Signed in with a complete profile, deep link `adb shell am start -a android.intent.action.VIEW -d alacarte://nope` shows the not-found screen with a Home button; `alacarte://items/cheese/abc` too.
 8. Sign-in screen in French and in dark mode: all text translated, Google mark visible on the purple button, error banner readable (turn the network off and tap the button).
-9. Hermes `Intl.PluralRules`: switch the device to French and check a plural message once the screens that use plurals exist (7.x).
+9. Hermes `Intl.PluralRules`: switch the device to French and check a plural message once the screens that use plurals exist (7.2).
 10. Home hub (staging API, device): one card per active schema in API order with its Material icon and color, `N items available` / `N in your list`; tap opens `/items/<name>` (stub until #126). Pull down: spinner, schemas and counts reload. Airplane mode before first load: error with Retry. Light and dark, French and English.
-11. Profile setup (7.x.3, needs a Google account whose profile is incomplete, on staging): `/setup` shows `Complete Your Profile`, the greeting with the first name and the name prefilled as `First L.` (single word when the Google name has one); the spinner shows, then the green check and `Display name is available` without waiting 1 s. Type: the result clears at once, the check runs 1 s after the last keystroke, 1 character shows the too-short message and no request. A name another user holds shows the red icon and `Display name is already taken`. Airplane mode, then edit the name: red icon, `Could not check availability`, a Retry button, submit stays disabled; back online, Retry re-checks. Turn the switch off and tap `Complete Profile`: the button reads `Setting up profile...`, then `/home` opens with the avatar showing the chosen name; the user has `discoverable = false` and `profile_completed = true` server side. Kill the app mid-setup and reopen: `/setup` again (the name may not be prefilled: the API answers 403 on `/api/user/me`, so a restored session without the sign-in cache has no Google name). Android back on `/setup` leaves the app, never reaches `/home`.
+11. Profile setup (7.2.3, needs a Google account whose profile is incomplete, on staging): `/setup` shows `Complete Your Profile`, the greeting with the first name and the name prefilled as `First L.` (single word when the Google name has one); the spinner shows, then the green check and `Display name is available` without waiting 1 s. Type: the result clears at once, the check runs 1 s after the last keystroke, 1 character shows the too-short message and no request. A name another user holds shows the red icon and `Display name is already taken`. Airplane mode, then edit the name: red icon, `Could not check availability`, a Retry button, submit stays disabled; back online, Retry re-checks. Turn the switch off and tap `Complete Profile`: the button reads `Setting up profile...`, then `/home` opens with the avatar showing the chosen name; the user has `discoverable = false` and `profile_completed = true` server side. Kill the app mid-setup and reopen: `/setup` again (the name may not be prefilled: the API answers 403 on `/api/user/me`, so a restored session without the sign-in cache has no Google name). Android back on `/setup` leaves the app, never reaches `/home`.
 12. Settings (needs a real account): Settings shows the Theme radios on System; choose Dark, kill and relaunch the app: it opens dark with no light flash. Choose French: text switches at once and survives a relaunch; Auto shows the device language. Edit the display name: Save stays disabled until the availability check says available; saving updates the avatar menu. Delete account: the confirm button enables only when the exact display name is typed; confirming signs out to `/auth` (use a throwaway account).
 13. Item form (staging API, device): the add button opens `Create <type>` with every schema field in order; a number field shows the decimal keyboard; a select opens a list and picking closes it; pressing Create with a required field empty shows the error and disables the button until fixed; a value over a number `max` blocks submit too. Save: toast, the list shows the new item, the hub count rises. Edit from the detail (own item only): fields prefilled, change one and save, detail and list show it. Make the API reject a save (duplicate name): the input stays and the message shows. Light and dark, French and English.
 14. Item photo (IMG-11, device with a camera, staging API): take a photo in portrait and pick a gallery photo that was shot rotated; after saving, the list card and the detail show both upright. Deny the camera permission: `Camera access is denied. Allow it to take a photo.` shows, no crash.

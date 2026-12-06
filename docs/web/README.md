@@ -1,6 +1,6 @@
 # Web App Documentation
 
-`apps/web` is the browser app for end users (desktop; the Expo app covers Android). Phase 8.1 shipped the skeleton; 8.x.1 adds the route table, session gates, avatar menu, not-found page and sign-in screen (other screens are stubs). Feature screens follow in 8.x against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
+`apps/web` is the browser app for end users (desktop; the Expo app covers Android). Phase 8.1 shipped the skeleton; 8.2.1 adds the route table, session gates, avatar menu, not-found page and sign-in screen (other screens are stubs). Feature screens follow in 8.2 against the [Flutter feature inventory](/docs/architecture/flutter-feature-inventory.md).
 
 ## Stack
 
