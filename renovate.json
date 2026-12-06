@@ -6,7 +6,6 @@
   "semanticCommits": "enabled",
   "vulnerabilityAlerts": { "commitMessageSuffix": "[security]" },
   "packageRules": [
-    { "matchFileNames": ["legacy/**"], "enabled": false },
     { "matchManagers": ["npm"], "groupName": "npm" },
     { "matchManagers": ["cargo"], "groupName": "cargo" },
     { "matchManagers": ["github-actions"], "groupName": "github actions" },

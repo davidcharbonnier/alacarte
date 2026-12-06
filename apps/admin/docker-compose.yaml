@@ -14,8 +14,5 @@ services:
       - ./vite.config.ts:/app/apps/admin/vite.config.ts
       - ./tsconfig.json:/app/apps/admin/tsconfig.json
       - /app/apps/admin/node_modules
-    depends_on:
-      api:
-        condition: service_started
     networks:
       - default

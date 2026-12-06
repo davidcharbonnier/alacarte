@@ -4,7 +4,6 @@
   "files": {
     "includes": [
       "**/*.{js,jsx,ts,tsx,json,jsonc,css}",
-      "!legacy",
       "!**/routeTree.gen.ts",
       "!packages/api-client/openapi.json",
       "!packages/api-client/src/schema.d.ts"
