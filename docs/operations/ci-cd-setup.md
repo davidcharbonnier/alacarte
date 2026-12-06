@@ -45,16 +45,15 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 **Jobs (`ci.yml`):**
 - `js`: `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm turbo run lint typecheck test build --affected --filter='!@alacarte/api'`. Turbo diffs against `origin/<base branch>` (`TURBO_SCM_BASE`), so only affected workspace packages run; changes to `biome.json`, `.node-version` or any turbo task config affect all (`globalDependencies` in `turbo.json`). A fixture change in `apps/api/tests/fixtures/validation.json` is not seen by `--affected` (the file belongs to `@alacarte/api`), so a later step runs `turbo run test --filter=@alacarte/domain` when it changed. `.turbo/cache` is cached with `actions/cache` (reruns of the same PR only, since `ci.yml` does not run on `master`). `VITE_*` are unset, which is fine for a build check.
 - `api`: Rust API (`apps/api`). Runs only if `apps/api/**`, `packages/api-client/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changed. `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), regenerates the OpenAPI spec and TS types (`pnpm turbo run generate --filter=@alacarte/api-client`) and fails if `packages/api-client` differs from the commit, applies the migrations to a Postgres service, `cargo sqlx prepare --workspace --check`, then builds the Docker image. `actions-rust-lang/setup-rust-toolchain` reads `rust-toolchain.toml` and caches cargo (rust-cache). The `js` job excludes this package (`--filter='!@alacarte/api'`).
-- `contract`: matrix `go`/`rust` (checks `contract (go)`, `contract (rust)`, not required: see `contract-ok`). Runs only if `legacy/api-go/**`, `apps/api/**`, `packages/api-client/**`, `packages/contract-tests/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changed. Builds the API image of the target, starts `packages/contract-tests/compose.yaml` (Postgres, RustFS, the image), runs `pnpm --filter @alacarte/contract-tests contract` with `CONTRACT_TARGET=<target>`, dumps the compose logs on failure and tears the stack down. Go must pass fully; Rust passes through the gap list in `packages/contract-tests/src/rust-gaps.ts` (see [its AGENTS.md](/packages/contract-tests/AGENTS.md)).
-- `contract-ok`: always runs, passes when `contract` succeeded or was skipped, fails when any matrix leg failed or was cancelled. This is the required check for the suite.
-- `legacy-api-go`: `go test ./...`. Runs only if `legacy/api-go/**` or `ci.yml` changed.
-- `changes`: computes the `api`, `contract` and `api-go` flags from `git diff`. (Legacy dirs are outside the pnpm workspace, so turbo cannot track them; `api` needs its own toolchain job.)
+- `contract`: runs only if `apps/api/**`, `packages/api-client/**`, `packages/contract-tests/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changed. Builds the Rust API image, starts `packages/contract-tests/compose.yaml` (Postgres, RustFS, the image), runs `pnpm --filter @alacarte/contract-tests contract`, dumps the compose logs on failure and tears the stack down. Every test must pass (see [its AGENTS.md](/packages/contract-tests/AGENTS.md)). The Go target and its gap list were removed in plan PR 4.2.
+- `contract-ok`: always runs, passes when `contract` succeeded or was skipped, fails when it failed or was cancelled. This is the required check for the suite.
+- `changes`: computes the `api` and `contract` flags from `git diff`. (`api` needs its own toolchain job: turbo does not run it.)
 
 **`pr-title.yml`:** runs commitlint (`commitlint.config.js`) on the PR title. Squash merge makes the title the commit on `master`.
 
-**Required checks on `master`** (Settings → Branches → rule for `master`): `js`, `pr-title`, `changes`, `api`, `contract-ok`, `legacy-api-go`. `changes` must be required too: if it fails, the `api` and legacy jobs are skipped and would otherwise pass. Jobs skipped by a job-level `if` report as skipped and satisfy a required check, so a PR touching only one app is never blocked by the others. Require `contract-ok`, not `contract (go)`/`contract (rust)`: a matrix job skipped by its job-level `if` reports one unexpanded check, which would never satisfy the expanded names. Do not add workflow-level `paths:` filters: filtered workflows never report and leave required checks pending. Drop the legacy checks from the rule when the legacy dirs are deleted.
+**Required checks on `master`** (Settings → Branches → rule for `master`): `js`, `pr-title`, `changes`, `api`, `contract-ok`. `changes` must be required too: if it fails, the `api` and `contract` jobs are skipped and would otherwise pass. Jobs skipped by a job-level `if` report as skipped and satisfy a required check, so a PR touching only one app is never blocked by the others. Require `contract-ok`, not `contract`: it is the stable name that always reports (the check was `contract (go)`/`contract (rust)` while the suite was a matrix). Do not add workflow-level `paths:` filters: filtered workflows never report and leave required checks pending.
 
-**Renovate (`renovate.json`):** weekly (Monday before 6am UTC), 3-day minimum release age, `chore(deps)` titles (`fix(deps)` for production npm/cargo dependencies, per `config:recommended`; security PRs get a lowercase `[security]` suffix so they pass the title lint). One PR per ecosystem (npm, cargo, github actions, docker) for minor updates, plus a separate PR for major updates; all patch updates share one PR that automerges when required checks pass. `legacy/**` is ignored. Automerge relies on the required checks above; without them Renovate merges as soon as it sees no failing status.
+**Renovate (`renovate.json`):** weekly (Monday before 6am UTC), 3-day minimum release age, `chore(deps)` titles (`fix(deps)` for production npm/cargo dependencies, per `config:recommended`; security PRs get a lowercase `[security]` suffix so they pass the title lint). One PR per ecosystem (npm, cargo, github actions, docker) for minor updates, plus a separate PR for major updates; all patch updates share one PR that automerges when required checks pass. Automerge relies on the required checks above; without them Renovate merges as soon as it sees no failing status.
 
 ### 1. PR Snapshot (`pr-snapshot.yml`)
 
@@ -238,7 +237,7 @@ gh run download <run-id> -n alacarte-mobile-pr-123.5
 ### Test Failures
 
 **Issue:** API tests fail
-- Run `go test ./...` locally in `legacy/api-go`
+- Run `cargo test -p api` locally (needs `DATABASE_URL`, see `apps/api/AGENTS.md`)
 - Check for test flakiness
 
 **Issue:** Admin tests fail
@@ -267,7 +266,6 @@ gh run download <run-id> -n alacarte-mobile-pr-123.5
 - `actions/checkout@v4`
 - `actions/setup-node@v4` (admin jobs: `.node-version`)
 - `pnpm/action-setup@v6` (version from `packageManager`)
-- `actions/setup-go@v5` (`ci.yml` reads `legacy/api-go/go.mod`)
 - `actions/cache@v4` (`.turbo/cache` in `ci.yml`)
 - `gradle/actions/setup-gradle@v4` (`pr-snapshot.yml` and `release.yml`, after `expo prebuild`)
 - `actions/setup-java@v4` in `release.yml` (`build-mobile`) and `pr-snapshot.yml` (Java 17, Zulu)
@@ -284,7 +282,6 @@ gh run download <run-id> -n alacarte-mobile-pr-123.5
 ### Build Specifications
 - **Java:** 17 (Zulu distribution)
 - **Node:** 20.x
-- **Go:** 1.21
 - **Docker Platform:** linux/amd64
 - **Gradle Cache:** Enabled for the mobile snapshot and `build-mobile` (`setup-gradle`)
 

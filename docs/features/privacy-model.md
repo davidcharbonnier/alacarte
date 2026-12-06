@@ -80,7 +80,7 @@ rating_viewers (
 ### Privacy Cascade Rules
 
 **When a user is deleted:**
-- Deletion is a **soft delete** (`gorm.Model` sets `deleted_at`); the database `ON DELETE CASCADE` does not run
+- Deletion is a **soft delete** (sets `deleted_at`); the database `ON DELETE CASCADE` does not run
 - `DELETE /api/user/me` soft-deletes only the user row; their ratings and shares remain in the database (and still count in community stats)
 - The admin path `DELETE /admin/user/:id` differs: it removes the user's `rating_viewers` rows and soft-deletes their ratings (see the known gap in [endpoints.md](/docs/api/endpoints.md))
 

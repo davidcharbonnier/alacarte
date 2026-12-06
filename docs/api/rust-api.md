@@ -1,6 +1,6 @@
 # Rust API (`apps/api`)
 
-Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images, since PR 3.4 ratings, sharing and privacy. Production runs Rust since the cutover ([api-rollback.md](/docs/operations/api-rollback.md): promotion checklist, rollback to Go); [legacy/api-go](/legacy/api-go/README.md) stays in the repo until its removal (plan PR 4.2).
+Rust replacement for the Go API. Plan: [overhaul plan](/docs/architecture/overhaul-plan.md). It serves `GET /health` and, since PR 3.1, auth and users, since PR 3.2 schemas, since PR 3.3 dynamic items, since PR 3.5 item images, since PR 3.4 ratings, sharing and privacy. Production runs Rust since the cutover ([api-rollback.md](/docs/operations/api-rollback.md): promotion checklist, rollback to the Go image). The Go source was deleted in plan PR 4.2: it lives at git tag `api-v3.0.0`, and `api-v3.0.0:apps/api/path` below means a file of the Go API at that tag (`git show api-v3.0.0:apps/api/path`); files added after the tag are at commit `4cc141d5` under `legacy/api-go/`.
 
 ## Configuration
 
@@ -37,7 +37,7 @@ curl -i localhost:8080/health   # 200
 | `GET /api/auth/check-admin`, `GET/PATCH/DELETE /api/user/me`, `GET /api/users/shareable` | valid token + completed profile |
 | `GET /admin/users/all`, `GET/DELETE /admin/user/:id`, `GET /admin/user/:id/delete-impact`, `PATCH /admin/user/:id/promote\|demote` | completed profile + admin |
 
-Sign-in verifies the Google ID token locally against Google's published keys (RS256 signature, issuer, audience `GOOGLE_CLIENT_ID`, expiry, verified email), then finds or creates the user by Google `sub` and returns a session JWT. The JWT is the Go API's: HS256, 24 h, claims `user_id`, `email`, `display_name`, `iss`, `sub`, `exp`, `iat`. A token issued by one API verifies on the other (tested in both code bases). The guards reload the user from the database on every request, so deleting a user or changing admin rights applies immediately.
+Sign-in verifies the Google ID token locally against Google's published keys (RS256 signature, issuer, audience `GOOGLE_CLIENT_ID`, expiry, verified email), then finds or creates the user by Google `sub` and returns a session JWT. The JWT is the Go API's: HS256, 24 h, claims `user_id`, `email`, `display_name`, `iss`, `sub`, `exp`, `iat`. A token issued by one API verifies on the other (Rust tests verify a Go-minted token). The guards reload the user from the database on every request, so deleting a user or changing admin rights applies immediately.
 
 ### Manual staging check (real Google credentials)
 
@@ -59,7 +59,7 @@ On start the API applies pending migrations, so an empty database gets the full 
 | `GET /api/schemas` (`include_counts`, `include_inactive`), `GET /api/schemas/:type` | none (public) |
 | `POST /admin/schemas`, `PUT/DELETE /admin/schemas/:type`, `GET /admin/schemas/:type/versions/:version` | completed profile + admin |
 
-Same payloads, status codes and error texts as the Go API (derived from `legacy/api-go/controllers/schemaController.go`, checked by the contract suite on both). A schema is a row in `item_type_schemas`, its live fields are rows in `item_type_fields`, and every change of the field list adds a `schema_versions` row holding the definitions as sent. `GET /api/schemas/:type` answers with the active version's `version_hash` as `ETag` (sha256 of `<schema_id>-<version>-<fields text>`) and `Cache-Control: public, max-age=300`, and 304 for an exact `If-None-Match`.
+Same payloads, status codes and error texts as the Go API (derived from `api-v3.0.0:apps/api/controllers/schemaController.go`, checked by the contract suite). A schema is a row in `item_type_schemas`, its live fields are rows in `item_type_fields`, and every change of the field list adds a `schema_versions` row holding the definitions as sent. `GET /api/schemas/:type` answers with the active version's `version_hash` as `ETag` (sha256 of `<schema_id>-<version>-<fields text>`) and `Cache-Control: public, max-age=300`, and 304 for an exact `If-None-Match`.
 
 Go behaviours kept on purpose, because clients and tests see them:
 
@@ -73,7 +73,7 @@ Differences from Go: no in-process schema cache (each request reads Postgres), s
 
 ### Validation engine
 
-`apps/api/src/schemas/engine.rs` validates item values against a schema: pure functions `validate_create` / `validate_update`, no I/O. The item routes call it. Its rules (documented at the top of the file) are the Go `ValidationEngine`'s, down to the `%v` text conversions and the error codes and messages, and `apps/api/tests/fixtures/validation.json` pins them: `apps/api/tests/validation.rs` runs it on the Rust engine and `legacy/api-go/services/validation_fixtures_test.go` on the Go one. `packages/domain` (`src/engine.test.ts`) runs it on the TypeScript port the clients use ([dynamic item validation](/docs/features/dynamic-item-validation.md)). Known differences: `pattern` uses the `regex` crate (Unicode `\w`, `\d`; no `\Q…\E`, no octal escapes) where Go's RE2 is ASCII, hex floats are not numbers, `minLength`/`maxLength` of 2^63 or more saturate (Go wraps), and errors come in schema order on create and sorted key order on update (Go's order is random).
+`apps/api/src/schemas/engine.rs` validates item values against a schema: pure functions `validate_create` / `validate_update`, no I/O. The item routes call it. Its rules (documented at the top of the file) are the Go `ValidationEngine`'s, down to the `%v` text conversions and the error codes and messages, and `apps/api/tests/fixtures/validation.json` pins them: `apps/api/tests/validation.rs` runs it on the Rust engine (the Go engine's test, `legacy/api-go/services/validation_fixtures_test.go`, went with the Go tree: last at commit `4cc141d5`). `packages/domain` (`src/engine.test.ts`) runs it on the TypeScript port the clients use ([dynamic item validation](/docs/features/dynamic-item-validation.md)). Known differences: `pattern` uses the `regex` crate (Unicode `\w`, `\d`; no `\Q…\E`, no octal escapes) where Go's RE2 is ASCII, hex floats are not numbers, `minLength`/`maxLength` of 2^63 or more saturate (Go wraps), and errors come in schema order on create and sorted key order on update (Go's order is random).
 
 ## Items
 
@@ -82,7 +82,7 @@ Differences from Go: no in-process schema cache (each request reads Postgres), s
 | `GET/POST /api/items/:type`, `GET/PUT/DELETE /api/items/:type/:id`, `GET /api/stats/type/:type` | completed profile |
 | `GET /admin/items/:type/:id/delete-impact`, `POST /admin/items/:type/seed`, `POST /admin/items/:type/validate` | completed profile + admin |
 
-Same routes, payloads, status codes and error texts as the Go API (derived from `legacy/api-go/controllers/dynamicItemController.go` and `services/query_builder.go`, checked by the contract suite on both). The routes work for any active schema; an unknown or inactive one is 404. Request and response shapes are in [endpoints](/docs/api/endpoints.md) and `packages/api-client/openapi.json`.
+Same routes, payloads, status codes and error texts as the Go API (derived from `api-v3.0.0:apps/api/controllers/dynamicItemController.go` and `services/query_builder.go`, checked by the contract suite). The routes work for any active schema; an unknown or inactive one is 404. Request and response shapes are in [endpoints](/docs/api/endpoints.md) and `packages/api-client/openapi.json`.
 
 An item is a row of `items` (the values as JSON in `field_values`) plus one `item_field_values` row per field with a value, written in one transaction. Reads put every field with a value at the top level of the item, typed by the field (`number` as a number, `checkbox` as a boolean), next to `field_values`. Filters and sorts use the value rows, search uses the JSON text. Both are kept like Go keeps them, so the Go API can take over again after a rollback.
 
@@ -120,7 +120,7 @@ Differences from Go:
 | `PUT /api/rating/bulk/private`, `PUT /api/rating/bulk/unshare/:userId` | completed profile; only the caller's own ratings |
 | `GET /api/stats/community/:itemId` | completed profile; anonymous aggregate over every rating of the item |
 
-Same routes, payloads, status codes and error texts as the Go API (derived from `legacy/api-go/controllers/ratingController.go`, checked by the contract suite on both). A rating is private to its author; `rating_viewers` rows list who else can read it. Only the author can edit, delete, share or unshare (admins get no bypass). Every route is enforced server-side: anonymous callers get 401, other users 403 (or 404 for an unknown rating, checked first), and the lists never contain a rating the caller does not own or was not given. The decisions are pure functions (`apps/api/src/ratings/rules.rs`: `authorize_owner`, `is_own_list`, `shareable`); the SQL is in `db.rs` and only binds values.
+Same routes, payloads, status codes and error texts as the Go API (derived from `api-v3.0.0:apps/api/controllers/ratingController.go`, checked by the contract suite). A rating is private to its author; `rating_viewers` rows list who else can read it. Only the author can edit, delete, share or unshare (admins get no bypass). Every route is enforced server-side: anonymous callers get 401, other users 403 (or 404 for an unknown rating, checked first), and the lists never contain a rating the caller does not own or was not given. The decisions are pure functions (`apps/api/src/ratings/rules.rs`: `authorize_owner`, `is_own_list`, `shareable`); the SQL is in `db.rs` and only binds values.
 
 Go behaviours kept on purpose, because clients and tests see them:
 
@@ -163,7 +163,7 @@ cargo-chef caches dependencies; the runtime image is distroless `cc-debian13:non
 
 ## Migrations
 
-`apps/api/migrations/0001_baseline.sql` is the production schema as built by the Go API's GORM AutoMigrate of `legacy/api-go/models` (users, item_type_schemas, item_type_fields, schema_versions, items, item_field_values, ratings, rating_viewers). It was generated by running AutoMigrate on an empty Postgres 16 and dumping the schema; the SQL here was checked to produce an identical dump. The schema is frozen until cutover, except `apps/api/migrations/0002_ratings_unique_live.sql` (partial unique index on live ratings, issue #179; same index name, so Go's AutoMigrate leaves it alone on rollback; never run Go's one-off `RUN_CLEANUP_MIGRATION` job after it: it drops this index and AutoMigrate cannot recreate it as a full unique index once a deleted rating was rated again).
+`apps/api/migrations/0001_baseline.sql` is the production schema as built by the Go API's GORM AutoMigrate of the Go models (tag `api-v3.0.0`) (users, item_type_schemas, item_type_fields, schema_versions, items, item_field_values, ratings, rating_viewers). It was generated by running AutoMigrate on an empty Postgres 16 and dumping the schema; the SQL here was checked to produce an identical dump. The schema is frozen until cutover, except `apps/api/migrations/0002_ratings_unique_live.sql` (partial unique index on live ratings, issue #179; same index name, so Go's AutoMigrate leaves it alone on rollback; never run Go's one-off `RUN_CLEANUP_MIGRATION` job after it: it drops this index and AutoMigrate cannot recreate it as a full unique index once a deleted rating was rated again).
 
 ### Mark the baseline applied in an existing database (prod, staging)
 
@@ -203,4 +203,4 @@ CI regenerates both files and fails when the committed copies differ, so a contr
 
 Job `api` in `ci.yml` runs only when `apps/api/**`, `packages/api-client/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` change: `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), OpenAPI drift check, migrations applied to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build. See [CI/CD setup](/docs/operations/ci-cd-setup.md).
 
-Job `contract` runs the shared HTTP suite in [`packages/contract-tests`](/packages/contract-tests/AGENTS.md) against the Go and Rust images. Routes Rust does not serve yet are listed in `packages/contract-tests/src/rust-gaps.ts`; a phase 3 PR that implements a route removes its entries (the run fails with `now passes on rust` until it does).
+Job `contract` runs the shared HTTP suite in [`packages/contract-tests`](/packages/contract-tests/AGENTS.md) against the Rust image; every test must pass.

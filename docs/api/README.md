@@ -9,9 +9,9 @@ This documentation serves as the **primary reference for API developers** workin
 ## 📚 Documentation Structure
 
 ### Quick Start & Reference
-- **[API Quick Start](/legacy/api-go/README.md)** - Getting started with the API
+- **[Local development](/docs/getting-started/local-development.md#api-only)** - Run the API locally
 - **[API Endpoints Reference](endpoints.md)** - Complete endpoint documentation
-- **[Rust API](rust-api.md)** - Rust replacement skeleton (`apps/api`): config, Docker, baseline migration
+- **[Rust API](rust-api.md)** - the API (`apps/api`): config, Docker, baseline migration, routes
 
 ### Deployment & Operations
 - **[Deployment](deployment.md)** - Docker, Cloud Run, env vars
@@ -29,16 +29,15 @@ For feature documentation that spans multiple applications (API, Client, Admin):
 - **[Rating System](/docs/features/rating-system.md)** - Polymorphic rating system
 
 ### App-Specific Documentation
-- **[API Implementation Details](/legacy/api-go/README.md)** - Detailed API setup and usage
+- **[API Implementation Details](rust-api.md)** - Configuration, routes and decisions of `apps/api`
 - **[Mobile](/docs/mobile/README.md)** and **[Web](/docs/web/README.md)** - client documentation
 - **[Admin Documentation](/docs/admin/)** - Admin SPA documentation
 
 ## 🚀 Quick Links
 
 **Common Tasks:**
-- [Running migrations](/legacy/api-go/README.md#running-migrations) - Automatic on startup
-- [Seeding data](/legacy/api-go/README.md#seeding-data) - Development data setup
-- [Testing endpoints](/legacy/api-go/README.md#testing-endpoints) - API testing examples
+- [Migrations](rust-api.md) - applied by the API on startup
+- [Seeding data](endpoints.md) - `POST /admin/items/:type/seed`
 
 **API Reference:**
 - [Authentication endpoints](endpoints.md#-authentication)
@@ -49,8 +48,8 @@ For feature documentation that spans multiple applications (API, Client, Admin):
 
 ## 📦 Technology Stack
 
-- **Language:** Go 1.25+
-- **Framework:** Gin
-- **Database:** Postgres 16+ with GORM
+- **Language:** Rust
+- **Framework:** axum
+- **Database:** Postgres 16+ with sqlx
 - **Authentication:** Google OAuth + JWT
 - **Deployment:** Docker + Google Cloud Run

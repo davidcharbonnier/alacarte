@@ -32,24 +32,17 @@ The À la carte platform supports image uploads for all item types (cheese, gin,
 
 All item models include an optional `image_url` field:
 
-```go
-// legacy/api-go/models/itemModel.go — one generic Item model for all schema types
-type Item struct {
-    gorm.Model
-    Name        string  `gorm:"type:varchar(255);index" json:"name"`
-    SchemaID    uint    `gorm:"not null;index" json:"schema_id"`
-    ImageURL    *string `gorm:"type:varchar(500)" json:"image_url,omitempty"`
-    FieldValues string  `gorm:"type:jsonb" json:"field_values,omitempty"`
-    UserID      int     `gorm:"not null;index" json:"user_id"`
-    // ... relations (Schema, User, Ratings, FieldValuesRows) ...
-}
-```
+`items.image_url` (`apps/api/migrations/0001_baseline.sql`), one generic `items` table for all schema types:
+
+| Column | Type | Notes |
+|---|---|---|
+| `image_url` | `varchar(500)`, nullable | set only by the image endpoints |
 
 **Properties:**
-- **Type:** Nullable string pointer
+- **Type:** Nullable string
 - **Format:** Full public URL (e.g., `http://localhost:9000/alacarte-images/wine_550e8400-e29b-41d4-a716-446655440000.jpg` — `{type}_{uuid}.jpg`)
 - **Omitted:** Not included in JSON if null/empty
-- **Migration:** Auto-added by GORM on startup
+- **Migration:** part of the baseline schema, applied by the API's sqlx migrations
 
 ---
 
@@ -155,18 +148,9 @@ All uploaded images are automatically processed:
 
 ### Processing Details
 
-```go
-// Resize if needed
-if width > 1200 || height > 1200 {
-    processed = imaging.Fit(img, 1200, 1200, imaging.Lanczos)
-    processed = imaging.Sharpen(processed, 0.5)
-}
+Implemented in `apps/api/src/images/process.rs`: images wider or taller than 1200px are fit to 1200x1200 and lightly sharpened, then re-encoded as JPEG quality 85.
 
-// Encode with compression
-imaging.Encode(buf, processed, imaging.JPEG, imaging.JPEGQuality(85))
-```
-
-**Filter:** Lanczos resampling (highest quality)  
+**Filter:** Lanczos3 resampling (highest quality)  
 **Output:** Always JPEG (even if input is PNG/WebP)  
 **Quality:** 85% (sweet spot for file size vs quality)
 
@@ -454,7 +438,7 @@ curl -X DELETE \
 
 ### Configuration
 - [Environment Variables](/docs/getting-started/local-development.md) - Storage configuration
-- Docker Setup: MinIO service in `legacy/api-go/docker-compose.yaml`
+- Docker Setup: MinIO service in the root `docker-compose.yml`
 
 ---
 
@@ -519,31 +503,11 @@ SELECT id, name, image_url FROM items WHERE id = 1;
 
 ### Adding Image Support to a New Item Type
 
-Nothing to do — image upload is part of the generic dynamic item endpoints. Activating a schema automatically enables `POST/DELETE /api/items/:type/:id/image` for that type; new types are validated via a schema lookup (`ValidateItemType` → active schema check), not a hardcoded map.
+Nothing to do — image upload is part of the generic dynamic item endpoints. Activating a schema automatically enables `POST/DELETE /api/items/:type/:id/image` for that type; the type is validated through a schema lookup (active schema), not a hardcoded map.
 
 ### Custom Image Processing
 
-If you need different processing for a specific item type:
-
-```go
-// In image_validation.go
-func processImageCustom(img image.Image, itemType string) (*bytes.Buffer, error) {
-    // Different sizes per item type
-    maxDimensions := map[string]int{
-        "cheese": 1200,
-        "gin":    1500,  // Larger for gin bottles
-        "wine":   1200,
-    }
-    
-    maxSize := maxDimensions[itemType]
-    if maxSize == 0 {
-        maxSize = 1200 // Default
-    }
-    
-    processed := imaging.Fit(img, maxSize, maxSize, imaging.Lanczos)
-    // ... rest of processing
-}
-```
+Processing is pure bytes-in/bytes-out in `apps/api/src/images/process.rs` (limits and naming in `rules.rs`). A per-type size would be a change there, keyed by the item type the handler already has.
 
 ---
 

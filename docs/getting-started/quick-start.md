@@ -18,17 +18,11 @@ cd alacarte
 
 ### API Configuration
 ```bash
-# Copy the production template to .env
-cp legacy/api-go/.env.example legacy/api-go/.env
-
-# Edit legacy/api-go/.env with your configuration:
-# - Database credentials
-# - JWT secret
-# - GOOGLE_CLIENT_ID (Google OAuth)
-# - STORAGE_PUBLIC_ENDPOINT: set it to localhost:9000 (host only, no scheme); the example file's http://localhost:9000 would give image URLs like http://http://localhost:9000/...
-# - INITIAL_ADMIN_EMAIL (your Google account; without it the first admin login lands on /access-denied)
-# - ALLOWED_ORIGINS (the example value is a placeholder and replaces the localhost default;
-#   use e.g. http://localhost:3000 for the admin (plus any other browser origin that calls the API), or the browser blocks requests with a CORS error)
+# The Rust API reads environment variables (list: docs/api/rust-api.md#configuration).
+# Set at least DATABASE_URL, JWT_SECRET_KEY, GOOGLE_CLIENT_ID, the STORAGE_* variables,
+# INITIAL_ADMIN_EMAIL (your Google account; without it the first admin login lands on /access-denied)
+# and ALLOWED_ORIGINS if a browser origin other than http://localhost:3000 / :8080 calls the API.
+# Copy-paste block: docs/getting-started/local-development.md#api-only
 ```
 
 ### Admin Configuration
@@ -51,14 +45,16 @@ cp apps/admin/.env.example apps/admin/.env
 ## 3. Start Backend Services
 
 ```bash
-# Start all services using Docker Compose
+# Start the backing services using Docker Compose
 docker-compose up -d
 
 # This will start:
-# - API on port 8080
 # - Postgres on port 5432 (connection string in DATABASE_URL)
 # - MinIO on ports 9000/9001
 # - Admin panel on port 3000
+
+# Run the API on port 8080 (needs the variables above)
+cargo run -p api
 ```
 
 ## 4. Start Client Application
@@ -91,7 +87,7 @@ curl -I http://localhost:3000
 - **Admin Panel:** http://localhost:3000
 - **Web app:** the URL `pnpm --filter @alacarte/web dev` prints
 - **MinIO Console:** http://localhost:9001 (for file storage management)
-- **Postgres:** localhost:5432 (connection string: see `legacy/api-go/.env.example`)
+- **Postgres:** localhost:5432 (`postgres://rest_api:rest_api@localhost:5432/rest_api`)
 
 ## Next Steps
 

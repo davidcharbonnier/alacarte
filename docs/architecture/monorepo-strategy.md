@@ -17,17 +17,13 @@ alacarte/
 │       ├── pr-snapshot.yml       # affected-only PR snapshot builds + sticky comment
 │       └── release.yml           # release-please on master push + build/publish of the released app
 ├── apps/
+│   ├── api/                      # Rust REST API (axum + sqlx, Cloud Run + Neon Postgres)
 │   └── admin/                    # Vite + React 19 SPA
 │       ├── Dockerfile            # local dev only (repo-root context); CI ships a static dist/ artifact
 │       └── ... (React code)
 ├── packages/
 │   ├── tsconfig/                 # Shared TS configs (@alacarte/tsconfig)
 │   └── ui/                       # shadcn/ui + Tailwind theme (@alacarte/ui)
-├── legacy/                       # Pending replacement (see overhaul-plan.md); outside the pnpm workspace
-│   ├── api-go/                   # Go REST API (Gin + GORM, Cloud Run + Neon Postgres)
-│   │   ├── Dockerfile
-│   │   ├── CHANGELOG.md          # maintained by release-please
-│   │   └── ... (Go code)
 ├── package.json                  # Root: packageManager pin, turbo scripts
 ├── pnpm-workspace.yaml           # apps/*, packages/*
 ├── turbo.json                    # build / typecheck / test / dev tasks
@@ -38,7 +34,7 @@ alacarte/
 ├── commitlint.config.js          # Commit message validation rules
 ├── biome.json                    # Biome lint/format config (JS/TS/JSON/CSS)
 ├── lefthook.yml                  # Git hooks: biome, cargo fmt, commitlint
-├── docker-compose.yml            # Root orchestration
+├── docker-compose.yml            # Local Postgres + MinIO, includes the admin compose
 ├── docs/                         # Centralized documentation (see docs/README.md)
 └── README.md                     # Monorepo overview
 ```
@@ -61,7 +57,7 @@ Notes:
 
 | Path | Tag | Release type |
 |---|---|---|
-| `apps/api` | `api-v*` | `rust` (also bumps the root `Cargo.lock` and `packages/api-client/openapi.json` `info.version` through `extra-files`); was `legacy/api-go` (`simple`) up to `api-v3.0.0` |
+| `apps/api` | `api-v*` | `rust` (also bumps the root `Cargo.lock` and `packages/api-client/openapi.json` `info.version` through `extra-files`); was the Go API (`simple`, `legacy/api-go`, deleted in plan PR 4.2) up to `api-v3.0.0` |
 | `apps/mobile` | `mobile-v*` | `node` (also bumps `package.json`); first release `3.0.0` |
 | `apps/admin` | `admin-v*` | `node` (also bumps `package.json`) |
 | `apps/web` | `web-v*` | `node` (also bumps `package.json`); first release `1.0.0` |
@@ -159,7 +155,7 @@ Run `release.yml` manually (`workflow_dispatch`) with an existing tag: the match
 
 ## 🎨 Commit Best Practices
 
-- **Scope always matches the code changed**: `legacy/api-go` → `(api)`, etc. Scope is informational; releases follow the files a commit touches.
+- **Scope always matches the code changed**: `apps/api` → `(api)`, etc. Scope is informational; releases follow the files a commit touches.
 - **Multiple apps changed?** Make multiple scoped commits:
 
 ```bash

@@ -1,6 +1,6 @@
 # Migration Process for Existing Deployments
 
-> **Historical, MySQL era.** This migration was run once in production, which is now Postgres. The commands below use `mysqldump`/`mysql` and `legacy/api-go/scripts/migrate_to_dynamic.go` (which no longer compiles: it calls an undefined `utils.MySQLConnect`). Do not run them against the current Postgres setup.
+> **Historical, MySQL era.** This migration was run once in production, which is now Postgres. The commands below use `mysqldump`/`mysql` and `legacy/api-go/scripts/migrate_to_dynamic.go` (which no longer compiled: it called an undefined `utils.MySQLConnect`). `legacy/api-go/...` paths below are the Go API tree at commit `4cc141d5` (the same code is under `apps/api/` at git tag `api-v3.0.0`); it was deleted from `master` (plan PR 4.2). Do not run these commands against the current Postgres setup.
 
 **Last Updated:** May 2026
 **Applies To:** Deployments with existing hardcoded item types (cheese, gin, wine, coffee, chili-sauce)

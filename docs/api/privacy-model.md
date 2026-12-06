@@ -13,99 +13,54 @@
 
 ### Privacy-Focused User Model
 
-```go
-// models/userModel.go
-type User struct {
-	gorm.Model
+`users` table (`apps/api/migrations/0001_baseline.sql`):
 
-	// Authentication fields
-	GoogleID string `gorm:"uniqueIndex;size:255" json:"google_id"`
-	Email    string `gorm:"uniqueIndex;size:255" json:"email"`
-	FullName string `gorm:"size:255" json:"full_name"`
-	Avatar   string `gorm:"size:500" json:"avatar"`
-
-	// Privacy fields
-	DisplayName      string `gorm:"uniqueIndex;size:100" json:"display_name"`
-	Discoverable     bool   `gorm:"default:true" json:"discoverable"`
-	ProfileCompleted bool   `gorm:"default:false" json:"profile_completed"`
-	IsAdmin          bool   `gorm:"default:false" json:"is_admin"`
-
-	Ratings     []Rating   `gorm:"foreignKey:UserID" json:"ratings,omitempty"`
-	LastLoginAt time.Time  `json:"last_login_at"`
-}
-```
+- Authentication: `google_id` and `email` (unique), `full_name`, `avatar`
+- Privacy: `display_name` (unique), `discoverable` (default `true`), `profile_completed` (default `false`), `is_admin` (default `false`)
+- `last_login_at`
 
 ### Rating Model with Viewers
 
-```go
-// models/ratingModel.go
-type Rating struct {
-	gorm.Model
+`ratings` table: `grade`, `note`, `item_id` (cascades when the item is deleted) and `user_id`, soft delete through `deleted_at`. `rating_viewers` (`rating_id`, `user_id`) lists the users who can see a rating.
 
-	Grade float32 `json:"grade"`
-	Note  string  `json:"note"`
-
-	// Item association (plain FK; cascade delete with the item and the user)
-	ItemID int  `json:"item_id"`
-	Item   Item `gorm:"foreignKey:ItemID;constraint:OnDelete:CASCADE" json:"item,omitempty"`
-
-	UserID int  `json:"user_id"`
-	User   User `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE" json:"user,omitempty"`
-
-	// Privacy - users who can see this rating
-	Viewers []User `gorm:"many2many:rating_viewers;" json:"viewers,omitempty"`
-}
-
-// Author can always see their own rating; others only if in viewers list
-func (r *Rating) IsVisibleToUser(userID uint) bool {
-	if r.UserID == int(userID) {
-		return true
-	}
-	for _, viewer := range r.Viewers {
-		if viewer.ID == userID {
-			return true
-		}
-	}
-	return false
-}
-```
+A rating is visible to its author, and to the users in its viewers list; nobody else (`ratings/rules.rs`).
 
 ## API Endpoints
 
-All privacy routes require authentication (`utils.RequireAuth()`). Registration in `main.go`:
+All privacy routes use the `require_full` guard. Registration in `apps/api/src/lib.rs`:
 
-```go
-// User account (display_name + discoverable updates)
-user.GET("/me", controllers.GetCurrentUser)
-user.PATCH("/me", controllers.UpdateCurrentUser)
-user.DELETE("/me", controllers.DeleteCurrentUser)
+```text
+# User account (display_name + discoverable updates)
+GET    /api/user/me
+PATCH  /api/user/me
+DELETE /api/user/me
 
-// Rating privacy
-rating.POST("/new", controllers.RatingCreate)
-rating.PUT("/:id/share", controllers.RatingShare)                        // batch share with user list
-rating.PUT("/:id/hide", controllers.RatingHide)                          // hide (make private)
-rating.GET("/viewer/:id", controllers.RatingByViewer)                    // user's own + shared ratings
+# Rating privacy
+POST /api/rating/new
+PUT  /api/rating/:id/share                 # batch share with user list
+PUT  /api/rating/:id/hide                  # hide (make private)
+GET  /api/rating/viewer/:id                # user's own + shared ratings
 
-// Bulk privacy operations
-rating.PUT("/bulk/private", controllers.BulkMakeRatingsPrivate)          // clear viewers on all ratings
-rating.PUT("/bulk/unshare/:userId", controllers.BulkRemoveUserFromShares) // remove one user from all shares
+# Bulk privacy operations
+PUT  /api/rating/bulk/private              # clear viewers on all ratings
+PUT  /api/rating/bulk/unshare/:userId      # remove one user from all shares
 
-// User discovery for sharing dialogs
-users.GET("/shareable", controllers.GetShareableUsers)                   // previous_connections + discoverable
+# User discovery for sharing dialogs
+GET  /api/users/shareable                  # previous_connections + discoverable
 ```
 
 ### Implementation Notes
 
-- **`PATCH /api/user/me`** — partial update; writes only whitelisted fields (`display_name`, `discoverable`). Display-name validation (2–50 chars, uniqueness → 409) happens at profile completion (`/profile/complete`), not here.
+- **`PATCH /api/user/me`** — partial update; writes only whitelisted fields (`display_name`, `discoverable`). A changed display name is validated like `/profile/complete` (2–50 chars, uniqueness → 409).
 - **Bulk operations** (`/bulk/private`, `/bulk/unshare/:userId`) run per rating and return `ratings_affected` (plus `removed_user` display name for unshare).
 - **`/users/shareable`** — returns `previous_connections` (users who have shared with the current user, via `rating_viewers` join) and `discoverable` users, excluding the requester and previous connections so previous connections appear first.
-- **Ownership check** — all rating-mutation endpoints verify `rating.UserID` matches the token user (403 otherwise).
+- **Ownership check** — all rating-mutation endpoints verify the rating's `user_id` matches the token user (403 otherwise).
 
 ## Security & Performance
 
 ### Database Indexes
 
-One rating per user per item: unique index `idx_ratings_user_item` on `(user_id, item_id)`, plus `idx_ratings_item` on `item_id`.
+One live rating per user per item: partial unique index `idx_ratings_user_item` on `(user_id, item_id)` where `deleted_at IS NULL`, plus `idx_ratings_item` on `item_id`.
 
 ---
 

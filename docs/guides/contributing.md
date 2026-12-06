@@ -228,10 +228,9 @@ For non-urgent bugs, follow normal workflow:
 - Add comments for complex logic only
 - Prefer readability over cleverness
 
-### Go (API)
+### Rust (API)
 
-- Follow [Effective Go](https://golang.org/doc/effective_go.html)
-- Use `gofmt` for formatting
+- `cargo fmt` and `cargo clippy -- -D warnings`
 - Use meaningful variable names
 - Handle errors explicitly
 

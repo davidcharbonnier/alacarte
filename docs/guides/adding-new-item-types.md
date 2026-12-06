@@ -12,7 +12,7 @@ This guide covers how to add new consumable types to the À la carte platform us
 ### The Old Way (Deprecated)
 
 Previously, adding a new item type required coordinated changes across three codebases:
-- **Backend:** New Go model, controller, routes, migrations (~65 min)
+- **Backend:** New Go model, controller, routes, migrations (the retired Go API) (~65 min)
 - **Frontend:** New client model, service, provider, form strategy, localization (~50 min)
 - **Admin:** Config entry, color definition (~5 min)
 - **Total:** ~2 hours of development time
@@ -176,9 +176,9 @@ If you need a field type not supported by the schema system (e.g., date picker, 
 
 ### Backend Extension
 
-1. Add the new field type to the `FieldType` enum in `legacy/api-go/models/schemaModel.go`
-2. Add validation logic in `legacy/api-go/services/validation_engine.go`
-3. Add EAV query handling in `legacy/api-go/services/query_builder.go`
+1. Add the new field type to the accepted `field_type` list in `apps/api/src/schemas/registry.rs`
+2. Add validation logic in `apps/api/src/schemas/engine.rs`, pinned by `apps/api/tests/fixtures/validation.json`, and in the TS port `packages/domain/src/engine.ts`
+3. Add value handling in `apps/api/src/items/query.rs` (filters and sorts) and `apps/api/src/items/rules.rs`
 
 ### Client Extension
 
@@ -200,7 +200,7 @@ For validation beyond the built-in rules (required, length, range, pattern, enum
 
 Validate that `abv` is between 0 and 20 only when `style` is "IPA":
 
-1. Add custom validation logic in `legacy/api-go/services/validation_engine.go`
+1. Add custom validation logic in `apps/api/src/schemas/engine.rs` (and `packages/domain/src/engine.ts`)
 2. Add a new validation rule type to the schema field model
 3. Add UI for configuring the rule in the admin panel
 
@@ -335,7 +335,7 @@ Create a schema that matches the existing item type's fields.
 
 ### Step 2: Run Migration Script (historical — already executed in production)
 
-The migration was run once; production now uses dynamic schemas only. The script at `legacy/api-go/scripts/migrate_to_dynamic.go` is kept for reference but is currently broken — it calls an undefined `utils.MySQLConnect` and does not compile (same for `seed.go` and `reset_database.go`). It:
+The migration was run once; production now uses dynamic schemas only. The script `scripts/migrate_to_dynamic.go` of the Go API (git tag `api-v3.0.0`, no longer in the tree; it did not compile) did:
 
 1. Created schema records for existing item types
 2. Created field records for each model field
@@ -360,7 +360,7 @@ curl http://localhost:8080/api/items/cheese/1 \
 
 ### Step 4: Clean Up (historical — already done)
 
-The old per-type code was removed after verification. For reference, it consisted of:
+The old per-type code was removed after verification. For reference, it consisted of (Go API, tag `api-v3.0.0`):
 - Old models (`cheeseModel.go`, `ginModel.go`, etc.)
 - Old controllers (`cheeseController.go`, `ginController.go`, etc.)
 - Old routes from `main.go`

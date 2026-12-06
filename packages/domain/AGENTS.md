@@ -22,12 +22,12 @@
 - `src/profile.ts`: profile-setup rules, used by web (mobile still has its own `useAvailability` hook in `apps/mobile/src/lib/availability.ts` with the same behaviour; move it onto this helper when it is next touched): `displayNameError` (trimmed 2..50 characters, returns the `@alacarte/i18n` message key), `confirmsDeletion` (D-13/SET-07 typed-name check for account deletion, trimmed exact match, never against an empty name; used by web and mobile) and `createAvailabilityChecker` (debounce, stale-answer drop, failed check = `error` not `taken`, D-16). Timers are injected (`schedule`), so the package stays free of DOM/Node globals; the consumer owns the request and the React state. Pinned by `src/profile.test.ts` (PROF-04..06)
 - `src/request-error.ts`: CACHE-06, D-19. `failureKey(e, fallback)` maps a failed request to an `@alacarte/i18n` key (timeout/abort `name` → `requestTimeout`, `TypeError` → `connectionFailedCheckNetwork`, numeric `status` ≥ 500 → `serverError`, else the action's own `fallback`: a 4xx keeps its message), and `HttpError` (status only, no server text). Plain `name` / `status` reads, so a `DOMException` of another realm works; no `Response`, no `Intl`, no i18n lib: the apps own the `t` call and the toast. Used by web and mobile (formerly copied in both, #202); pinned by `src/request-error.test.ts`
 - `displayValue` returns a `boolean` for checkbox fields (D-25), never `'true'`/`'false'`; admin formats checkboxes itself before calling it
-- The shared fixture is the contract: `src/engine.test.ts` runs every case of `apps/api/tests/fixtures/validation.json`. Change a rule only in the fixture and the Rust, Go and TS engines together. The fixture holds the DB form of a schema; the test converts it to the API form. CI step `Shared validation fixture` (`ci.yml`) runs this package's tests when the fixture changes, because `turbo --affected` does not link them; the `test` task lists the fixture in `turbo.json` inputs
+- The shared fixture is the contract: `src/engine.test.ts` runs every case of `apps/api/tests/fixtures/validation.json`. Change a rule only in the fixture and the Rust and TS engines together. The fixture holds the DB form of a schema; the test converts it to the API form. CI step `Shared validation fixture` (`ci.yml`) runs this package's tests when the fixture changes, because `turbo --affected` does not link them; the `test` task lists the fixture in `turbo.json` inputs
 
 ## Work Guidance
 
 - Keep it pure and synchronous. Anything that needs React, the network or storage belongs in the consumer app
-- Adding a rule: fixture case first, then Rust, Go and TS
+- Adding a rule: fixture case first, then Rust and TS
 
 ## Verification
 

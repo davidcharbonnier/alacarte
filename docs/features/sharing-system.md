@@ -22,14 +22,14 @@ The À la carte sharing system lets users share their ratings with specific othe
 
 - "Hiding" a rating is the backend term for **unsharing** it from users. There is no separate hidden state: hiding removes viewer rows, so hidden users simply lose access.
 - **Making a rating private** = unsharing it from everyone (empty viewer list). There is no "private" flag on the rating — private means zero viewers.
-- Deleting a rating is a soft delete (`deleted_at`); soft-deleted ratings are no longer returned. The Go API leaves its `rating_viewers` rows behind, the Rust API removes them.
+- Deleting a rating is a soft delete (`deleted_at`); soft-deleted ratings are no longer returned. The Rust API removes its `rating_viewers` rows (the retired Go API left them behind).
 
 ### Discoverability
 
 - The share dialog lists only **discoverable** users plus **previous connections** (users who have shared with you before).
 - Users can turn off discoverability in their privacy settings; existing shares keep working, but they disappear from other users' sharing dialogs.
 - Only users with completed profiles (`profile_completed = true`) appear in sharing dialogs.
-- The Rust API enforces this on `PUT /api/rating/:id/share`: ids outside that list (hidden users who never shared with you, incomplete profiles, yourself) are skipped silently, as unknown ids are. The Go API shares with any id.
+- The Rust API enforces this on `PUT /api/rating/:id/share`: ids outside that list (hidden users who never shared with you, incomplete profiles, yourself) are skipped silently, as unknown ids are. The retired Go API shared with any id.
 
 ---
 
@@ -48,7 +48,7 @@ The À la carte sharing system lets users share their ratings with specific othe
 
 **Behavior details:**
 
-- `PUT /api/rating/:id/share` requires `user_ids` (batch array). It appends viewers; duplicates are ignored by GORM. Only the author can share. Returns the updated rating with its viewer list.
+- `PUT /api/rating/:id/share` requires `user_ids` (batch array). It appends viewers; duplicates are ignored. Only the author can share. Returns the updated rating with its viewer list.
 - `PUT /api/rating/:id/hide` accepts `user_ids` (batch) or the legacy singular `user_id`; at least one is required. Only the author can unshare. Returns the updated rating.
 - `PUT /api/rating/bulk/private` clears the viewer list of every rating owned by the current user and returns `{"message", "ratings_affected"}`.
 - `PUT /api/rating/bulk/unshare/:userId` removes the target user from every rating the current user has shared with them and returns `{"message", "ratings_affected", "removed_user"}` (display name).
