@@ -22,24 +22,20 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      api-go: ${{ steps.diff.outputs.api-go }}
       api: ${{ steps.diff.outputs.api }}
       contract: ${{ steps.diff.outputs.contract }}
     steps:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
-    - name: Detect affected legacy apps
+    - name: Detect affected apps
       id: diff
       run: |
         files=$(git diff --name-only "$TURBO_SCM_BASE...HEAD")
-        if grep -qE '^(legacy/api-go/|\.github/workflows/ci\.yml$)' <<< "$files"; then
-          echo "api-go=true" >> "$GITHUB_OUTPUT"
-        fi
         if grep -qE '^(apps/api/|packages/api-client/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
           echo "api=true" >> "$GITHUB_OUTPUT"
         fi
-        if grep -qE '^(legacy/api-go/|apps/api/|packages/(api-client|contract-tests)/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
+        if grep -qE '^(apps/api/|packages/(api-client|contract-tests)/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)' <<< "$files"; then
           echo "contract=true" >> "$GITHUB_OUTPUT"
         fi
 
@@ -66,7 +62,7 @@ jobs:
       # the Rust api package runs in its own job (needs a toolchain and Postgres)
       run: pnpm turbo run lint typecheck test build --affected --filter='!@alacarte/api'
     - name: Shared validation fixture
-      # `packages/domain` checks the fixture the Rust and Go engines check, but --affected does not link them
+      # `packages/domain` checks the fixture the Rust engine checks, but --affected does not link them
       run: |
         if git diff --name-only "$TURBO_SCM_BASE...HEAD" | grep -qx 'apps/api/tests/fixtures/validation.json'; then
           pnpm turbo run test --filter=@alacarte/domain
@@ -122,23 +118,11 @@ jobs:
     - name: Docker image builds
       run: docker build -f apps/api/Dockerfile -t alacarte-api:ci .
 
-  # Same suite against both API implementations. Go must fully pass; Rust-only gaps are listed in
-  # packages/contract-tests/src/rust-gaps.ts.
+  # HTTP suite against the Rust API image
   contract:
-    name: contract (${{ matrix.target }})
     needs: changes
     if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - target: go
-          context: legacy/api-go
-          dockerfile: legacy/api-go/Dockerfile
-        - target: rust
-          context: .
-          dockerfile: apps/api/Dockerfile
     steps:
     - uses: actions/checkout@v4
     - uses: pnpm/action-setup@v6
@@ -147,15 +131,13 @@ jobs:
         node-version-file: .node-version
         cache: pnpm
     - run: pnpm install --frozen-lockfile --ignore-scripts
-    - name: Build ${{ matrix.target }} image
-      run: docker build -f ${{ matrix.dockerfile }} -t alacarte-api:contract ${{ matrix.context }}
+    - name: Build image
+      run: docker build -f apps/api/Dockerfile -t alacarte-api:contract .
     - name: Start stack
       env:
         API_IMAGE: alacarte-api:contract
       run: docker compose -f packages/contract-tests/compose.yaml up -d --wait
-    - name: Contract tests (${{ matrix.target }})
-      env:
-        CONTRACT_TARGET: ${{ matrix.target }}
+    - name: Contract tests
       run: pnpm --filter @alacarte/contract-tests contract
     - name: Stack logs
       if: failure()
@@ -168,25 +150,10 @@ jobs:
         API_IMAGE: alacarte-api:contract
       run: docker compose -f packages/contract-tests/compose.yaml down -v
 
-  # Required check for `contract`: the matrix legs cannot be required (a skipped matrix job reports
-  # one unexpanded check, not the expanded names), so this always-running job passes when they passed or were skipped.
+  # Required check for `contract` (kept as the stable name): always runs, passes when `contract` passed or was skipped.
   contract-ok:
     needs: contract
     if: always()
     runs-on: ubuntu-latest
     steps:
     - run: test '${{ contains(fromJSON('["success","skipped"]'), needs.contract.result) }}' = true
-
-  legacy-api-go:
-    needs: changes
-    if: needs.changes.outputs.api-go == 'true'
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-go@v5
-      with:
-        go-version-file: legacy/api-go/go.mod
-        cache-dependency-path: legacy/api-go/go.sum
-    - name: Test
-      working-directory: legacy/api-go
-      run: go test ./...
