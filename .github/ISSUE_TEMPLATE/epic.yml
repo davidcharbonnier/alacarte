@@ -1,0 +1,17 @@
+name: Epic
+description: A project split into sub-issues
+labels: [epic]
+body:
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan and goal
+      description: "Link the plan doc. Title: `Epic: subject`. Sub-issues use `[slug.N] type(scope): subject`; add them as sub-issues, and set blockers with the sidebar Blocked by link."
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+    validations:
+      required: true

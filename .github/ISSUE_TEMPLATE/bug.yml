@@ -1,0 +1,11 @@
+name: Bug
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: "Steps to reproduce, expected and actual result, app and version. Title: `fix(scope): subject`."
+    validations:
+      required: true
