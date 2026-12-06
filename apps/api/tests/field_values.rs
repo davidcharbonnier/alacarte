@@ -256,3 +256,148 @@ async fn the_duplicate_check_finds_large_numbers(pool: PgPool) {
         0
     );
 }
+
+/// A schema with these `(key, type)` fields and unique fields (a JSON array).
+fn schema_with(id: i64, unique: &str, fields: &[(&str, &str)]) -> api::schemas::registry::Schema {
+    use api::schemas::registry::{Field, Schema};
+    Schema {
+        id,
+        name: "s".into(),
+        display_name: String::new(),
+        plural_name: String::new(),
+        icon: String::new(),
+        color: String::new(),
+        is_active: true,
+        unique_fields: unique.into(),
+        fields: fields
+            .iter()
+            .zip(1..)
+            .map(|((key, field_type), id)| Field {
+                id,
+                key: (*key).into(),
+                label: (*key).into(),
+                field_type: (*field_type).into(),
+                required: false,
+                order: id,
+                group: None,
+                validation: None,
+                display: None,
+                options: None,
+            })
+            .collect(),
+    }
+}
+
+async fn names(
+    pool: &PgPool,
+    schema: &api::schemas::registry::Schema,
+    query: &[(&str, &str)],
+) -> Vec<String> {
+    let params: Vec<(String, String)> = query
+        .iter()
+        .map(|(k, v)| ((*k).into(), (*v).into()))
+        .collect();
+    let list = api::items::rules::list_params(&params, schema, 1);
+    api::items::db::list(pool, schema.id, &list)
+        .await
+        .unwrap()
+        .0
+        .into_iter()
+        .map(|i| {
+            let v: Value = serde_json::from_str(&i.field_values).unwrap();
+            v["name"].as_str().unwrap().into()
+        })
+        .collect()
+}
+
+#[sqlx::test]
+async fn number_spellings_match_by_value(pool: PgPool) {
+    let (user, id) = seed(&pool).await;
+    let schema = schema_with(id, r#"["score"]"#, &[("name", "text"), ("score", "number")]);
+    // Stored as `4.0` and (jsonb normalizes it) `1e5`.
+    item(&pool, user, id, Some(r#"{"name": "four", "score": 4.0}"#)).await;
+    item(&pool, user, id, Some(r#"{"name": "big", "score": 1e5}"#)).await;
+    item(&pool, user, id, Some(r#"{"name": "other", "score": 5}"#)).await;
+
+    for (url, name) in [
+        ("4", "four"),
+        ("4.0", "four"),
+        ("100000", "big"),
+        ("1e5", "big"),
+    ] {
+        assert_eq!(
+            names(&pool, &schema, &[("filter[score]", url)]).await,
+            [name],
+            "{url}"
+        );
+    }
+    // The unique check reads the body value the same way.
+    for body in [
+        json!({"score": 4}),
+        json!({"score": 4.0}),
+        json!({"score": 100000}),
+        json!({"score": 1e5}),
+    ] {
+        let conds = api::items::rules::unique_conds(&schema, body.as_object().unwrap());
+        assert_eq!(
+            api::items::db::count_matching(&pool, id, &conds)
+                .await
+                .unwrap(),
+            1,
+            "{body}"
+        );
+    }
+}
+
+#[sqlx::test]
+async fn field_queries_use_jsonb_values(pool: PgPool) {
+    let (user, id) = seed(&pool).await;
+    let schema = schema_with(
+        id,
+        "[]",
+        &[
+            ("name", "text"),
+            ("score", "number"),
+            ("organic", "checkbox"),
+            ("brand", "text"),
+        ],
+    );
+    for v in [
+        r#"{"name": "ten", "score": 10, "organic": true, "brand": "Bel"}"#,
+        r#"{"name": "nine", "score": 9, "organic": false}"#,
+        r#"{"name": "none"}"#,
+    ] {
+        item(&pool, user, id, Some(v)).await;
+    }
+    // Numbers sort numerically; an item without a value comes last, first when descending.
+    assert_eq!(
+        names(&pool, &schema, &[("sort", "score")]).await,
+        ["nine", "ten", "none"]
+    );
+    assert_eq!(
+        names(&pool, &schema, &[("sort", "-score")]).await,
+        ["none", "ten", "nine"]
+    );
+    // Typed filters.
+    assert_eq!(
+        names(&pool, &schema, &[("filter[organic]", "true")]).await,
+        ["ten"]
+    );
+    assert_eq!(
+        names(&pool, &schema, &[("filter[organic]", "false")]).await,
+        ["nine"]
+    );
+    assert_eq!(
+        names(&pool, &schema, &[("filter[score]", "9")]).await,
+        ["nine"]
+    );
+    // Search reads text field values only: not key names, not number values.
+    assert_eq!(names(&pool, &schema, &[("search", "BEL")]).await, ["ten"]);
+    assert_eq!(names(&pool, &schema, &[("search", "TEN")]).await, ["ten"]);
+    for term in ["brand", "score", "organic", "10", "true"] {
+        assert!(
+            names(&pool, &schema, &[("search", term)]).await.is_empty(),
+            "{term}"
+        );
+    }
+}

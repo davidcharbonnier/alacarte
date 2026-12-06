@@ -161,15 +161,15 @@ async fn current_version(s: &AppState, schema: &Schema) -> Result<Option<i64>, F
 
 // --- Items ---
 
-/// `filter[<field key>]=value` (equality on the stored text, several are ANDed) and
+/// `filter[<field key>]=value` (exact match on the value read as the field's type, several are ANDed) and
 /// `filter[has_image]=true|false` restrict the list. Unknown filters are ignored.
 #[utoipa::path(get, path = "/api/items/{type}", security(("bearer" = [])),
     params(
         ("type" = String, Path, description = "Schema name"),
         ("page" = Option<i64>, Query, description = "From 1; invalid or lower values mean 1"),
         ("per_page" = Option<i64>, Query, description = "Default 20, at most 100; invalid or lower values mean 20"),
-        ("sort" = Option<String>, Query, description = "`name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; the stored text is compared"),
-        ("search" = Option<String>, Query, description = "Case-insensitive match on the stored values"),
+        ("sort" = Option<String>, Query, description = "`name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; a field sorts by its jsonb value (numbers numeric)"),
+        ("search" = Option<String>, Query, description = "Case-insensitive match on the values of `text` and `textarea` fields"),
         ("rated" = Option<bool>, Query, description = "`true`: only items the caller rated or was shared"),
         ("filter[has_image]" = Option<bool>, Query, description = "`true`: only items with an image, `false`: only items without"),
     ),

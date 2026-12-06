@@ -295,6 +295,20 @@ describe('item', () => {
     expect(await names('bogus')).toEqual(['Brie', 'Comte', 'Edam']);
   });
 
+  test('GET /api/items/:type sorts a number field by value', async () => {
+    const admin = await createAdmin();
+    const type = await createSchema(admin);
+    await createItem(admin, type, { name: 'Ten', score: 10 });
+    await createItem(admin, type, { name: 'Nine', score: 9 });
+    await createItem(admin, type, { name: 'Two', score: 2 });
+    const names = async (sort: string) =>
+      (
+        await call<ItemList>('GET', `/api/items/${type}?sort=${sort}`, { token: admin.token })
+      ).body.items.map((i) => i.name);
+    expect(await names('score')).toEqual(['Two', 'Nine', 'Ten']);
+    expect(await names('-score')).toEqual(['Ten', 'Nine', 'Two']);
+  });
+
   test('GET /api/items/:type searches field values case-insensitively', async () => {
     const admin = await createAdmin();
     const type = await createSchema(admin, {}, [
@@ -312,6 +326,20 @@ describe('item', () => {
     expect(await names('zzz')).toEqual([]);
   });
 
+  test('GET /api/items/:type search reads text field values, not key names or other types', async () => {
+    const admin = await createAdmin();
+    const type = await createSchema(admin);
+    await createItem(admin, type, { name: 'Brie', brand: 'Bel', score: 4.5, organic: true });
+    const names = async (q: string) =>
+      (
+        await call<ItemList>('GET', `/api/items/${type}?search=${q}`, { token: admin.token })
+      ).body.items.map((i) => i.name);
+    expect(await names('bel')).toEqual(['Brie']);
+    for (const q of ['brand', 'score', 'organic', 'name', '4.5', 'true']) {
+      expect(await names(q), q).toEqual([]);
+    }
+  });
+
   test('GET /api/items/:type filters by field and ignores unknown filters', async () => {
     const admin = await createAdmin();
     const type = await createSchema(admin);
@@ -327,6 +355,52 @@ describe('item', () => {
     expect(await names('filter[bogus]=1')).toEqual(['Brie', 'Comte']);
     expect(await names('filter[has_image]=true')).toEqual([]);
     expect(await names('filter[has_image]=false')).toEqual(['Brie', 'Comte']);
+  });
+
+  test('GET /api/items/:type reads a filter value as the field type', async () => {
+    const admin = await createAdmin();
+    const type = await createSchema(admin);
+    await createItem(admin, type, { name: 'Brie', score: 4, organic: true });
+    await createItem(admin, type, { name: 'Comte', score: 4.5, organic: false });
+    const names = async (q: string) =>
+      (
+        await call<ItemList>('GET', `/api/items/${type}?${q}`, { token: admin.token })
+      ).body.items.map((i) => i.name);
+    expect(await names('filter[score]=4')).toEqual(['Brie']);
+    expect(await names('filter[score]=4.0')).toEqual(['Brie']);
+    expect(await names('filter[score]=4.5')).toEqual(['Comte']);
+    expect(await names('filter[score]=abc')).toEqual([]);
+    expect(await names('filter[organic]=true')).toEqual(['Brie']);
+    expect(await names('filter[organic]=false')).toEqual(['Comte']);
+  });
+
+  test('a number stored as 4.0 or 1e5 matches a filter and the unique check for 4 and 100000', async () => {
+    const admin = await createAdmin();
+    const type = await createSchema(admin, { unique_fields: ['score'] }, [
+      { key: 'name', label: 'Name', field_type: 'text', required: true },
+      { key: 'score', label: 'Score', field_type: 'number' },
+    ]);
+    const post = (body: string) =>
+      call<Item>('POST', `/api/items/${type}`, {
+        token: admin.token,
+        raw: body,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    expect((await post('{"name":"Four","score":4.0}')).status).toBe(200);
+    expect((await post('{"name":"Big","score":1e5}')).status).toBe(200);
+    const names = async (q: string) =>
+      (
+        await call<ItemList>('GET', `/api/items/${type}?${q}`, { token: admin.token })
+      ).body.items.map((i) => i.name);
+    expect(await names('filter[score]=4')).toEqual(['Four']);
+    expect(await names('filter[score]=100000')).toEqual(['Big']);
+    for (const body of [
+      '{"name":"X","score":4}',
+      '{"name":"X","score":100000}',
+      '{"name":"X","score":1e5}',
+    ]) {
+      expectError(await post(body), 400, 'duplicate item');
+    }
   });
 
   test('GET /api/items/:type?rated=true lists items the caller rated or was shared', async () => {

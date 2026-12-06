@@ -204,7 +204,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `filter[<field key>]=value` (equality on the stored text, several are ANDed) and
+         * `filter[<field key>]=value` (exact match on the value read as the field's type, several are ANDed) and
          *     `filter[has_image]=true|false` restrict the list. Unknown filters are ignored.
          */
         get: operations["list_items"];
@@ -1704,9 +1704,9 @@ export interface operations {
                 page?: number;
                 /** @description Default 20, at most 100; invalid or lower values mean 20 */
                 per_page?: number;
-                /** @description `name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; the stored text is compared */
+                /** @description `name` (default), `created_at`, `updated_at` or a field key, `-` prefix for descending; a field sorts by its jsonb value (numbers numeric) */
                 sort?: string;
-                /** @description Case-insensitive match on the stored values */
+                /** @description Case-insensitive match on the values of `text` and `textarea` fields */
                 search?: string;
                 /** @description `true`: only items the caller rated or was shared */
                 rated?: boolean;
