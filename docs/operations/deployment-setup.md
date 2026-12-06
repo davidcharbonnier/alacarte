@@ -52,7 +52,9 @@ for env in staging prod; do
   gcloud iam service-accounts create $sa
   member=serviceAccount:$sa@<PROJECT_ID>.iam.gserviceaccount.com
 
-  # Cloud Run deploy rights are granted per service in step 3
+  # read the image through the ghcr remote repository (Cloud Run deploy rights are granted per service in step 3)
+  gcloud artifacts repositories add-iam-policy-binding ghcr --location=<REGION> \
+    --member=$member --role=roles/artifactregistry.reader
 
   # let GitHub (this environment only) impersonate the account
   gcloud iam service-accounts add-iam-policy-binding $sa@<PROJECT_ID>.iam.gserviceaccount.com \
