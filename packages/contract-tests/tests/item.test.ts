@@ -371,13 +371,14 @@ describe('item', () => {
     expect(await names('filter[score]=4.5')).toEqual(['Comte']);
     expect(await names('filter[score]=abc')).toEqual([]);
     // a number sent as a string is stored as a number
-    await createItem(admin, type, { name: 'Edam', score: '7', organic: '1' });
+    const edam = await createItem(admin, type, { name: 'Edam', score: '7', organic: '1' });
+    expect(edam.field_values).toMatchObject({ score: 7, organic: true });
     expect(await names('filter[score]=7')).toEqual(['Edam']);
     expect(await names('filter[organic]=true')).toEqual(['Brie', 'Edam']);
     expect(await names('filter[organic]=false')).toEqual(['Comte']);
   });
 
-  test('a number stored as 4.0 or 1e5 matches a filter and the unique check for 4 and 100000', async () => {
+  test('POST /api/items/:type stores 4.0 and 1e5 as numbers, so filters and the unique check match 4 and 100000', async () => {
     const admin = await createAdmin();
     const type = await createSchema(admin, { unique_fields: ['score'] }, [
       { key: 'name', label: 'Name', field_type: 'text', required: true },
