@@ -1,12 +1,13 @@
 name: Feature
 description: A new capability or behavior change
+title: "feat(): "
 labels: [enhancement]
 body:
   - type: textarea
     id: what
     attributes:
       label: Scope
-      description: "What to build and why. Title: `feat(scope): subject`."
+      description: "What to build and why."
     validations:
       required: true
   - type: textarea

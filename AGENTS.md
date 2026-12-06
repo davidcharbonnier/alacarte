@@ -23,6 +23,10 @@ Format: `<type>(<scope>): <subject>` — rules in `commitlint.config.js`, checke
 - `feat` → minor bump, `fix`/`perf`/`revert` → patch bump, `BREAKING CHANGE:` footer or `!` → major bump (other types never release; the PR squash title is what release-please reads)
 - Branch naming: `feat/`, `fix/`, `refactor/`, `docs/`, `chore/`
 
+### Issues
+
+Forms in `.github/ISSUE_TEMPLATE/`; labels are one type (`bug`, `enhancement`, `maintenance`, `epic`) plus `area:*`. Epics are titled `Epic: subject`; their sub-issues are native sub-issues titled `[slug.N] type(scope): subject` (digits only). Blockers use the Blocked by link, not text; prose only for a condition the link cannot say.
+
 ### Versioning
 
 release-please, manifest mode (`release-please-config.json`, `.release-please-manifest.json`), run by `.github/workflows/release.yml` on push to `master`. One release PR per app (`apps/api` → `api-v*` (release type `rust`, `Cargo.lock` and the spec's `info.version` through `extra-files`; Go's last release is `api-v3.0.0`, redeployable per `docs/operations/api-rollback.md`), `apps/admin` → `admin-v*`, `apps/web` → `web-v*`, `apps/mobile` → `mobile-v*`; the Flutter client's last release is `client-v2.2.1`, kept because `build-mobile` verifies the signing certificate against its APK); a commit releases the apps whose directory it touches, whatever its scope. Merging a release PR tags, creates the GitHub Release and builds that app in the same run (`build-*` jobs gated on `<path>--release_created` outputs). `workflow_dispatch` with a `tag` rebuilds a tag. The release PR is opened with a GitHub App token (`RELEASE_APP_ID` variable, `RELEASE_APP_PRIVATE_KEY` secret) so CI runs on it. A new released app needs an entry in the config and manifest and a build job in `release.yml`. CHANGELOG.md per released app, written by release-please. PR snapshots: `pr-{number}.{increment}`. Details: `docs/operations/ci-cd-setup.md`.
