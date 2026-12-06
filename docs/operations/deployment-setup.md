@@ -8,7 +8,7 @@ Overview: [ci-cd-setup.md](ci-cd-setup.md#3-deploys). Variable/secret reference:
 
 | Trigger (`release.yml`) | Result |
 |---|---|
-| API release PR merged (or manual run with an `api-v*` tag) | image built to GHCR → copied to Artifact Registry → Cloud Run `staging`, smoke test `/health` → Cloud Run `prod`, smoke test |
+| API release PR merged (or manual run with an `api-v*` tag) | image built to GHCR → Cloud Run `staging` (pulls through the Artifact Registry remote repository `ghcr`), smoke test `/health` → Cloud Run `prod`, smoke test |
 | Admin release PR merged (or manual run with an `admin-v*` tag) | Pages `staging` alias (staging API) → Pages production (prod API) |
 | Web release PR merged (or manual run with a `web-v*` tag) | Pages `staging` alias of the web project (staging API) → Pages production (prod API) |
 | PR touching `apps/web/**`, `packages/**` (`web-preview.yml`) | Pages preview `pr-<number>.<web-project>.pages.dev` (staging API vars, no sign-in), never production. Manual run of `Web Preview` (`workflow_dispatch`): the selected ref to the `staging` alias. |
@@ -25,13 +25,12 @@ Rollback: for the API, run `Deploy API` (`workflow_dispatch`) with an environmen
 
 No JSON keys: GitHub's OIDC token is exchanged for short-lived credentials.
 
+Cloud Run cannot pull from ghcr.io, so each project needs an Artifact Registry **remote repository** of `https://ghcr.io`, named `ghcr` (variable `GCP_ARTIFACT_REPOSITORY`) in `<REGION>`: Console → Artifact Registry → Create repository → Docker → Remote → Custom → `https://ghcr.io` (add a GitHub token with `read:packages` as the credential when the package is private). The workflow does not push anything: it deploys `<REGION>-docker.pkg.dev/<PROJECT_ID>/ghcr/<OWNER>/<REPO>-api:<version>` and Cloud Run pulls through the repository.
+
 ```bash
 gcloud config set project <PROJECT_ID>
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
-
-# Artifact Registry repo that receives the image copied from GHCR (variable GCP_ARTIFACT_REPOSITORY)
-gcloud artifacts repositories create alacarte --repository-format=docker --location=<REGION>
 
 # One pool/provider, restricted to this repository
 gcloud iam workload-identity-pools create github --location=global
@@ -53,9 +52,7 @@ for env in staging prod; do
   gcloud iam service-accounts create $sa
   member=serviceAccount:$sa@<PROJECT_ID>.iam.gserviceaccount.com
 
-  # push images (Cloud Run deploy rights are granted per service in step 3)
-  gcloud artifacts repositories add-iam-policy-binding alacarte --location=<REGION> \
-    --member=$member --role=roles/artifactregistry.writer
+  # Cloud Run deploy rights are granted per service in step 3
 
   # let GitHub (this environment only) impersonate the account
   gcloud iam service-accounts add-iam-policy-binding $sa@<PROJECT_ID>.iam.gserviceaccount.com \
@@ -141,7 +138,7 @@ Settings → Environments: create `staging` (keep it free of protection rules an
 |---|---|---|
 | `GCP_PROJECT_ID` | `<PROJECT_ID>` | same |
 | `GCP_REGION` | `<REGION>` | same |
-| `GCP_ARTIFACT_REPOSITORY` | `alacarte` | same |
+| `GCP_ARTIFACT_REPOSITORY` | `ghcr` | same |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | provider resource name (step 2) | same |
 | `GCP_SERVICE_ACCOUNT` | `alacarte-deployer-staging@…` | `alacarte-deployer-prod@…` |
 | `CLOUD_RUN_SERVICE` | `alacarte-api-staging` | `alacarte-api` |
