@@ -115,8 +115,8 @@ async fn is_duplicate(
     Ok(scalar(conn, &check).await? > 0)
 }
 
-/// Inserts the item; returns its id. `image_url` is never written here: it is set by the image
-/// endpoints only.
+/// Inserts the item (values typed by their field, `null`s dropped, like an update); returns its
+/// id. `image_url` is never written here: it is set by the image endpoints only.
 pub async fn create(
     pool: &PgPool,
     schema: &Schema,
@@ -135,7 +135,7 @@ pub async fn create(
     )
     .bind(rules::name_of(fields).unwrap_or_default())
     .bind(schema.id)
-    .bind(Value::Object(fields.clone()).to_string())
+    .bind(rules::split_update(schema, fields).0.to_string())
     .bind(user_id)
     .bind(version_id)
     .fetch_one(&mut *tx)

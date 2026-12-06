@@ -198,10 +198,7 @@ async fn schema_update_retypes_changed_keys(pool: PgPool) {
 
 #[sqlx::test]
 async fn the_duplicate_check_finds_large_numbers(pool: PgPool) {
-    use api::{
-        items::rules::unique_conds,
-        schemas::registry::{Field, Schema},
-    };
+    use api::items::rules::unique_conds;
     let (user, schema_id) = seed(&pool).await;
     item(
         &pool,
@@ -210,29 +207,11 @@ async fn the_duplicate_check_finds_large_numbers(pool: PgPool) {
         Some(r#"{"name": "i", "score": 1234567}"#),
     )
     .await;
-    let f = |id, key: &str| Field {
-        id,
-        key: key.into(),
-        label: key.into(),
-        field_type: "text".into(),
-        required: false,
-        order: id,
-        group: None,
-        validation: None,
-        display: None,
-        options: None,
-    };
-    let schema = Schema {
-        id: schema_id,
-        name: "s".into(),
-        display_name: String::new(),
-        plural_name: String::new(),
-        icon: String::new(),
-        color: String::new(),
-        is_active: true,
-        unique_fields: r#"["name","score"]"#.into(),
-        fields: vec![f(1, "name"), f(2, "score")],
-    };
+    let schema = schema_with(
+        schema_id,
+        r#"["name","score"]"#,
+        &[("name", "text"), ("score", "number")],
+    );
     let body = json!({"name": "i", "score": 1234567})
         .as_object()
         .unwrap()
@@ -399,5 +378,47 @@ async fn field_queries_use_jsonb_values(pool: PgPool) {
             names(&pool, &schema, &[("search", term)]).await.is_empty(),
             "{term}"
         );
+    }
+}
+
+#[sqlx::test]
+async fn create_stores_values_typed_so_string_numbers_still_match(pool: PgPool) {
+    let (user, id) = seed(&pool).await;
+    let schema = schema_with(
+        id,
+        r#"["score"]"#,
+        &[
+            ("name", "text"),
+            ("score", "number"),
+            ("organic", "checkbox"),
+        ],
+    );
+    let body = json!({"name": "four", "score": "4", "organic": "1", "gone": null});
+    let fields = body.as_object().unwrap();
+    api::items::db::create(&pool, &schema, None, user, fields)
+        .await
+        .ok()
+        .unwrap();
+    // Stored as the field types, nulls dropped.
+    let stored: Value = sqlx::query_scalar("SELECT field_values FROM items")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, json!({"name": "four", "score": 4, "organic": true}));
+    assert_eq!(
+        names(&pool, &schema, &[("filter[score]", "4")]).await,
+        ["four"]
+    );
+    assert_eq!(
+        names(&pool, &schema, &[("filter[organic]", "true")]).await,
+        ["four"]
+    );
+    // The duplicate check sees it, whichever way the number is sent.
+    for score in [json!(4), json!("4")] {
+        let again = json!({"name": "x", "score": score});
+        assert!(matches!(
+            api::items::db::create(&pool, &schema, None, user, again.as_object().unwrap()).await,
+            Err(api::items::db::Error::Duplicate)
+        ));
     }
 }
