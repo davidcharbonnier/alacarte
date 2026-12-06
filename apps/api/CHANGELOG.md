@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v4.0.0...api-v5.0.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** migration 0003 drops item_field_values and changes every schema ETag once. A previous image cannot read the migrated database: create a Neon branch before the prod deploy and restore it to roll back.
+
+### Code Refactoring
+
+* **api:** make items.field_values the only store for item values ([16a47b1](https://github.com/davidcharbonnier/alacarte/commit/16a47b10d3d0e93bd5b614bab957c1d9e39c5a1c)), closes [#217](https://github.com/davidcharbonnier/alacarte/issues/217)
+
 ## [4.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v3.0.0...api-v4.0.0) (2026-12-06)
 
 
