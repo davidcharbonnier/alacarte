@@ -232,9 +232,19 @@ pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
     Some(fields)
 }
 
-/// The text of a stored value (Go `%v`); `null` is no value.
+/// The text of a value: Go `%v`, except a number, which is its plain form (`1234567`, `4.5`,
+/// not `%v`'s `1.234567e+06`). A JSON number sent to a text field and a stored number read
+/// when its field becomes text (`retype_values`) give the same text, whichever way it got there.
+pub fn value_text(v: &Value) -> String {
+    match v {
+        Value::Number(n) => num(n.as_f64().unwrap_or_default()).to_string(),
+        _ => go_value(v),
+    }
+}
+
+/// The text of a stored value; `null` is no value.
 pub fn stored_text(v: &Value) -> Option<String> {
-    (!v.is_null()).then(|| go_value(v))
+    (!v.is_null()).then(|| value_text(v))
 }
 
 /// The `items.name` column: the `name` value when it is a string (Go reads nothing else).
@@ -266,7 +276,7 @@ pub fn split_update(schema: &Schema, fields: &Map<String, Value>) -> (Value, Vec
 /// A body value as the field stores it. The write and the duplicate check both use it, so the
 /// check compares like with like.
 fn typed_value(f: &Field, v: &Value) -> Value {
-    typed(&f.field_type, &go_value(v))
+    typed(&f.field_type, &value_text(v))
 }
 
 /// What makes the item a duplicate: its unique fields, only when it has all of them. No
@@ -606,6 +616,20 @@ mod tests {
         );
         assert_eq!(f(Value::Null), Map::new());
         assert!(fields_from_body(json!([1])).is_none());
+    }
+
+    #[test]
+    fn a_number_is_its_plain_text() {
+        for (v, want) in [
+            (json!(1234567), "1234567"),
+            (json!(1234567.0), "1234567"),
+            (json!(4.5), "4.5"),
+            (json!(1e-7), "1e-7"),
+            (json!("x"), "x"),
+            (json!(true), "true"),
+        ] {
+            assert_eq!(value_text(&v), want);
+        }
     }
 
     #[test]
