@@ -1,8 +1,7 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createAdmin } from '../src/auth';
 import { createSchema, insertItem, itemFields } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 type SchemaField = {
   key: string;
@@ -37,7 +36,7 @@ type SchemaSummary = Omit<SchemaDetail, 'version' | 'version_hash' | 'versions' 
 const detail = (name: string) => call<SchemaDetail>('GET', `/api/schemas/${name}`);
 const unknownSchema = () => `nope-${Math.random().toString(36).slice(2, 10)}`;
 
-suite('schema', (test) => {
+describe('schema', () => {
   test('POST /admin/schemas validates the body', async () => {
     const admin = await createAdmin();
     const post = (json: unknown) => call('POST', '/admin/schemas', { token: admin.token, json });

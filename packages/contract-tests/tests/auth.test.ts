@@ -1,12 +1,11 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createAdmin, createUser, tokenFor, uid } from '../src/auth';
 import type { User } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 const unauthorized = 'Authentication required';
 
-suite('auth', (test) => {
+describe('auth', () => {
   test('POST /auth/google without id_token returns 400', async () => {
     expectError(await call('POST', '/auth/google', { json: {} }), 400, 'Google id_token required');
     expectError(await call('POST', '/auth/google'), 400, 'Google id_token required');

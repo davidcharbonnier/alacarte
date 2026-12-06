@@ -1,8 +1,7 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createUser, uid } from '../src/auth';
 import { insertItem, insertRating, type User } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 const userKeys = [
   'ID',
@@ -20,7 +19,7 @@ const userKeys = [
   'last_login_at',
 ].sort();
 
-suite('user', (test) => {
+describe('user', () => {
   test('GET /api/user/me returns the full user record', async () => {
     const u = await createUser({ discoverable: false });
     const res = await call<User>('GET', '/api/user/me', { token: u.token });
@@ -81,7 +80,7 @@ suite('user', (test) => {
       token: u.token,
       json: { display_name: other.displayName },
     });
-    // Go answers 500 (unhandled unique violation): the status is not frozen, see AGENTS.md
+    // the status is not frozen, see AGENTS.md
     expect(res.status).toBeGreaterThanOrEqual(400);
     const me = await call<User>('GET', '/api/user/me', { token: u.token });
     expect(me.body.display_name).toBe(u.displayName);
@@ -146,7 +145,6 @@ suite('user', (test) => {
       { token: me.token },
     );
     expect(res.status).toBe(200);
-    // Go sends null for an empty list here; [] is the client-safe equivalent
     expect(res.body.previous_connections ?? []).toEqual([]);
     expect(Array.isArray(res.body.discoverable)).toBe(true);
   });

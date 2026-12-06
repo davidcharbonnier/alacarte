@@ -18,7 +18,7 @@ export type User = {
   last_login_at: string;
 };
 
-/** `Rating.item`: Go always sends the zero stub, Rust the real item. */
+/** `Rating.item`: the real item. */
 export type ItemStub = {
   ID: number;
   CreatedAt: string;
@@ -67,7 +67,7 @@ export type ValidationFailure = {
 };
 
 /**
- * Inserts an item straight into the DB: enough for rating, schema and image tests (`field_values` is `{}`: Go's GORM save rejects NULL). It gets its own
+ * Inserts an item straight into the DB: enough for rating, schema and image tests (`field_values` is `{}`). It gets its own
  * schema row unless `schemaName` names an existing one.
  */
 export async function insertItem(owner: TestUser, schemaName?: string) {

@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createAdmin, createUser, uid } from '../src/auth';
 import {
   createItem,
@@ -9,12 +9,11 @@ import {
   type ValidationFailure,
 } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 const unknownType = () => `nope-${uid()}`;
 const unknownId = 2_000_000_000;
 
-suite('item', (test) => {
+describe('item', () => {
   test('POST /api/items/:type creates an item from flat fields', async () => {
     const admin = await createAdmin();
     const user = await createUser();

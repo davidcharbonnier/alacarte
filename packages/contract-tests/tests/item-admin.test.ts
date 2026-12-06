@@ -1,8 +1,7 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createAdmin, createUser, uid } from '../src/auth';
 import { createItem, createSchema, type ItemList, insertRating } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 const unknownType = () => `nope-${uid()}`;
 const unknownId = 2_000_000_000;
@@ -14,7 +13,7 @@ const fields = [
 const ginSchema = (admin: Parameters<typeof createSchema>[0]) =>
   createSchema(admin, { unique_fields: ['name', 'brand'] }, fields);
 
-suite('item-admin', (test) => {
+describe('item-admin', () => {
   test('GET /admin/items/:type/:id/delete-impact counts ratings, sharings and users', async () => {
     const admin = await createAdmin();
     const a = await createUser();

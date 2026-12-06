@@ -1,9 +1,8 @@
-import { expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createUser } from '../src/auth';
 import { db } from '../src/db';
 import { createRating, expectedItem, insertItem, type Rating } from '../src/fixtures';
 import { call, expectError } from '../src/http';
-import { suite } from '../src/suite';
 
 const ratingKeys = [
   'ID',
@@ -30,7 +29,7 @@ const itemKeys = [
 const notFound = 'Rating not found';
 const unknownId = 2_000_000_000;
 
-suite('rating', (test) => {
+describe('rating', () => {
   test('POST /api/rating/new creates a private rating', async () => {
     const u = await createUser();
     const itemId = await insertItem(u);
@@ -40,7 +39,6 @@ suite('rating', (test) => {
     });
     expect(res.status).toBe(200);
     expect(Object.keys(res.body)).toEqual(ratingKeys);
-    // Go sends a zero stub, Rust the real item (rustOnly tests below): the shape is shared
     expect(Object.keys(res.body.item)).toEqual(itemKeys);
     expect(res.body).toMatchObject({ grade: 4.5, note: 'creamy', user_id: u.id, item_id: itemId });
     expect(res.body.ID).toBeGreaterThan(0);
@@ -74,41 +72,38 @@ suite('rating', (test) => {
     expect(res.body).toEqual({ error: expect.any(String) });
   });
 
-  // Go keeps the bug (#179): the soft-deleted row still holds the (user_id, item_id) unique index
-  test.rustOnly(
-    'POST /api/rating/new rates an item again after its rating was deleted',
-    async () => {
-      const u = await createUser();
-      const viewer = await createUser();
-      const itemId = await insertItem(u);
-      const first = await createRating(u, itemId);
-      await call('PUT', `/api/rating/${first.ID}/share`, {
-        token: u.token,
-        json: { user_ids: [viewer.id] },
-      });
-      await call('DELETE', `/api/rating/${first.ID}`, { token: u.token });
+  // The soft-deleted row must not hold the (user_id, item_id) unique index (#179)
+  test('POST /api/rating/new rates an item again after its rating was deleted', async () => {
+    const u = await createUser();
+    const viewer = await createUser();
+    const itemId = await insertItem(u);
+    const first = await createRating(u, itemId);
+    await call('PUT', `/api/rating/${first.ID}/share`, {
+      token: u.token,
+      json: { user_ids: [viewer.id] },
+    });
+    await call('DELETE', `/api/rating/${first.ID}`, { token: u.token });
 
-      const second = await createRating(u, itemId, 2, 'again');
-      expect(second.ID).not.toBe(first.ID);
+    const second = await createRating(u, itemId, 2, 'again');
+    expect(second.ID).not.toBe(first.ID);
 
-      const mine = await call<Rating[]>('GET', `/api/rating/author/${u.id}`, { token: u.token });
-      const live = mine.body.filter((r) => r.item_id === itemId);
-      expect(live.map((r) => r.ID)).toEqual([second.ID]);
-      expect(live[0].viewers ?? []).toEqual([]);
-      const theirs = await call<Rating[]>('GET', `/api/rating/viewer/${viewer.id}`, {
-        token: viewer.token,
-      });
-      expect(theirs.body.filter((r) => r.item_id === itemId)).toEqual([]);
+    const mine = await call<Rating[]>('GET', `/api/rating/author/${u.id}`, { token: u.token });
+    const live = mine.body.filter((r) => r.item_id === itemId);
+    expect(live.map((r) => r.ID)).toEqual([second.ID]);
+    expect(live[0].viewers ?? []).toEqual([]);
+    const theirs = await call<Rating[]>('GET', `/api/rating/viewer/${viewer.id}`, {
+      token: viewer.token,
+    });
+    expect(theirs.body.filter((r) => r.item_id === itemId)).toEqual([]);
 
-      // a live rating still blocks a duplicate, with a clean message (no SQL text)
-      const dup = await call<{ error: string }>('POST', '/api/rating/new', {
-        token: u.token,
-        json: { grade: 3, item_id: itemId },
-      });
-      expect(dup.status).toBe(400);
-      expect(dup.body).toEqual({ error: 'You have already rated this item' });
-    },
-  );
+    // a live rating still blocks a duplicate, with a clean message (no SQL text)
+    const dup = await call<{ error: string }>('POST', '/api/rating/new', {
+      token: u.token,
+      json: { grade: 3, item_id: itemId },
+    });
+    expect(dup.status).toBe(400);
+    expect(dup.body).toEqual({ error: 'You have already rated this item' });
+  });
 
   test('POST /api/rating/new returns 400 for an unknown item', async () => {
     const u = await createUser();
@@ -561,7 +556,7 @@ suite('rating', (test) => {
     });
   });
 
-  test.rustOnly('DELETE /api/rating/:id removes the shares of the rating', async () => {
+  test('DELETE /api/rating/:id removes the shares of the rating', async () => {
     const u = await createUser();
     const viewer = await createUser();
     const rating = await createRating(u, await insertItem(u));
@@ -576,35 +571,32 @@ suite('rating', (test) => {
     expect(rows).toEqual([]);
   });
 
-  test.rustOnly(
-    'PUT /api/rating/:id/share skips users the sharing list does not offer',
-    async () => {
-      const author = await createUser();
-      const visible = await createUser();
-      const hidden = await createUser({ discoverable: false });
-      const unfinished = await createUser({ profileCompleted: false });
-      const rating = await createRating(author, await insertItem(author));
-      const res = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
-        token: author.token,
-        json: { user_ids: [author.id, hidden.id, unfinished.id, visible.id, unknownId] },
-      });
-      expect(res.status).toBe(200);
-      expect(res.body.viewers?.map((v) => v.ID)).toEqual([visible.id]);
-      // a hidden user who already shared with the author is a previous connection
-      const theirs = await createRating(hidden, await insertItem(hidden));
-      await call('PUT', `/api/rating/${theirs.ID}/share`, {
-        token: hidden.token,
-        json: { user_ids: [author.id] },
-      });
-      const again = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
-        token: author.token,
-        json: { user_ids: [hidden.id] },
-      });
-      expect(again.body.viewers?.map((v) => v.ID).sort()).toEqual([visible.id, hidden.id].sort());
-    },
-  );
+  test('PUT /api/rating/:id/share skips users the sharing list does not offer', async () => {
+    const author = await createUser();
+    const visible = await createUser();
+    const hidden = await createUser({ discoverable: false });
+    const unfinished = await createUser({ profileCompleted: false });
+    const rating = await createRating(author, await insertItem(author));
+    const res = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
+      token: author.token,
+      json: { user_ids: [author.id, hidden.id, unfinished.id, visible.id, unknownId] },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.viewers?.map((v) => v.ID)).toEqual([visible.id]);
+    // a hidden user who already shared with the author is a previous connection
+    const theirs = await createRating(hidden, await insertItem(hidden));
+    await call('PUT', `/api/rating/${theirs.ID}/share`, {
+      token: hidden.token,
+      json: { user_ids: [author.id] },
+    });
+    const again = await call<Rating>('PUT', `/api/rating/${rating.ID}/share`, {
+      token: author.token,
+      json: { user_ids: [hidden.id] },
+    });
+    expect(again.body.viewers?.map((v) => v.ID).sort()).toEqual([visible.id, hidden.id].sort());
+  });
 
-  test.rustOnly('PUT /api/rating/:id/share answers with limited user data only', async () => {
+  test('PUT /api/rating/:id/share answers with limited user data only', async () => {
     const author = await createUser();
     const viewer = await createUser();
     const rating = await createRating(author, await insertItem(author));
@@ -621,7 +613,7 @@ suite('rating', (test) => {
     });
   });
 
-  test.rustOnly('PUT /api/rating/bulk/unshare/:userId names only a current recipient', async () => {
+  test('PUT /api/rating/bulk/unshare/:userId names only a current recipient', async () => {
     const u = await createUser();
     const stranger = await createUser({ discoverable: false });
     expectError(
@@ -631,7 +623,7 @@ suite('rating', (test) => {
     );
   });
 
-  test.rustOnly('every route that returns a rating fills in the item', async () => {
+  test('every route that returns a rating fills in the item', async () => {
     const author = await createUser();
     const viewer = await createUser();
     const itemId = await insertItem(author);
@@ -673,7 +665,7 @@ suite('rating', (test) => {
     expect(hidden.body.item).toMatchObject(item);
   });
 
-  test.rustOnly('PUT /api/rating/:id answers with the item it moved to', async () => {
+  test('PUT /api/rating/:id answers with the item it moved to', async () => {
     const u = await createUser();
     const first = await insertItem(u);
     const second = await insertItem(u);
@@ -685,19 +677,16 @@ suite('rating', (test) => {
     expect(res.body.item).toMatchObject(await expectedItem(second));
   });
 
-  test.rustOnly(
-    'a soft-deleted item keeps its ids, schema_id and DeletedAt on its ratings',
-    async () => {
-      const u = await createUser();
-      const itemId = await insertItem(u);
-      await createRating(u, itemId);
-      await db().query('UPDATE items SET deleted_at = now() WHERE id = $1', [itemId]);
-      const res = await call<Rating[]>('GET', `/api/rating/author/${u.id}`, { token: u.token });
-      expect(res.body[0].item).toMatchObject({ id: itemId, name: '', user_id: 0 });
-      expect(res.body[0].item.schema_id).toBeGreaterThan(0);
-      expect(res.body[0].item.DeletedAt).not.toBeNull();
-    },
-  );
+  test('a soft-deleted item keeps its ids, schema_id and DeletedAt on its ratings', async () => {
+    const u = await createUser();
+    const itemId = await insertItem(u);
+    await createRating(u, itemId);
+    await db().query('UPDATE items SET deleted_at = now() WHERE id = $1', [itemId]);
+    const res = await call<Rating[]>('GET', `/api/rating/author/${u.id}`, { token: u.token });
+    expect(res.body[0].item).toMatchObject({ id: itemId, name: '', user_id: 0 });
+    expect(res.body[0].item.schema_id).toBeGreaterThan(0);
+    expect(res.body[0].item.DeletedAt).not.toBeNull();
+  });
 
   test('GET /api/stats/community/:itemId aggregates every rating of an item', async () => {
     const a = await createUser();
