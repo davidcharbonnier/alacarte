@@ -49,7 +49,7 @@ export type Item = {
   user_id: number;
   created_at: string;
   updated_at: string;
-  field_values?: Record<string, unknown>;
+  field_values: Record<string, unknown>;
   [field: string]: unknown;
 };
 

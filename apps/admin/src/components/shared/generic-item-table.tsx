@@ -44,7 +44,7 @@ type ItemOut = components['schemas']['ItemOut'];
 function getFieldValue(item: ItemOut, fieldKey: string) {
   if (fieldKey === 'image_url') return item.image_url;
   if (fieldKey === 'id') return item.id;
-  if (fieldKey === 'name') return item.name ?? item.field_values.name;
+  if (fieldKey === 'name') return item.name;
   return item.field_values[fieldKey];
 }
 
