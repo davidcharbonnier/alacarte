@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.0.1](https://github.com/davidcharbonnier/alacarte/compare/api-v6.0.0...api-v6.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **api:** compare select options with the text a value is stored as ([7d0112a](https://github.com/davidcharbonnier/alacarte/commit/7d0112af47236823d4d139e14a189719edc6c6ab))
+* **api:** take the schema lock on schema delete and seed ([dbf5a84](https://github.com/davidcharbonnier/alacarte/commit/dbf5a8440d23d44e687e48fd6e8c687f13793375))
+* **api:** validate the same text that a json number is stored as ([59d871e](https://github.com/davidcharbonnier/alacarte/commit/59d871e218a2ea8275d5c9c3c8a6ded0e0f0c46c))
+
 ## [6.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v5.0.0...api-v6.0.0) (2026-12-07)
 
 
