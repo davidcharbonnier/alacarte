@@ -3,7 +3,7 @@ import type { components } from '@alacarte/api-client';
 /**
  * Item validation engine: a port of `apps/api/src/schemas/engine.rs` (itself a port of Go's
  * `ValidationEngine`). Pure: no DOM, no Node APIs, so it runs in web, admin and React Native.
- * `apps/api/tests/fixtures/validation.json` pins the rules for Rust, Go and this file
+ * `apps/api/tests/fixtures/validation.json` pins the rules for Rust and this file
  * (`engine.test.ts`): change a rule only by changing the fixture and every engine.
  *
  * Known differences from the server:
@@ -13,7 +13,7 @@ import type { components } from '@alacarte/api-client';
  * - Inline flags such as `(?i)` are not JS syntax: that pattern never matches here.
  * - `GET /schemas` turns an unreadable `options` column into `[]`, so the server's
  *   "Invalid options configuration" message degrades to "must be one of: " (same code).
- * - A number in a text field is read as `String(n)`, the server's plain text only from 1e-4 to 9e15 in magnitude.
+ * - A number in a text field is read as `String(n)`, the server's plain text only from 1e-4 to 9e15 in magnitude (from 9e15 the server adds `.0`).
  * - Rules beyond 2^53 or an object key order that differs between UTF-16 and UTF-8 are not mirrored.
  */
 
@@ -287,7 +287,8 @@ export function goValue(v: unknown): string {
 /**
  * The text of a value: Go `%v`, except a number, which is its plain form (`1000000`, not `1e+06`).
  * What a text field stores, so its rules read it. Same as the Rust `value_text` for 1e-4 to 9e15
- * in magnitude; beyond, JS and Rust spell the number differently (`1e+21` and `1e21`).
+ * in magnitude; beyond, JS and Rust spell the number differently (`9000000000000000` and
+ * `9000000000000000.0`, `1e+21` and `1e21`).
  */
 export function valueText(v: unknown): string {
   return typeof v === 'number' ? String(v) : goValue(v);
