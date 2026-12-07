@@ -1,7 +1,8 @@
-//! Item writes, schema updates, schema deletes and seeds take the same per-schema advisory lock (issue #237), against a
-//! real Postgres (`DATABASE_URL`; `#[sqlx::test]` gives each test its own migrated database).
-//! The test holds the lock in a transaction, as a running schema update would, starts a request
-//! and checks it waits for the lock and then works on what the update committed.
+//! Item writes, schema updates, schema deletes and seeds take the same per-schema advisory lock
+//! (issues #237, #246), against a real Postgres (`DATABASE_URL`; `#[sqlx::test]` gives each test
+//! its own migrated database). The test holds the lock in a transaction, as a running write
+//! would, starts a request and checks it waits for the lock and then works on what the write
+//! committed.
 
 use std::{sync::Arc, time::Duration};
 
