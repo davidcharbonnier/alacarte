@@ -1,7 +1,7 @@
 name: Web Preview
 
 # Not a required check, so a workflow-level `paths:` filter is fine here (see AGENTS.md).
-# Fork PRs get no secrets: skipped. Previews have no sign-in (OAuth origins are fixed): test auth on `staging`.
+# Fork PRs get no secrets, release PRs (`release-please--*` branches) have nothing to preview: skipped. Previews have no sign-in (OAuth origins are fixed): test auth on `staging`.
 # `workflow_dispatch` deploys the selected ref to the stable `staging` alias (prod deploys come from `release.yml`).
 on:
   pull_request:
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   preview:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release-please--'))
     permissions:
       contents: read
       deployments: write

@@ -69,7 +69,7 @@ The retired Go API behaved this way; phase 3 decided what Rust does. The tests a
 
 - `pnpm turbo run lint typecheck test --filter=@alacarte/contract-tests` (harness only)
 - Full: run the recipe above against the Rust image; all tests pass
-- CI check: `contract` (job-level `if`). Require `contract-ok` (the stable required-check name: always runs, passes when `contract` passed or was skipped)
+- CI check: `contract` (job-level `if`). Required check on `master`
 
 ## Child DOX Index
 

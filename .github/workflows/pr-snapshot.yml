@@ -1,7 +1,7 @@
 name: PR Snapshot
 
 # Builds only the apps the PR affects and keeps one sticky comment with every artifact link.
-# Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped.
+# Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped. Release PRs (`release-please--*` branches) are skipped too: `release.yml` builds them at the tag.
 # The mobile APK is built here (expo prebuild + Gradle) and signed with the release keystore secrets (owner PRs only; others use the debug keystore).
 # Admin and web have no build here: their Pages previews come from admin-preview.yml and web-preview.yml (see docs/operations/ci-cd-setup.md).
 on:
@@ -23,7 +23,7 @@ env:
 
 jobs:
   changes:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.diff.outputs.api }}
