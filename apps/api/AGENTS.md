@@ -47,7 +47,7 @@ Rust replacement for the Go API (source at tag `api-v3.0.0`, deleted from the tr
 
 ## Verification
 
-- CI job `api` (`.github/workflows/ci.yml`): `cargo fmt --check`, turbo `lint test`, OpenAPI drift check (`turbo run generate`, fails if `packages/api-client` changes), apply migrations to a Postgres service, `cargo sqlx prepare --workspace --check`, Docker build
+- CI job `api` (`.github/workflows/ci.yml`): `cargo fmt --check`, turbo `lint test`, OpenAPI drift check (`turbo run generate`, fails if `packages/api-client` changes), apply migrations to a Postgres service, `cargo sqlx prepare --workspace --check` (the Docker build runs in job `contract`)
 - Locally (`tests/rating.rs`, `tests/field_values.rs` and `tests/schema_lock.rs` need `DATABASE_URL`, a Postgres it can create databases on): `pnpm turbo run lint test build --filter=@alacarte/api`; after changing routes or schemas run `pnpm turbo run generate` and commit `packages/api-client`
 
 ## Child DOX Index
