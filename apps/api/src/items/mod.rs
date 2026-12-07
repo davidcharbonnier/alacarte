@@ -154,18 +154,24 @@ async fn read_item(s: &AppState, schema: &Schema, id: i64) -> Result<Json<ItemOu
 }
 
 /// Opens a write of one schema: takes the schema lock, then reads the schema under it, so the
-/// write sees what a schema update that held the lock before it committed. `None`: no such
+/// write sees what a schema update that held the lock before it committed. `known_id` is the
+/// schema's id when the caller already has it (seed), else it is looked up. `None`: no such
 /// schema. The transaction keeps the lock until the write commits or is dropped.
 async fn begin_write(
     s: &AppState,
     name: &str,
+    known_id: Option<i64>,
 ) -> Result<Option<(Transaction<'static, Postgres>, Schema)>, Fail> {
-    let Some(known) = load(s, name).await? else {
-        return Ok(None);
+    let id = match known_id {
+        Some(id) => id,
+        None => match load(s, name).await? {
+            Some(known) => known.id,
+            None => return Ok(None),
+        },
     };
     let locked = async {
         let mut tx = s.pool.begin().await?;
-        schemas::db::lock(&mut tx, known.id).await?;
+        schemas::db::lock(&mut tx, id).await?;
         let schema = schemas::db::find_on(&mut tx, name).await?;
         Ok(schema.map(|schema| (tx, schema)))
     };
@@ -178,8 +184,9 @@ async fn begin_write(
 async fn write_or_404(
     s: &AppState,
     name: &str,
+    known_id: Option<i64>,
 ) -> Result<(Transaction<'static, Postgres>, Schema), Fail> {
-    begin_write(s, name)
+    begin_write(s, name, known_id)
         .await?
         .filter(|(_, schema)| schema.is_active)
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, "Schema not found"))
@@ -270,7 +277,7 @@ pub async fn create_item(
     Path(schema_type): Path<String>,
     body: Bytes,
 ) -> Result<Json<ItemOut>, Fail> {
-    let (mut tx, schema) = write_or_404(&s, &schema_type).await?;
+    let (mut tx, schema) = write_or_404(&s, &schema_type, None).await?;
     let fields = body_fields(&body)?;
     invalid_if_any(validate_create(&schema_type, Some(&schema), &fields))?;
     let version = current_version(&mut *tx, &schema).await?;
@@ -304,7 +311,7 @@ pub async fn update_item(
 ) -> Result<Json<ItemOut>, Fail> {
     let id = item_id(&id)?;
     let fields = body_fields(&body)?;
-    let found = begin_write(&s, &schema_type).await?;
+    let found = begin_write(&s, &schema_type, None).await?;
     invalid_if_any(validate_update(
         &schema_type,
         found.as_ref().map(|(_, schema)| schema),
@@ -507,7 +514,7 @@ pub async fn seed_items(
     Path(schema_type): Path<String>,
     body: Bytes,
 ) -> Result<Json<Seeded>, Fail> {
-    let schema = schema_or_404(&s, &schema_type).await?;
+    let schema_id = schema_or_404(&s, &schema_type).await?.id;
     let items = seed_input(&body).await?;
     if items.is_empty() {
         return Err(fail(BAD_REQUEST, "No items to seed"));
@@ -518,9 +525,20 @@ pub async fn seed_items(
         errors: Vec::new(),
     };
     for item in items {
+        // Each item is written under the schema lock, against the schema read under it, and the
+        // duplicate check runs there too.
+        let name = rules::name_of(&item).unwrap_or("unknown");
+        let (mut tx, schema) = match write_or_404(&s, &schema_type, Some(schema_id)).await {
+            Ok(w) => w,
+            Err(_) => {
+                out.errors
+                    .push(format!("Failed to create {name}: failed to load schema"));
+                continue;
+            }
+        };
         let conds = rules::seed_conds(&schema, &item);
         if !conds.is_empty() {
-            match db::count_matching(&s.pool, schema.id, &conds).await {
+            match db::count_matching(&mut *tx, schema.id, &conds).await {
                 Ok(0) => {}
                 Ok(_) => {
                     out.skipped += 1;
@@ -533,16 +551,6 @@ pub async fn seed_items(
                 }
             }
         }
-        // Each item is written under the schema lock, against the schema read under it.
-        let name = rules::name_of(&item).unwrap_or("unknown");
-        let (mut tx, schema) = match write_or_404(&s, &schema_type).await {
-            Ok(w) => w,
-            Err(_) => {
-                out.errors
-                    .push(format!("Failed to create {name}: failed to load schema"));
-                continue;
-            }
-        };
         let invalid = validate_create(&schema_type, Some(&schema), &item);
         if !invalid.is_empty() {
             out.errors.push(rules::validation_summary(&invalid));

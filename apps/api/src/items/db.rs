@@ -85,7 +85,7 @@ pub async fn get(db: &PgPool, schema_id: i64, id: i64) -> sqlx::Result<Option<It
 
 /// How many items match every condition (the duplicate check of a seed).
 pub async fn count_matching(
-    db: &PgPool,
+    db: impl PgExecutor<'_>,
     schema_id: i64,
     conds: &[query::Cond],
 ) -> sqlx::Result<i64> {

@@ -533,7 +533,16 @@ pub async fn delete(
     Path(name): Path<String>,
 ) -> Result<Json<Message>, Fail> {
     let schema = find_or_404(&s, &name).await?;
-    let items = db::item_count(&s.pool, schema.id)
+    let mut tx = s
+        .pool
+        .begin()
+        .await
+        .map_err(ApiError::internal("Failed to delete schema"))?;
+    // The count is read under the lock: no item create can land between it and the delete.
+    db::lock(&mut tx, schema.id)
+        .await
+        .map_err(ApiError::internal("Failed to delete schema"))?;
+    let items = db::item_count(&mut *tx, schema.id)
         .await
         .map_err(ApiError::internal("Failed to delete schema"))?;
     if items > 0 {
@@ -542,11 +551,6 @@ pub async fn delete(
             "Cannot delete schema with existing items. Delete items first or deactivate the schema.",
         ));
     }
-    let mut tx = s
-        .pool
-        .begin()
-        .await
-        .map_err(ApiError::internal("Failed to delete schema"))?;
     db::soft_delete(&mut tx, schema.id)
         .await
         .map_err(fail(BAD_REQUEST, "Failed to delete schema"))?;

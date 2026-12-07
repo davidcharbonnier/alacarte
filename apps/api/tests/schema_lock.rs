@@ -1,4 +1,4 @@
-//! Item writes and schema updates take the same per-schema advisory lock (issue #237), against a
+//! Item writes, schema updates, schema deletes and seeds take the same per-schema advisory lock (issue #237), against a
 //! real Postgres (`DATABASE_URL`; `#[sqlx::test]` gives each test its own migrated database).
 //! The test holds the lock in a transaction, as a running schema update would, starts a request
 //! and checks it waits for the lock and then works on what the update committed.
@@ -194,4 +194,71 @@ async fn schema_update_waits_for_a_running_item_write(pool: PgPool) {
 
     let (status, out) = update.await.unwrap();
     assert_eq!(status, StatusCode::OK, "{out}");
+}
+
+/// An item write in flight: holds the lock and has inserted `Brie`, uncommitted.
+async fn running_item_write(
+    pool: &PgPool,
+    user: i64,
+    schema: i64,
+) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut tx = pool.begin().await.unwrap();
+    api::schemas::db::lock(&mut tx, schema).await.unwrap();
+    sqlx::query(
+        "INSERT INTO items (created_at, updated_at, name, schema_id, user_id, field_values) \
+         VALUES (now(), now(), 'Brie', $1, $2, '{\"name\": \"Brie\"}')",
+    )
+    .bind(schema)
+    .bind(user)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn schema_delete_waits_and_counts_the_committed_item(pool: PgPool) {
+    let (user, schema, token) = seed(&pool).await;
+    let tx = running_item_write(&pool, user, schema).await;
+
+    let mut delete = send(&pool, &token, "DELETE", "/admin/schemas/s", json!({}));
+    waits(&mut delete).await;
+    tx.commit().await.unwrap();
+
+    let (status, out) = delete.await.unwrap();
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{out}");
+    let deleted: Option<chrono::DateTime<chrono::Utc>> =
+        sqlx::query_scalar("SELECT deleted_at FROM item_type_schemas WHERE id = $1")
+            .bind(schema)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(deleted.is_none(), "a schema with an item must stay");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn seed_checks_duplicates_under_the_lock(pool: PgPool) {
+    let (user, schema, token) = seed(&pool).await;
+    sqlx::query("UPDATE item_type_schemas SET unique_fields = '[\"name\"]' WHERE id = $1")
+        .bind(schema)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let tx = running_item_write(&pool, user, schema).await;
+
+    let mut seeding = send(
+        &pool,
+        &token,
+        "POST",
+        "/admin/items/s/seed",
+        json!({"data": {"items": [{"name": "Brie"}]}}),
+    );
+    waits(&mut seeding).await;
+    tx.commit().await.unwrap();
+
+    let (status, out) = seeding.await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{out}");
+    assert_eq!(out["skipped"], 1, "{out}");
+    assert_eq!(out["added"], 0, "{out}");
+    assert_eq!(out["errors"], json!([]), "{out}");
 }
