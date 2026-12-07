@@ -1,4 +1,5 @@
 import { HttpError } from '@alacarte/domain';
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { client } from './api';
 
@@ -30,10 +31,13 @@ export async function prepareImage(uri: string, width: number, height: number): 
 /** Image change of a form: `undefined` untouched, a local file uri to upload, `null` to remove. */
 export type ImageChange = string | null | undefined;
 
-/** Multipart `image` part from a local file. React Native's FormData reads `{uri, name, type}` natively. */
+/**
+ * Multipart `image` part from a local file. Expo's `fetch` (the global one) cannot read React Native's
+ * `{uri, name, type}` part and throws before any request is sent; an `expo-file-system` `File` is a Blob it reads.
+ */
 function uploadForm(uri: string): FormData {
   const form = new FormData();
-  form.append('image', { uri, name: 'image.jpg', type: 'image/jpeg' } as unknown as Blob);
+  form.append('image', new File(uri));
   return form;
 }
 
