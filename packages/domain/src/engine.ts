@@ -13,6 +13,7 @@ import type { components } from '@alacarte/api-client';
  * - Inline flags such as `(?i)` are not JS syntax: that pattern never matches here.
  * - `GET /schemas` turns an unreadable `options` column into `[]`, so the server's
  *   "Invalid options configuration" message degrades to "must be one of: " (same code).
+ * - A number in a text field is read as `String(n)`, the server's plain text only from 1e-4 to 9e15 in magnitude.
  * - Rules beyond 2^53 or an object key order that differs between UTF-16 and UTF-8 are not mirrored.
  */
 
@@ -85,8 +86,8 @@ export function validateField(f: SchemaField, value: unknown, mode: Mode): Valid
   const missing = value == null;
   if (mode === 'create') {
     if (missing) return f.required ? [required(f)] : [];
-    if (f.required && isText(f) && BLANK.test(goValue(value))) return [required(f)];
-  } else if (missing || (f.field_type !== 'checkbox' && BLANK.test(goValue(value)))) {
+    if (f.required && isText(f) && BLANK.test(valueText(value))) return [required(f)];
+  } else if (missing || (f.field_type !== 'checkbox' && BLANK.test(valueText(value)))) {
     return f.required ? [required(f)] : [];
   }
   return check(f, value);
@@ -145,7 +146,7 @@ function check(f: SchemaField, value: unknown): ValidationError[] {
   switch (f.field_type) {
     case 'text':
     case 'textarea':
-      return checkString(f, text, rules);
+      return checkString(f, valueText(value), rules);
     case 'number':
       return checkNumber(f, value, text, rules);
     case 'select':
@@ -281,6 +282,15 @@ export function goValue(v: unknown): string {
     return `map[${items.join(' ')}]`;
   }
   return String(v);
+}
+
+/**
+ * The text of a value: Go `%v`, except a number, which is its plain form (`1000000`, not `1e+06`).
+ * What a text field stores, so its rules read it. Same as the Rust `value_text` for 1e-4 to 9e15
+ * in magnitude; beyond, JS and Rust spell the number differently (`1e+21` and `1e21`).
+ */
+export function valueText(v: unknown): string {
+  return typeof v === 'number' ? String(v) : goValue(v);
 }
 
 /** `fmt.Sprintf("%T", x)` of a JSON-decoded value. */

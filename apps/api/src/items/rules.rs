@@ -16,7 +16,7 @@ use utoipa::ToSchema;
 
 use super::query::{Cond, List, Sort};
 use crate::schemas::{
-    engine::{ValidationError, go_value, num, parse_float, validate_create},
+    engine::{ValidationError, go_value, num, parse_float, validate_create, value_text},
     registry::{Field, Schema},
 };
 
@@ -230,16 +230,6 @@ pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
         fields.insert("name".into(), name.into());
     }
     Some(fields)
-}
-
-/// The text of a value: Go `%v`, except a number, which is its plain form (`1234567`, `4.5`,
-/// not `%v`'s `1.234567e+06`). A JSON number sent to a text field and a stored number read
-/// when its field becomes text (`retype_values`) give the same text, whichever way it got there.
-pub fn value_text(v: &Value) -> String {
-    match v {
-        Value::Number(n) => num(n.as_f64().unwrap_or_default()).to_string(),
-        _ => go_value(v),
-    }
 }
 
 /// The text of a stored value; `null` is no value.
@@ -616,20 +606,6 @@ mod tests {
         );
         assert_eq!(f(Value::Null), Map::new());
         assert!(fields_from_body(json!([1])).is_none());
-    }
-
-    #[test]
-    fn a_number_is_its_plain_text() {
-        for (v, want) in [
-            (json!(1234567), "1234567"),
-            (json!(1234567.0), "1234567"),
-            (json!(4.5), "4.5"),
-            (json!(1e-7), "1e-7"),
-            (json!("x"), "x"),
-            (json!(true), "true"),
-        ] {
-            assert_eq!(value_text(&v), want);
-        }
     }
 
     #[test]

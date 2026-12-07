@@ -8,7 +8,8 @@
 //!   treats any blank value (checkbox excepted) like `null`: it only fails when required, and
 //!   stops there.
 //! - `text`/`textarea`: `minLength`, `maxLength` (bytes, not characters), `pattern`
-//!   (unanchored; an invalid pattern never matches).
+//!   (unanchored; an invalid pattern never matches), all on `value_text`: the text that is stored,
+//!   so a JSON number is its plain form (`1000000`), not Go's `%v` (`1e+06`).
 //! - `number`: value (as Go's `%v` text) must parse like `strconv.ParseFloat`, then `min`, `max`.
 //! - `select`/`enum`: value (as `%v` text) must be one of the field's `options`.
 //! - `checkbox`: a boolean, or the strings `true`, `false`, `1`, `0`.
@@ -16,7 +17,8 @@
 //!   `unknown_schema`.
 //! - A field whose `validation` column is not a JSON object skips every check after `required`.
 //!
-//! Known differences from Go: `pattern` uses the `regex` crate (Unicode `\w`/`\d`, no `\Q…\E`, no octal
+//! Known differences from Go: a number in a text field is read as its plain text, not `%v`;
+//! `pattern` uses the `regex` crate (Unicode `\w`/`\d`, no `\Q…\E`, no octal
 //! escapes) where Go's RE2 is ASCII; hex floats (`0x1p-2`) are not numbers; `minLength`/`maxLength` of 2^63 or more
 //! saturate (Go wraps); errors come in schema field order then sorted unknown keys on create and in
 //! sorted key order on update (Go's order is Go-map random).
@@ -96,7 +98,7 @@ pub fn validate_create(
         let value = input.get(&f.key).filter(|v| !v.is_null());
         match value {
             None if f.required => errors.push(required(f)),
-            Some(v) if f.required && is_text(f) && go_value(v).trim().is_empty() => {
+            Some(v) if f.required && is_text(f) && value_text(v).trim().is_empty() => {
                 errors.push(required(f))
             }
             Some(v) => check(f, v, &mut errors),
@@ -131,7 +133,7 @@ pub fn validate_update(
             continue;
         };
         let blank =
-            value.is_null() || (f.field_type != "checkbox" && go_value(value).trim().is_empty());
+            value.is_null() || (f.field_type != "checkbox" && value_text(value).trim().is_empty());
         if !blank {
             check(f, value, &mut errors);
         } else if f.required {
@@ -146,7 +148,7 @@ fn check(f: &Field, value: &Value, errors: &mut Vec<ValidationError>) {
     let Some(rules) = rules(f) else { return };
     let text = go_value(value);
     match f.field_type.as_str() {
-        "text" | "textarea" => check_string(f, &text, &rules, errors),
+        "text" | "textarea" => check_string(f, &value_text(value), &rules, errors),
         "number" => check_number(f, value, &text, &rules, errors),
         "select" | "enum" => errors.extend(check_options(f, &text)),
         "checkbox" => errors.extend(check_checkbox(f, value)),
@@ -316,6 +318,16 @@ pub fn go_value(v: &Value) -> String {
     }
 }
 
+/// The text of a value: Go `%v`, except a number, which is its plain form (`1234567`, `4.5`,
+/// not `%v`'s `1.234567e+06`). What a text field stores, so its rules read it, and a stored
+/// number read when its field becomes text (`retype_values`) gives the same text.
+pub fn value_text(v: &Value) -> String {
+    match v {
+        Value::Number(n) => num(n.as_f64().unwrap_or_default()).to_string(),
+        _ => go_value(v),
+    }
+}
+
 /// `fmt.Sprintf("%T", x)` of a JSON-decoded value.
 fn go_type(v: &Value) -> &'static str {
     match v {
@@ -445,6 +457,24 @@ mod tests {
             assert_eq!(parse_float(s), want, "{s:?}");
         }
         assert!(parse_float("NaN").is_some_and(f64::is_nan));
+    }
+
+    #[test]
+    fn a_number_is_its_plain_text() {
+        for (v, want) in [
+            (json!(1234567), "1234567"),
+            (json!(1234567.0), "1234567"),
+            (json!(1e6), "1000000"),
+            (json!(-0.0), "0"),
+            (json!(4.5), "4.5"),
+            (json!(0.0001), "0.0001"),
+            (json!(1e-7), "1e-7"),
+            (json!("x"), "x"),
+            (json!(true), "true"),
+            (json!(null), "<nil>"),
+        ] {
+            assert_eq!(value_text(&v), want);
+        }
     }
 
     #[test]
