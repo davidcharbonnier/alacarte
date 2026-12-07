@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/davidcharbonnier/alacarte/compare/web-v1.0.0...web-v1.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **api:** mark item field_values required in the openapi spec ([adda32e](https://github.com/davidcharbonnier/alacarte/commit/adda32e14eba52bacfe2b08cff87a13e61421d49))
+
 ## 1.0.0 (2026-12-04)
 
 
