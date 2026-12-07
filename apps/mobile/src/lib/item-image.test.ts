@@ -3,10 +3,24 @@ import { HttpError } from '@alacarte/domain';
 import { applyImage, MAX_SIDE, prepareImage, QUALITY, resizeFor } from './item-image';
 import { timeoutMiddleware } from './timeout';
 
+// Required, not imported: tsc would type-check expo's own source file.
+const { convertFormDataAsync } = require('expo/src/winter/fetch/convertFormData') as {
+  convertFormDataAsync(form: FormData): Promise<{ body: Uint8Array }>;
+};
+
 const mockManipulate = jest.fn();
 jest.mock('expo-image-manipulator', () => ({
   ImageManipulator: { manipulate: (...a: unknown[]) => mockManipulate(...a) },
   SaveFormat: { JPEG: 'jpeg' },
+}));
+
+// The native `File` needs the device. This stand-in has what expo's `fetch` reads from a Blob-like part.
+jest.mock('expo-file-system', () => ({
+  File: class {
+    name = 'a.jpg';
+    type = 'image/jpeg';
+    bytes = async () => new Uint8Array([1, 2, 3]);
+  },
 }));
 
 const mockFetch = jest.fn();
@@ -17,9 +31,9 @@ jest.mock('./api', () => ({
   },
 }));
 
-// React Native ships whatwg-fetch's Request/Response/Headers and its own FormData (the `{uri}` parts
-// the native networking layer reads); Jest's Node globals are neither. Swap them in to build the
-// request the way a device does.
+// React Native ships whatwg-fetch's Request/Response/Headers and its own FormData; Jest's Node globals
+// are neither. Swap them in to build the request the way a device does. The send itself is faked
+// (`mockFetch`), so only the form's serialization below runs expo's real code.
 const nodeGlobals = { ...globalThis } as Record<string, unknown>;
 beforeAll(() => {
   const resolve = (require as unknown as { resolve: (id: string, o: object) => string }).resolve;
@@ -30,6 +44,8 @@ beforeAll(() => {
     Headers: wf.Headers,
     FormData: require('react-native/Libraries/Network/FormData').default,
   });
+  // jest-expo stubs expo's FormData patch out; expo's `fetch` relies on it on a device.
+  jest.requireActual('expo/src/winter/FormData').installFormDataPatch(FormData);
 });
 afterAll(() => {
   for (const k of ['Request', 'Response', 'Headers', 'FormData']) {
@@ -90,7 +106,7 @@ describe('prepareImage', () => {
 });
 
 describe('upload request (multipart on React Native)', () => {
-  it('sends a FormData `image` part with the file descriptor, the auth header and no JSON content type', async () => {
+  it('sends a FormData `image` part expo fetch can read, with the auth header and no JSON content type', async () => {
     mockFetch.mockResolvedValue(json(200, { image_url: 'u', message: 'ok' }));
     await expect(applyImage('cheese', 7, 'file:///a.jpg')).resolves.toBeUndefined();
     const request = mockFetch.mock.calls[0][0] as Request & { _bodyInit?: unknown };
@@ -99,13 +115,18 @@ describe('upload request (multipart on React Native)', () => {
     expect(request.headers.get('Authorization')).toBe('Bearer t');
     expect(request.headers.get('Content-Type') ?? '').not.toContain('json');
     expect(request._bodyInit).toBeInstanceOf(FormData);
-    const [part] = (request._bodyInit as unknown as { getParts(): object[] }).getParts();
-    expect(part).toMatchObject({
-      fieldName: 'image',
+    // What expo's `fetch` sends: a RN `{uri, name, type}` part is rejected before any request, a File is read.
+    const { body } = await convertFormDataAsync(request._bodyInit as FormData);
+    const text = String.fromCharCode(...body);
+    expect(text).toContain('name="image"; filename="a.jpg"');
+    expect(text).toContain('content-type: image/jpeg');
+    const rn = new FormData();
+    rn.append('image', {
       uri: 'file:///a.jpg',
       name: 'image.jpg',
       type: 'image/jpeg',
-    });
+    } as unknown as Blob);
+    await expect(convertFormDataAsync(rn)).rejects.toThrow('Unsupported FormDataPart');
   });
 });
 
