@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.1](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.0.0...mobile-v3.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **mobile:** keep paging the item list during a background refetch ([3d5597e](https://github.com/davidcharbonnier/alacarte/commit/3d5597e68f768a642d149389224977e2a437ae1c))
+* **mobile:** send the item photo as a file expo fetch can read ([e8c02a8](https://github.com/davidcharbonnier/alacarte/commit/e8c02a81d30663d402aac8fedd369765328cfd15))
+
 ## 3.0.0 (2026-12-04)
 
 
