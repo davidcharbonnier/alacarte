@@ -11,13 +11,13 @@
 //!   (unanchored; an invalid pattern never matches), all on `value_text`: the text that is stored,
 //!   so a JSON number is its plain form (`1000000`), not Go's `%v` (`1e+06`).
 //! - `number`: value (as Go's `%v` text) must parse like `strconv.ParseFloat`, then `min`, `max`.
-//! - `select`/`enum`: value (as `%v` text) must be one of the field's `options`.
+//! - `select`/`enum`: `value_text` (the stored text) must be one of the field's `options`.
 //! - `checkbox`: a boolean, or the strings `true`, `false`, `1`, `0`.
 //! - Create: keys not in the schema are `unknown_field`. A missing or inactive schema is
 //!   `unknown_schema`.
 //! - A field whose `validation` column is not a JSON object skips every check after `required`.
 //!
-//! Known differences from Go: a number in a text field is read as its plain text, not `%v`;
+//! Known differences from Go: a number in a text, select or enum field is read as its plain text, not `%v`;
 //! `pattern` uses the `regex` crate (Unicode `\w`/`\d`, no `\Q…\E`, no octal
 //! escapes) where Go's RE2 is ASCII; hex floats (`0x1p-2`) are not numbers; `minLength`/`maxLength` of 2^63 or more
 //! saturate (Go wraps); errors come in schema field order then sorted unknown keys on create and in
@@ -150,7 +150,7 @@ fn check(f: &Field, value: &Value, errors: &mut Vec<ValidationError>) {
     match f.field_type.as_str() {
         "text" | "textarea" => check_string(f, &value_text(value), &rules, errors),
         "number" => check_number(f, value, &text, &rules, errors),
-        "select" | "enum" => errors.extend(check_options(f, &text)),
+        "select" | "enum" => errors.extend(check_options(f, &value_text(value))),
         "checkbox" => errors.extend(check_checkbox(f, value)),
         _ => {}
     }

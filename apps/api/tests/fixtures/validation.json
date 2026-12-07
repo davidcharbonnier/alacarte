@@ -123,6 +123,22 @@
         }
       ]
     },
+    "big_options": {
+      "fields": [
+        {
+          "key": "plain",
+          "label": "Plain",
+          "field_type": "select",
+          "options": ["1000000"]
+        },
+        {
+          "key": "exp",
+          "label": "Exp",
+          "field_type": "enum",
+          "options": ["1e+06"]
+        }
+      ]
+    },
     "ranges": {
       "fields": [
         {
@@ -459,6 +475,27 @@
           "details": {
             "max": 6,
             "actual": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "select option is compared with the stored text of a number",
+      "mode": "create",
+      "schema": "big_options",
+      "input": {
+        "plain": 1000000,
+        "exp": 1000000
+      },
+      "errors": [
+        {
+          "field": "exp",
+          "code": "invalid_option",
+          "message": "Exp must be one of: 1e+06",
+          "label": "Exp",
+          "details": {
+            "allowed": ["1e+06"],
+            "actual": "1000000"
           }
         }
       ]

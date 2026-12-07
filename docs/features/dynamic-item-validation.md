@@ -9,7 +9,7 @@
 - `required`: missing or `null`; text fields also when blank. On update, any blank value (checkbox excepted) counts as `null` and only fails when required
 - `text`/`textarea`: `minLength`, `maxLength` (UTF-8 bytes, not characters), `pattern` (unanchored, an invalid pattern never matches), all on the text the field stores: a JSON number is its plain text (`1000000`), not Go's `%v` (`1e+06`)
 - `number`: the value's text (Go `%v`) must parse like `strconv.ParseFloat`, then `min`, `max`
-- `select`/`enum`: the value's text must be one of the options
+- `select`/`enum`: the text the field stores must be one of the options (a JSON number is its plain text, `1000000`, not `1e+06`)
 - `checkbox`: a boolean or the strings `true`, `false`, `1`, `0`
 - Create: keys not in the schema are `unknown_field`; a missing or inactive schema is `unknown_schema`
 
