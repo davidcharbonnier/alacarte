@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v5.0.0...api-v6.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** field sort order, filter value coercion and search scope change for API consumers.
+
+### Features
+
+* **api:** jsonb-native field sort, typed filters and value-only search ([c6910b7](https://github.com/davidcharbonnier/alacarte/commit/c6910b728f2354652e6c83acb7371604e011a9a3)), closes [#218](https://github.com/davidcharbonnier/alacarte/issues/218)
+
+
+### Bug Fixes
+
+* **api:** mark item field_values required in the openapi spec ([adda32e](https://github.com/davidcharbonnier/alacarte/commit/adda32e14eba52bacfe2b08cff87a13e61421d49))
+* **api:** serialize item writes and schema updates per schema ([f00944d](https://github.com/davidcharbonnier/alacarte/commit/f00944df4ac3b45bd99d12392ec2c7bf90cd89aa))
+* **api:** store a json number in a text field as its plain text ([1771407](https://github.com/davidcharbonnier/alacarte/commit/17714075773495f645e00bb7132b427482b6ede7))
+* **api:** store created item values typed by their field ([c8569d5](https://github.com/davidcharbonnier/alacarte/commit/c8569d56e4f3686e3cdc0d19deb032b467ec595b))
+
 ## [5.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v4.0.0...api-v5.0.0) (2026-12-06)
 
 
