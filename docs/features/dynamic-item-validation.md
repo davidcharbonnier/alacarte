@@ -7,7 +7,7 @@
 `validateCreate(name, schema, fields)` and `validateUpdate(name, schema, fields)` return a list of `{ field, label?, code, message, details? }`, the same shape, codes and messages as the API's 400 errors. They are a port of the Rust engine (`apps/api/src/schemas/engine.rs`, itself ported from the Go `ValidationEngine`):
 
 - `required`: missing or `null`; text fields also when blank. On update, any blank value (checkbox excepted) counts as `null` and only fails when required
-- `text`/`textarea`: `minLength`, `maxLength` (UTF-8 bytes, not characters), `pattern` (unanchored, an invalid pattern never matches)
+- `text`/`textarea`: `minLength`, `maxLength` (UTF-8 bytes, not characters), `pattern` (unanchored, an invalid pattern never matches), all on the text the field stores: a JSON number is its plain text (`1000000`), not Go's `%v` (`1e+06`)
 - `number`: the value's text (Go `%v`) must parse like `strconv.ParseFloat`, then `min`, `max`
 - `select`/`enum`: the value's text must be one of the options
 - `checkbox`: a boolean or the strings `true`, `false`, `1`, `0`

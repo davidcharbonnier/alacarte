@@ -9,6 +9,7 @@ import {
   type ValidationError,
   validateCreate,
   validateUpdate,
+  valueText,
 } from './engine';
 
 // The fixture is the DB form of a schema (`validation`/`options` as stored, `*_raw` as raw column
@@ -112,6 +113,22 @@ describe('Go text conversions', () => {
       [Number.POSITIVE_INFINITY, '+Inf'],
     ] as [number, string][]) {
       expect(goFloat(f), String(f)).toBe(want);
+    }
+  });
+
+  // Same table as `value_text` in `engine.rs`: a number is its plain text, not `%v`.
+  it('valueText is the plain text of a number', () => {
+    for (const [v, want] of [
+      [1234567, '1234567'],
+      [1e6, '1000000'],
+      [4.5, '4.5'],
+      [-0, '0'],
+      [0.0001, '0.0001'],
+      ['x', 'x'],
+      [true, 'true'],
+      [null, '<nil>'],
+    ] as [unknown, string][]) {
+      expect(valueText(v), String(v)).toBe(want);
     }
   });
 

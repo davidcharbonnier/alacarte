@@ -101,6 +101,28 @@
         }
       ]
     },
+    "digits": {
+      "fields": [
+        {
+          "key": "code",
+          "label": "Code",
+          "field_type": "text",
+          "validation": {
+            "maxLength": 6,
+            "pattern": "^[0-9]+$"
+          }
+        },
+        {
+          "key": "ref",
+          "label": "Ref",
+          "field_type": "textarea",
+          "validation": {
+            "maxLength": 7,
+            "pattern": "^[0-9]+$"
+          }
+        }
+      ]
+    },
     "ranges": {
       "fields": [
         {
@@ -335,7 +357,7 @@
       ]
     },
     {
-      "name": "number in a text field is its %v text",
+      "name": "number in a text field is its plain text",
       "mode": "create",
       "schema": "cheese",
       "input": {
@@ -354,7 +376,7 @@
       ]
     },
     {
-      "name": "large number in a text field uses exponent form",
+      "name": "large number in a text field is its plain text, not exponent form",
       "mode": "create",
       "schema": "cheese",
       "input": {
@@ -368,7 +390,7 @@
           "label": "Name",
           "details": {
             "max": 5,
-            "actual": 12
+            "actual": 7
           }
         },
         {
@@ -378,6 +400,65 @@
           "label": "Name",
           "details": {
             "pattern": "^[A-Za-z]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "number in a text field is read as its stored text: maxLength",
+      "mode": "create",
+      "schema": "digits",
+      "input": {
+        "code": 1000000
+      },
+      "errors": [
+        {
+          "field": "code",
+          "code": "max_length",
+          "message": "Code must be at most 6 characters",
+          "label": "Code",
+          "details": {
+            "max": 6,
+            "actual": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "number in a text field is read as its stored text: pattern",
+      "mode": "create",
+      "schema": "digits",
+      "input": {
+        "ref": 1000000
+      },
+      "errors": []
+    },
+    {
+      "name": "number in a text field that fits both rules",
+      "mode": "create",
+      "schema": "digits",
+      "input": {
+        "code": 999999
+      },
+      "errors": []
+    },
+    {
+      "name": "update number in a text field is its stored text",
+      "mode": "update",
+      "schema": "digits",
+      "input": {
+        "code": 1000000,
+        "ref": 1000000
+      },
+      "errors": [
+        {
+          "field": "code",
+          "code": "max_length",
+          "message": "Code must be at most 6 characters",
+          "label": "Code",
+          "details": {
+            "max": 6,
+            "actual": 7
           }
         }
       ]
