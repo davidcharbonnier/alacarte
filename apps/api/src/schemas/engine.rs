@@ -319,7 +319,7 @@ pub fn go_value(v: &Value) -> String {
 }
 
 /// The text of a value: Go `%v`, except a number, which is its plain form (`1234567`, `4.5`,
-/// not `%v`'s `1.234567e+06`). What a text field stores, so its rules read it, and a stored
+/// not `%v`'s `1.234567e+06`). What a text, select or enum field stores, so its rules read it, and a stored
 /// number read when its field becomes text (`retype_values`) gives the same text.
 pub fn value_text(v: &Value) -> String {
     match v {

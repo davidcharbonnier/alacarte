@@ -286,7 +286,7 @@ export function goValue(v: unknown): string {
 
 /**
  * The text of a value: Go `%v`, except a number, which is its plain form (`1000000`, not `1e+06`).
- * What a text or select field stores, so its rules read it. Same as the Rust `value_text` for 1e-4 to 9e15
+ * What a text, select or enum field stores, so its rules read it. Same as the Rust `value_text` for 1e-4 to 9e15
  * in magnitude; beyond, JS and Rust spell the number differently (`9000000000000000` and
  * `9000000000000000.0`, `1e+21` and `1e21`).
  */
