@@ -15,6 +15,7 @@ Welcome to the centralized documentation for the À la carte platform.
 - [Postgres JSON Plan](architecture/postgres-json-plan.md) - Single `jsonb` store for item values, jsonb sort, filter and search: decisions and PR roadmap
 - [Schema Localization Plan](architecture/schema-localization-plan.md) - FR/EN codebase strings in every app and per-locale dynamic schema texts edited in admin: decisions and PR roadmap
 - [Stytch Auth Plan](architecture/stytch-auth-plan.md) - Google sign-in to Stytch, no identity data in the database: decisions and 3-PR rollout
+- [Design System Plan](architecture/design-system-plan.md) - Brand, tokens, type colours and icons, navigation, components and rollout for web, admin and mobile
 - [Flutter Feature Inventory](architecture/flutter-feature-inventory.md) - Parity record of the deleted Flutter client, ticked by the Expo and web rewrites
 
 ### Features (Cross-App)
