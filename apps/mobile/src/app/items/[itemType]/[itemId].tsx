@@ -4,8 +4,6 @@ import { PageHeader } from '@alacarte/ui-native/components/page-header';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { ItemDetail } from '../../../components/item-detail';
@@ -42,7 +40,7 @@ function Detail({ type, id }: { type: string; id: number }) {
     body = (
       <StatePanel
         error
-        icon={CircleAlert}
+        illustration="error"
         title={t('failedToLoadItem')}
         body={cause(t, schemas.error, item.error, meQuery.error, ratings.error)}
         action={
@@ -72,7 +70,7 @@ function Detail({ type, id }: { type: string; id: number }) {
     // DET-01, DET-11, D-05: unknown or inactive type (the API hides it) or a missing item.
     body = (
       <StatePanel
-        icon={SearchX}
+        illustration="search"
         title={t('itemNotFound')}
         action={
           <Button onPress={goBack}>

@@ -9,13 +9,13 @@ import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Input } from '@alacarte/ui/components/input';
 import { Label } from '@alacarte/ui/components/label';
+import { LogoMark } from '@alacarte/ui/components/logo-mark';
 import { Switch } from '@alacarte/ui/components/switch';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CircleAlert, CircleCheck, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrandMark } from '../components/brand-mark';
 import { Screen } from '../components/screen';
 import { getFullName } from '../lib/auth/session';
 import { checkDisplayName, completeProfile } from '../lib/profile';
@@ -74,7 +74,7 @@ export function SetupPage() {
 
   return (
     <main className="flex flex-col items-center gap-4 p-4 pt-10">
-      <BrandMark />
+      <LogoMark size={56} />
       <Screen title={t('completeYourProfile')}>
         <form onSubmit={submit} className="flex flex-col gap-6">
           <div>

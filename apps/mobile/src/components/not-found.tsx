@@ -2,7 +2,6 @@ import { Button } from '@alacarte/ui-native/components/button';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
 import { useRouter } from 'expo-router';
-import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Screen } from './screen';
@@ -15,7 +14,7 @@ export function NotFound() {
     <Screen>
       <View className="flex-1 justify-center">
         <StatePanel
-          icon={SearchX}
+          illustration="search"
           title={t('pageNotFound')}
           body={t('pageNotFoundDescription')}
           action={

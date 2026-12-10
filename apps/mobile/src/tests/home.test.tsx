@@ -19,8 +19,8 @@ const t = (key: string, count?: number) => i18n.t(key, { count });
 const schema = (name: string, extra: object = {}) => ({
   name,
   display_name: name.toUpperCase(),
-  icon: 'LocalPizza',
-  color: '#ff9800',
+  icon: 'pizza',
+  color: 'butter',
   is_active: true,
   ...extra,
 });

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { LinkComponent } from '../lib/link';
 import { cn } from '../lib/utils';
+import { LogoMark } from './logo-mark';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip';
 
 export type ShellItem = {
@@ -80,14 +81,7 @@ function AppShell({
       </TooltipContent>
     </Tooltip>
   );
-  const mark = (
-    <span
-      aria-hidden
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-xl text-primary-foreground"
-    >
-      à
-    </span>
-  );
+  const mark = <LogoMark size={40} />;
   return (
     <TooltipProvider delayDuration={200}>
       <a

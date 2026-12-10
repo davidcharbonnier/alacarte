@@ -3,13 +3,18 @@ import type * as React from 'react';
 import { View } from 'react-native';
 import { cn } from '../lib/utils';
 import { Icon } from './icon';
+import { Illustration, type IllustrationName } from './illustration';
 import { Text } from './text';
 
 /**
- * Centered icon, title, body and action: load errors (`error`: destructive icon), coming soon,
- * empty lists. An illustration replaces the icon in ds.10.
+ * Centered illustration (or small icon), title, body and action: load errors, coming soon, empty
+ * lists. `illustration` draws the picture, with the item type's `typeIcon` and `typeColor` in its
+ * slot; without it `icon` is shown (`error`: destructive icon).
  */
 export function StatePanel({
+  illustration,
+  typeIcon,
+  typeColor,
   icon,
   title,
   body,
@@ -17,7 +22,10 @@ export function StatePanel({
   error,
   className,
 }: {
-  icon: LucideIcon;
+  illustration?: IllustrationName;
+  typeIcon?: string | null;
+  typeColor?: string | null;
+  icon?: LucideIcon;
   title: string;
   body?: string;
   action?: React.ReactNode;
@@ -26,10 +34,14 @@ export function StatePanel({
 }) {
   return (
     <View className={cn('items-center gap-3 p-6', className)}>
-      <Icon
-        as={icon}
-        className={cn('size-14', error ? 'text-destructive' : 'text-muted-foreground')}
-      />
+      {illustration ? (
+        <Illustration name={illustration} icon={typeIcon} color={typeColor} />
+      ) : icon ? (
+        <Icon
+          as={icon}
+          className={cn('size-14', error ? 'text-destructive' : 'text-muted-foreground')}
+        />
+      ) : null}
       <Text variant="h3" className="text-center text-xl">
         {title}
       </Text>

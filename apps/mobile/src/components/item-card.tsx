@@ -34,7 +34,7 @@ export function CommunityBadge({ itemId }: { itemId: number }) {
   );
 }
 
-/** My-list right side (LIST-10): own grade (purple) and recommendation count (green), when any. */
+/** My-list right side (LIST-10): own grade (sage) and recommendation count (terracotta), when any. */
 export function RatingAside({
   item,
   ratings,

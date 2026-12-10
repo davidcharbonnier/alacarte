@@ -2,8 +2,6 @@ import { Button } from '@alacarte/ui-native/components/button';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
 import { useRouter } from 'expo-router';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { $api } from '../lib/api';
@@ -39,7 +37,7 @@ export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
       <>
         <StatePanel
           error
-          icon={CircleAlert}
+          illustration="error"
           title={t('failedToLoadItem')}
           body={cause(t, schemas.error, item.error, me.error)}
           action={
@@ -74,7 +72,7 @@ export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
     // D-05, D-09: unknown or inactive type, missing item, or not the owner.
     body = (
       <StatePanel
-        icon={SearchX}
+        illustration="search"
         title={t('itemNotFound')}
         action={
           <Button onPress={goBack}>

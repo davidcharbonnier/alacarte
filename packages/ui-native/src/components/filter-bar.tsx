@@ -26,6 +26,8 @@ export function FilterBar({
   onToggle,
   clearLabel,
   onClear,
+  leading,
+  trailing,
   children,
   className,
 }: {
@@ -40,11 +42,16 @@ export function FilterBar({
   onToggle: () => void;
   clearLabel: string;
   onClear?: () => void;
+  /** Tabs: above the controls. */
+  leading?: React.ReactNode;
+  /** After the toggle (a refresh button). */
+  trailing?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
   return (
     <View className={cn('gap-2', className)}>
+      {leading}
       <View className="flex-row items-center gap-2">
         <View className="flex-1 justify-center">
           <Icon as={Search} className="text-muted-foreground absolute left-3 z-10 size-5" />
@@ -88,6 +95,7 @@ export function FilterBar({
             </View>
           )}
         </View>
+        {trailing}
       </View>
       {expanded && children ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>

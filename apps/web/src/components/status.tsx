@@ -1,6 +1,6 @@
 import { Button } from '@alacarte/ui/components/button';
 import { StatePanel } from '@alacarte/ui/components/state-panel';
-import { CircleAlert, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export function Spinner({ className = 'my-16' }: { className?: string }) {
@@ -20,7 +20,7 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
   return (
     <StatePanel
       error
-      icon={CircleAlert}
+      illustration="error"
       title={message}
       action={<Button onClick={onRetry}>{t('retry')}</Button>}
     />

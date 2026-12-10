@@ -15,6 +15,7 @@
 - `fonts.css`: self-hosted `@fontsource-variable/fraunces` (`opsz` axis) and `@fontsource-variable/figtree`; web only (mobile bundles static TTFs of `@expo-google-fonts/*` through the `expo-font` plugin in `apps/mobile/app.config.ts`, registered under the family names `Figtree Variable` and `Fraunces Variable` that `theme.css` uses). `packages/ui/src/styles.css` imports both CSS files
 - `type-colors.json`: item-type colour names with a `light` and a `dark` strong value (4.5:1 on background and card). A schema stores the name, never a hex
 - `icons.json`: allowlist of lucide icon names (kebab-case) for item types
+- `illustrations.json` (ds.10): the six generic drawings (`plate`, `glass`, `notebook`, `search`, `offline`, `error`) as data, viewBox `[240, 160]`: `shapes` (`e` = `circle`, `ellipse` or `path`, SVG geometry attributes, `fill`, `stroke`, `sw`) and an icon `slot` (`x`, `y`, `size`). A paint is a theme token name or `type` (the item type's colour). Rendered by `Illustration` in `packages/ui` and `packages/ui-native`; the API does not read it. `illustrations.test.mjs` checks the tokens exist in `theme.css` and the slots fit the picture
 - The API embeds both files at compile time (`include_str!` in `apps/api/src/schemas/rules.rs`, it rejects other names), so the JSON is the only list; `apps/api/Dockerfile` copies them and CI runs the api checks on any change here. Adding or removing a name: edit the JSON only
 - A token added to `:root` is added to `.dark` and `@theme inline` in the same change
 

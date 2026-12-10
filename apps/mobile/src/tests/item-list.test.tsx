@@ -52,8 +52,8 @@ const t = (key: string, vars?: Record<string, string>) => i18n.t(key, vars ?? {}
 const schema = (name: string, extra: object = {}) => ({
   name,
   display_name: name.toUpperCase(),
-  icon: 'LocalPizza',
-  color: '#ff9800',
+  icon: 'pizza',
+  color: 'butter',
   is_active: true,
   fields: [
     {

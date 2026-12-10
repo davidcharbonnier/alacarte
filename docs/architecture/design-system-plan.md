@@ -1,6 +1,8 @@
-# Design System Plan
+# Design System Reference
 
-One visual identity and one component vocabulary for `apps/web`, `apps/admin` and `apps/mobile`. This file records the decisions and the rollout; it becomes the design-system reference as the pieces ship. Until then the current state is described in [Admin Design System](/docs/admin/design-system.md) and `packages/ui/AGENTS.md`.
+One visual identity and one component vocabulary for `apps/web`, `apps/admin` and `apps/mobile`. This file is the design-system reference: the decisions (identity, tokens, item types, wording, illustrations, navigation, accessibility), the component parity between web and mobile, and the record of how each piece shipped (epic #259, ds.1 to ds.10). The file keeps its `design-system-plan.md` name so links stay valid. Contracts of the code live next to it: `packages/tokens/AGENTS.md`, `packages/ui/AGENTS.md`, `packages/ui-native/AGENTS.md`; the admin view is [Admin Design System](/docs/admin/design-system.md).
+
+Contents: [Goals](#goals) · [Decisions](#decisions) (identity, tokens, item types, wording, illustrations, navigation) · [Accessibility](#accessibility) · [Stack](#stack) · [Components and parity](#components) · [Rollout](#rollout).
 
 ## Goals
 
@@ -22,7 +24,7 @@ One visual identity and one component vocabulary for `apps/web`, `apps/admin` an
 | Shape | Cards 12 px radius, buttons and chips pill, borders over shadows (better in dark mode) |
 | Spacing | One 4 px scale (Tailwind default). Admin density comes from compact component sizes (`size="sm"`, tighter table rows), not separate tokens |
 | Rating mark | Stars, own drawing |
-| Logo | Placeholder until a logo design: wordmark "À la carte" in Fraunces; mark = lowercase "à" in Fraunces, cream on a sage tile (app icon, favicon, Android adaptive icon) |
+| Logo | Placeholder until a logo design: wordmark "À la carte" in Fraunces; mark = lowercase "à" in Fraunces, cream on a sage tile. One drawing, four places: `LogoMark` (`packages/ui` and `packages/ui-native`, same `size` prop), the favicon (`apps/web/public/favicon.svg` and `apps/admin/public/favicon.svg`: the glyph of Fraunces 700 as a path, so no font loads), the app icon and the Android adaptive icon (`apps/mobile/assets`) |
 | Motion | 150–250 ms. Web: CSS transitions. Mobile: Reanimated (press feedback, sheets, list entry). One load animation allowed on the landing. `prefers-reduced-motion` / reduce-motion respected everywhere |
 | Accessibility | WCAG 2.2 AA in both themes: text 4.5:1, controls and icons 3:1, visible focus ring, 44 px touch targets, full keyboard on web, axe add-on on every Storybook story |
 
@@ -82,7 +84,12 @@ Semantic names follow shadcn so both component libraries consume them unchanged.
 
 ### Illustrations
 
-About six generic SVGs drawn with the theme tokens (plate, glass, notebook, empty search, offline, error), each with a slot where the type icon and colour are overlaid, so an admin-created type gets illustrated empty states for free. Paper-grain texture only on the landing.
+Six generic drawings, `plate`, `glass`, `notebook`, `search` (nothing found), `offline` and `error`, all on the theme tokens, so they follow light and dark and need no per-theme file. They are decorative and hidden from assistive technology: the title and text of the panel carry the meaning.
+
+- **One source**: `packages/tokens/illustrations.json` holds the shapes (viewBox 240 × 160; `circle`, `ellipse`, `path`; 2 px round strokes, `sw` to override) and the icon slot of each drawing. A shape paints with a theme token name (`card`, `primary`, `secondary`, `border`, `accent`, `accent-soft`, `destructive`, `destructive-foreground`) or with `type`, the colour slot. Web and mobile only render the JSON (`Illustration` in `packages/ui`: inline SVG with `var(--token)`; in `packages/ui-native`: `react-native-svg` with Uniwind classes). A test checks that every token exists in `theme.css` and every slot lies inside the picture.
+- **Type icon and colour slot**: `<Illustration name="plate" icon="wine" color="claret" />`. `color` is a colour token name and tints the `type` shapes (glass content, bookmark, crumbs) and the icon; without it they are terracotta. `icon` is a lucide name of the allowlist, drawn in the slot on a neutral fill (never on the `type` colour, so it stays visible); without it the slot stays empty. An admin-created type is illustrated by passing its own `icon` and `color`.
+- **Use**: `StatePanel` takes `illustration`, `typeIcon` and `typeColor` (the small `icon` stays for compact panels in dialogs). Mapping: load failure and server unavailable → `error`; no results and not found → `search`; empty list, coming soon, no shared ratings → `notebook`; no items in a type → `plate`; no connection → `offline`. The landing hero shows `plate` and `glass`.
+- **Not done**: paper-grain texture exists only on the landing (`.paper`); no animation on the illustrations.
 
 ### Navigation and layout
 
@@ -115,6 +122,18 @@ Same information architecture on web and mobile:
 4. How it works in three steps
 5. Get the app: latest `mobile-v*` GitHub Release APK (store badges later)
 6. Footer: privacy policy, FR/EN switch
+
+### Accessibility
+
+WCAG 2.2 AA in both themes, checked in three places: the token pairs (`pnpm --filter @alacarte/tokens test`: text 4.5:1, control outline and focus ring 3:1, type colours 4.5:1), the axe add-on on every Storybook story (web and native), and by hand on the apps.
+
+- **Contrast**: text and icons through the token pairs only; no hex or palette class in components. Decorative drawings carry no information, so they have no contrast requirement; the empty star outline is `text-input` (3:1).
+- **Decorative vs informative**: an illustration, the `LogoMark`, a `TypeIcon` and the icon beside a label are decorative (`aria-hidden`, or hidden from the native accessibility tree); the text beside them says the same thing. An icon that is the only content of a control gets an accessible name on the control (`aria-label`, `accessibilityLabel`).
+- **Colour is never the only signal**: errors keep an icon or title with the crimson, ratings keep their star and number, types keep their icon beside the colour.
+- **Keyboard and focus (web)**: visible focus ring on every control, skip link first, Radix primitives for menus, dialogs and tabs, arrow keys in the pickers and the star input.
+- **Touch (mobile and web phone layout)**: 44 px minimum targets (`hitSlop` where the drawing is smaller).
+- **Motion**: 150 to 250 ms, one global `prefers-reduced-motion` rule on web, `ReduceMotion.System` on every Reanimated animation.
+- **Language**: copy and labels from `@alacarte/i18n` (EN, FR); layouts allow French about 30 % longer.
 
 ### Stack
 
@@ -169,7 +188,7 @@ Issues found, for ds.8 and ds.9:
 
 - **Screens**: every screen of `apps/mobile` is on `packages/ui-native` and token classes; `src/theme.ts`, `@expo/vector-icons`, the Material icon map and `schemaColor` are deleted. `ThemeProvider` calls `Uniwind.setTheme`. `metro.config.js` also emits `@variant light` so Uniwind finds every variable in both themes.
 - **Navigation**: three bottom tabs (Home, Browse, Profile) through Expo Router `Tabs` and `BottomTabBar`; item, rating, settings and privacy screens stay root Stack screens (the bar hides there); each screen draws a `PageHeader`. Browse is a type chooser (tiles open the list); Profile holds Settings, Privacy and Sign out; the avatar menu is gone. Home: greeting, type tiles with rated/total, ten latest ratings (own and shared), privacy summary, a shortcut to Browse.
-- **New ui-native components**: `Sheet`, `Toast`, `TypeIcon`, `TypeBadge`, `StarRating`, `RatingBadge`, `ItemThumb`, `ItemCard`, `Chip` (web's name for what this plan calls `FilterChip`), `FilterBar`, `StatePanel`, `PageHeader`, `BottomTabBar`, `LogoMark`. Each has a story in `packages/storybook-native`. `StarInput`, the share dialog and the image viewer stay in the app (gesture and dialog logic); `Illustration` waits for ds.10 (#269); the ds.4 web shell mirrors the names and props.
+- **New ui-native components**: `Sheet`, `Toast`, `TypeIcon`, `TypeBadge`, `StarRating`, `RatingBadge`, `ItemThumb`, `ItemCard`, `Chip` (web's name for what this plan calls `FilterChip`), `FilterBar`, `StatePanel`, `PageHeader`, `BottomTabBar`, `LogoMark`. Each has a story in `packages/storybook-native`. `StarInput`, the share dialog and the image viewer stay in the app (gesture and dialog logic); `Illustration` and `LogoMark` shipped with ds.10 (see [Illustrations](#illustrations)); the ds.4 web shell mirrors the names and props.
 - **Schemas**: an unknown icon name (an old Material name from a stale cache) falls back to a help icon on a muted tile, an unknown colour to the muted colour.
 - **Placeholder icon**: lowercase "à" in Fraunces on the sage tile (`apps/mobile/assets`), until a logo exists.
 - **Not done / not verifiable here**: no Android emulator or device run (see the PR); iOS fonts are embedded but the theme's family aliases do not match the file names, so iOS uses the system font until mapped; release APK in both themes with reduce-motion and the real-device checks are manual.
@@ -178,7 +197,7 @@ Issues found, for ds.8 and ds.9:
 
 - **Screens**: Home (greeting, type tiles with `n rated of m` and a progress bar, recent activity of ten ratings, right rail), Browse (`/browse`, new), type pages, item detail (photo left, details right from 1024 px), item and rating forms, settings, privacy, setup and sign-in are on the shell and the shared components; Fraunces headings and token cards throughout.
 - **Home right column**: privacy summary and *Rate something new* (to Browse); `HomeRail` is the shell `aside` from 1280 px and stacks under the main column below.
-- **Type page**: tabs are named **All** and **My list**; from 768 px the tabs, the filter toggle and the refresh button share one row (`FilterBar` `leading` / `trailing` slots, web only).
+- **Type page**: tabs are named **All** and **My list**; from 768 px the tabs, the filter toggle and the refresh button share one row (`FilterBar` `leading` / `trailing` slots; native has the same slots since ds.10 but no screen uses them).
 - **Not built**: the "see all" link of recent activity (needs the cross-type My list, #288). Visual check against a mock API at 390, 1000 and 1280 px in both themes; no real-device or Google sign-in run.
 
 #### Web components (ds.4): shell and item components
@@ -189,17 +208,42 @@ Issues found, for ds.8 and ds.9:
 - **Reduced motion**: one global rule in `packages/ui/src/styles.css`.
 - **Admin**: below 768 px the sidebar is a left `Sheet` drawer.
 - **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).
-- **Done in ds.5**: right-column content (privacy summary, rate shortcut), the Browse page and the filter toggle row, see [ds.5 result](#web-rebuild-result-ds5). **For ds.10**: `StatePanel` illustrations.
+- **Done in ds.5**: right-column content (privacy summary, rate shortcut), the Browse page and the filter toggle row, see [ds.5 result](#web-rebuild-result-ds5). `StatePanel` illustrations came with ds.10.
 
 #### Landing result (ds.6)
 
-`apps/web` pre-renders `/` into `dist/index.html` at build time with a small Vite plugin (`apps/web/vite.landing.ts`: a throwaway SSR server renders the same component the app uses); the rest stays an SPA. The APK link comes from the GitHub releases API at build time and falls back to the mobile releases page. Details, the SPA hand-over and what is left out (`og:image`, `canonical`, French pre-render, shared illustrations): [docs/web/README.md](/docs/web/README.md#landing-ds6).
+`apps/web` pre-renders `/` into `dist/index.html` at build time with a small Vite plugin (`apps/web/vite.landing.ts`: a throwaway SSR server renders the same component the app uses); the rest stays an SPA. The APK link comes from the GitHub releases API at build time and falls back to the mobile releases page. Details, the SPA hand-over and what is left out (`og:image`, `canonical`, French pre-render): [docs/web/README.md](/docs/web/README.md#landing-ds6). ds.10 replaced its inline drawing with the shared illustrations.
 
 ### Components
 
-From shadcn (web) and Reusables (mobile), same names: Button, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Dialog, AlertDialog, Sheet (bottom sheet on phones, side sheet on desktop), DropdownMenu, Popover, Tabs, Avatar, Badge, Card, Skeleton, Separator, Toast. Web only: Tooltip, Table, Command (admin pickers).
+From shadcn (web) and Reusables (mobile), same names: Button, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Dialog, AlertDialog, Sheet (bottom sheet on phones, side sheet on desktop), DropdownMenu, Popover, Tabs, Avatar, Badge, Card, Skeleton, Separator, Alert. Web only: Tooltip, Table, Command (admin pickers), `sonner` (toasts; native has its own `Toast` component).
 
-Own components, in both packages with the same props: `StarRating`, `StarInput`, `RatingBadge` (variants `personal`, `recommendation`, `community`), `TypeIcon`, `TypeBadge` (icon and colour names), `ItemThumb` (photo or type fallback), `ItemCard` (list and grid), `FilterBar`, `FilterChip`, `StatePanel` (illustration, title, body, action), `ShareSheet`, `ImageLightbox`, `AppShell` (sidebar, rail, bottom tabs), `PageHeader`, `Illustration`. Admin only: `IconPicker`, `ColorPicker`. The list grows during implementation.
+Own components, written once per platform: `StarRating`, `StarInput`, `RatingBadge` (variants `personal`, `recommendation`, `community`), `TypeIcon`, `TypeBadge` (icon and colour names), `ItemThumb` (photo or type fallback), `ItemCard` (list and grid), `FilterBar`, `FilterChip`, `StatePanel`, `Illustration`, `LogoMark`, `ShareSheet`, `ImageLightbox`, `AppShell` (sidebar, rail, bottom tabs), `PageHeader`. Admin only: `IconPicker`, `ColorPicker`.
+
+#### Web and native parity (checked against the code at ds.10)
+
+Same name and same props unless a row says otherwise. Web = `packages/ui`, native = `packages/ui-native`; `className`, `style` and the element's own props are left out.
+
+| Component | Web props | Native props | Status |
+|---|---|---|---|
+| `StatePanel` | `illustration`, `typeIcon`, `typeColor`, `icon`, `title`, `body`, `action`, `error` | same | Equal (ds.10 renamed web `message` to `body`) |
+| `Illustration` | `name`, `icon`, `color`, `size` | same | Equal; the same JSON drawings |
+| `LogoMark` | `size` | `size` | Equal |
+| `PageHeader` | `title`, `onBack`, `backLabel`, `actions` | same | Equal |
+| `TypeIcon` | `icon`, `color`, `size`, `tile`, `theme` | `icon`, `color`, `size`, `tile` | Equal; `theme` (force one theme in previews) is web only |
+| `FilterBar` | `search`, `onSearchChange`, `searchLabel`, `clearSearchLabel`, `toggleLabel`, `count?`, `expanded`, `onExpandedChange`, `clearAllLabel`, `onClearAll`, `searchClassName`, `leading`, `trailing`, `children` | `value`, `onChangeText`, `placeholder`, `clearSearchLabel`, `toggleLabel`, `count`, `expanded`, `onToggle`, `clearLabel`, `onClear`, `leading`, `trailing`, `children` | `leading` (above the controls) and `trailing` (after the toggle) added to native in ds.10; the other prop names differ (search/value, onExpandedChange/onToggle, clearAllLabel/clearLabel, onClearAll/onClear) |
+| `RatingBadge` | `variant`, `value`, `label`, `empty` | `variant`, `value`, `label?` | Differs: native has no `empty` (greyed-out badge) and `label` is optional |
+| `StarRating` | `grade`, `tone` (`primary`, `personal`, `recommendation`, `community`), `size`, `label` | `grade`, `variant` (`personal`, `recommendation`, `community`), `size` | Differs: `tone` / `variant`, no `primary` tone and no `label` (stars are hidden from screen readers, the grade sits next to them) on native |
+| `TypeBadge` | `icon`, `color`, `children` | `icon`, `color`, `label` | Differs: the text is `children` on web, `label` on native |
+| `ItemThumb` | `src`, `icon`, `color`, `size` | `uri`, `icon`, `color`, `size` | Differs: `src` / `uri` (platform naming) |
+| `ItemCard` | `variant` (`list`, `grid`), `name`, `badge`, `subtitle`, `image`, `icon`, `color`, `aside`, `href`, `linkComponent` | `thumb` (a node), `title`, `badge`, `subtitle`, `aside`, `onPress`, `accessibilityLabel` | Differs: native is list only and takes a built `thumb` |
+| `FilterChip` / `Chip` | `FilterChip`: `label`, `value`, `pressed`; `Chip`: button props and `pressed` | `Chip`: `label`, `pressed`, `onPress` | Differs: native `Chip` is both (web's generic `Chip` and `FilterChip`) |
+| `Toast` | `sonner` `toast()` and `Toaster` | `Toast`: `kind`, `message`, `dismissLabel`, `onDismiss` | Differs: different mechanism, same four kinds (success, error, info, loading) |
+| `Sheet` | `side` (`left`, `right`, `bottom`, `responsive`) | bottom sheet only | Differs: no `side` on native |
+| `StarInput`, `ShareSheet`, `ImageLightbox` | web components | none | Native keeps them in `apps/mobile` (gesture and dialog logic) |
+| `AppShell` / `BottomTabBar` | `AppShell` (sidebar, rail, tabs) | `BottomTabBar` (`tabs`, `bottomInset`) | Native has tabs only; no sidebar or rail |
+
+Deferred (not trivial: each touches many call sites on one platform): align the `FilterBar`, `RatingBadge`, `StarRating`, `TypeBadge`, `ItemThumb` and `ItemCard` names above (a rename on one side, plus a grid `ItemCard` on native); add `StarInput`, `ShareSheet` and `ImageLightbox` to `ui-native`.
 
 ### Catalogue and design source
 
@@ -208,7 +252,7 @@ Own components, in both packages with the same props: `StarRating`, `StarInput`,
 
 ## Rollout
 
-One epic, `Epic: UI/UX overhaul and design system`, sub-issues in this order:
+One epic, `Epic: UI/UX overhaul and design system` (#259), ten sub-issues, all shipped (ds.1 to ds.9 merged, ds.10 with this reference), in this order:
 
 | # | Work | Blocked by |
 |---|---|---|

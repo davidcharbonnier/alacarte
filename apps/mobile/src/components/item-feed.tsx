@@ -6,11 +6,7 @@ import { Text } from '@alacarte/ui-native/components/text';
 import type { InfiniteData } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import Bookmark from 'lucide-react-native/icons/bookmark';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import Inbox from 'lucide-react-native/icons/inbox';
 import Plus from 'lucide-react-native/icons/plus';
-import SearchX from 'lucide-react-native/icons/search-x';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
@@ -120,7 +116,7 @@ export function ItemFeed({
     return query.isError ? (
       <StatePanel
         error
-        icon={CircleAlert}
+        illustration="error"
         title={t('failedToLoadItems')}
         body={cause(t, query.error)}
         action={
@@ -212,7 +208,9 @@ export function ItemFeed({
           filtered ? (
             // D-29: no-results whenever search or filters are on, on both tabs (FIL-12).
             <StatePanel
-              icon={SearchX}
+              illustration="search"
+              typeIcon={schema.icon}
+              typeColor={schema.color}
               title={t('noResultsFound')}
               body={t('adjustSearchFilters')}
               action={
@@ -223,7 +221,9 @@ export function ItemFeed({
             />
           ) : rated ? (
             <StatePanel
-              icon={Bookmark}
+              illustration="notebook"
+              typeIcon={schema.icon}
+              typeColor={schema.color}
               title={t('yourListEmpty', { itemType: itemLabel })}
               body={t('rateItemsToBuild', { itemType: itemLabel })}
               action={
@@ -234,7 +234,9 @@ export function ItemFeed({
             />
           ) : (
             <StatePanel
-              icon={Inbox}
+              illustration="plate"
+              typeIcon={schema.icon}
+              typeColor={schema.color}
               title={t('noItemsAvailable', { itemType: itemLabel })}
               body={t('addFirstItem', { itemType: itemLabel })}
               action={

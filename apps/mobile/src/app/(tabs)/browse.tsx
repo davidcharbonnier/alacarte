@@ -6,8 +6,6 @@ import { Text } from '@alacarte/ui-native/components/text';
 import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
 import { useRouter } from 'expo-router';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import Lock from 'lucide-react-native/icons/lock';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Card } from '../../components/card';
@@ -53,7 +51,7 @@ export default function Browse() {
         ))}
         {schemas?.length === 0 && (
           <StatePanel
-            icon={Lock}
+            illustration="notebook"
             title={t('moreCategoriesTitle')}
             body={t('moreCategoriesSubtitle')}
           />
@@ -61,7 +59,7 @@ export default function Browse() {
         {!schemas && isError && (
           <StatePanel
             error
-            icon={CircleAlert}
+            illustration="error"
             title={t('failedToLoadItemTypes')}
             body={cause(t, error)}
             action={

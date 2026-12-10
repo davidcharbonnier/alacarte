@@ -13,7 +13,6 @@ import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Switch } from '@alacarte/ui-native/components/switch';
 import { Text } from '@alacarte/ui-native/components/text';
 import { useRouter } from 'expo-router';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import Lock from 'lucide-react-native/icons/lock';
 import Share2 from 'lucide-react-native/icons/share-2';
 import Star from 'lucide-react-native/icons/star';
@@ -67,7 +66,7 @@ export default function Privacy() {
         {header}
         <StatePanel
           error
-          icon={CircleAlert}
+          illustration="error"
           title={t('failedToLoadRatings')}
           body={cause(t, user.error, query.error)}
           action={
@@ -167,7 +166,7 @@ export default function Privacy() {
 
         {shared.length === 0 ? (
           <StatePanel
-            icon={Lock}
+            illustration="notebook"
             title={t('noSharedRatingsYet')}
             body={t('noSharedRatingsExplanation')}
           />
