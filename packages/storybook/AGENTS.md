@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`@alacarte/storybook`: the component and token catalogue of `packages/ui` (`@storybook/react-vite`, axe add-on). A package of its own so that `apps/web` and `apps/admin` never build Storybook through `^build`.
+`@alacarte/storybook`: the component and token catalogue of `packages/ui` (and, composed in, of `packages/ui-native`) (`@storybook/react-vite`, axe add-on). A package of its own so that `apps/web` and `apps/admin` never build Storybook through `^build`.
 
 ## Ownership
 
@@ -14,7 +14,7 @@
 - `.storybook/preview.tsx` imports `@alacarte/ui/styles.css` and toggles `.dark` on `<html>` from the toolbar; axe runs on every story (violations show in the a11y panel); no story test runner yet, so CI does not fail on them
 - `stories/**/*.stories.tsx`, one file per component family; `Foundations/Tokens` shows the palette and type
 - Output `dist/` (turbo `build` output); telemetry is off
-- `packages/ui-native` (epic #259, ds.8) will compose a second Storybook here later
+- The React Native Storybook (`packages/storybook-native`, a `devDependency`) is composed in: `build` copies its `dist` to `dist/native` and `main.ts` lists it under `refs` (`./native`, production builds only; `pnpm dev` shows the web catalogue alone, run `pnpm --filter @alacarte/storybook-native dev` for the native one). One static site, one Pages project
 
 ## Work Guidance
 

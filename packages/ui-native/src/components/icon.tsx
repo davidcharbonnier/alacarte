@@ -1,7 +1,7 @@
 import type { LucideIcon, LucideProps } from 'lucide-react-native';
 import * as React from 'react';
 import { withUniwind } from 'uniwind';
-import { cn } from '../../lib/cn';
+import { cn } from '../lib/utils';
 import { TextClassContext } from './text';
 
 type IconProps = LucideProps & {
@@ -32,8 +32,8 @@ const StyledIcon = withUniwind(IconImpl, {
  * @component
  * @example
  * ```tsx
- * import { ArrowRight } from 'lucide-react-native';
- * import { Icon } from '@/registry/uniwind/registry/components/ui/icon';
+ * import ArrowRight from 'lucide-react-native/icons/arrow-right';
+ * import { Icon } from '@alacarte/ui-native/components/icon';
  *
  * <Icon as={ArrowRight} className="text-red-500 size-4" />
  * ```

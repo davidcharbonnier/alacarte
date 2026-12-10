@@ -2,17 +2,17 @@
 
 ## Purpose
 
-`@alacarte/tokens`: the platform-neutral source of the brand (plan: `docs/architecture/design-system-plan.md`). Consumed by `packages/ui` (web, admin, Storybook) and, as a trial (ds.7), by `apps/mobile` through Uniwind.
+`@alacarte/tokens`: the platform-neutral source of the brand (plan: `docs/architecture/design-system-plan.md`). Consumed by `packages/ui` (web, admin, Storybook), by `packages/ui-native` and `apps/mobile` through Uniwind (the app's CSS entry imports it; `metro.config.js` derives the Uniwind dark form) and by `packages/storybook-native` as is.
 
 ## Ownership
 
 - Code: `packages/tokens/`
-- The only place colors, radius and font names are defined. `apps/mobile/src/theme.ts` is the temporary exception until the mobile epic work (#259, ds.7-ds.9)
+- The only place colors, radius and font names are defined. `apps/mobile/src/theme.ts` is the temporary exception until ds.9 (#268); the Android adaptive icon `backgroundColor` in `apps/mobile/app.config.ts` is the other hand-typed copy (Node reads it at build time and cannot import the CSS), a comment there points to `theme.css`
 
 ## Local Contracts
 
 - `theme.css`: `:root` (light), `.dark`, `@theme inline` (Tailwind v4 names `--color-*`, radius, `--font-sans` Figtree, `--font-serif` Fraunces). Semantic names follow shadcn. No Tailwind import and no font files, so Uniwind reads it as is (`:root` = light; mobile derives the Uniwind form of the `.dark` block from it in `apps/mobile/metro.config.js`, so keep `.dark { … }` a flat block with no nested braces). Accent is terracotta (never errors or warnings); sage is the only action colour
-- `fonts.css`: self-hosted `@fontsource-variable/fraunces` (`opsz` axis) and `@fontsource-variable/figtree`; web only (mobile bundles the files with `expo-font`). `packages/ui/src/styles.css` imports both CSS files
+- `fonts.css`: self-hosted `@fontsource-variable/fraunces` (`opsz` axis) and `@fontsource-variable/figtree`; web only (mobile bundles static TTFs of `@expo-google-fonts/*` through the `expo-font` plugin in `apps/mobile/app.config.ts`, registered under the family names `Figtree Variable` and `Fraunces Variable` that `theme.css` uses). `packages/ui/src/styles.css` imports both CSS files
 - `type-colors.json`: item-type colour names with a `light` and a `dark` strong value (4.5:1 on background and card). A schema stores the name, never a hex
 - `icons.json`: allowlist of lucide icon names (kebab-case) for item types
 - Both lists are also constants in `apps/api/src/schemas/rules.rs` (the API rejects other names); a test there fails when they differ from these files. Adding or removing a name: change the JSON and the constants together

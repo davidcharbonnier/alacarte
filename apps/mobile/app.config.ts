@@ -10,6 +10,9 @@ if (minor > 99 || patch > 99) throw new Error(`versionCode formula overflows for
 // so it installs beside the release app. Unset (or anything else) is the release identity.
 const debug = process.env.APP_VARIANT === 'debug';
 
+const figtree = (w: string) => `node_modules/@expo-google-fonts/figtree/${w}/Figtree_${w}.ttf`;
+const fraunces = (w: string) => `node_modules/@expo-google-fonts/fraunces/${w}/Fraunces_${w}.ttf`;
+
 const config: ExpoConfig = {
   name: debug ? 'À la carte (Debug)' : 'À la carte',
   slug: 'alacarte',
@@ -33,7 +36,7 @@ const config: ExpoConfig = {
       'USE_BIOMETRIC',
       'USE_FINGERPRINT',
     ],
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#fef7ff' }, // = light.background in src/theme.ts (not importable from Node)
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#F6F5EE' }, // = --background (light) in packages/tokens/theme.css: Node reads this at build time and cannot import the CSS, keep in sync by hand
   },
   plugins: [
     'expo-router',
@@ -55,6 +58,33 @@ const config: ExpoConfig = {
           minSdkVersion: 24,
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
+        },
+      },
+    ],
+    // Family names match `--font-sans` and `--font-serif` in packages/tokens/theme.css. Android XML families, so the
+    // weight classes (font-medium, font-semibold, font-bold) pick the real file. iOS takes the family name from the file: not set up yet.
+    [
+      'expo-font',
+      {
+        android: {
+          fonts: [
+            {
+              fontFamily: 'Figtree Variable',
+              fontDefinitions: [
+                { path: figtree('400Regular'), weight: 400 },
+                { path: figtree('500Medium'), weight: 500 },
+                { path: figtree('600SemiBold'), weight: 600 },
+                { path: figtree('700Bold'), weight: 700 },
+              ],
+            },
+            {
+              fontFamily: 'Fraunces Variable',
+              fontDefinitions: [
+                { path: fraunces('600SemiBold'), weight: 600 },
+                { path: fraunces('700Bold'), weight: 700 },
+              ],
+            },
+          ],
         },
       },
     ],

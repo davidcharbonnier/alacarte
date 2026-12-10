@@ -120,7 +120,7 @@ Same information architecture on web and mobile:
 
 | Concern | Web + admin | Mobile |
 |---|---|---|
-| Components | shadcn/ui on Radix (`packages/ui`) | React Native Reusables (`packages/ui-native`, new) |
+| Components | shadcn/ui on Radix (`packages/ui`) | React Native Reusables (`packages/ui-native`) |
 | Styling | Tailwind v4 | Uniwind (Tailwind v4 for RN), chosen by the ds.7 trial (NativeWind not needed) |
 | Icons | `lucide-react` | `lucide-react-native` |
 | Tokens | `packages/tokens/theme.css` | same file through Uniwind (its `.dark` block is rewritten at Metro start-up, see the trial result); raw values at runtime through Uniwind's CSS variable hooks |
@@ -131,7 +131,7 @@ Same information architecture on web and mobile:
 
 #### Mobile trial result (ds.7): GO, Uniwind
 
-Engine: **Uniwind 1.14.1** (Tailwind 4.3) with the **Reusables `uniwind` registry** (Button, Dialog, Text, Icon, `@rn-primitives/*`, `lucide-react-native`). NativeWind is not needed. Trial code: `apps/mobile/src/components/ui/`, the unguarded route `/trial` (`alacarte://trial`) and its light/dark/system switch; all trial-only except what ds.8 moves into `packages/ui-native`.
+Engine: **Uniwind 1.14.1** (Tailwind 4.3) with the **Reusables `uniwind` registry** (Button, Dialog, Text, Icon, `@rn-primitives/*`, `lucide-react-native`). NativeWind is not needed. Trial code (`apps/mobile/src/components/ui/`, the unguarded route `/trial` with its light/dark/system switch) was moved into `packages/ui-native` and deleted by ds.8, see below.
 
 Checked on Expo SDK 57 / RN 0.86.3 / Reanimated 4.5.1 / New Architecture: `expo export`, `expo prebuild` + `gradlew assembleRelease` (R8 and resource shrinking on, x86_64 only) and the release APK run on an Android 16 x86_64 emulator, in light and dark: sage tokens on the Button variants, the Dialog open with its Reanimated enter animation, the switch re-theming the whole screen. Not checked: ARM devices (`pr-snapshot.yml` builds the arm64-v8a APK), iOS, the all-ABI APK (built by `release.yml`).
 
@@ -151,8 +151,19 @@ Issues found, for ds.8 and ds.9:
 - **Jest**: `@rn-primitives/*` ships untranspiled JSX (added to `transformIgnorePatterns`) and Jest cannot parse `global.css` (`moduleNameMapper` stub); both in `apps/mobile/jest.config.js`.
 - **Generated types**: Metro writes `src/uniwind-types.d.ts` (`tsc` needs it for `className`); it is committed and excluded from Biome.
 - **Version risk**: `@rn-primitives/*` declare `*` peer ranges and `uniwind` an open `>=0.81.0`; nothing ties them to RN 0.86. Uniwind is pinned exactly; read its changelog before each Expo SDK bump.
-- **Bundle size**: `lucide-react-native` import size is unmeasured; ds.8 should check it and import icons individually if the barrel is bundled.
+- **Bundle size**: `lucide-react-native` import size was unmeasured; ds.8 measured it, see below.
 - **Local APK builds**: `EXPO_PUBLIC_*` values are cached by Metro and by Gradle's bundle task; to change them for a rebuild, delete `/tmp/metro-cache` and `android/app/build/generated/assets/react`.
+
+#### Mobile components (ds.8): `packages/ui-native`
+
+`packages/ui-native` holds the Reusables components (alert, alert-dialog, avatar, badge, button, card, checkbox, dialog, dropdown-menu, input, label, popover, radio-group, select, separator, skeleton, switch, tabs, text, textarea, icon), adapted as the trial asked, and `/trial` is deleted. Its contracts are in `packages/ui-native/AGENTS.md`. Results:
+
+- **Palette fixes**: hover, press and focus states use `secondary` (as web; `accent` is terracotta); the Dialog close icon is `text-muted-foreground` at full opacity; the destructive Button and Badge text is `text-destructive-foreground` (and the `dark:bg-destructive/60` tint is gone); Dialog and AlertDialog use `bg-popover`; outline Button, inputs and selects use `border-input` and no `dark:bg-input/NN` tint (our `input` is the solid 3:1 outline colour, not shadcn's translucent dark fill; in the web Storybook the tinted outline Button came out as a solid mid-grey with weak text contrast). Checked in both themes in the Storybook.
+- **44 px**: Button default `h-11`, `lg` `h-12`, `icon` `size-11`, `sm` `h-9` with a `hitSlop`; inputs and select triggers `h-11`; small controls get `hitSlop`; the `sm:h-*` shrinks are removed everywhere.
+- **Icons**: `lucide-react-native` is imported one icon at a time (`lucide-react-native/icons/<name>`). The barrel is bundled whole by Metro: Button + Dialog gave a 6.50 MB Android JS bundle with the barrel and 4.18 MB with per-icon imports (baseline without the components: 4.00 MB; `expo export --no-bytecode`, minified), so the barrel costs about 2.3 MB. `@expo/vector-icons` stays in the app until ds.9 moves the screens to lucide names.
+- **Fonts**: the `expo-font` config plugin (`apps/mobile/app.config.ts`) embeds static TTFs of `@expo-google-fonts/figtree` (400, 500, 600, 700) and `fraunces` (600, 700) as Android XML font families named `Figtree Variable` and `Fraunces Variable`, so `font-sans`, `font-serif` and the weight classes resolve to real files (Metro cuts the fallback list from the two font variables in the native copy of `theme.css`, since Android wants one exact name; `Text`, `Input` and `Textarea` apply `font-sans`, headings `font-serif`; variable TTFs would render one weight on Android). Fraunces has no `opsz` axis in the static files. iOS is not set up (family names come from the font files). Not checked on a device.
+- **Storybook**: `packages/storybook-native` (`@storybook/react-native-web-vite` + `uniwind/vite` + axe) is built into `packages/storybook/dist/native` and composed into the same Pages site as a `refs` entry (section `Native`). The tokens are imported as is there; the Metro rewrite of `.dark` stays in `apps/mobile/metro.config.js` (web's unlayered `:root` would beat the rewritten form).
+- **Left for ds.9**: `ThemeProvider` calling `Uniwind.setTheme`, deleting `src/theme.ts` and the mobile token copy, Material to lucide icon mapping in screens, Toast, Sheet and the own components.
 
 ### Components
 

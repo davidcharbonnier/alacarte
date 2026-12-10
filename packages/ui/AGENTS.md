@@ -8,7 +8,7 @@
 
 - Code: `packages/ui/`
 - Consumers declare `"@alacarte/ui": "workspace:*"` in `dependencies`
-- Web only (DOM, Radix, `react-dom` peer): `apps/mobile` (React Native) must not consume it. Its `src/theme.ts` still holds the old M3 purple by hand until the mobile work of epic #259 (ds.7-ds.9) moves it onto `packages/tokens`
+- Web only (DOM, Radix, `react-dom` peer): `apps/mobile` (React Native) must not consume it: its twin is `packages/ui-native` (same component names and props). `apps/mobile/src/theme.ts` still holds the old M3 purple by hand until ds.9 (#268) moves the screens onto `packages/ui-native`
 
 ## Local Contracts
 
