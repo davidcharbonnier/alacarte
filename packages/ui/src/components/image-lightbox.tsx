@@ -1,19 +1,22 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { cn } from '../lib/utils';
 import { Button } from './button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './dialog';
 
 const [MIN, MAX, STEP] = [0.5, 4, 0.5];
 
-/** A contained thumbnail (250 px) that opens a black full-screen viewer; zoom 0.5x-4x by buttons. */
+/** A contained thumbnail (250 px, `className` restyles the image) that opens a black full-screen viewer; zoom 0.5x-4x by buttons. */
 function ImageLightbox({
   src,
   alt,
   labels,
+  className,
 }: {
   src: string;
   alt: string;
+  className?: string;
   labels: { open: string; close: string; zoomIn: string; zoomOut: string };
 }) {
   const [zoom, setZoom] = useState(1);
@@ -26,7 +29,11 @@ function ImageLightbox({
           aria-label={labels.open}
           className="flex w-full cursor-zoom-in justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <img src={src} alt={alt} className="max-h-[250px] rounded-lg object-contain" />
+          <img
+            src={src}
+            alt={alt}
+            className={cn('max-h-[250px] rounded-lg object-contain', className)}
+          />
         </button>
       </DialogTrigger>
       <DialogContent

@@ -1,0 +1,54 @@
+import { Card } from '@alacarte/ui/components/card';
+import { StatePanel } from '@alacarte/ui/components/state-panel';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
+import { Link } from '@tanstack/react-router';
+import { ChevronRight, Lock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Screen } from '../components/screen';
+import { LoadError, Spinner } from '../components/status';
+import { typeName, useSchemas } from '../lib/schemas';
+
+/** Browse: the active item types; a type opens its list (All and My list). The bottom tab of phones, a page on desktop. */
+export function BrowsePage() {
+  const { t } = useTranslation();
+  const schemas = useSchemas();
+  const active = (schemas.data?.schemas ?? []).filter((s) => s.is_active);
+  return (
+    <Screen title={t('browse')} wide>
+      <p className="-mt-2 text-muted-foreground">{t('browseHint')}</p>
+      {!schemas.data ? (
+        schemas.isError ? (
+          <LoadError message={t('failedToLoadItemTypes')} onRetry={() => schemas.refetch()} />
+        ) : (
+          <Spinner />
+        )
+      ) : active.length === 0 ? (
+        <StatePanel
+          icon={Lock}
+          title={t('moreCategoriesTitle')}
+          message={t('moreCategoriesSubtitle')}
+        />
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {active.map((s) => (
+            <li key={s.name}>
+              <Link
+                to="/items/$itemType"
+                params={{ itemType: s.name }}
+                className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-secondary">
+                  <TypeIcon icon={s.icon} color={s.color} size={24} tile />
+                  <span className="min-w-0 flex-1 truncate font-serif text-lg">
+                    {typeName(s.name, s.display_name, t)}
+                  </span>
+                  <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Screen>
+  );
+}

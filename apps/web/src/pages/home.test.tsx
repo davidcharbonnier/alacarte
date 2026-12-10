@@ -51,8 +51,8 @@ describe('home hub cards', () => {
   it('renders name, both counts, schema colour and the list link', async () => {
     const out = await html(<TypeCard type={wine} />);
     expect(out).toContain('Wine');
-    expect(out).toContain('12 items available');
-    expect(out).toContain('3 in your list');
+    expect(out).toContain('3 rated of 12');
+    expect(out).toContain('width:25%');
     expect(out).toContain('--type-light:#8C2443');
     expect(out).toContain('href="/items/wine"');
   });
@@ -60,6 +60,11 @@ describe('home hub cards', () => {
   it('falls back to the muted token for an unparsable colour', async () => {
     const out = await html(<TypeCard type={{ ...wine, color: 'nope' }} />);
     expect(out).toContain('text-muted-foreground');
+  });
+
+  it('keeps the bar empty for a type without items', async () => {
+    const out = await html(<TypeCard type={{ ...wine, total: 0, rated: 0 }} />);
+    expect(out).toContain('width:0%');
   });
 
   it('renders the disabled coming-soon card', async () => {

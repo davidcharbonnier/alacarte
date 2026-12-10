@@ -60,7 +60,7 @@ Or put both variables in `apps/web/.env.local` (git-ignored). For a real sign-in
 - `*.test.tsx`: server-rendered views (`renderToString`), in node.
 - `*.dom.test.ts[x]`: component and hook tests in jsdom with `@testing-library/react`, `user-event` and `jest-dom` (dev dependencies of `apps/web`). A DOM test starts with the pragma `// @vitest-environment jsdom` and `import '../test/dom'` (path relative to the file). `src/test/dom.ts` registers the jest-dom matchers, unmounts after each test (vitest has no globals) and shims what jsdom lacks and the components use: pointer capture (`StarInput`, Radix Select) and `scrollIntoView` (Radix Select). jsdom has no layout, so a test that depends on a size stubs `getBoundingClientRect`. Without the pragma a file stays in node, which is why the existing tests are unchanged; there is no global `environment`.
 
-The API layer is mocked like in `src/lib/item-form.test.ts`: install a `fetch` mock in `vi.hoisted` before `./api` loads (openapi-fetch captures `fetch` at creation) and answer with `Response.json`. Nothing reaches the network. Debounce tests use `vi.useFakeTimers()` with `act`. Covered: `HomePage` refresh (HOME-07), `StarInput` (press, drag with pointer capture, keys, ARIA), `ItemForm` (typing, validation, select, failed save), `useItemFilters` (debounce, clear all, per type), `ShareRating` (list order, pre-selection, Make Private, empty and error states, share-then-hide order, abort on the first failure, locked while saving, focus return). Image upload (#145) adds its tests the same way.
+The API layer is mocked like in `src/lib/item-form.test.ts`: install a `fetch` mock in `vi.hoisted` before `./api` loads (openapi-fetch captures `fetch` at creation) and answer with `Response.json`. Nothing reaches the network. Debounce tests use `vi.useFakeTimers()` with `act`. Covered: `HomePage` refresh (HOME-07), `TypeCard`, `recentRatings`, `BrowsePage`, `StarInput` (press, drag with pointer capture, keys, ARIA), `ItemForm` (typing, validation, select, failed save), `useItemFilters` (debounce, clear all, per type), `ShareRating` (list order, pre-selection, Make Private, empty and error states, share-then-hide order, abort on the first failure, locked while saving, focus return). Image upload (#145) adds its tests the same way.
 
 ## Server unavailable (OFF-08, D-W1)
 
@@ -70,6 +70,8 @@ A full-page panel (*Server Unavailable*, *Retry*) covers every route, `/auth` in
 
 Signed-in routes render inside `WebShell` (`src/components/web-shell.tsx`, `AppShell` of `@alacarte/ui`): a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px to 1279 px, and three bottom tabs (Home, Browse, Profile) below 768 px. The skip link is the first tab stop and animations stop under `prefers-reduced-motion`. The user menu is in the top bar. The top bar search filters the current type (on the item list); elsewhere it asks for a type first. On the item list, cards are a grid from 768 px and rows below.
 
+Screens (ds.5, design system plan): **Home** is a greeting, one tile per active type (`n rated of m`, a bar in the type colour), the ten latest ratings (own and shared with me, newest edit first, `recentRatings`) and, in the right column from 1280 px (stacked below the main column under it), the privacy summary and *Rate something new* (`HomeRail`, which links to Browse). **Browse** (`/browse`) is the type chooser: the third bottom tab on phones, a page on desktop. A type page has the All and My list tabs, and from 768 px the tabs, the filter toggle and the refresh button share one row (the search box lives in the top bar). **Item detail** is photo left (sticky) and details plus rating cards right from 1024 px, one column below. Sign-in, setup and the forms use the brand mark, serif headings and token cards. Wording follows the plan: plain words for navigation and actions (Home, Browse, My list, Profile, Rate, Share), no type-specific vocabulary.
+
 ## Routes
 
 | Path | Screen | Back parent (NAV-06) | Avatar (BAR-04/05, superseded: the user menu is in the shell top bar) |
@@ -77,8 +79,9 @@ Signed-in routes render inside `WebShell` (`src/components/web-shell.tsx`, `AppS
 | `/` | redirect to `/home` | | |
 | `/auth` | sign-in | | no |
 | `/setup` | profile setup | none | no |
-| `/home` | home hub | | yes |
-| `/items/$itemType` | item list (All / My list tabs) | `/home` | yes |
+| `/home` | Home | | yes |
+| `/browse` | Browse (type chooser) | | yes |
+| `/items/$itemType` | item list (All / My list tabs) | `/browse` | yes |
 | `/items/$itemType/create` | item form | list (pop first) | no |
 | `/items/$itemType/edit/$itemId` | item form | detail | no |
 | `/items/$itemType/$itemId` | item detail | list | yes (not while it loads) |

@@ -279,7 +279,7 @@ function ListTabs({ schema }: { schema: Schema }) {
     setRefreshing(false);
   };
   return (
-    <>
+    <Tabs value={tab} onValueChange={choose}>
       <TopBarSearch value={f.text} onChange={f.setText} label={searchLabel} />
       <ItemFilterBar
         schema={schema}
@@ -289,19 +289,19 @@ function ListTabs({ schema }: { schema: Schema }) {
         onCategory={f.setCategory}
         onPicture={f.togglePicture}
         onClear={f.clear}
-      />
-      <Tabs value={tab} onValueChange={choose}>
-        <div className="mb-4 flex items-center gap-2">
-          <TabsList className="flex-1">
-            <TabsTrigger value="all" className="flex-1">
+        leading={
+          <TabsList className="w-full md:w-auto">
+            <TabsTrigger value="all" className="flex-1 md:flex-none md:px-6">
               <List aria-hidden />
               {t('allItemsTab')}
             </TabsTrigger>
-            <TabsTrigger value="mine" className="flex-1">
+            <TabsTrigger value="mine" className="flex-1 md:flex-none md:px-6">
               <Bookmark aria-hidden />
               {t('myItemsTab')}
             </TabsTrigger>
           </TabsList>
+        }
+        trailing={
           <Button
             variant="ghost"
             size="icon"
@@ -312,21 +312,21 @@ function ListTabs({ schema }: { schema: Schema }) {
           >
             <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
           </Button>
-        </div>
-        <TabsContent value="all">
-          <ItemFeed schema={schema} mine={false} filters={f.filters} onClear={f.clear} />
-        </TabsContent>
-        <TabsContent value="mine">
-          <ItemFeed
-            schema={schema}
-            mine
-            filters={f.filters}
-            onClear={f.clear}
-            onExplore={() => choose('all')}
-          />
-        </TabsContent>
-      </Tabs>
-    </>
+        }
+      />
+      <TabsContent value="all">
+        <ItemFeed schema={schema} mine={false} filters={f.filters} onClear={f.clear} />
+      </TabsContent>
+      <TabsContent value="mine">
+        <ItemFeed
+          schema={schema}
+          mine
+          filters={f.filters}
+          onClear={f.clear}
+          onExplore={() => choose('all')}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -344,8 +344,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
   return (
     <Screen
       title={<TypeSwitcher current={schema} label={name} schemas={active} />}
-      back={{ to: '/home' }}
-      backLabel={t('backToHub')}
+      back={{ to: '/browse' }}
       wide
     >
       {!schemas.data ? (

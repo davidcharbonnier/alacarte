@@ -208,11 +208,15 @@ export function ItemForm({
   };
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form
+      noValidate
+      onSubmit={submit}
+      className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6"
+    >
       <div className="flex items-center gap-3">
-        <TypeIcon icon={schema.icon} color={schema.color} size={40} />
+        <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
         <div className="min-w-0">
-          <h2 className="truncate text-2xl font-semibold">
+          <h2 className="truncate font-serif text-2xl">
             {t(item ? 'editItemType' : 'createItem', { itemType: label })}
           </h2>
           <p className="text-muted-foreground">

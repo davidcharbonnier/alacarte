@@ -1,6 +1,6 @@
 import type { components } from '@alacarte/api-client';
 import { Button } from '@alacarte/ui/components/button';
-import { Card, CardContent } from '@alacarte/ui/components/card';
+import { Card } from '@alacarte/ui/components/card';
 import { Label } from '@alacarte/ui/components/label';
 import { Textarea } from '@alacarte/ui/components/textarea';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
@@ -25,15 +25,13 @@ export function RatingContext({
   subtitle: string;
 }) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-4">
-        <TypeIcon icon={schema.icon} color={schema.color} size={32} />
-        <div className="min-w-0">
-          {caption && <p className="text-sm text-muted-foreground">{caption}</p>}
-          <p className="truncate text-lg font-semibold">{name}</p>
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-        </div>
-      </CardContent>
+    <Card className="flex items-center gap-4 p-4">
+      <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
+      <div className="min-w-0">
+        {caption && <p className="text-sm text-muted-foreground">{caption}</p>}
+        <p className="truncate font-serif text-lg">{name}</p>
+        <p className="text-sm text-muted-foreground">{subtitle}</p>
+      </div>
     </Card>
   );
 }

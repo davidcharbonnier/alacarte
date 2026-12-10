@@ -15,6 +15,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { CircleAlert, CircleCheck, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '../components/brand-mark';
 import { Screen } from '../components/screen';
 import { getFullName } from '../lib/auth/session';
 import { checkDisplayName, completeProfile } from '../lib/profile';
@@ -72,7 +73,8 @@ export function SetupPage() {
   }
 
   return (
-    <main className="p-4">
+    <main className="flex flex-col items-center gap-4 p-4 pt-10">
+      <BrandMark />
       <Screen title={t('completeYourProfile')}>
         <form onSubmit={submit} className="flex flex-col gap-6">
           <div>

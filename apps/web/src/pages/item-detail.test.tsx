@@ -155,10 +155,10 @@ describe('ItemDetail fields (DET-04..06, D-25)', () => {
       ),
     ).toContain('Oui');
   });
-  it('puts the image before the description, both after the fields', async () => {
+  it('puts the image first, then the fields, then the description', async () => {
     const out = await view();
-    expect(out.indexOf('ORGANIC')).toBeLessThan(out.indexOf('src="https://img.test/a.jpg"'));
-    expect(out.indexOf('src="https://img.test/a.jpg"')).toBeLessThan(out.indexOf('Dry and fruity'));
+    expect(out.indexOf('src="https://img.test/a.jpg"')).toBeLessThan(out.indexOf('ORGANIC'));
+    expect(out.indexOf('ORGANIC')).toBeLessThan(out.indexOf('Dry and fruity'));
   });
   it('shows no image and no description block when absent', async () => {
     const out = await view({

@@ -3,8 +3,9 @@ import { FilterBar } from '@alacarte/ui/components/filter-bar';
 import { FilterChip } from '@alacarte/ui/components/filter-chip';
 import { ImageLightbox } from '@alacarte/ui/components/image-lightbox';
 import { ShareSheet, type ShareUser } from '@alacarte/ui/components/share-sheet';
+import { Tabs, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Share2 } from 'lucide-react';
+import { RefreshCw, Share2 } from 'lucide-react';
 import { useState } from 'react';
 
 const meta = { title: 'Components/Filters and sharing' } satisfies Meta;
@@ -48,6 +49,48 @@ export const Filters: Story = {
           />
           <FilterChip label="With picture" pressed={photo} onClick={() => setPhoto(!photo)} />
         </FilterBar>
+      </div>
+    );
+  },
+};
+
+/** From `md` the search box moves to the top bar, so the tabs and the toggle share one row. */
+export const FiltersWithTabs: Story = {
+  render: function Render() {
+    const [search, setSearch] = useState('');
+    const [expanded, setExpanded] = useState(false);
+    return (
+      <div className="max-w-2xl">
+        <Tabs defaultValue="all">
+          <FilterBar
+            search={search}
+            onSearchChange={setSearch}
+            searchClassName="md:hidden"
+            searchLabel="Search wines by name"
+            clearSearchLabel="Clear search"
+            toggleLabel={expanded ? 'Hide filters' : 'Show filters'}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+            clearAllLabel="Clear all filters"
+            leading={
+              <TabsList className="w-full md:w-auto">
+                <TabsTrigger value="all" className="flex-1 md:flex-none md:px-6">
+                  All
+                </TabsTrigger>
+                <TabsTrigger value="mine" className="flex-1 md:flex-none md:px-6">
+                  My list
+                </TabsTrigger>
+              </TabsList>
+            }
+            trailing={
+              <Button variant="ghost" size="icon" aria-label="Refresh">
+                <RefreshCw />
+              </Button>
+            }
+          >
+            <FilterChip label="With picture" />
+          </FilterBar>
+        </Tabs>
       </div>
     );
   },

@@ -3,9 +3,10 @@ import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { CircleAlert, Loader2, ShieldCheck, Utensils } from 'lucide-react';
+import { CircleAlert, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '../components/brand-mark';
 import { takeAccountDeleted } from '../lib/account';
 import { GoogleSignInButton } from '../lib/auth/google';
 import { SignInError, signInWithIdToken } from '../lib/auth/sign-in';
@@ -39,9 +40,9 @@ export function AuthPage() {
     <div className="flex min-h-full items-center justify-center bg-background p-4">
       <Card className="w-full max-w-[420px]">
         <CardContent className="flex flex-col items-center gap-6 p-8 text-center">
-          <Utensils className="size-12 text-primary" />
+          <BrandMark />
           <div>
-            <h1 className="mb-1 text-2xl">{t('welcomeTitle')}</h1>
+            <h1 className="mb-1 text-3xl">{t('welcomeTitle')}</h1>
             <p className="text-sm text-muted-foreground">{t('welcomeSubtitle')}</p>
           </div>
           {error && (

@@ -1,15 +1,20 @@
+import type { components } from '@alacarte/api-client';
 import { Button } from '@alacarte/ui/components/button';
 import { Card } from '@alacarte/ui/components/card';
+import { ItemCard } from '@alacarte/ui/components/item-card';
+import { RatingBadge } from '@alacarte/ui/components/rating-badge';
 import { TYPE_COLOR_CLASS, TypeIcon, typeColorVars } from '@alacarte/ui/components/type-icon';
 import { cn } from '@alacarte/ui/lib/utils';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Lock, RefreshCw } from 'lucide-react';
+import { Lock, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { HomeRail } from '../components/home-rail';
+import { RouterLink } from '../components/router-link';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
-import { useViewerRatings } from '../lib/ratings';
+import { formatGrade, recentRatings, useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
 export interface HubType {
@@ -21,27 +26,35 @@ export interface HubType {
   rated: number;
 }
 
-/** HOME-02 card: schema icon and colour, type name (D-20), both counts, chevron; tap opens the type list. */
+/** HOME-02 tile: schema icon and colour, type name (D-20), how many of the type the user rated (a bar in the type colour); opens the type list. */
 export function TypeCard({ type }: { type: HubType }) {
   const { t } = useTranslation();
   const vars = typeColorVars(type.color);
   return (
-    <Link to="/items/$itemType" params={{ itemType: type.name }} replace className="block">
-      <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-secondary">
-        <TypeIcon icon={type.icon} color={type.color} size={24} tile />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-semibold">{type.displayName}</p>
-          <p className="text-sm text-muted-foreground">
-            {t('itemsAvailable', { count: type.total })}
-          </p>
-          <p
-            className={cn('text-sm font-medium', vars ? TYPE_COLOR_CLASS : 'text-muted-foreground')}
-            style={vars}
-          >
-            {t('inYourList', { count: type.rated })}
-          </p>
+    <Link
+      to="/items/$itemType"
+      params={{ itemType: type.name }}
+      replace
+      className="block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <Card className="flex h-full flex-col gap-3 p-4 transition-colors hover:bg-secondary">
+        <div className="flex items-center gap-3">
+          <TypeIcon icon={type.icon} color={type.color} size={24} tile />
+          <p className="min-w-0 flex-1 truncate font-serif text-lg">{type.displayName}</p>
         </div>
-        <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+        <div className={cn(vars ? TYPE_COLOR_CLASS : 'text-muted-foreground')} style={vars}>
+          <p className="mb-2 text-sm font-medium tabular-nums">
+            {t('ratedOfTotal', { rated: type.rated, total: type.total })}
+          </p>
+          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-current/15">
+            <div
+              className="h-full rounded-full bg-current"
+              style={{
+                width: `${type.total ? Math.min(100, (type.rated / type.total) * 100) : 0}%`,
+              }}
+            />
+          </div>
+        </div>
       </Card>
     </Link>
   );
@@ -61,6 +74,58 @@ export function ComingSoonCard() {
   );
 }
 
+type Schema = components['schemas']['SchemaSummary'];
+
+/** Plan: Home. My latest ratings and the ones shared with me, newest first, about ten. */
+function RecentActivity({ schemas }: { schemas: Schema[] }) {
+  const { t, i18n } = useTranslation();
+  const viewer = useViewerRatings();
+  const { data: user } = $api.useQuery('get', '/api/user/me');
+  const recent = recentRatings(viewer.data ?? [], schemas);
+  return (
+    <section aria-labelledby="recent" className="flex flex-col gap-3">
+      <h2 id="recent" className="text-xl font-semibold">
+        {t('recentActivity')}
+      </h2>
+      {viewer.isError && !viewer.data ? (
+        <LoadError message={t('failedToLoadRatings')} onRetry={() => viewer.refetch()} />
+      ) : recent.length === 0 ? (
+        viewer.isPending ? (
+          <Spinner className="my-6" />
+        ) : (
+          <p className="text-muted-foreground">{t('recentActivityEmpty')}</p>
+        )
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {recent.map(({ rating: r, schema }) => {
+            const mine = r.user_id === user?.ID;
+            const author = r.user.display_name.trim() || t('anonymousUser');
+            return (
+              <li key={r.ID}>
+                <ItemCard
+                  name={r.item.name}
+                  subtitle={mine ? undefined : t('sharedByUser', { userName: author })}
+                  icon={schema.icon}
+                  color={schema.color}
+                  href={`/items/${schema.name}/${r.item_id}`}
+                  linkComponent={RouterLink}
+                  aside={
+                    <RatingBadge
+                      variant={mine ? 'personal' : 'recommendation'}
+                      label={mine ? t('yourRating') : t('sharedRatings')}
+                      value={formatGrade(i18n.language, r.grade)}
+                    />
+                  }
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function HomePage() {
   const { t } = useTranslation();
   // CACHE-01: 5-minute schema cache; the refresh button bypasses it.
@@ -75,6 +140,7 @@ export function HomePage() {
   });
   // HOME-07: the refresh also reloads the viewer ratings (the lists' badges and the privacy screen read them).
   const viewer = useViewerRatings();
+  const me = $api.useQuery('get', '/api/user/me');
   const refresh = () =>
     Promise.all([schemas.refetch(), ...stats.map((q) => q.refetch()), viewer.refetch()]);
   const types: HubType[] = active.map((s, i) => ({
@@ -86,29 +152,50 @@ export function HomePage() {
     rated: stats[i]?.data?.user_rated_count ?? 0,
   }));
   const refreshing = schemas.isFetching || stats.some((q) => q.isFetching) || viewer.isFetching;
+  const name = me.data?.display_name || me.data?.email?.split('@')[0];
 
   return (
-    <Screen title={t('appTitle')}>
+    <Screen
+      title={name ? t('greetingName', { name }) : t('appTitle')}
+      wide
+      actions={
+        schemas.data && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('refresh')}
+            title={t('refresh')}
+            disabled={refreshing}
+            onClick={refresh}
+          >
+            <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
+          </Button>
+        )
+      }
+    >
       {schemas.data ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{t('yourPreferenceLists')}</h2>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('refresh')}
-              disabled={refreshing}
-              onClick={refresh}
-            >
-              <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
-            </Button>
+        <>
+          <section aria-labelledby="types" className="flex flex-col gap-3">
+            <h2 id="types" className="text-xl font-semibold">
+              {t('yourPreferenceLists')}
+            </h2>
+            {types.length === 0 ? (
+              <ComingSoonCard />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {types.map((type) => (
+                  <li key={type.name}>
+                    <TypeCard type={type} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {types.length > 0 && <RecentActivity schemas={active} />}
+          <div className="xl:hidden">
+            <HomeRail />
           </div>
-          {types.length === 0 ? (
-            <ComingSoonCard />
-          ) : (
-            types.map((type) => <TypeCard key={type.name} type={type} />)
-          )}
-        </div>
+        </>
       ) : schemas.isError ? (
         <LoadError message={t('failedToLoadItemTypes')} onRetry={() => schemas.refetch()} />
       ) : (
