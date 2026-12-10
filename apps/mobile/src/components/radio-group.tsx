@@ -1,10 +1,10 @@
-import { Pressable, Text, View } from 'react-native';
-import { spacing, useTheme } from '../theme';
-import { Icon } from './icon';
+import { Text } from '@alacarte/ui-native/components/text';
+import { cn } from '@alacarte/ui-native/lib/utils';
+import { Pressable, View } from 'react-native';
 
 type Option<T extends string> = { value: T; label: string; hint?: string };
 
-/** Single choice list: the selected row has a filled radio. */
+/** Single choice list: the selected row has a filled radio. Rows are 44 px high. */
 export function RadioGroup<T extends string>({
   options,
   value,
@@ -14,7 +14,6 @@ export function RadioGroup<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
-  const theme = useTheme();
   return (
     <View accessibilityRole="radiogroup">
       {options.map((o) => {
@@ -26,20 +25,19 @@ export function RadioGroup<T extends string>({
             accessibilityLabel={o.label}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(o.value)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.sm,
-              paddingVertical: spacing.sm,
-            }}
+            className="min-h-11 flex-row items-center gap-3 py-2"
           >
-            <Icon
-              name={selected ? 'radio-button-checked' : 'radio-button-unchecked'}
-              color={selected ? theme.primary : theme.mutedForeground}
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: theme.foreground }}>{o.label}</Text>
-              {o.hint ? <Text style={{ color: theme.mutedForeground }}>{o.hint}</Text> : null}
+            <View
+              className={cn(
+                'size-5 items-center justify-center rounded-full border',
+                selected ? 'border-primary' : 'border-input',
+              )}
+            >
+              {selected ? <View className="bg-primary size-2.5 rounded-full" /> : null}
+            </View>
+            <View className="flex-1">
+              <Text>{o.label}</Text>
+              {o.hint ? <Text className="text-muted-foreground text-sm">{o.hint}</Text> : null}
             </View>
           </Pressable>
         );

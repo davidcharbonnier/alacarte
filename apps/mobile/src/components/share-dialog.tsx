@@ -1,21 +1,23 @@
 import type { components } from '@alacarte/api-client';
 import { shareDiff, shareToast, withViewers } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Text } from '@alacarte/ui-native/components/text';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import Square from 'lucide-react-native/icons/square';
+import SquareCheck from 'lucide-react-native/icons/square-check';
+import Users from 'lucide-react-native/icons/users';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { cause, failureMessage } from '../lib/request-error';
 import { useShareableUsers, useShareRating } from '../lib/share';
-import { spacing, useTheme } from '../theme';
 import { Avatar } from './avatar';
-import { Button } from './button';
 import { ConfirmDialog } from './confirm-dialog';
-import { Icon } from './icon';
-import { StatePanel } from './state-panel';
 import { useToast } from './toast';
 
 type Rating = components['schemas']['Rating'];
-
-const LIST_MAX_HEIGHT = 320;
 
 /**
  * Share dialog for the viewer's own rating (SHARE-02..09): pre-selects the current viewers, saves
@@ -32,7 +34,6 @@ export function ShareDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const toast = useToast();
   const users = useShareableUsers();
   const { mutateAsync, isPending } = useShareRating();
@@ -74,31 +75,36 @@ export function ShareDialog({
       {users.isError ? (
         <StatePanel
           error
-          icon="error-outline"
+          icon={CircleAlert}
           title={t('failedToLoadUsers')}
-          message={cause(t, users.error)}
-          action={{ label: t('tryAgain'), onPress: () => users.refetch() }}
+          body={cause(t, users.error)}
+          action={
+            <Button onPress={() => users.refetch()}>
+              <Text>{t('tryAgain')}</Text>
+            </Button>
+          }
         />
       ) : !list ? (
-        <View style={{ alignItems: 'center', gap: spacing.sm, padding: spacing.md }}>
-          <ActivityIndicator color={theme.primary} />
-          <Text style={{ color: theme.mutedForeground }}>{t('loadingUsers')}</Text>
+        <View className="items-center gap-2 p-3">
+          <ActivityIndicator colorClassName="accent-primary" />
+          <Text className="text-muted-foreground">{t('loadingUsers')}</Text>
         </View>
       ) : list.length === 0 ? (
-        <StatePanel icon="people-outline" title={t('noUsersAvailable')} />
+        <StatePanel icon={Users} title={t('noUsersAvailable')} />
       ) : (
         <>
           {original.length > 0 && (
-            <View style={{ alignItems: 'flex-start' }}>
+            <View className="items-start">
               <Button
                 variant="outline"
-                label={t('makePrivate')}
                 disabled={isPending || selected.length === 0}
                 onPress={() => setSelected([])}
-              />
+              >
+                <Text>{t('makePrivate')}</Text>
+              </Button>
             </View>
           )}
-          <ScrollView style={{ maxHeight: LIST_MAX_HEIGHT }}>
+          <ScrollView className="max-h-80">
             {list.map((u) => {
               const name = u.display_name || u.full_name || t('anonymousUser');
               const checked = selected.includes(u.ID);
@@ -110,19 +116,14 @@ export function ShareDialog({
                   accessibilityState={{ checked, disabled: isPending }}
                   disabled={isPending}
                   onPress={() => toggle(u.ID)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.md,
-                    paddingVertical: spacing.sm,
-                  }}
+                  className="min-h-11 flex-row items-center gap-4 py-2"
                 >
                   <Icon
-                    name={checked ? 'check-box' : 'check-box-outline-blank'}
-                    color={checked ? theme.primary : theme.mutedForeground}
+                    as={checked ? SquareCheck : Square}
+                    className={checked ? 'text-primary' : 'text-muted-foreground'}
                   />
                   <Avatar name={name} uri={u.avatar} size={36} />
-                  <Text style={{ flex: 1, color: theme.foreground }}>{name}</Text>
+                  <Text className="flex-1">{name}</Text>
                 </Pressable>
               );
             })}

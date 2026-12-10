@@ -1,10 +1,19 @@
 import { typeName } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Text } from '@alacarte/ui-native/components/text';
 import type { InfiniteData } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import Bookmark from 'lucide-react-native/icons/bookmark';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import Inbox from 'lucide-react-native/icons/inbox';
+import Plus from 'lucide-react-native/icons/plus';
+import SearchX from 'lucide-react-native/icons/search-x';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { $api } from '../lib/api';
 import { filtersActive, type ItemFilters, itemsQuery } from '../lib/item-filters';
 import {
@@ -21,16 +30,12 @@ import {
 import { useViewerRatings } from '../lib/ratings';
 import { cause } from '../lib/request-error';
 import type { SchemaSummary } from '../lib/schemas';
-import { spacing, useTheme } from '../theme';
-import { Button } from './button';
-import { Icon } from './icon';
 import { CommunityBadge, ItemCard, RatingAside } from './item-card';
-import { StatePanel } from './state-panel';
 
 // LIST-05/06: the add button never covers the last card.
 const ADD_BUTTON_PADDING = 96;
 
-const Gap = () => <View style={{ height: spacing.md }} />;
+const Gap = () => <View className="h-3" />;
 
 /**
  * Body of an item list tab: All (LIST-05, 06, 09, 11, 13: paged items, community badges, add
@@ -52,7 +57,6 @@ export function ItemFeed({
   onExplore?: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -116,23 +120,27 @@ export function ItemFeed({
     return query.isError ? (
       <StatePanel
         error
-        icon="error-outline"
+        icon={CircleAlert}
         title={t('failedToLoadItems')}
-        message={cause(t, query.error)}
-        action={{ label: t('retry'), onPress: () => query.refetch() }}
+        body={cause(t, query.error)}
+        action={
+          <Button onPress={() => query.refetch()}>
+            <Text>{t('retry')}</Text>
+          </Button>
+        }
       />
     ) : (
       <ActivityIndicator
         testID="items-spinner"
         size="large"
-        color={theme.primary}
-        style={{ padding: spacing.md }}
+        colorClassName="accent-primary"
+        className="p-4"
       />
     );
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <View className="flex-1">
       <FlatList
         testID="items-list"
         data={items}
@@ -157,11 +165,7 @@ export function ItemFeed({
           />
         )}
         ItemSeparatorComponent={Gap}
-        contentContainerStyle={{
-          flexGrow: 1,
-          padding: spacing.md,
-          paddingBottom: ADD_BUTTON_PADDING,
-        }}
+        contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: ADD_BUTTON_PADDING }}
         // Only rendered rows run a stats query (CACHE-03): keep the window small.
         initialNumToRender={8}
         windowSize={5}
@@ -184,18 +188,20 @@ export function ItemFeed({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           showRatingsError || showSummary ? (
-            <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
+            <View className="gap-2 pb-3">
               {showRatingsError && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <Text style={{ flex: 1, color: theme.destructive }}>
+                <View className="flex-row items-center gap-2">
+                  <Text className="text-destructive flex-1">
                     {t('failedToLoadRatings')}
                     {ratingsCause && `. ${ratingsCause}`}
                   </Text>
-                  <Button label={t('retry')} variant="text" onPress={retryRatings} />
+                  <Button variant="ghost" onPress={retryRatings}>
+                    <Text>{t('retry')}</Text>
+                  </Button>
                 </View>
               )}
               {showSummary && (
-                <Text style={{ color: theme.mutedForeground }}>
+                <Text className="text-muted-foreground">
                   {t('showingResults', { filtered: items.length, total })}
                 </Text>
               )}
@@ -206,63 +212,64 @@ export function ItemFeed({
           filtered ? (
             // D-29: no-results whenever search or filters are on, on both tabs (FIL-12).
             <StatePanel
-              icon="search-off"
+              icon={SearchX}
               title={t('noResultsFound')}
-              message={t('adjustSearchFilters')}
-              action={{ label: t('clearAllFilters'), onPress: onClear }}
+              body={t('adjustSearchFilters')}
+              action={
+                <Button onPress={onClear}>
+                  <Text>{t('clearAllFilters')}</Text>
+                </Button>
+              }
             />
           ) : rated ? (
             <StatePanel
-              icon="bookmark-border"
+              icon={Bookmark}
               title={t('yourListEmpty', { itemType: itemLabel })}
-              message={t('rateItemsToBuild', { itemType: itemLabel })}
-              action={{
-                label: t('exploreItems', { itemType: itemLabel }),
-                onPress: () => onExplore?.(),
-              }}
+              body={t('rateItemsToBuild', { itemType: itemLabel })}
+              action={
+                <Button onPress={() => onExplore?.()}>
+                  <Text>{t('exploreItems', { itemType: itemLabel })}</Text>
+                </Button>
+              }
             />
           ) : (
             <StatePanel
-              icon="inbox"
+              icon={Inbox}
               title={t('noItemsAvailable', { itemType: itemLabel })}
-              message={t('addFirstItem', { itemType: itemLabel })}
-              action={{ label: t('addFirstItemButton', { itemType: itemLabel }), onPress: create }}
+              body={t('addFirstItem', { itemType: itemLabel })}
+              action={
+                <Button onPress={create}>
+                  <Text>{t('addFirstItemButton', { itemType: itemLabel })}</Text>
+                </Button>
+              }
             />
           )
         }
         ListFooterComponent={
           items.length === 0 ? null : (
-            <View style={{ alignItems: 'center', padding: spacing.md }}>
+            <View className="items-center p-4">
               {query.isFetchNextPageError ? (
-                <Button label={t('retry')} variant="text" onPress={() => query.fetchNextPage()} />
+                <Button variant="ghost" onPress={() => query.fetchNextPage()}>
+                  <Text>{t('retry')}</Text>
+                </Button>
               ) : query.hasNextPage ? (
-                <ActivityIndicator testID="items-next-spinner" color={theme.primary} />
+                <ActivityIndicator testID="items-next-spinner" colorClassName="accent-primary" />
               ) : (
-                <Text style={{ color: theme.mutedForeground }}>{t('allItemsLoaded')}</Text>
+                <Text className="text-muted-foreground">{t('allItemsLoaded')}</Text>
               )}
             </View>
           )
         }
       />
       {!rated && (
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          size="icon"
           accessibilityLabel={t('addItem', { itemType: itemLabel })}
           onPress={create}
-          style={{
-            position: 'absolute',
-            right: spacing.md,
-            bottom: spacing.md,
-            width: 56,
-            height: 56,
-            borderRadius: 28,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.primary,
-          }}
+          className="absolute bottom-4 right-4 size-14 rounded-full shadow-md shadow-black/20"
         >
-          <Icon name="add" color={theme.primaryForeground} />
-        </Pressable>
+          <Icon as={Plus} className="text-primary-foreground size-6" />
+        </Button>
       )}
     </View>
   );

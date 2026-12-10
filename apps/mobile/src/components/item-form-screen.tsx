@@ -1,20 +1,21 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Text } from '@alacarte/ui-native/components/text';
 import { useRouter } from 'expo-router';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { $api } from '../lib/api';
 import { STALE_TIME } from '../lib/items';
 import { cause } from '../lib/request-error';
 import { useItem } from '../lib/use-item';
-import { spacing, useTheme } from '../theme';
-import { Button } from './button';
 import { ItemForm } from './item-form';
 import { Screen } from './screen';
-import { StatePanel } from './state-panel';
 
 /** Create (no `id`) or edit screen of an item: loads schemas (and the item and viewer on edit), then renders the form (section 11). */
 export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const editing = id !== undefined;
   const item = useItem(type, id ?? 0, editing);
@@ -38,21 +39,26 @@ export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
       <>
         <StatePanel
           error
-          icon="error-outline"
+          icon={CircleAlert}
           title={t('failedToLoadItem')}
-          message={cause(t, schemas.error, item.error, me.error)}
-          action={{
-            label: t('retry'),
-            onPress: () => {
-              schemas.refetch();
-              if (editing) {
-                item.refetch();
-                me.refetch();
-              }
-            },
-          }}
+          body={cause(t, schemas.error, item.error, me.error)}
+          action={
+            <Button
+              onPress={() => {
+                schemas.refetch();
+                if (editing) {
+                  item.refetch();
+                  me.refetch();
+                }
+              }}
+            >
+              <Text>{t('retry')}</Text>
+            </Button>
+          }
         />
-        <Button variant="text" label={t('goBack')} onPress={goBack} />
+        <Button variant="ghost" onPress={goBack}>
+          <Text>{t('goBack')}</Text>
+        </Button>
       </>
     );
   } else if (loading) {
@@ -60,20 +66,21 @@ export function ItemFormScreen({ type, id }: { type: string; id?: number }) {
       <ActivityIndicator
         testID="form-spinner"
         size="large"
-        color={theme.primary}
-        style={{ padding: spacing.md }}
+        colorClassName="accent-primary"
+        className="p-3"
       />
     );
   } else if (!schema?.is_active || (editing && (!item.data || item.data.user_id !== me.data?.ID))) {
     // D-05, D-09: unknown or inactive type, missing item, or not the owner.
     body = (
       <StatePanel
-        icon="search-off"
+        icon={SearchX}
         title={t('itemNotFound')}
-        action={{
-          label: t('goBack'),
-          onPress: goBack,
-        }}
+        action={
+          <Button onPress={goBack}>
+            <Text>{t('goBack')}</Text>
+          </Button>
+        }
       />
     );
   } else {

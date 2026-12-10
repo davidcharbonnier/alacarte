@@ -1,15 +1,14 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import { Text } from '@alacarte/ui-native/components/text';
+import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { materialIconName } from '../lib/icons';
+import { ActivityIndicator, View } from 'react-native';
 import { prepareImage } from '../lib/item-image';
-import { type SchemaSummary, schemaColor } from '../lib/schemas';
-import { radii, spacing, useTheme } from '../theme';
-import { Button } from './button';
+import type { SchemaSummary } from '../lib/schemas';
 import { ConfirmDialog } from './confirm-dialog';
-import { Icon } from './icon';
 
 const PREVIEW_SIZE = 200;
 
@@ -33,7 +32,6 @@ export function ItemImageField({
   onBusy: (busy: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [choosing, setChoosing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusyState] = useState(false);
@@ -68,22 +66,14 @@ export function ItemImageField({
   };
 
   return (
-    <View style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
-        <Text style={{ color: theme.foreground, fontWeight: '600' }}>{t('imageLabel')}</Text>
-        <Text style={{ color: theme.mutedForeground }}>{t('optional')}</Text>
+    <View className="gap-2">
+      <View className="flex-row items-baseline gap-2">
+        <Text className="font-semibold">{t('imageLabel')}</Text>
+        <Text className="text-muted-foreground">{t('optional')}</Text>
       </View>
       <View
-        style={{
-          width: PREVIEW_SIZE,
-          height: PREVIEW_SIZE,
-          alignSelf: 'center',
-          borderRadius: radii.xl,
-          overflow: 'hidden',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.muted,
-        }}
+        className="bg-muted items-center justify-center self-center overflow-hidden rounded-2xl"
+        style={{ width: PREVIEW_SIZE, height: PREVIEW_SIZE }}
       >
         {uri ? (
           <Image
@@ -94,34 +84,21 @@ export function ItemImageField({
             contentFit="cover"
           />
         ) : (
-          <Icon name={materialIconName(schema.icon)} size={64} color={schemaColor(schema.color)} />
+          <TypeIcon icon={schema.icon} color={schema.color} size={64} />
         )}
         {busy ? (
-          <ActivityIndicator style={{ position: 'absolute' }} size="large" color={theme.primary} />
+          <ActivityIndicator className="absolute" size="large" colorClassName="accent-primary" />
         ) : null}
       </View>
-      {notice ? <Text style={{ color: theme.destructive }}>{notice}</Text> : null}
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: spacing.sm,
-        }}
-      >
-        <Button
-          variant="outline"
-          label={uri ? t('changeImage') : t('addImage')}
-          disabled={disabled || busy}
-          onPress={() => setChoosing(true)}
-        />
+      {notice ? <Text className="text-destructive">{notice}</Text> : null}
+      <View className="flex-row flex-wrap justify-center gap-2">
+        <Button variant="outline" disabled={disabled || busy} onPress={() => setChoosing(true)}>
+          <Text>{uri ? t('changeImage') : t('addImage')}</Text>
+        </Button>
         {uri ? (
-          <Button
-            variant="text"
-            label={t('removeImage')}
-            disabled={disabled || busy}
-            onPress={() => setRemoving(true)}
-          />
+          <Button variant="ghost" disabled={disabled || busy} onPress={() => setRemoving(true)}>
+            <Text>{t('removeImage')}</Text>
+          </Button>
         ) : null}
       </View>
       <ConfirmDialog
@@ -131,7 +108,9 @@ export function ItemImageField({
         onConfirm={() => pick('gallery')}
         onCancel={() => setChoosing(false)}
       >
-        <Button variant="outline" label={t('camera')} onPress={() => pick('camera')} />
+        <Button variant="outline" onPress={() => pick('camera')}>
+          <Text>{t('camera')}</Text>
+        </Button>
       </ConfirmDialog>
       <ConfirmDialog
         destructive

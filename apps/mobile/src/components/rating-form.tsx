@@ -1,13 +1,12 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import { Text } from '@alacarte/ui-native/components/text';
+import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
-import { materialIconName } from '../lib/icons';
+import { ScrollView, View } from 'react-native';
 import { formatGrade, ratingErrors } from '../lib/ratings';
-import { type SchemaSummary, schemaColor } from '../lib/schemas';
-import { spacing, useTheme } from '../theme';
-import { Button } from './button';
+import type { SchemaSummary } from '../lib/schemas';
 import { Card } from './card';
-import { Icon } from './icon';
 import { Screen } from './screen';
 import { StarInput } from './star-input';
 import { TextField } from './text-field';
@@ -38,28 +37,19 @@ export function RatingForm({
   onCancel: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const [grade, setGrade] = useState(initial.grade);
   const [note, setNote] = useState(initial.note);
   const changed = grade !== initial.grade || note.trim() !== initial.note.trim();
   const errors = ratingErrors(grade, note);
   return (
     <Screen>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.lg }}
-      >
-        <Text
-          accessibilityRole="header"
-          style={{ color: theme.foreground, fontSize: 24, fontWeight: '600' }}
-        >
-          {title}
-        </Text>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 pb-6">
+        <Text variant="h3">{title}</Text>
         <Card>{context}</Card>
-        <View style={{ gap: spacing.sm }}>
-          <Text style={{ color: theme.foreground, fontWeight: '600' }}>{t('yourRating')}</Text>
+        <View className="gap-2">
+          <Text className="font-semibold">{t('yourRating')}</Text>
           <StarInput value={grade} onChange={setGrade} />
-          <Text style={{ color: theme.mutedForeground }}>
+          <Text className="text-muted-foreground">
             {grade > 0 ? `${formatGrade(grade, i18n.language)}/5` : t('selectRating')}
           </Text>
         </View>
@@ -73,22 +63,23 @@ export function RatingForm({
           placeholder={t('notesHelper')}
         />
         {changed && errors.length > 0 && (
-          <Text accessibilityRole="alert" style={{ color: theme.destructive }}>
+          <Text accessibilityRole="alert" className="text-destructive">
             {errors.map((key) => t(key)).join(', ')}
           </Text>
         )}
         {edit && changed && (
-          <Text style={{ color: theme.mutedForeground, fontStyle: 'italic' }}>
-            {t('unsavedChanges')}
-          </Text>
+          <Text className="text-muted-foreground italic">{t('unsavedChanges')}</Text>
         )}
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }}>
-          <Button variant="text" label={t('cancel')} onPress={onCancel} disabled={busy} />
+        <View className="flex-row justify-end gap-2">
+          <Button variant="ghost" onPress={onCancel} disabled={busy}>
+            <Text>{t('cancel')}</Text>
+          </Button>
           <Button
-            label={saveLabel}
             disabled={busy || !changed || errors.length > 0}
             onPress={() => onSave({ grade, note: note.trim() })}
-          />
+          >
+            <Text>{saveLabel}</Text>
+          </Button>
         </View>
       </ScrollView>
     </Screen>
@@ -107,14 +98,13 @@ export function RatingContext({
   caption?: string;
   subtitle: string;
 }) {
-  const theme = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-      <Icon name={materialIconName(schema.icon)} size={32} color={schemaColor(schema.color)} />
-      <View style={{ flex: 1, gap: spacing.xs }}>
-        {caption !== undefined && <Text style={{ color: theme.mutedForeground }}>{caption}</Text>}
-        <Text style={{ color: theme.foreground, fontSize: 18, fontWeight: '600' }}>{name}</Text>
-        <Text style={{ color: theme.mutedForeground }}>{subtitle}</Text>
+    <View className="flex-row items-center gap-4">
+      <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
+      <View className="flex-1 gap-1">
+        {caption !== undefined && <Text className="text-muted-foreground">{caption}</Text>}
+        <Text className="text-lg font-semibold">{name}</Text>
+        <Text className="text-muted-foreground">{subtitle}</Text>
       </View>
     </View>
   );

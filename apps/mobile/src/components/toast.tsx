@@ -1,3 +1,4 @@
+import { Toast } from '@alacarte/ui-native/components/toast';
 import {
   createContext,
   type ReactNode,
@@ -9,10 +10,8 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MAX_WIDTH, radii, spacing, useTheme } from '../theme';
-import { Icon } from './icon';
 
 type Kind = 'success' | 'error' | 'loading';
 
@@ -75,43 +74,20 @@ function ToastHost({
   onDismiss: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const background = { success: theme.success, error: theme.warning, loading: theme.info }[kind];
   return (
     <View
       pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: spacing.md,
-        right: spacing.md,
-        bottom: insets.bottom + spacing.md,
-        alignItems: 'center',
-      }}
+      className="absolute inset-x-4 items-center"
+      style={{ bottom: insets.bottom + 16 }}
     >
-      <View
-        accessibilityLiveRegion="polite"
-        accessibilityRole="alert"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.sm,
-          width: '100%',
-          maxWidth: MAX_WIDTH,
-          backgroundColor: background,
-          borderRadius: radii.md,
-          padding: spacing.md,
-        }}
-      >
-        {kind === 'success' && <Icon name="check-circle" color={theme.onSemantic} />}
-        {kind === 'loading' && <ActivityIndicator color={theme.onSemantic} />}
-        <Text style={{ flex: 1, color: theme.onSemantic }}>{message}</Text>
-        {kind === 'error' && (
-          <Pressable accessibilityRole="button" hitSlop={spacing.md} onPress={onDismiss}>
-            <Text style={{ color: theme.onSemantic, fontWeight: '600' }}>{t('dismiss')}</Text>
-          </Pressable>
-        )}
-      </View>
+      <Toast
+        kind={kind}
+        message={message}
+        className="w-full max-w-[600px]"
+        dismissLabel={kind === 'error' ? t('dismiss') : undefined}
+        onDismiss={onDismiss}
+      />
     </View>
   );
 }

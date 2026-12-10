@@ -1,35 +1,38 @@
-import type { ComponentProps, ReactNode } from 'react';
-import { Text, View } from 'react-native';
-import { spacing, useTheme } from '../theme';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { Text } from '@alacarte/ui-native/components/text';
+import { cn } from '@alacarte/ui-native/lib/utils';
+import type { LucideIcon } from 'lucide-react-native';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import { Card } from './card';
-import { Icon } from './icon';
 
-/** Tappable card row: icon, label, optional detail. */
+/** Tappable card row: icon, label, optional detail. `destructive` paints icon and label crimson. */
 export function Row({
   icon,
   label,
   detail,
-  color,
+  destructive,
   onPress,
   busy,
 }: {
-  icon: ComponentProps<typeof Icon>['name'];
+  icon: LucideIcon;
   label: string;
   detail?: string;
-  color?: string;
+  destructive?: boolean;
   onPress?: () => void;
   busy?: boolean;
 }) {
-  const theme = useTheme();
+  const tone = destructive ? 'text-destructive' : undefined;
   return (
     <Card onPress={onPress} busy={busy} accessibilityLabel={detail ? `${label}, ${detail}` : label}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Icon name={icon} color={color ?? theme.mutedForeground} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: color ?? theme.foreground }}>{label}</Text>
-          {detail ? <Text style={{ color: theme.mutedForeground }}>{detail}</Text> : null}
+      <View className="flex-row items-center gap-4">
+        <Icon as={icon} className={cn('text-muted-foreground', tone)} />
+        <View className="flex-1">
+          <Text className={tone}>{label}</Text>
+          {detail ? <Text className="text-muted-foreground text-sm">{detail}</Text> : null}
         </View>
-        {onPress ? <Icon name="chevron-right" color={theme.mutedForeground} /> : null}
+        {onPress ? <Icon as={ChevronRight} className="text-muted-foreground" /> : null}
       </View>
     </Card>
   );
@@ -37,10 +40,9 @@ export function Row({
 
 /** Titled group of rows or cards. */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
-  const theme = useTheme();
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text accessibilityRole="header" style={{ color: theme.primary, fontWeight: '600' }}>
+    <View className="gap-2">
+      <Text variant="h4" role="heading" className="text-primary">
         {title}
       </Text>
       {children}

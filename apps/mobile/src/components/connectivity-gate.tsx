@@ -1,10 +1,12 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Text } from '@alacarte/ui-native/components/text';
+import CloudOff from 'lucide-react-native/icons/cloud-off';
+import WifiOff from 'lucide-react-native/icons/wifi-off';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { connection } from '../lib/connection';
-import { spacing, useTheme } from '../theme';
-import { Button } from './button';
-import { Icon } from './icon';
 import { Screen } from './screen';
 
 /**
@@ -15,7 +17,6 @@ import { Screen } from './screen';
  */
 export function ConnectivityGate({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(connection.subscribe, connection.getState);
-  const theme = useTheme();
   const { t } = useTranslation();
   const [retrying, setRetrying] = useState(false);
   const blocked = state !== 'online';
@@ -27,57 +28,40 @@ export function ConnectivityGate({ children }: { children: ReactNode }) {
   };
 
   const networkOffline = state === 'networkOffline';
-  const color = networkOffline ? theme.destructive : theme.warning;
   return (
-    <View style={{ flex: 1 }}>
+    <View className="flex-1">
       <View
-        style={{ flex: 1 }}
+        className="flex-1"
         importantForAccessibility={blocked ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={blocked}
       >
         {children}
       </View>
       {blocked && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
+        <View className="bg-background absolute inset-0">
           {state === 'checking' ? (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <ActivityIndicator size="large" color={theme.primary} />
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator size="large" colorClassName="accent-primary" />
             </View>
           ) : (
             <Screen>
-              <View
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: spacing.md,
-                }}
-              >
-                <Icon name={networkOffline ? 'wifi-off' : 'cloud-off'} size={64} color={color} />
-                <Text
-                  accessibilityRole="header"
-                  style={{
-                    color: theme.foreground,
-                    fontSize: 24,
-                    fontWeight: '600',
-                    textAlign: 'center',
-                  }}
-                >
-                  {t(networkOffline ? 'noInternetConnectionTitle' : 'serverUnavailableTitle')}
-                </Text>
-                <Text style={{ color: theme.mutedForeground, textAlign: 'center' }}>
-                  {t(
+              <View className="flex-1 justify-center">
+                <StatePanel
+                  error={networkOffline}
+                  icon={networkOffline ? WifiOff : CloudOff}
+                  title={t(networkOffline ? 'noInternetConnectionTitle' : 'serverUnavailableTitle')}
+                  body={t(
                     networkOffline
                       ? 'noInternetConnectionDescription'
                       : 'serverUnavailableDescription',
                   )}
-                </Text>
-                <Button
-                  label={t('retry')}
-                  onPress={retry}
-                  disabled={retrying}
-                  leading={
-                    retrying ? <ActivityIndicator color={theme.primaryForeground} /> : undefined
+                  action={
+                    <Button onPress={retry} disabled={retrying}>
+                      {retrying ? (
+                        <ActivityIndicator colorClassName="accent-primary-foreground" />
+                      ) : null}
+                      <Text>{t('retry')}</Text>
+                    </Button>
                   }
                 />
               </View>

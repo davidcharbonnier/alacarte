@@ -13,6 +13,9 @@ const debug = process.env.APP_VARIANT === 'debug';
 const figtree = (w: string) => `node_modules/@expo-google-fonts/figtree/${w}/Figtree_${w}.ttf`;
 const fraunces = (w: string) => `node_modules/@expo-google-fonts/fraunces/${w}/Fraunces_${w}.ttf`;
 
+const FIGTREE_WEIGHTS = ['400Regular', '500Medium', '600SemiBold', '700Bold'];
+const FRAUNCES_WEIGHTS = ['600SemiBold', '700Bold'];
+
 const config: ExpoConfig = {
   name: debug ? 'À la carte (Debug)' : 'À la carte',
   slug: 'alacarte',
@@ -36,7 +39,7 @@ const config: ExpoConfig = {
       'USE_BIOMETRIC',
       'USE_FINGERPRINT',
     ],
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#F6F5EE' }, // = --background (light) in packages/tokens/theme.css: Node reads this at build time and cannot import the CSS, keep in sync by hand
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#3E6B4B' }, // = --primary (light) in packages/tokens/theme.css, behind the cream "à": Node reads this at build time and cannot import the CSS, keep in sync by hand
   },
   plugins: [
     'expo-router',
@@ -62,10 +65,11 @@ const config: ExpoConfig = {
       },
     ],
     // Family names match `--font-sans` and `--font-serif` in packages/tokens/theme.css. Android XML families, so the
-    // weight classes (font-medium, font-semibold, font-bold) pick the real file. iOS takes the family name from the file: not set up yet.
+    // weight classes (font-medium, font-semibold, font-bold) pick the real file. iOS embeds the same files and takes the family name from each file ("Figtree", "Fraunces"), not the Android alias above, so iOS uses the system font until mapped (unverified, see docs/mobile/README.md).
     [
       'expo-font',
       {
+        ios: { fonts: [...FIGTREE_WEIGHTS.map(figtree), ...FRAUNCES_WEIGHTS.map(fraunces)] },
         android: {
           fonts: [
             {

@@ -1,22 +1,24 @@
 import { typeName } from '@alacarte/domain';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Button } from '@alacarte/ui-native/components/button';
+import { PageHeader } from '@alacarte/ui-native/components/page-header';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Text } from '@alacarte/ui-native/components/text';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import Lock from 'lucide-react-native/icons/lock';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable } from 'react-native';
-import { Icon } from '../../../components/icon';
+import { ActivityIndicator } from 'react-native';
 import { ItemTabs } from '../../../components/item-tabs';
 import { Screen } from '../../../components/screen';
-import { StatePanel } from '../../../components/state-panel';
 import { TypeSwitcher } from '../../../components/type-switcher';
 import { $api } from '../../../lib/api';
 import { STALE_TIME } from '../../../lib/items';
 import { cause } from '../../../lib/request-error';
 import { activeSchemas } from '../../../lib/schemas';
-import { spacing, useTheme } from '../../../theme';
 
 /** Item list of a type (section 8): header with back arrow and type switcher, then the All / My list tabs. */
 export default function ItemList() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const { itemType } = useLocalSearchParams<{ itemType: string }>();
   const { data, error, isError, refetch } = $api.useQuery(
@@ -36,51 +38,45 @@ export default function ItemList() {
     body = isError ? (
       <StatePanel
         error
-        icon="error-outline"
+        icon={CircleAlert}
         title={t('failedToLoadItemTypes')}
-        message={cause(t, error)}
-        action={{ label: t('retry'), onPress: () => refetch() }}
+        body={cause(t, error)}
+        action={
+          <Button onPress={() => refetch()}>
+            <Text>{t('retry')}</Text>
+          </Button>
+        }
       />
     ) : (
       <ActivityIndicator
         testID="items-spinner"
         size="large"
-        color={theme.primary}
-        style={{ padding: spacing.md }}
+        colorClassName="accent-primary"
+        className="p-4"
       />
     );
   } else if (!schema) {
-    body = <StatePanel icon="lock" title={t('comingSoon', { itemType: label })} />;
+    body = <StatePanel icon={Lock} title={t('comingSoon', { itemType: label })} />;
   } else {
     body = <ItemTabs key={schema.name} schema={schema} />;
   }
 
   return (
     <Screen fullBleed>
-      <Stack.Screen
-        options={{
-          headerLeft: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('backToHub')}
-              onPress={() => router.replace('/home')}
-              hitSlop={spacing.sm}
-              style={{ marginRight: spacing.md }}
-            >
-              <Icon name="arrow-back" />
-            </Pressable>
-          ),
-          headerTitle: () => (
-            <TypeSwitcher
-              title={label}
-              schema={schema}
-              schemas={active ?? []}
-              onSelect={(name) =>
-                router.replace({ pathname: '/items/[itemType]', params: { itemType: name } })
-              }
-            />
-          ),
-        }}
+      <PageHeader
+        className="px-2"
+        onBack={() => router.replace('/home')}
+        backLabel={t('backToHub')}
+        title={
+          <TypeSwitcher
+            title={label}
+            schema={schema}
+            schemas={active ?? []}
+            onSelect={(name) =>
+              router.replace({ pathname: '/items/[itemType]', params: { itemType: name } })
+            }
+          />
+        }
       />
       {body}
     </Screen>

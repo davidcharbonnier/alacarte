@@ -585,5 +585,12 @@
   "browse": "Browse",
   "profile": "Profile",
   "itemTypes": "Item types",
-  "searchInType": "Search in…"
+  "searchInType": "Search in…",
+  "browseHint": "Pick a type to see its items and your list.",
+  "greetingName": "Hello, {{name}}",
+  "ratedOfTotal": "{{rated}} rated of {{total}}",
+  "recentActivity": "Recent activity",
+  "recentActivityEmpty": "Rate an item and it shows up here, along with the ratings shared with you.",
+  "sharedByUser": "Shared by {{userName}}",
+  "rateSomethingNew": "Rate something new"
 }

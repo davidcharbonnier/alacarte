@@ -7,13 +7,13 @@
 ## Ownership
 
 - Code: `packages/ui-native/`
-- Consumers declare `"@alacarte/ui-native": "workspace:*"` in `dependencies` (today only `apps/mobile`; screens move onto it in ds.9, #268)
+- Consumers declare `"@alacarte/ui-native": "workspace:*"` in `dependencies` (today only `apps/mobile`, every screen since ds.9 #268)
 - React Native only: no DOM, no `react-dom`. The web apps use `packages/ui`
 
 ## Local Contracts
 
 - Source-only, no build step: exports `@alacarte/ui-native/components/<name>` (one file per component in `src/components/`) and `@alacarte/ui-native/lib/utils` (`cn`). Components import `cn` by relative path
-- Components: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `icon`, `input`, `label`, `popover`, `radio-group`, `select`, `separator`, `skeleton`, `switch`, `tabs`, `text`, `textarea` (+ `native-only-animated-view`). Not yet: Sheet, Toast and the own components (`StarRating`, `StarInput`, `RatingBadge`, `TypeIcon`, `TypeBadge`, `ItemThumb`, `ItemCard`, `FilterBar`, `FilterChip`, `StatePanel`, `ShareSheet`, `ImageLightbox`, `AppShell`, `PageHeader`, `Illustration`): ds.9 and ds.4 define their props first
+- Components: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `icon`, `input`, `label`, `popover`, `radio-group`, `select`, `separator`, `sheet`, `skeleton`, `switch`, `tabs`, `text`, `textarea` (+ `native-only-animated-view`), and our own (ds.9): `bottom-tab-bar`, `chip`, `filter-bar`, `item-card`, `item-thumb`, `logo-mark`, `page-header`, `rating-badge`, `star-rating`, `state-panel`, `toast`, `type-badge`, `type-icon`. `TypeIcon` registers the 30 icons of `packages/tokens/icons.json` (a test keeps them in sync) and takes colours from `type-colors.json`; unknown names fall back to a help icon. Not yet: `StarInput`, `ShareSheet`, `ImageLightbox`, `AppShell`, `Illustration` (ds.10), `ItemCard` grid
 - Copied from the Reusables `uniwind` registry (`https://reactnativereusables.com/r/uniwind/<name>.json`) and adapted to our palette; keep the adaptations when re-adding a component: hover, press and focus states use `secondary` (`accent` is terracotta, never a state colour); the destructive text is `text-destructive-foreground`; dialog surfaces are `bg-popover`; `border-input` for control outlines; no `dark:bg-input/NN` tints (our `input` is a solid outline colour, not a translucent fill); fonts: every component that renders its own text sets the font (`font-sans`, headings and dialog titles `font-serif`), because React Native has no inherited body font; no `sm:h-*` size shrinks (tablets must keep 44 px); text inputs use Uniwind's `placeholderTextColorClassName` (not `placeholderClassName`); `Alert` has the `warning` variant and `DialogContent` the `closeLabel` prop, like web
 - Touch targets 44 px: `Button` default `h-11`, `lg` `h-12`, `icon` `size-11`, `sm` `h-9` with a 4 px `hitSlop`; `Input` and `Select` trigger `h-11` (no `size` prop, like web); Select and dropdown rows `py-3`; `Checkbox`, `RadioGroupItem`, `Switch`, `TabsTrigger` and the dialog close button add `hitSlop` up to 44 px
 - Reduce-motion: every Reanimated animation passes `ReduceMotion.System` (enter/exit fades, `Skeleton` pulse); keep it on new ones
@@ -21,7 +21,7 @@
 - Classes: Tailwind sees only literal class names. The consumer's CSS entry must `@source` this package (`apps/mobile/src/global.css`, `packages/storybook-native/.storybook/global.css`)
 - Peers come from the consumer (`react-native`, `react`, `react-native-reanimated`, `react-native-screens`, `react-native-svg`, `lucide-react-native`, `uniwind`, `tailwindcss`); they are also `devDependencies` pinned to the app's exact versions so `tsc` and the tests resolve the same copies as the app (a different `@types/react` here would give pnpm a second `react-native` copy and TypeScript would not see Uniwind's `className`). Keep `@types/react` equal to `apps/mobile`'s resolved version
 - `src/uniwind-types.d.ts` is generated (by the `uniwind/vite` plugin of `packages/storybook-native`, same content as Metro's in `apps/mobile`), committed and excluded from Biome: `tsc` needs it for `className`
-- `Dialog`, `Select`, `Popover`, `DropdownMenu` and `AlertDialog` render through `@rn-primitives/portal`: the app root needs a `<PortalHost />` (`apps/mobile/src/app/_layout.tsx`, the Storybook preview)
+- `Dialog`, `Sheet`, `Select`, `Popover`, `DropdownMenu` and `AlertDialog` render through `@rn-primitives/portal`: the app root needs a `<PortalHost />` (`apps/mobile/src/app/_layout.tsx`, the Storybook preview)
 
 ## Work Guidance
 
@@ -31,7 +31,7 @@
 
 ## Verification
 
-- `pnpm turbo lint typecheck test --filter=@alacarte/ui-native` (Jest + jest-expo: class contracts of `Button`)
+- `pnpm turbo lint typecheck test --filter=@alacarte/ui-native` (Jest + jest-expo: class contracts of `Button`, the `TypeIcon` registry). Jest needs the `uniwind` transform and a mapper from `lucide-react-native/icons/*` to its CommonJS build (`jest.config.js`)
 - Visual: `pnpm --filter @alacarte/storybook-native dev`, each story in light and dark with the a11y panel. Not covered by Storybook (web rendering): native shadows, ripple, gestures, Reanimated on the native driver, font rendering. Check these on a device (`apps/mobile`, release APK)
 
 ## Child DOX Index

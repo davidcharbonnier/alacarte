@@ -1,7 +1,7 @@
 import { type Language, languages } from '@alacarte/i18n';
-import type { ThemePreference } from '../theme';
 import { prefs } from './storage';
 
+export type ThemePreference = 'system' | 'light' | 'dark';
 const themes: readonly ThemePreference[] = ['system', 'light', 'dark'];
 export type LanguagePreference = 'auto' | Language;
 const languagePreferences: readonly LanguagePreference[] = ['auto', ...languages];
