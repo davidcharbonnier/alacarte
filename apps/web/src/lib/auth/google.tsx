@@ -1,4 +1,4 @@
-import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+import { GoogleLogin, GoogleOAuthProvider, useGoogleOAuth } from '@react-oauth/google';
 import type { ReactNode } from 'react';
 import { config } from '../config';
 
@@ -15,18 +15,26 @@ export function GoogleSignInButton({
   onIdToken,
   onError,
   locale,
+  fallback,
+  width = 320,
 }: {
   onIdToken: (idToken: string) => void;
   onError: () => void;
   locale: string;
+  /** Shown until Google's script has loaded (the button renders nothing before). */
+  fallback?: ReactNode;
+  /** 200 to 400: Google fixes the button's width. */
+  width?: number;
 }) {
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
+  if (fallback && !scriptLoadedSuccessfully) return fallback;
   return (
     <GoogleLogin
       onSuccess={({ credential }) => (credential ? onIdToken(credential) : onError())}
       onError={onError}
       text="continue_with"
       locale={locale}
-      width="320"
+      width={String(width)}
     />
   );
 }

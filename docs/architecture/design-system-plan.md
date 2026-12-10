@@ -191,6 +191,10 @@ Issues found, for ds.8 and ds.9:
 - **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).
 - **Done in ds.5**: right-column content (privacy summary, rate shortcut), the Browse page and the filter toggle row, see [ds.5 result](#web-rebuild-result-ds5). **For ds.10**: `StatePanel` illustrations.
 
+#### Landing result (ds.6)
+
+`apps/web` pre-renders `/` into `dist/index.html` at build time with a small Vite plugin (`apps/web/vite.landing.ts`: a throwaway SSR server renders the same component the app uses); the rest stays an SPA. The APK link comes from the GitHub releases API at build time and falls back to the mobile releases page. Details, the SPA hand-over and what is left out (`og:image`, `canonical`, French pre-render, shared illustrations): [docs/web/README.md](/docs/web/README.md#landing-ds6).
+
 ### Components
 
 From shadcn (web) and Reusables (mobile), same names: Button, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Dialog, AlertDialog, Sheet (bottom sheet on phones, side sheet on desktop), DropdownMenu, Popover, Tabs, Avatar, Badge, Card, Skeleton, Separator, Toast. Web only: Tooltip, Table, Command (admin pickers).

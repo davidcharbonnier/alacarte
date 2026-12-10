@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { landing } from './vite.landing';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,6 +21,7 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    landing(root),
   ],
   resolve: { alias: { '@': path.resolve(root, './src') } },
   server: { port: 3001, host: true, headers },
