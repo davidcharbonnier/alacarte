@@ -1,6 +1,6 @@
 name: Deploy Admin
 
-# Reusable. The only job that knows about Cloudflare Pages (file name kept: `app` defaults to admin, `web` has its own
+# Reusable. The only job that knows about Cloudflare Pages (file name kept: `app` defaults to admin, `web` and `storybook` have their own
 # build and deploy steps). VITE_* are baked in at build time, so each environment (`staging`, `prod`) builds its own
 # bundle from that environment's variables.
 # Secrets (CLOUDFLARE_*) are repository secrets: callers pass `secrets: inherit`.
@@ -8,7 +8,7 @@ on:
   workflow_call:
     inputs:
       app:
-        description: App to deploy (`admin` or `web`)
+        description: App to deploy (`admin`, `web` or `storybook`)
         required: false
         default: admin
         type: string
@@ -62,6 +62,9 @@ jobs:
       env:
         VITE_API_URL: ${{ vars.WEB_VITE_API_URL }}
         VITE_GOOGLE_CLIENT_ID: ${{ vars.WEB_VITE_GOOGLE_CLIENT_ID }}
+    - name: Build Storybook
+      if: inputs.app == 'storybook'
+      run: pnpm turbo build --filter=@alacarte/storybook
     - name: Attach dist to release
       if: inputs.attach_to_release
       env:
@@ -94,3 +97,12 @@ jobs:
         gitHubToken: ${{ secrets.GITHUB_TOKEN }}
         packageManager: npm
         command: pages deploy apps/web/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_WEB }} --branch=${{ inputs.branch }}
+    - name: Deploy Storybook to Cloudflare Pages
+      if: inputs.app == 'storybook'
+      uses: cloudflare/wrangler-action@v3
+      with:
+        apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+        packageManager: npm
+        command: pages deploy packages/storybook/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_STORYBOOK }} --branch=${{ inputs.branch }}

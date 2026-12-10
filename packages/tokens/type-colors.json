@@ -1,0 +1,12 @@
+{
+  "butter": { "light": "#8C6A00", "dark": "#E9C15A" },
+  "claret": { "light": "#8C2443", "dark": "#EE9AB2" },
+  "juniper": { "light": "#2F6F64", "dark": "#86CDBF" },
+  "roast": { "light": "#6B4226", "dark": "#D2A27F" },
+  "pepper": { "light": "#B0281A", "dark": "#F2917F" },
+  "malt": { "light": "#86601C", "dark": "#DDB670" },
+  "olive": { "light": "#5B6B22", "dark": "#BACB7C" },
+  "plum": { "light": "#7E3F78", "dark": "#DDA3D6" },
+  "ocean": { "light": "#28618F", "dark": "#8FBDE6" },
+  "slate": { "light": "#56605B", "dark": "#AAB6AB" }
+}

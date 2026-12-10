@@ -77,7 +77,7 @@ export function UserDeletePage({ id }: { id: string }) {
       </Card>
 
       {impact.warnings.length > 0 && (
-        <Card className="border-accent-foreground/40">
+        <Card className="border-warning">
           <CardContent className="p-6">
             <h2 className="mb-2 text-lg font-medium">Warnings</h2>
             <div className="flex flex-col gap-2">

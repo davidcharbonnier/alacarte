@@ -14,7 +14,7 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 ## Local Contracts
 
 - Framework: Vite + React 19 + TypeScript (strict), Tailwind v4 + shadcn/ui from `@alacarte/ui` (`packages/ui`)
-- Design system: semantic tokens from `@alacarte/ui/styles.css` (M3 palette from the deep purple seed, parity with the web and mobile apps); components imported per file from `@alacarte/ui/components/<name>`. Token classes only — no hex, no palette classes, no MUI/Emotion. Missing component → add it to `packages/ui`. Link buttons use `Button asChild` + typed `Link`
+- Design system: semantic tokens from `@alacarte/ui/styles.css` (Sage & Terracotta from `@alacarte/tokens`, Fraunces + Figtree; mobile still purple until epic #259 ds.7-ds.9); components imported per file from `@alacarte/ui/components/<name>`. Token classes only — no hex, no palette classes, no MUI/Emotion. Missing component → add it to `packages/ui`. Link buttons use `Button asChild` + typed `Link`
 - Shell: fixed header + permanent sidebar on `bg-popover`/`bg-card` — see `src/components/layout/app-shell.tsx`
 - Routing: TanStack Router (file-based via `@tanstack/router-plugin`); route files in `src/routes/`, page components in `src/pages/` (router-agnostic, receive params as props)
 - Auth: `@react-oauth/google` → `POST /auth/google` → JWT in `sessionStorage` → `openapi-fetch` middleware (`Authorization` header, 401 clears the token and goes to `/login`). Admin check via `GET /api/auth/check-admin` post-login
@@ -34,7 +34,7 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 - API client: `src/lib/api/client.ts` only (`client`, `$api`, auth/401 middleware, `errorMessage`, router ref). Invalidate with the key prefix `['get', '<path>']`, e.g. `['get', '/api/items/{type}']`; set cache with `$api.queryOptions(...).queryKey`. A route missing or wrong in the spec is fixed in `apps/api` (utoipa) and regenerated (`pnpm turbo run generate`), never typed by hand
 - Schema context: `src/lib/context/schema-context.tsx` provides schema data to components
 - Components: `src/components/shared/` — reusable generic components; `src/components/layout/` — `app-layout.tsx`, `app-shell.tsx` (sidebar and header live in the shell)
-- Theme: tokens in `packages/ui/src/styles.css`; light/dark toggle in `src/theme-context.tsx`; `getAccentColor` lives in `icon-registry.ts`
+- Theme: tokens in `packages/tokens/theme.css`; light/dark toggle in `src/theme-context.tsx`; `getAccentColor` lives in `icon-registry.ts`
 - Auth: `src/lib/auth/auth-context.tsx` + `src/lib/auth/auth-guard.ts` (TanStack Router `beforeLoad`)
 
 ## Verification

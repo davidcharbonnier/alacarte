@@ -1,0 +1,32 @@
+{
+  "name": "@alacarte/storybook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 6006",
+    "build": "storybook build -o dist",
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "test": "echo 'No tests defined'"
+  },
+  "dependencies": {
+    "@alacarte/tokens": "workspace:*",
+    "@alacarte/ui": "workspace:*",
+    "lucide-react": "^1.70.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@alacarte/tsconfig": "workspace:*",
+    "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/react-vite": "^11.0.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "storybook": "^11.0.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vite": "^6.0.0"
+  }
+}

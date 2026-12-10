@@ -40,7 +40,7 @@ export function CommunityBadge({ itemId }: { itemId: number }) {
   return <StatsBadge itemId={itemId} stats={useCommunityStats(itemId).data} />;
 }
 
-/** LIST-10: own grade (purple, person icon) and, when others shared ratings with the user, their count (green). Nothing when neither applies. */
+/** LIST-10: own grade (sage, person icon) and, when others shared ratings with the user, their count (terracotta). Nothing when neither applies. */
 export function MyListBadges({
   badges,
 }: {
@@ -92,7 +92,7 @@ export function ItemCard({
       params={{ itemType: schema.name, itemId: String(item.id) }}
       className="block"
     >
-      <Card className="flex items-center gap-3 p-3 transition-colors hover:bg-accent">
+      <Card className="flex items-center gap-3 p-3 transition-colors hover:bg-secondary">
         {/* IMG-08: the typed icon sits under the image while it loads and stays when it fails. */}
         <span
           className="relative flex size-[60px] shrink-0 items-center justify-center overflow-hidden rounded-lg"

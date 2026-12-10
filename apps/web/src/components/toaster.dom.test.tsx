@@ -19,7 +19,7 @@ describe('Toaster with notify', () => {
       ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }) as never;
   });
 
-  it('fills success green, error and warning orange, loading blue', async () => {
+  it('fills success green, error crimson, warning amber, loading blue', async () => {
     render(<Toaster />);
     act(() => {
       notify.success('ok');
@@ -28,7 +28,7 @@ describe('Toaster with notify', () => {
       notify.loading('wait');
     });
     expect((await toastOf('ok')).className).toContain('--normal-bg:var(--success)');
-    expect((await toastOf('bad')).className).toContain('--normal-bg:var(--warning)');
+    expect((await toastOf('bad')).className).toContain('--normal-bg:var(--destructive)');
     expect((await toastOf('careful')).className).toContain('--normal-bg:var(--warning)');
     expect((await toastOf('wait')).className).toContain('--normal-bg:var(--info)');
   });

@@ -27,7 +27,7 @@ export function TypeCard({ type }: { type: HubType }) {
   const color = accentColor(type.color) ?? 'var(--muted-foreground)';
   return (
     <Link to="/items/$itemType" params={{ itemType: type.name }} replace className="block">
-      <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-accent">
+      <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-secondary">
         <span
           className="flex size-12 shrink-0 items-center justify-center rounded-xl"
           style={{ color, backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}

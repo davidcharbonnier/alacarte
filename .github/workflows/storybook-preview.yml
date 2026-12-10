@@ -1,0 +1,42 @@
+name: Storybook Preview
+
+# Not a required check, so a workflow-level `paths:` filter is fine here (see AGENTS.md).
+# PRs get `pr-<number>.<project>.pages.dev`; a push to `master` updates the Pages production branch (the stable catalogue).
+# Fork PRs get no secrets, release PRs (`release-please--*` branches) change no UI: skipped.
+on:
+  pull_request:
+    branches:
+    - master
+    paths:
+    - packages/**
+    - pnpm-lock.yaml
+    - .github/workflows/storybook-preview.yml
+    - .github/workflows/deploy-admin.yml
+  push:
+    branches:
+    - master
+    paths:
+    - packages/**
+    - pnpm-lock.yaml
+    - .github/workflows/storybook-preview.yml
+    - .github/workflows/deploy-admin.yml
+
+concurrency:
+  group: storybook-preview-${{ github.event.pull_request.number || 'master' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release-please--'))
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      app: storybook
+      environment: staging
+      branch: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'master' }}
+    secrets: inherit

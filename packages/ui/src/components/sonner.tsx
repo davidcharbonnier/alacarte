@@ -1,13 +1,13 @@
 import type * as React from 'react';
 import { Toaster as Sonner } from 'sonner';
 
-// FEED-01..03: solid semantic fills (success green, error and warning orange, loading and info blue); sonner reads its colors from `--normal-*` per toast, so the classes set those. The action button inverts them.
+// FEED-01..03: solid semantic fills (success green, error crimson, warning amber, loading and info blue); sonner reads its colors from `--normal-*` per toast, so the classes set those. The action button inverts them.
 // Neutral toasts keep the popover surface. The spinner bars paint with sonner's unlayered `var(--gray11)`, which a layered utility cannot override, so the loading tone redefines `--gray11` as the text color.
 const tones = {
   success:
     '[--normal-bg:var(--success)] [--normal-text:var(--success-foreground)] [--normal-border:var(--success)]',
   error:
-    '[--normal-bg:var(--warning)] [--normal-text:var(--warning-foreground)] [--normal-border:var(--warning)]',
+    '[--normal-bg:var(--destructive)] [--normal-text:var(--destructive-foreground)] [--normal-border:var(--destructive)]',
   warning:
     '[--normal-bg:var(--warning)] [--normal-text:var(--warning-foreground)] [--normal-border:var(--warning)]',
   info: '[--normal-bg:var(--info)] [--normal-text:var(--info-foreground)] [--normal-border:var(--info)]',
