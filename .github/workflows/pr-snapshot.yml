@@ -47,7 +47,7 @@ jobs:
       run: |
         # the API image comes from Cargo, which turbo does not track: diff paths instead
         files=$(git diff --name-only "$TURBO_SCM_BASE...HEAD")
-        grep -qE '^(apps/api/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "api=true" >> "$GITHUB_OUTPUT" || true
+        grep -qE '^(apps/api/|packages/tokens/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/pr-snapshot\.yml$)' <<< "$files" && echo "api=true" >> "$GITHUB_OUTPUT" || true
         # dry run lists tasks of affected packages and their dependents (a shared package affects admin)
         plan=$(pnpm turbo run build --affected --dry=json)
         # jq -e exits 1 for "false"; any other code (bad JSON) fails the step

@@ -1,6 +1,8 @@
 //! Pure schema rules: request bodies, field construction, change detection, response
 //! normalisation. No I/O and no sqlx types: `db.rs` and the handlers do the I/O around these.
 
+use std::sync::LazyLock;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;
@@ -59,52 +61,29 @@ pub struct UpdateBody {
     pub fields: Option<Vec<RawField>>,
 }
 
-/// Icon names a schema may store: lucide, kebab-case. Same list as `packages/tokens/icons.json`
-/// (a test fails when they differ: add the name in both).
-const ICONS: [&str; 30] = [
-    "apple",
-    "beer",
-    "cake",
-    "chef-hat",
-    "coffee",
-    "cookie",
-    "cooking-pot",
-    "croissant",
-    "cup-soda",
-    "droplet",
-    "drumstick",
-    "egg",
-    "egg-fried",
-    "fish",
-    "flame",
-    "flower-2",
-    "glass-water",
-    "hamburger",
-    "ice-cream-cone",
-    "leaf",
-    "martini",
-    "pizza",
-    "salad",
-    "sandwich",
-    "soup",
-    "tree-pine",
-    "utensils",
-    "utensils-crossed",
-    "wheat",
-    "wine",
-];
+/// Icon names a schema may store (lucide, kebab-case): `packages/tokens/icons.json`, embedded at
+/// compile time, parsed on first use (the unit test forces it).
+static ICONS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../packages/tokens/icons.json"))
+        .expect("packages/tokens/icons.json is a JSON array of names")
+});
 
-/// Colour token names a schema may store: the keys of `packages/tokens/type-colors.json`
-/// (same test).
-const COLORS: [&str; 10] = [
-    "butter", "claret", "juniper", "roast", "pepper", "malt", "olive", "plum", "ocean", "slate",
-];
+/// Colour token names a schema may store: the keys of `packages/tokens/type-colors.json`.
+static COLORS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    serde_json::from_str::<Map<String, Value>>(include_str!(
+        "../../../../packages/tokens/type-colors.json"
+    ))
+    .expect("packages/tokens/type-colors.json is a JSON object")
+    .keys()
+    .cloned()
+    .collect()
+});
 
 /// The 400 message for an icon or colour outside the lists. On update (`partial`) an empty value
 /// means "unchanged", like the other metadata; on create it is rejected.
 pub fn check_tokens(icon: &str, color: &str, partial: bool) -> Result<(), String> {
-    for (what, value, list) in [("icon", icon, &ICONS[..]), ("color", color, &COLORS[..])] {
-        if !(partial && value.is_empty()) && !list.contains(&value) {
+    for (what, value, list) in [("icon", icon, &ICONS), ("color", color, &COLORS)] {
+        if !(partial && value.is_empty()) && !list.iter().any(|n| n == value) {
             return Err(format!("Invalid {what} '{value}'"));
         }
     }
@@ -285,6 +264,8 @@ pub fn version_fields_out(v: &Version) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
     use serde_json::json;
 
@@ -372,27 +353,22 @@ mod tests {
     }
 
     #[test]
-    fn token_lists_match_packages_tokens() {
-        let read = |f: &str| -> Value {
-            let path = format!("{}/../../packages/tokens/{f}", env!("CARGO_MANIFEST_DIR"));
-            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    fn token_lists_are_valid() {
+        let kebab = |n: &String| {
+            !n.is_empty()
+                && n.split('-').all(|p| {
+                    !p.is_empty()
+                        && p.chars()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                })
         };
-        let mut icons: Vec<String> = serde_json::from_value(read("icons.json")).unwrap();
-        let mut colors: Vec<String> = read("type-colors.json")
-            .as_object()
-            .unwrap()
-            .keys()
-            .cloned()
-            .collect();
-        icons.sort();
-        colors.sort();
-        let (mut my_icons, mut my_colors) = (ICONS.to_vec(), COLORS.to_vec());
-        my_icons.sort();
-        my_colors.sort();
+        for list in [&*ICONS, &*COLORS] {
+            assert!(!list.is_empty());
+            assert!(list.iter().all(kebab));
+            assert_eq!(list.iter().collect::<HashSet<_>>().len(), list.len());
+        }
         // the `color` column is varchar(7)
         assert!(COLORS.iter().all(|c| c.len() <= 7));
-        assert_eq!(icons, my_icons);
-        assert_eq!(colors, my_colors);
     }
 
     #[test]

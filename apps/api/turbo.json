@@ -9,6 +9,8 @@
         "Cargo.toml",
         "../../Cargo.toml",
         "../../Cargo.lock",
+        "../../packages/tokens/icons.json",
+        "../../packages/tokens/type-colors.json",
         "../../rust-toolchain.toml"
       ],
       "outputs": [],
@@ -22,6 +24,8 @@
         "Cargo.toml",
         "../../Cargo.toml",
         "../../Cargo.lock",
+        "../../packages/tokens/icons.json",
+        "../../packages/tokens/type-colors.json",
         "../../rust-toolchain.toml"
       ],
       "passThroughEnv": ["SQLX_OFFLINE", "DATABASE_URL", "CARGO_*", "RUSTFLAGS"]
@@ -34,6 +38,8 @@
         "Cargo.toml",
         "../../Cargo.toml",
         "../../Cargo.lock",
+        "../../packages/tokens/icons.json",
+        "../../packages/tokens/type-colors.json",
         "../../rust-toolchain.toml"
       ],
       "passThroughEnv": ["SQLX_OFFLINE", "DATABASE_URL", "CARGO_*", "RUSTFLAGS"]
