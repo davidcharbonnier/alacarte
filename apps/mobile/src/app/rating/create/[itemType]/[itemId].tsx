@@ -1,22 +1,24 @@
 import { typeName } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Text } from '@alacarte/ui-native/components/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { NotFound } from '../../../../components/not-found';
 import { RatingContext, RatingForm } from '../../../../components/rating-form';
 import { Screen } from '../../../../components/screen';
-import { StatePanel } from '../../../../components/state-panel';
 import { useToast } from '../../../../components/toast';
 import { $api } from '../../../../lib/api';
 import { STALE_TIME } from '../../../../lib/items';
 import { RatingError, useRatingMutations } from '../../../../lib/ratings';
 import { cause, failureMessage } from '../../../../lib/request-error';
 import { useItem } from '../../../../lib/use-item';
-import { spacing, useTheme } from '../../../../theme';
 
 function CreateForm({ type, id }: { type: string; id: number }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { create } = useRatingMutations();
@@ -36,16 +38,19 @@ function CreateForm({ type, id }: { type: string; id: number }) {
       <Screen>
         <StatePanel
           error
-          icon="error-outline"
+          icon={CircleAlert}
           title={t('failedToLoadItem')}
-          message={cause(t, schemas.error, item.error)}
-          action={{
-            label: t('retry'),
-            onPress: () => {
-              schemas.refetch();
-              item.refetch();
-            },
-          }}
+          body={cause(t, schemas.error, item.error)}
+          action={
+            <Button
+              onPress={() => {
+                schemas.refetch();
+                item.refetch();
+              }}
+            >
+              <Text>{t('retry')}</Text>
+            </Button>
+          }
         />
       </Screen>
     );
@@ -56,8 +61,8 @@ function CreateForm({ type, id }: { type: string; id: number }) {
         <ActivityIndicator
           testID="rating-spinner"
           size="large"
-          color={theme.primary}
-          style={{ padding: spacing.md }}
+          colorClassName="accent-primary"
+          className="p-3"
         />
       </Screen>
     );
@@ -67,9 +72,13 @@ function CreateForm({ type, id }: { type: string; id: number }) {
     return (
       <Screen>
         <StatePanel
-          icon="search-off"
+          icon={SearchX}
           title={t('itemNotFound')}
-          action={{ label: t('goBack'), onPress: goBack }}
+          action={
+            <Button onPress={goBack}>
+              <Text>{t('goBack')}</Text>
+            </Button>
+          }
         />
       </Screen>
     );

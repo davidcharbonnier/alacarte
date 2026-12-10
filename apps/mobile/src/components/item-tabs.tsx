@@ -1,17 +1,21 @@
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { Text } from '@alacarte/ui-native/components/text';
+import { cn } from '@alacarte/ui-native/lib/utils';
+import type { LucideIcon } from 'lucide-react-native';
+import Bookmark from 'lucide-react-native/icons/bookmark';
+import List from 'lucide-react-native/icons/list';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useItemFilters } from '../lib/item-filters';
 import { type ItemTab, rememberedTab, rememberTab } from '../lib/items';
 import type { SchemaSummary } from '../lib/schemas';
-import { radii, spacing, useTheme } from '../theme';
-import { Icon } from './icon';
 import { ItemFeed } from './item-feed';
 import { ItemFilterBar } from './item-filter-bar';
 
-const TABS: { key: ItemTab; label: string; icon: 'list' | 'bookmark' }[] = [
-  { key: 'all', label: 'allItemsTab', icon: 'list' },
-  { key: 'mine', label: 'myItemsTab', icon: 'bookmark' },
+const TABS: { key: ItemTab; label: string; icon: LucideIcon }[] = [
+  { key: 'all', label: 'allItemsTab', icon: List },
+  { key: 'mine', label: 'myItemsTab', icon: Bookmark },
 ];
 
 /**
@@ -21,7 +25,6 @@ const TABS: { key: ItemTab; label: string; icon: 'list' | 'bookmark' }[] = [
  */
 export function ItemTabs({ schema }: { schema: SchemaSummary }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [tab, setTab] = useState(() => rememberedTab(schema.name));
   const f = useItemFilters(schema.name);
   const select = (next: ItemTab) => {
@@ -29,21 +32,10 @@ export function ItemTabs({ schema }: { schema: SchemaSummary }) {
     setTab(next);
   };
   return (
-    <View style={{ flex: 1 }}>
-      <View
-        accessibilityRole="tablist"
-        style={{
-          flexDirection: 'row',
-          margin: spacing.md,
-          marginBottom: 0,
-          padding: spacing.xs,
-          borderRadius: radii.lg,
-          backgroundColor: theme.muted,
-        }}
-      >
+    <View className="flex-1">
+      <View accessibilityRole="tablist" className="bg-muted m-4 mb-0 flex-row rounded-xl p-1">
         {TABS.map(({ key, label, icon }) => {
           const selected = key === tab;
-          const color = selected ? theme.foreground : theme.mutedForeground;
           return (
             <Pressable
               key={key}
@@ -51,19 +43,23 @@ export function ItemTabs({ schema }: { schema: SchemaSummary }) {
               accessibilityLabel={t(label)}
               accessibilityState={{ selected }}
               onPress={() => select(key)}
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: spacing.xs,
-                paddingVertical: spacing.sm,
-                borderRadius: radii.md,
-                backgroundColor: selected ? theme.background : 'transparent',
-              }}
+              className={cn(
+                'min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg',
+                selected && 'bg-background',
+              )}
             >
-              <Icon name={icon} size={18} color={color} />
-              <Text style={{ color, fontWeight: '500' }}>{t(label)}</Text>
+              <Icon
+                as={icon}
+                className={cn('size-4', selected ? 'text-foreground' : 'text-muted-foreground')}
+              />
+              <Text
+                className={cn(
+                  'text-sm font-medium',
+                  selected ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {t(label)}
+              </Text>
             </Pressable>
           );
         })}

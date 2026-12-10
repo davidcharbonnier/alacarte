@@ -1,86 +1,77 @@
 import type { components } from '@alacarte/api-client';
 import { itemDisplay, ratingBadges, typeName } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { Separator } from '@alacarte/ui-native/components/separator';
+import { StarRating } from '@alacarte/ui-native/components/star-rating';
+import { Text } from '@alacarte/ui-native/components/text';
+import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
+import { cn } from '@alacarte/ui-native/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import type { LucideIcon } from 'lucide-react-native';
+import Circle from 'lucide-react-native/icons/circle';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import List from 'lucide-react-native/icons/list';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Share2 from 'lucide-react-native/icons/share-2';
+import Tag from 'lucide-react-native/icons/tag';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import Type from 'lucide-react-native/icons/type';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { $api } from '../lib/api';
 import { COMMUNITY_KEY, type Item, STALE_TIME, VIEWER_RATINGS_KEY } from '../lib/items';
 import { formatGrade, useRatingMutations } from '../lib/ratings';
 import { failureMessage } from '../lib/request-error';
 import type { SchemaSummary } from '../lib/schemas';
 import { itemKey } from '../lib/use-item';
-import { radii, spacing, useTheme } from '../theme';
 import { Avatar } from './avatar';
-import { Button } from './button';
 import { Card } from './card';
 import { ConfirmDialog } from './confirm-dialog';
-import { Icon } from './icon';
 import { ImageViewer } from './image-viewer';
 import { ShareDialog } from './share-dialog';
-import { Stars } from './stars';
 import { useToast } from './toast';
 
 type Rating = components['schemas']['Rating'];
 
 // DET-04: icon by field type.
-const FIELD_ICONS: Record<string, 'tag' | 'list'> = {
-  number: 'tag',
-  select: 'list',
-  enum: 'list',
-};
+const FIELD_ICONS: Record<string, LucideIcon> = { number: Tag, select: List, enum: List };
 
-const IMAGE_MAX_HEIGHT = 250;
-
-function Title({ children }: { children: ReactNode }) {
-  const theme = useTheme();
+function Title({ children }: { children: string }) {
   return (
-    <Text style={{ color: theme.foreground, fontSize: 18, fontWeight: '600' }}>{children}</Text>
+    <Text variant="h4" role="heading" className="text-lg">
+      {children}
+    </Text>
   );
 }
 
 function Note({ text, empty }: { text: string; empty?: boolean }) {
-  const theme = useTheme();
-  return (
-    <Text style={{ color: theme.mutedForeground, fontStyle: empty ? 'italic' : 'normal' }}>
-      {text}
-    </Text>
-  );
+  return <Text className={cn('text-muted-foreground', empty && 'italic')}>{text}</Text>;
 }
 
 function IconButton({
   icon,
   label,
   onPress,
-  disabled,
 }: {
-  icon: React.ComponentProps<typeof Icon>['name'];
+  icon: LucideIcon;
   label: string;
-  onPress?: () => void;
-  disabled?: boolean;
+  onPress: () => void;
 }) {
-  const theme = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      hitSlop={spacing.sm}
-      onPress={onPress}
-    >
-      <Icon name={icon} color={disabled ? theme.mutedForeground : theme.primary} />
-    </Pressable>
+    <Button variant="ghost" size="icon" accessibilityLabel={label} onPress={onPress}>
+      <Icon as={icon} className="text-primary" />
+    </Button>
   );
 }
 
 function Hint({ title, message }: { title: string; message: string }) {
-  const theme = useTheme();
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={{ color: theme.foreground, fontWeight: '600' }}>{title}</Text>
+    <View className="gap-1">
+      <Text className="font-semibold">{title}</Text>
       <Note text={message} />
     </View>
   );
@@ -103,7 +94,6 @@ export function ItemDetail({
   ratings: Rating[];
 }) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -159,171 +149,145 @@ export function ItemDetail({
 
   return (
     <ScrollView
-      contentContainerStyle={{ gap: spacing.md, padding: spacing.md }}
+      contentContainerClassName="gap-4 p-4"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
-      <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            <Text style={{ color: theme.foreground, fontSize: 22, fontWeight: '700' }}>
-              {item.name}
-            </Text>
-            {badge !== undefined && (
-              <Text style={{ color: theme.primary, fontWeight: '500' }}>{text(badge)}</Text>
-            )}
-          </View>
-          {item.user_id === myId && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('editItemTooltip')}
-              hitSlop={spacing.sm}
-              onPress={() => router.push({ pathname: '/items/[itemType]/edit/[itemId]', params })}
-            >
-              <Icon name="edit" color={theme.primary} />
-            </Pressable>
-          )}
+      <Card className="flex-row items-center gap-4">
+        <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
+        <View className="flex-1 gap-1">
+          <Text variant="h3" role="heading">
+            {item.name}
+          </Text>
+          {badge !== undefined && <Text className="text-primary font-medium">{text(badge)}</Text>}
         </View>
+        {item.user_id === myId && (
+          <IconButton
+            icon={Pencil}
+            label={t('editItemTooltip')}
+            onPress={() => router.push({ pathname: '/items/[itemType]/edit/[itemId]', params })}
+          />
+        )}
       </Card>
 
       {(rows.length > 0 || description !== '' || showImage) && (
-        <Card>
-          <View style={{ gap: spacing.md }}>
-            {rows.map((row) => {
-              const type = schema.fields.find((f) => f.key === row.key)?.field_type;
-              const icon =
-                typeof row.value === 'boolean'
-                  ? row.value
-                    ? 'check-circle'
-                    : 'radio-button-unchecked'
-                  : (FIELD_ICONS[type ?? ''] ?? 'text-fields');
-              return (
-                <View
-                  key={row.key}
-                  accessible
-                  accessibilityLabel={`${row.label}: ${text(row.value)}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
-                >
-                  <Icon name={icon} size={20} color={theme.mutedForeground} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.mutedForeground, fontSize: 12 }}>{row.label}</Text>
-                    <Text style={{ color: theme.foreground }}>{text(row.value)}</Text>
-                  </View>
-                </View>
-              );
-            })}
-            {description !== '' && (
-              <View style={{ gap: spacing.xs }}>
-                <View style={{ height: 1, backgroundColor: theme.border }} />
-                <Text style={{ color: theme.mutedForeground, fontSize: 12 }}>
-                  {t('description')}
-                </Text>
-                <Text style={{ color: theme.foreground }}>{description}</Text>
-              </View>
-            )}
-            {showImage && (
-              <Pressable
-                accessibilityRole="imagebutton"
-                accessibilityLabel={t('imageLabel')}
-                onPress={() => setZoomed(true)}
-                style={{
-                  height: IMAGE_MAX_HEIGHT,
-                  borderRadius: radii.md,
-                  overflow: 'hidden',
-                  backgroundColor: theme.muted,
-                }}
+        <Card className="gap-4">
+          {rows.map((row) => {
+            const type = schema.fields.find((f) => f.key === row.key)?.field_type;
+            const glyph =
+              typeof row.value === 'boolean'
+                ? row.value
+                  ? CircleCheck
+                  : Circle
+                : (FIELD_ICONS[type ?? ''] ?? Type);
+            return (
+              <View
+                key={row.key}
+                accessible
+                accessibilityLabel={`${row.label}: ${text(row.value)}`}
+                className="flex-row items-center gap-4"
               >
-                <Image
-                  testID="detail-image"
-                  source={{ uri }}
-                  cachePolicy="disk"
-                  contentFit="contain"
-                  style={{ flex: 1 }}
-                  onError={() => setFailedUri(uri)}
-                />
-              </Pressable>
-            )}
-          </View>
+                <Icon as={glyph} size={20} className="text-muted-foreground" />
+                <View className="flex-1">
+                  <Text className="text-muted-foreground text-sm">{row.label}</Text>
+                  <Text>{text(row.value)}</Text>
+                </View>
+              </View>
+            );
+          })}
+          {description !== '' && (
+            <View className="gap-1">
+              <Separator />
+              <Text className="text-muted-foreground text-sm">{t('description')}</Text>
+              <Text>{description}</Text>
+            </View>
+          )}
+          {showImage && (
+            <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel={t('imageLabel')}
+              onPress={() => setZoomed(true)}
+              className="bg-muted h-64 overflow-hidden rounded-lg"
+            >
+              <Image
+                testID="detail-image"
+                source={{ uri }}
+                cachePolicy="disk"
+                contentFit="contain"
+                style={{ flex: 1 }}
+                onError={() => setFailedUri(uri)}
+              />
+            </Pressable>
+          )}
         </Card>
       )}
       {zoomed && !!uri && <ImageViewer uri={uri} onClose={() => setZoomed(false)} />}
 
-      <Card>
-        <View style={{ gap: spacing.sm }}>
-          <Title>{t('communityRatings')}</Title>
-          {stats.isLoading ? (
-            <ActivityIndicator color={theme.primary} />
-          ) : community.count > 0 ? (
-            <>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <Stars grade={community.average} color={theme.community} />
-                <Text style={{ color: theme.community, fontWeight: '600' }}>
-                  {decimal(community.average)}
-                </Text>
-              </View>
-              <Note text={t('ratingsCount', { count: community.count })} />
-              <Note text={t('averageRating', { rating: decimal(community.average) })} />
-            </>
-          ) : (
-            <Hint title={t('noRatingsYet')} message={t('beFirstToRate', { itemName: item.name })} />
-          )}
-        </View>
+      <Card className="gap-2">
+        <Title>{t('communityRatings')}</Title>
+        {stats.isLoading ? (
+          <ActivityIndicator colorClassName="accent-primary" />
+        ) : community.count > 0 ? (
+          <>
+            <View className="flex-row items-center gap-2">
+              <StarRating grade={community.average} variant="community" />
+              <Text className="text-community font-semibold">{decimal(community.average)}</Text>
+            </View>
+            <Note text={t('ratingsCount', { count: community.count })} />
+            <Note text={t('averageRating', { rating: decimal(community.average) })} />
+          </>
+        ) : (
+          <Hint title={t('noRatingsYet')} message={t('beFirstToRate', { itemName: item.name })} />
+        )}
       </Card>
 
-      <Card>
-        <View style={{ gap: spacing.sm }}>
-          <Title>{t('myRating')}</Title>
-          {mine ? (
-            <>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <Stars grade={mine.grade} color={theme.personal} />
-                <Text style={{ color: theme.personal, fontWeight: '600' }}>
-                  {decimal(mine.grade)}
-                </Text>
-                <View style={{ flex: 1 }} />
-                <IconButton
-                  icon="edit"
-                  label={t('editRating')}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/rating/edit/[ratingId]',
-                      params: { ratingId: String(mine.ID) },
-                    })
-                  }
-                />
-                <IconButton
-                  icon="share"
-                  label={t('shareRating')}
-                  onPress={() => setSharing(true)}
-                />
-                <IconButton
-                  icon="delete"
-                  label={t('deleteRating')}
-                  onPress={() => setDeleting(true)}
-                />
-              </View>
-              {mine.note.trim() !== '' ? (
-                <Note text={mine.note} />
-              ) : (
-                <Note text={t('noNotesAdded')} empty />
-              )}
-            </>
-          ) : (
-            <>
-              <Hint
-                title={t('haventRatedYet', { itemName: item.name })}
-                message={t('addRatingToBuild')}
-              />
-              <Button
-                label={t('rateThisItem', {
-                  itemType: typeName(schema.name, schema.display_name, t),
-                })}
+      <Card className="gap-2">
+        <Title>{t('myRating')}</Title>
+        {mine ? (
+          <>
+            <View className="flex-row items-center gap-2">
+              <StarRating grade={mine.grade} variant="personal" />
+              <Text className="text-personal font-semibold">{decimal(mine.grade)}</Text>
+              <View className="flex-1" />
+              <IconButton
+                icon={Pencil}
+                label={t('editRating')}
                 onPress={() =>
-                  router.push({ pathname: '/rating/create/[itemType]/[itemId]', params })
+                  router.push({
+                    pathname: '/rating/edit/[ratingId]',
+                    params: { ratingId: String(mine.ID) },
+                  })
                 }
               />
-            </>
-          )}
-        </View>
+              <IconButton icon={Share2} label={t('shareRating')} onPress={() => setSharing(true)} />
+              <IconButton
+                icon={Trash2}
+                label={t('deleteRating')}
+                onPress={() => setDeleting(true)}
+              />
+            </View>
+            {mine.note.trim() !== '' ? (
+              <Note text={mine.note} />
+            ) : (
+              <Note text={t('noNotesAdded')} empty />
+            )}
+          </>
+        ) : (
+          <>
+            <Hint
+              title={t('haventRatedYet', { itemName: item.name })}
+              message={t('addRatingToBuild')}
+            />
+            <Button
+              onPress={() =>
+                router.push({ pathname: '/rating/create/[itemType]/[itemId]', params })
+              }
+            >
+              <Text>
+                {t('rateThisItem', { itemType: typeName(schema.name, schema.display_name, t) })}
+              </Text>
+            </Button>
+          </>
+        )}
       </Card>
 
       {mine && sharing && (
@@ -352,35 +316,31 @@ export function ItemDetail({
         </ConfirmDialog>
       )}
 
-      <Card>
-        <View style={{ gap: spacing.md }}>
-          <Title>{t('recommendations')}</Title>
-          {others.length === 0 ? (
-            <Hint
-              title={t('noSharedRatings')}
-              message={t('noSharedRatingsMessage', { itemName: item.name })}
-            />
-          ) : (
-            others.map((r) => {
-              const name = r.user.display_name || t('anonymousUser');
-              return (
-                <View key={r.ID} style={{ flexDirection: 'row', gap: spacing.md }}>
-                  <Avatar name={name} uri={r.user.avatar} size={36} />
-                  <View style={{ flex: 1, gap: spacing.xs }}>
-                    <Text style={{ color: theme.foreground, fontWeight: '600' }}>{name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                      <Stars grade={r.grade} color={theme.recommendation} size={16} />
-                      <Text style={{ color: theme.recommendation, fontWeight: '600' }}>
-                        {decimal(r.grade)}
-                      </Text>
-                    </View>
-                    {r.note.trim() !== '' && <Note text={r.note} />}
+      <Card className="gap-4">
+        <Title>{t('recommendations')}</Title>
+        {others.length === 0 ? (
+          <Hint
+            title={t('noSharedRatings')}
+            message={t('noSharedRatingsMessage', { itemName: item.name })}
+          />
+        ) : (
+          others.map((r) => {
+            const name = r.user.display_name || t('anonymousUser');
+            return (
+              <View key={r.ID} className="flex-row gap-4">
+                <Avatar name={name} uri={r.user.avatar} size={36} />
+                <View className="flex-1 gap-1">
+                  <Text className="font-semibold">{name}</Text>
+                  <View className="flex-row items-center gap-2">
+                    <StarRating grade={r.grade} variant="recommendation" size={16} />
+                    <Text className="text-recommendation font-semibold">{decimal(r.grade)}</Text>
                   </View>
+                  {r.note.trim() !== '' && <Note text={r.note} />}
                 </View>
-              );
-            })
-          )}
-        </View>
+              </View>
+            );
+          })
+        )}
       </Card>
     </ScrollView>
   );

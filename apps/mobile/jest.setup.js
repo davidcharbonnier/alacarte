@@ -30,3 +30,9 @@ jest.mock('@react-native-community/netinfo', () =>
 );
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+// Dialogs and sheets render through a portal host that the app root mounts: render them inline.
+jest.mock('@rn-primitives/portal', () => ({
+  ...jest.requireActual('@rn-primitives/portal'),
+  Portal: ({ children }) => children,
+  PortalHost: () => null,
+}));

@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import Privacy from '../app/privacy';
 import { ToastProvider } from '../components/toast';
 import { i18n } from '../lib/i18n';
-import { ThemeProvider } from '../theme';
+import { ThemeProvider } from '../lib/theme';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
@@ -113,7 +113,7 @@ describe('privacy screen (PRIV-01..10)', () => {
 
   it('switches discoverable on with a toast and caches the returned user (PRIV-03)', async () => {
     const spy = jest.spyOn(queryClient, 'setQueryData');
-    await fireEvent(screen.getByLabelText(t('discoverableForSharing')), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('switch', { name: t('discoverableForSharing') }));
     await waitFor(() => expect(screen.getByText(t('discoverabilityEnabled'))).toBeTruthy());
     expect(mockPatch).toHaveBeenCalledWith('/api/user/me', { body: { discoverable: true } });
     expect(spy).toHaveBeenCalledWith(['me'], { ID: 1, discoverable: true });
@@ -121,7 +121,7 @@ describe('privacy screen (PRIV-01..10)', () => {
 
   it('shows the failure toast, never the server text (PRIV-03)', async () => {
     mockPatch.mockResolvedValue({ response: { ok: false }, error: { error: 'pq: boom' } });
-    await fireEvent(screen.getByLabelText(t('discoverableForSharing')), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('switch', { name: t('discoverableForSharing') }));
     await waitFor(() => expect(screen.getByText(t('errorUpdatingSettings'))).toBeTruthy());
     expect(screen.queryByText(/boom/)).toBeNull();
   });

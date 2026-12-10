@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { I18nextProvider } from 'react-i18next';
-import Home from '../app/home';
+import Home from '../app/(tabs)/home';
 import { i18n } from '../lib/i18n';
 
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
+const mockPush = jest.fn();
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, push: mockPush, navigate: mockNavigate }),
+}));
 
 const mockRefetch = jest.fn();
 const mockQuery = jest.fn();
@@ -22,10 +26,24 @@ const schema = (name: string, extra: object = {}) => ({
 });
 
 const stats = { total_items: 12, user_rated_count: 3 };
-function mockApi(schemas: object) {
-  mockQuery.mockImplementation((_m: string, path: string) =>
-    path === '/api/schemas' ? { ...schemas, refetch: mockRefetch } : { data: stats },
-  );
+const me = { ID: 1, display_name: 'Ana', email: 'ana@example.com' };
+const rating = (ID: number, user_id: number, grade: number, UpdatedAt: string) => ({
+  ID,
+  user_id,
+  grade,
+  UpdatedAt,
+  CreatedAt: UpdatedAt,
+  item_id: ID,
+  item: { name: `Item ${ID}`, schema_id: 1 },
+  user: { display_name: user_id === 1 ? 'Ana' : 'Bob', email: 'x@example.com' },
+});
+function mockApi(schemas: object, ratings: object[] = []) {
+  mockQuery.mockImplementation((_m: string, path: string) => {
+    if (path === '/api/schemas') return { ...schemas, refetch: mockRefetch };
+    if (path === '/api/user/me') return { data: me };
+    if (path === '/api/rating/viewer/{id}') return { data: ratings };
+    return { data: stats };
+  });
 }
 
 const queryClient = new QueryClient();
@@ -52,7 +70,7 @@ describe('home hub', () => {
     expect(screen.getByText(t('gin'))).toBeTruthy();
     expect(screen.queryByText('HIDDEN')).toBeNull();
     expect(screen.getAllByText(t('itemsAvailable', 12))).toHaveLength(2);
-    expect(screen.getAllByText(t('inYourList', 3))).toHaveLength(2);
+    expect(screen.getAllByText(i18n.t('ratedOfTotal', { rated: 3, total: 12 }))).toHaveLength(2);
     expect(mockQuery).toHaveBeenCalledWith('get', '/api/stats/type/{type}', {
       params: { path: { type: 'gin' } },
     });
@@ -61,6 +79,42 @@ describe('home hub', () => {
       pathname: '/items/[itemType]',
       params: { itemType: 'gin' },
     });
+  });
+
+  it('greets the user, lists the latest ratings newest first and links the shortcuts', async () => {
+    mockApi({ data: { schemas: [schema('cheese', { id: 1 })] } }, [
+      rating(1, 1, 3, '2026-01-01T10:00:00Z'),
+      rating(2, 2, 4.5, '2026-02-01T10:00:00Z'),
+    ]);
+    await mount();
+    expect(screen.getByText(t('greetingName').replace('{{name}}', 'Ana'))).toBeTruthy();
+    const titles = screen.getAllByText(/^Item \d$/).map((n) => n.props.children);
+    expect(titles).toEqual(['Item 2', 'Item 1']);
+    expect(screen.getByText(i18n.t('sharedByUser', { userName: 'Bob' }))).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: `Item 2, ${i18n.t('sharedByUser', { userName: 'Bob' })}, 4.5`,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Item 1, ${t('yourRating')}, 3.0` })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('rateSomethingNew') }));
+    expect(mockNavigate).toHaveBeenCalledWith('/browse');
+  });
+
+  it('shows a retryable error instead of the empty invitation when the ratings fail', async () => {
+    const refetch = jest.fn();
+    mockQuery.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/schemas')
+        return { data: { schemas: [schema('cheese', { id: 1 })] }, refetch: mockRefetch };
+      if (path === '/api/user/me') return { data: me };
+      if (path === '/api/rating/viewer/{id}') return { isError: true, refetch };
+      return { data: stats };
+    });
+    await mount();
+    expect(screen.getByText(t('failedToLoadRatings'))).toBeTruthy();
+    expect(screen.queryByText(t('recentActivityEmpty'))).toBeNull();
+    await fireEvent.press(screen.getAllByRole('button', { name: t('retry') }).at(-1) as never);
+    expect(refetch).toHaveBeenCalled();
   });
 
   it('shows the heading and a spinner while loading (HOME-04)', async () => {

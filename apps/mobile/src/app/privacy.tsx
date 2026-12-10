@@ -5,19 +5,29 @@ import {
   sharedRecipients,
   typeName,
 } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Chip } from '@alacarte/ui-native/components/chip';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { PageHeader } from '@alacarte/ui-native/components/page-header';
+import { StatePanel } from '@alacarte/ui-native/components/state-panel';
+import { Switch } from '@alacarte/ui-native/components/switch';
+import { Text } from '@alacarte/ui-native/components/text';
 import { useRouter } from 'expo-router';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import Lock from 'lucide-react-native/icons/lock';
+import Share2 from 'lucide-react-native/icons/share-2';
+import Star from 'lucide-react-native/icons/star';
+import UserMinus from 'lucide-react-native/icons/user-minus';
+import Users from 'lucide-react-native/icons/users';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Avatar } from '../components/avatar';
 import { Card } from '../components/card';
 import { ConfirmDialog } from '../components/confirm-dialog';
-import { Icon } from '../components/icon';
-import { Chip } from '../components/item-filter-bar';
 import { Row, Section } from '../components/row';
 import { Screen } from '../components/screen';
 import { ShareDialog } from '../components/share-dialog';
-import { StatePanel } from '../components/state-panel';
 import { useToast } from '../components/toast';
 import { $api } from '../lib/api';
 import { i18n } from '../lib/i18n';
@@ -25,7 +35,6 @@ import { STALE_TIME } from '../lib/items';
 import { usePrivacyActions } from '../lib/privacy';
 import { formatGrade, useViewerRatings } from '../lib/ratings';
 import { cause, failureMessage } from '../lib/request-error';
-import { spacing, useTheme } from '../theme';
 
 type Recipient = ReturnType<typeof sharedRecipients>[number];
 
@@ -36,7 +45,6 @@ type Recipient = ReturnType<typeof sharedRecipients>[number];
  */
 export default function Privacy() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { userId, ratings, user, query, isError, retry } = useViewerRatings();
@@ -51,19 +59,7 @@ export default function Privacy() {
 
   const busy = makeAllPrivate.isPending || unshareUser.isPending;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={back}>
-        <Icon name="arrow-back" />
-      </Pressable>
-      <Text
-        accessibilityRole="header"
-        style={{ color: theme.foreground, fontSize: 24, fontWeight: '600' }}
-      >
-        {t('privacySettings')}
-      </Text>
-    </View>
-  );
+  const header = <PageHeader title={t('privacySettings')} onBack={back} backLabel={t('back')} />;
 
   if (isError) {
     return (
@@ -71,10 +67,14 @@ export default function Privacy() {
         {header}
         <StatePanel
           error
-          icon="error-outline"
+          icon={CircleAlert}
           title={t('failedToLoadRatings')}
-          message={cause(t, user.error, query.error)}
-          action={{ label: t('tryAgain'), onPress: retry }}
+          body={cause(t, user.error, query.error)}
+          action={
+            <Button onPress={retry}>
+              <Text>{t('tryAgain')}</Text>
+            </Button>
+          }
         />
       </Screen>
     );
@@ -83,7 +83,7 @@ export default function Privacy() {
     return (
       <Screen>
         {header}
-        <ActivityIndicator size="large" color={theme.primary} style={{ padding: spacing.md }} />
+        <ActivityIndicator size="large" colorClassName="accent-primary" className="p-3" />
       </Screen>
     );
   }
@@ -135,61 +135,54 @@ export default function Privacy() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.xl }}>
+      <ScrollView contentContainerClassName="gap-6 pb-8">
         {header}
 
         <Section title={t('privacyOverview')}>
           <Card>
-            <Text style={{ color: theme.foreground, fontWeight: '600' }}>
-              {t('yourSharingActivity')}
-            </Text>
-            <Text style={{ color: theme.mutedForeground }}>
+            <Text className="font-semibold">{t('yourSharingActivity')}</Text>
+            <Text className="text-muted-foreground">
               {t('sharedRatingsCount', { count: summary.sharedRatings })}
             </Text>
-            <Text style={{ color: theme.mutedForeground }}>
+            <Text className="text-muted-foreground">
               {t('recipientsCount', { count: summary.recipients })}
             </Text>
           </Card>
         </Section>
 
         <Section title={t('discoverySettings')}>
-          <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.foreground, fontWeight: '600' }}>
-                  {t('discoverableForSharing')}
-                </Text>
-                <Text style={{ color: theme.mutedForeground }}>{t('discoverableDescription')}</Text>
-              </View>
-              <Switch
-                accessibilityLabel={t('discoverableForSharing')}
-                value={user.data.discoverable}
-                disabled={discoverable.isPending}
-                onValueChange={toggleDiscoverable}
-                trackColor={{ true: theme.primary }}
-              />
+          <Card className="flex-row items-center gap-4">
+            <View className="flex-1">
+              <Text className="font-semibold">{t('discoverableForSharing')}</Text>
+              <Text className="text-muted-foreground">{t('discoverableDescription')}</Text>
             </View>
+            <Switch
+              accessibilityLabel={t('discoverableForSharing')}
+              checked={user.data.discoverable}
+              disabled={discoverable.isPending}
+              onCheckedChange={toggleDiscoverable}
+            />
           </Card>
         </Section>
 
         {shared.length === 0 ? (
           <StatePanel
-            icon="lock-outline"
+            icon={Lock}
             title={t('noSharedRatingsYet')}
-            message={t('noSharedRatingsExplanation')}
+            body={t('noSharedRatingsExplanation')}
           />
         ) : (
           <>
             <Section title={t('bulkPrivacyActions')}>
               <Row
-                icon="lock"
+                icon={Lock}
                 label={t('makeAllRatingsPrivate')}
                 detail={t('makeAllRatingsPrivateDescription')}
                 busy={busy}
                 onPress={() => setDialog('private')}
               />
               <Row
-                icon="person-remove"
+                icon={UserMinus}
                 label={t('removePersonFromAllShares')}
                 detail={t('removePersonFromAllSharesDescription')}
                 busy={busy}
@@ -200,17 +193,17 @@ export default function Privacy() {
             <Section title={t('manageIndividualShares')}>
               {types.length > 1 && (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <View className="flex-row gap-2">
                     <Chip
                       label={`${t('allFilterOption')} (${shared.length})`}
-                      selected={active === null}
+                      pressed={active === null}
                       onPress={() => setType(null)}
                     />
                     {types.map((id) => (
                       <Chip
                         key={id}
                         label={`${nameOf(id)} (${shared.filter((r) => r.item.schema_id === id).length})`}
-                        selected={active === id}
+                        pressed={active === id}
                         onPress={() => setType(id)}
                       />
                     ))}
@@ -221,42 +214,33 @@ export default function Privacy() {
                 const name = r.item.name || `${t('item')} #${r.item_id}`;
                 const count = otherViewerCount(r, userId);
                 return (
-                  <Card key={r.ID}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                      <View style={{ flex: 1, gap: spacing.xs }}>
-                        <Text
-                          numberOfLines={2}
-                          style={{ color: theme.foreground, fontWeight: '700' }}
-                        >
-                          {name}
+                  <Card key={r.ID} className="flex-row items-center gap-4">
+                    <View className="flex-1 gap-1">
+                      <Text numberOfLines={2} className="font-bold">
+                        {name}
+                      </Text>
+                      <View className="flex-row items-center gap-2">
+                        <Icon as={Star} size={16} className="text-personal" />
+                        <Text className="text-personal font-semibold">
+                          {formatGrade(r.grade, i18n.language)}
                         </Text>
-                        <View
-                          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
-                        >
-                          <Icon name="star" size={16} color={theme.personal} />
-                          <Text style={{ color: theme.personal, fontWeight: '600' }}>
-                            {formatGrade(r.grade, i18n.language)}
-                          </Text>
-                          {nameOf(r.item.schema_id) ? (
-                            <Text style={{ color: theme.mutedForeground }}>
-                              {nameOf(r.item.schema_id)}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Text style={{ color: theme.mutedForeground }}>
-                          {t('sharedWithCount', { count })}
-                        </Text>
+                        {nameOf(r.item.schema_id) ? (
+                          <Text className="text-muted-foreground">{nameOf(r.item.schema_id)}</Text>
+                        ) : null}
                       </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('manageSharingForRating')}: ${name}`}
-                        accessibilityState={{ disabled: busy }}
-                        disabled={busy}
-                        onPress={() => setManaging(r.ID)}
-                      >
-                        <Icon name="share" color={theme.primary} />
-                      </Pressable>
+                      <Text className="text-muted-foreground">
+                        {t('sharedWithCount', { count })}
+                      </Text>
                     </View>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      accessibilityLabel={`${t('manageSharingForRating')}: ${name}`}
+                      disabled={busy}
+                      onPress={() => setManaging(r.ID)}
+                    >
+                      <Icon as={Share2} className="text-primary" />
+                    </Button>
                   </Card>
                 );
               })}
@@ -274,7 +258,7 @@ export default function Privacy() {
         onConfirm={confirmMakeAllPrivate}
         onCancel={() => setDialog(null)}
       >
-        <Text style={{ color: theme.mutedForeground }}>{t('makeAllPrivateConsequences')}</Text>
+        <Text className="text-muted-foreground">{t('makeAllPrivateConsequences')}</Text>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -287,9 +271,9 @@ export default function Privacy() {
         onCancel={() => setDialog(null)}
       >
         {recipients.length === 0 ? (
-          <StatePanel icon="people-outline" title={t('noRecipientsToRemove')} />
+          <StatePanel icon={Users} title={t('noRecipientsToRemove')} />
         ) : (
-          <ScrollView style={{ maxHeight: 320 }}>
+          <ScrollView className="max-h-80">
             {recipients.map((p) => {
               const name = p.name || t('anonymousUser');
               return (
@@ -302,17 +286,12 @@ export default function Privacy() {
                     setRemoving(p);
                     setRemoveOpen(true);
                   }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.md,
-                    paddingVertical: spacing.sm,
-                  }}
+                  className="min-h-11 flex-row items-center gap-4 py-2"
                 >
                   <Avatar name={name} uri={p.avatar} size={36} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.foreground }}>{name}</Text>
-                    <Text style={{ color: theme.mutedForeground }}>
+                  <View className="flex-1">
+                    <Text>{name}</Text>
+                    <Text className="text-muted-foreground">
                       {t('sharedRatingsWithUser', { count: p.count })}
                     </Text>
                   </View>

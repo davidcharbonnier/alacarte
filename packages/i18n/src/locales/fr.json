@@ -585,5 +585,12 @@
   "browse": "Parcourir",
   "profile": "Profil",
   "itemTypes": "Types d'articles",
-  "searchInType": "Rechercher dans…"
+  "searchInType": "Rechercher dans…",
+  "browseHint": "Choisissez un type pour voir ses éléments et votre liste.",
+  "greetingName": "Bonjour, {{name}}",
+  "ratedOfTotal": "{{rated}} évalués sur {{total}}",
+  "recentActivity": "Activité récente",
+  "recentActivityEmpty": "Évaluez un élément et il apparaîtra ici, avec les évaluations partagées avec vous.",
+  "sharedByUser": "Partagé par {{userName}}",
+  "rateSomethingNew": "Évaluer du nouveau"
 }

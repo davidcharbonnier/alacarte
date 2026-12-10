@@ -1,8 +1,16 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@alacarte/ui-native/components/dialog';
+import { Text } from '@alacarte/ui-native/components/text';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, Text, View } from 'react-native';
-import { DIALOG_MAX_WIDTH, radii, spacing, useTheme } from '../theme';
-import { Button } from './button';
+import { View } from 'react-native';
 
 /** Modal with `cancel` + action (FEED-04). Capped at 500 px (DSN-06). */
 export function ConfirmDialog({
@@ -31,59 +39,29 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
-      <Pressable
-        accessible={false}
-        onPress={onCancel}
-        style={{
-          flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: spacing.lg,
-        }}
-      >
-        {/* Inner Pressable swallows taps so only the scrim dismisses. */}
-        <Pressable
-          accessible={false}
-          accessibilityViewIsModal
-          style={{
-            width: '100%',
-            maxWidth: DIALOG_MAX_WIDTH,
-            backgroundColor: theme.card,
-            borderRadius: radii.xl,
-            padding: spacing.lg,
-            gap: spacing.md,
-          }}
-        >
-          <Text
-            accessibilityRole="header"
-            style={{ color: theme.foreground, fontSize: 20, fontWeight: '600' }}
+    <Dialog open={visible} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent closeLabel={t('close')} className="max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle role="heading">{title}</DialogTitle>
+          {message ? <DialogDescription>{message}</DialogDescription> : null}
+        </DialogHeader>
+        {children ? <View className="gap-3">{children}</View> : null}
+        <DialogFooter>
+          <Button
+            variant={destructive ? 'destructive' : 'default'}
+            disabled={confirmDisabled}
+            onPress={onConfirm}
           >
-            {title}
-          </Text>
-          {message ? <Text style={{ color: theme.mutedForeground }}>{message}</Text> : null}
-          {children}
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              justifyContent: 'flex-end',
-              gap: spacing.sm,
-            }}
-          >
-            {hideCancel ? null : <Button variant="text" label={t('cancel')} onPress={onCancel} />}
-            <Button
-              variant={destructive ? 'destructive' : 'primary'}
-              disabled={confirmDisabled}
-              label={confirmLabel}
-              onPress={onConfirm}
-            />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+            <Text>{confirmLabel}</Text>
+          </Button>
+          {hideCancel ? null : (
+            <Button variant="ghost" onPress={onCancel}>
+              <Text>{t('cancel')}</Text>
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

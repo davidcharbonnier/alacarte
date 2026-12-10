@@ -1,19 +1,20 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { LogoMark } from '@alacarte/ui-native/components/logo-mark';
+import { Text } from '@alacarte/ui-native/components/text';
 import { Image } from 'expo-image';
+import Lock from 'lucide-react-native/icons/lock';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { Button } from '../components/button';
+import { ActivityIndicator, View } from 'react-native';
 import { Card } from '../components/card';
-import { Icon } from '../components/icon';
 import { Screen } from '../components/screen';
 import { useAuth } from '../lib/auth';
 import { GoogleError, SignInError } from '../lib/sign-in-error';
-import { radii, spacing, useTheme } from '../theme';
 
 export default function SignIn() {
   const { t } = useTranslation();
   const { signIn } = useAuth();
-  const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,60 +38,37 @@ export default function SignIn() {
 
   return (
     <Screen>
-      <View style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
-        <View style={{ alignItems: 'center', gap: spacing.sm }}>
-          <Icon name="restaurant" size={64} color={theme.primary} />
-          <Text
-            accessibilityRole="header"
-            style={{
-              color: theme.foreground,
-              fontSize: 24,
-              fontWeight: '600',
-              textAlign: 'center',
-            }}
-          >
+      <View className="flex-1 justify-center gap-6">
+        <View className="items-center gap-3">
+          <LogoMark size={72} />
+          <Text variant="h3" role="heading" className="text-center text-3xl">
             {t('welcomeTitle')}
           </Text>
-          <Text style={{ color: theme.mutedForeground, textAlign: 'center' }}>
-            {t('welcomeSubtitle')}
-          </Text>
+          <Text className="text-muted-foreground text-center">{t('welcomeSubtitle')}</Text>
         </View>
         {error && (
-          <View
-            accessibilityRole="alert"
-            style={{
-              backgroundColor: theme.destructive,
-              borderRadius: radii.md,
-              padding: spacing.sm + spacing.xs,
-            }}
-          >
-            <Text style={{ color: theme.destructiveForeground }}>{error}</Text>
+          <View accessibilityRole="alert" className="bg-destructive rounded-lg p-3">
+            <Text className="text-destructive-foreground">{error}</Text>
           </View>
         )}
-        <Button
-          label={t(busy ? 'signingIn' : 'continueWithGoogle')}
-          onPress={onPress}
-          disabled={busy}
-          leading={
-            busy ? (
-              <ActivityIndicator color={theme.primaryForeground} />
-            ) : (
-              <Image
-                accessibilityElementsHidden
-                source={require('../../assets/google-mark.svg')}
-                style={{ width: 20, height: 20 }}
-              />
-            )
-          }
-        />
+        <Button size="lg" onPress={onPress} disabled={busy}>
+          {busy ? (
+            <ActivityIndicator colorClassName="accent-primary-foreground" />
+          ) : (
+            <Image
+              accessibilityElementsHidden
+              source={require('../../assets/google-mark.svg')}
+              style={{ width: 20, height: 20 }}
+            />
+          )}
+          <Text>{t(busy ? 'signingIn' : 'continueWithGoogle')}</Text>
+        </Button>
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Icon name="lock" size={20} color={theme.primary} />
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <Text style={{ color: theme.foreground, fontWeight: '600' }}>
-                {t('privacyFirst')}
-              </Text>
-              <Text style={{ color: theme.mutedForeground }}>{t('privacyFirstDescription')}</Text>
+          <View className="flex-row items-center gap-3">
+            <Icon as={Lock} className="text-primary" />
+            <View className="flex-1 gap-1">
+              <Text className="font-semibold">{t('privacyFirst')}</Text>
+              <Text className="text-muted-foreground">{t('privacyFirstDescription')}</Text>
             </View>
           </View>
         </Card>

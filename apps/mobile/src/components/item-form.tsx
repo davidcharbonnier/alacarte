@@ -1,11 +1,17 @@
 import type { FormField } from '@alacarte/domain';
 import { failureKey, formFields, typeName } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { Text } from '@alacarte/ui-native/components/text';
+import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
+import { cn } from '@alacarte/ui-native/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import Square from 'lucide-react-native/icons/square';
+import SquareCheck from 'lucide-react-native/icons/square-check';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { materialIconName } from '../lib/icons';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import {
   fieldErrors,
   invalidateItems,
@@ -16,10 +22,7 @@ import {
 import type { ImageChange } from '../lib/item-image';
 import type { Item } from '../lib/items';
 import { failureMessage } from '../lib/request-error';
-import { type SchemaSummary, schemaColor } from '../lib/schemas';
-import { spacing, useTheme } from '../theme';
-import { Button } from './button';
-import { Icon } from './icon';
+import type { SchemaSummary } from '../lib/schemas';
 import { ItemImageField } from './item-image-field';
 import { SelectField } from './select-field';
 import { TextField } from './text-field';
@@ -31,7 +34,6 @@ import { useToast } from './toast';
  */
 export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -114,13 +116,13 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
             accessibilityLabel={f.label}
             accessibilityState={{ checked: value === true }}
             onPress={() => change(f.key, value !== true)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
+            className="min-h-11 flex-row items-center gap-2"
           >
             <Icon
-              name={value === true ? 'check-box' : 'check-box-outline-blank'}
-              color={value === true ? theme.primary : theme.mutedForeground}
+              as={value === true ? SquareCheck : Square}
+              className={value === true ? 'text-primary' : 'text-muted-foreground'}
             />
-            <Text style={{ color: error ? theme.destructive : theme.foreground }}>{f.label}</Text>
+            <Text className={cn(error && 'text-destructive')}>{f.label}</Text>
           </Pressable>
         );
       default:
@@ -133,28 +135,23 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
             keyboardType={f.input === 'number' ? 'decimal-pad' : 'default'}
             multiline={f.input === 'textarea'}
             numberOfLines={f.input === 'textarea' ? 4 : 1}
-            style={f.input === 'textarea' ? { minHeight: 96, textAlignVertical: 'top' } : undefined}
+            className={f.input === 'textarea' ? 'min-h-24' : undefined}
+            textAlignVertical={f.input === 'textarea' ? 'top' : undefined}
           />
         );
     }
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView
-        contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.md }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Icon name={materialIconName(schema.icon)} size={40} color={schemaColor(schema.color)} />
-          <View style={{ flex: 1 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ color: theme.foreground, fontSize: 24, fontWeight: '600' }}
-            >
+    <View className="flex-1">
+      <ScrollView contentContainerClassName="gap-4 pb-4" keyboardShouldPersistTaps="handled">
+        <View className="flex-row items-center gap-4">
+          <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
+          <View className="flex-1">
+            <Text variant="h3" role="heading">
               {item ? t('editItemType', { itemType }) : t('createItem', { itemType })}
             </Text>
-            <Text style={{ color: theme.mutedForeground }}>
+            <Text className="text-muted-foreground">
               {item ? t('updateInfoBelow') : t('fillDetailsToAdd')}
             </Text>
           </View>
@@ -170,25 +167,16 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
           // Removing a picked image of an item without one is no change (the API has nothing to delete).
           onChange={(uri) => setImage(uri === null && !item?.image_url ? undefined : uri)}
         />
-        {banner ? <Text style={{ color: theme.destructive }}>{banner}</Text> : null}
+        {banner ? <Text className="text-destructive">{banner}</Text> : null}
       </ScrollView>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'flex-end',
-          gap: spacing.sm,
-          paddingTop: spacing.sm,
-        }}
-      >
-        <Button variant="outline" label={t('cancel')} onPress={goBack} disabled={save.isPending} />
-        <Button
-          label={save.isPending ? t('saving') : item ? t('saveChanges') : t('create')}
-          disabled={blocked || save.isPending || imageBusy}
-          onPress={submit}
-          leading={
-            save.isPending ? <ActivityIndicator color={theme.primaryForeground} /> : undefined
-          }
-        />
+      <View className="flex-row justify-end gap-2 pt-2">
+        <Button variant="outline" onPress={goBack} disabled={save.isPending}>
+          <Text>{t('cancel')}</Text>
+        </Button>
+        <Button disabled={blocked || save.isPending || imageBusy} onPress={submit}>
+          {save.isPending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
+          <Text>{save.isPending ? t('saving') : item ? t('saveChanges') : t('create')}</Text>
+        </Button>
       </View>
     </View>
   );

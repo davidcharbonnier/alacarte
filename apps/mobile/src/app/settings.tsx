@@ -1,16 +1,25 @@
 import type { components } from '@alacarte/api-client';
 import { confirmsDeletion, initials } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { PageHeader } from '@alacarte/ui-native/components/page-header';
+import { Text } from '@alacarte/ui-native/components/text';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import FileText from 'lucide-react-native/icons/file-text';
+import Info from 'lucide-react-native/icons/info';
+import Lock from 'lucide-react-native/icons/lock';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Trash2 from 'lucide-react-native/icons/trash-2';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Avatar } from '../components/avatar';
-import { Button } from '../components/button';
 import { Card } from '../components/card';
 import { ConfirmDialog } from '../components/confirm-dialog';
-import { Icon } from '../components/icon';
 import { RadioGroup } from '../components/radio-group';
 import { Row, Section } from '../components/row';
 import { Screen } from '../components/screen';
@@ -20,9 +29,14 @@ import { $api, client } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chars, MAX_LENGTH, MIN_LENGTH, useAvailability } from '../lib/availability';
 import { deviceLanguage, setLanguage } from '../lib/i18n';
-import { type LanguagePreference, readLanguage, saveTheme } from '../lib/preferences';
+import {
+  type LanguagePreference,
+  readLanguage,
+  saveTheme,
+  type ThemePreference,
+} from '../lib/preferences';
 import { failureMessage } from '../lib/request-error';
-import { spacing, type ThemePreference, useTheme, useThemePreference } from '../theme';
+import { useThemePreference } from '../lib/theme';
 
 type User = components['schemas']['User'];
 
@@ -31,7 +45,6 @@ const DELETE_TIMEOUT_MS = 30_000;
 /** SET-04/05: profile row with the inline display-name edit (availability checked, D-13). */
 function Profile({ user }: { user: User }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -77,11 +90,11 @@ function Profile({ user }: { user: User }) {
 
   const suffix =
     availability === 'checking' ? (
-      <ActivityIndicator color={theme.primary} />
+      <ActivityIndicator colorClassName="accent-primary" />
     ) : availability === 'available' ? (
-      <Icon name="check-circle" color={theme.success} />
+      <Icon as={CircleCheck} className="text-success" />
     ) : availability === 'taken' || availability === 'error' ? (
-      <Icon name="error" color={theme.destructive} />
+      <Icon as={CircleAlert} className="text-destructive" />
     ) : null;
   const problem =
     (name && invalid && t(invalid)) ||
@@ -90,62 +103,66 @@ function Profile({ user }: { user: User }) {
     undefined;
 
   return (
-    <Card>
-      <View style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Avatar name={shown} uri={user.avatar} initials={initials(user)} />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ color: theme.foreground, fontWeight: '600' }}>
-              {shown}
-            </Text>
-            <Text numberOfLines={1} style={{ color: theme.mutedForeground }}>
-              {user.email}
-            </Text>
-          </View>
-          {editing ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('editDisplayName')}
-              onPress={() => {
-                setValue(user.display_name);
-                setEditing(true);
-              }}
-            >
-              <Icon name="edit" color={theme.primary} />
-            </Pressable>
-          )}
+    <Card className="gap-4">
+      <View className="flex-row items-center gap-4">
+        <Avatar name={shown} uri={user.avatar} initials={initials(user)} />
+        <View className="flex-1">
+          <Text numberOfLines={1} className="font-semibold">
+            {shown}
+          </Text>
+          <Text numberOfLines={1} className="text-muted-foreground">
+            {user.email}
+          </Text>
         </View>
-        {editing ? (
-          <>
-            <TextField
-              label={t('displayName')}
-              value={value}
-              onChangeText={setValue}
-              maxLength={MAX_LENGTH}
-              autoFocus
-              error={problem}
-              right={suffix}
-            />
-            {availability === 'error' ? (
-              <Button variant="text" label={t('retry')} onPress={retry} />
-            ) : null}
-            {availability === 'available' ? (
-              <Text style={{ color: theme.success }}>{t('displayNameAvailable')}</Text>
-            ) : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }}>
-              <Button variant="text" label={t('cancel')} onPress={() => setEditing(false)} />
-              <Button label={t('save')} disabled={!canSave} onPress={save} />
-            </View>
-          </>
-        ) : null}
+        {editing ? null : (
+          <Button
+            variant="ghost"
+            size="icon"
+            accessibilityLabel={t('editDisplayName')}
+            onPress={() => {
+              setValue(user.display_name);
+              setEditing(true);
+            }}
+          >
+            <Icon as={Pencil} className="text-primary" />
+          </Button>
+        )}
       </View>
+      {editing ? (
+        <>
+          <TextField
+            label={t('displayName')}
+            value={value}
+            onChangeText={setValue}
+            maxLength={MAX_LENGTH}
+            autoFocus
+            error={problem}
+            right={suffix}
+          />
+          {availability === 'error' ? (
+            <Button variant="ghost" onPress={retry}>
+              <Text>{t('retry')}</Text>
+            </Button>
+          ) : null}
+          {availability === 'available' ? (
+            <Text className="text-success">{t('displayNameAvailable')}</Text>
+          ) : null}
+          <View className="flex-row justify-end gap-2">
+            <Button variant="ghost" onPress={() => setEditing(false)}>
+              <Text>{t('cancel')}</Text>
+            </Button>
+            <Button disabled={!canSave} onPress={save}>
+              <Text>{t('save')}</Text>
+            </Button>
+          </View>
+        </>
+      ) : null}
     </Card>
   );
 }
 
 export default function Settings() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { signOut } = useAuth();
@@ -191,27 +208,17 @@ export default function Settings() {
   const detected = t(deviceLanguage === 'fr' ? 'french' : 'english');
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.xl }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('back')}
-            onPress={() => router.replace('/home')}
-          >
-            <Icon name="arrow-back" />
-          </Pressable>
-          <Text
-            accessibilityRole="header"
-            style={{ color: theme.foreground, fontSize: 24, fontWeight: '600' }}
-          >
-            {t('settings')}
-          </Text>
-        </View>
+      <ScrollView contentContainerClassName="gap-6 pb-8">
+        <PageHeader
+          title={t('settings')}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
+          backLabel={t('back')}
+        />
 
         <Section title={t('appPreferences')}>
-          <Card>
-            <Text style={{ color: theme.foreground, fontWeight: '600' }}>{t('theme')}</Text>
-            <Text style={{ color: theme.mutedForeground }}>{t('themeDescription')}</Text>
+          <Card className="gap-1">
+            <Text className="font-semibold">{t('theme')}</Text>
+            <Text className="text-muted-foreground">{t('themeDescription')}</Text>
             <RadioGroup<ThemePreference>
               value={preference}
               onChange={chooseTheme}
@@ -222,11 +229,9 @@ export default function Settings() {
               ]}
             />
           </Card>
-          <Card>
-            <Text style={{ color: theme.foreground, fontWeight: '600' }}>
-              {t('displayLanguage')}
-            </Text>
-            <Text style={{ color: theme.mutedForeground }}>{t('displayLanguageDescription')}</Text>
+          <Card className="gap-1">
+            <Text className="font-semibold">{t('displayLanguage')}</Text>
+            <Text className="text-muted-foreground">{t('displayLanguageDescription')}</Text>
             <RadioGroup<LanguagePreference>
               value={language}
               onChange={chooseLanguage}
@@ -246,16 +251,16 @@ export default function Settings() {
         <Section title={t('profileAndAccount')}>
           {user ? <Profile user={user} /> : null}
           <Row
-            icon="lock-outline"
+            icon={Lock}
             label={t('privacySettings')}
             detail={t('learnAboutPrivacy')}
             onPress={() => router.push('/privacy')}
           />
           <Row
-            icon="delete-outline"
+            icon={Trash2}
             label={t('deleteAccount')}
             detail={t('deleteAccountDescription')}
-            color={theme.destructive}
+            destructive
             onPress={() => {
               setTyped('');
               setDeleting(true);
@@ -264,12 +269,8 @@ export default function Settings() {
         </Section>
 
         <Section title={t('about')}>
-          <Row
-            icon="info-outline"
-            label={t('appVersion')}
-            detail={Constants.expoConfig?.version ?? ''}
-          />
-          <Row icon="policy" label={t('privacyPolicy')} onPress={() => setPolicy(true)} />
+          <Row icon={Info} label={t('appVersion')} detail={Constants.expoConfig?.version ?? ''} />
+          <Row icon={FileText} label={t('privacyPolicy')} onPress={() => setPolicy(true)} />
         </Section>
       </ScrollView>
 
@@ -293,10 +294,8 @@ export default function Settings() {
         onConfirm={deleteAccount}
         onCancel={() => !busy && setDeleting(false)}
       >
-        <Text style={{ color: theme.mutedForeground }}>{t('deleteAccountConsequences')}</Text>
-        <Text style={{ color: theme.foreground }}>
-          {t('typeDisplayNameToConfirm', { displayName: user?.display_name })}
-        </Text>
+        <Text className="text-muted-foreground">{t('deleteAccountConsequences')}</Text>
+        <Text>{t('typeDisplayNameToConfirm', { displayName: user?.display_name })}</Text>
         <TextField
           label={t('displayName')}
           value={typed}
@@ -305,9 +304,7 @@ export default function Settings() {
           autoCapitalize="none"
           autoCorrect={false}
         />
-        {busy ? (
-          <Text style={{ color: theme.mutedForeground }}>{t('deletionMayTakeTime')}</Text>
-        ) : null}
+        {busy ? <Text className="text-muted-foreground">{t('deletionMayTakeTime')}</Text> : null}
       </ConfirmDialog>
     </Screen>
   );

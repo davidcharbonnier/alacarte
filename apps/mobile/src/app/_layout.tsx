@@ -5,16 +5,16 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Uniwind } from 'uniwind';
 import '../global.css';
 import { ConnectivityGate } from '../components/connectivity-gate';
 import { ToastProvider } from '../components/toast';
-import { UserMenu } from '../components/user-menu';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { configureGoogle } from '../lib/google';
 import { i18n } from '../lib/i18n';
 import { readTheme } from '../lib/preferences';
 import { persister } from '../lib/storage';
-import { ThemeProvider, useTheme, useThemePreference } from '../theme';
+import { ThemeProvider, useThemePreference } from '../lib/theme';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -23,29 +23,18 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: DAY }
 
 configureGoogle();
 
-// Saved theme, read synchronously before the first render (no flash, SET-02).
+// Saved theme, read synchronously and applied to Uniwind before the first render (no flash, SET-02).
 const initialTheme = readTheme();
-
-// Screens with the avatar menu (BAR-05); every other screen has no header (BAR-04).
-const withAvatar = { headerShown: true, headerRight: () => <UserMenu /> };
+Uniwind.setTheme(initialTheme);
 
 // Guards (NAV-02): `initialization` is the entry and the fallback route when a guard hides the
 // current screen, so it re-routes after sign-in, sign-out, a setup 403 and profile completion.
 function Routes() {
   const { token, setupRequired } = useAuth();
-  const theme = useTheme();
   const { t } = useTranslation();
   const ready = !!token && !setupRequired;
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        title: t('appTitle'),
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.foreground,
-        headerShadowVisible: false,
-      }}
-    >
+    <Stack screenOptions={{ headerShown: false, title: t('appTitle') }}>
       <Stack.Screen name="initialization" />
       <Stack.Protected guard={!token}>
         <Stack.Screen name="auth" />
@@ -54,11 +43,11 @@ function Routes() {
         <Stack.Screen name="setup" />
       </Stack.Protected>
       <Stack.Protected guard={ready}>
-        <Stack.Screen name="home" options={withAvatar} />
-        <Stack.Screen name="items/[itemType]/index" options={withAvatar} />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="items/[itemType]/index" />
         <Stack.Screen name="items/[itemType]/create" />
         <Stack.Screen name="items/[itemType]/edit/[itemId]" />
-        <Stack.Screen name="items/[itemType]/[itemId]" options={withAvatar} />
+        <Stack.Screen name="items/[itemType]/[itemId]" />
         <Stack.Screen name="rating/create/[itemType]/[itemId]" />
         <Stack.Screen name="rating/edit/[ratingId]" />
         <Stack.Screen name="settings" />

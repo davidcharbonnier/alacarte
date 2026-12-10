@@ -1,11 +1,12 @@
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
 import { Image } from 'expo-image';
+import X from 'lucide-react-native/icons/x';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable } from 'react-native';
+import { Modal } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { spacing, VIEWER } from '../theme';
-import { Icon } from './icon';
 
 // DET-06 zoom range.
 const MIN_SCALE = 0.5;
@@ -48,7 +49,7 @@ export function ImageViewer({ uri, onClose }: { uri: string; onClose: () => void
 
   return (
     <Modal animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <GestureHandlerRootView style={{ flex: 1, backgroundColor: VIEWER.background }}>
+      <GestureHandlerRootView className="flex-1 bg-black">
         <GestureDetector gesture={Gesture.Simultaneous(pinch, pan)}>
           <Animated.View style={style}>
             <Image
@@ -60,15 +61,17 @@ export function ImageViewer({ uri, onClose }: { uri: string; onClose: () => void
             />
           </Animated.View>
         </GestureDetector>
-        <Pressable
-          accessibilityRole="button"
+        {/* Black in both themes (DET-06): the close button is white, not a theme token. */}
+        <Button
+          variant="ghost"
+          size="icon"
           accessibilityLabel={t('close')}
           onPress={onClose}
-          hitSlop={spacing.sm}
-          style={{ position: 'absolute', top: insets.top + spacing.sm, right: spacing.md }}
+          className="absolute right-4"
+          style={{ top: insets.top + 8 }}
         >
-          <Icon name="close" color={VIEWER.foreground} />
-        </Pressable>
+          <Icon as={X} className="text-white" />
+        </Button>
       </GestureHandlerRootView>
     </Modal>
   );

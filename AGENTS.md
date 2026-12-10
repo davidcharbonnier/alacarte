@@ -128,7 +128,7 @@ When the user requests a durable behavior change, record it here or in the relev
 ## Child DOX Index
 
 - `apps/api/AGENTS.md` — Rust REST API (axum + sqlx), in production since the cutover: env config, CORS, tracing, `/health`, baseline migration, auth + users, schemas + validation engine, Dockerfile, turbo cargo wrapper
-- `apps/mobile/AGENTS.md` — Expo mobile app (skeleton): Expo Router, `@alacarte/api-client` + TanStack Query/MMKV, expo-secure-store JWT, Google sign-in, `src/theme.ts` colors, Gradle APK with the former Flutter app ID + keystore
+- `apps/mobile/AGENTS.md` — Expo mobile app (skeleton): Expo Router, `@alacarte/api-client` + TanStack Query/MMKV, expo-secure-store JWT, Google sign-in, `packages/ui-native` + tokens through Uniwind, bottom tabs, Gradle APK with the former Flutter app ID + keystore
 - `apps/web/AGENTS.md` — Vite + React 19 SPA for end users (skeleton): Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@alacarte/i18n`, `@alacarte/api-client` + TanStack Query, Google sign-in adapter → JWT in sessionStorage, Cloudflare Pages
 - `apps/admin/AGENTS.md` — Vite + React 19 SPA admin: Tailwind + shadcn/ui via `packages/ui`, TanStack Router (file-based), `@react-oauth/google` → JWT in sessionStorage, `packages/api-client` (openapi-fetch + React Query) + `packages/domain`, dynamic schema system
 - `packages/tsconfig/AGENTS.md` — shared TypeScript configs (`base.json`, `react.json`)

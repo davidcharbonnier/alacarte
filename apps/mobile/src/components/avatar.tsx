@@ -1,7 +1,7 @@
+import { Text } from '@alacarte/ui-native/components/text';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { useTheme } from '../theme';
+import { View } from 'react-native';
 
 /** Profile picture with initials fallback; a failing image is silent (FEED-05). */
 export function Avatar({
@@ -16,7 +16,6 @@ export function Avatar({
   initials?: string;
   size?: number;
 }) {
-  const theme = useTheme();
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const box = { width: size, height: size, borderRadius: size / 2 };
   if (uri && uri !== failedUri) {
@@ -34,14 +33,10 @@ export function Avatar({
       accessible
       accessibilityRole="image"
       accessibilityLabel={name}
-      style={{
-        ...box,
-        backgroundColor: theme.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={box}
+      className="bg-primary items-center justify-center"
     >
-      <Text style={{ color: theme.primaryForeground, fontWeight: '600', fontSize: size / 2.5 }}>
+      <Text className="text-primary-foreground font-semibold" style={{ fontSize: size / 2.5 }}>
         {initials ?? name.trim().charAt(0).toUpperCase()}
       </Text>
     </View>

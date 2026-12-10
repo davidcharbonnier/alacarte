@@ -1,9 +1,8 @@
+import { StarRating } from '@alacarte/ui-native/components/star-rating';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { formatGrade, gradeAt, MAX_GRADE } from '../lib/ratings';
-import { useTheme } from '../theme';
-import { Stars } from './stars';
 
 /**
  * Star input (RATE-02): tap or drag across the row, the position maps to a 0.5 step. Screen
@@ -19,7 +18,6 @@ export function StarInput({
   size?: number;
 }) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const width = size * MAX_GRADE;
   const step = (d: number) => onChange(Math.min(MAX_GRADE, Math.max(0, value + d)));
   // minDistance 0: the touch itself selects, a drag keeps adjusting.
@@ -44,7 +42,7 @@ export function StarInput({
         onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 0.5 : -0.5)}
         style={{ width, alignSelf: 'flex-start' }}
       >
-        <Stars grade={value} color={theme.personal} size={size} />
+        <StarRating grade={value} size={size} />
       </View>
     </GestureDetector>
   );

@@ -116,7 +116,7 @@ describe('Setup', () => {
     checks(true);
     await mount();
     await tick(0);
-    await fireEvent(screen.getByLabelText(t('discoverableByOthers')), 'valueChange', false);
+    await fireEvent.press(screen.getByRole('switch', { name: t('discoverableByOthers') }));
     await fireEvent.changeText(screen.getByLabelText(t('displayName')), ' Ada ');
     await tick(DEBOUNCE_MS);
     await fireEvent.press(submit());

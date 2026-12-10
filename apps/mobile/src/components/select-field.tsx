@@ -1,12 +1,15 @@
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { Label } from '@alacarte/ui-native/components/label';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@alacarte/ui-native/components/sheet';
+import { Text } from '@alacarte/ui-native/components/text';
+import { cn } from '@alacarte/ui-native/lib/utils';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { radii, spacing, useTheme } from '../theme';
-import { ConfirmDialog } from './confirm-dialog';
-import { Icon } from './icon';
+import { Pressable, ScrollView, View } from 'react-native';
 import { RadioGroup } from './radio-group';
 
-/** Select input (FORM-03): a field that opens a modal list of the options. An optional field gets a "not specified" row. */
+/** Select input (FORM-03): a field that opens a bottom sheet list of the options. An optional field gets a "not specified" row. */
 export function SelectField({
   label,
   options,
@@ -23,51 +26,41 @@ export function SelectField({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const choices = required ? options : [{ value: '', label: t('notSpecified') }, ...options];
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={{ color: theme.mutedForeground }}>{label}</Text>
+    <View className="gap-1.5">
+      <Label className="text-muted-foreground">{label}</Label>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={() => setOpen(true)}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          borderWidth: 1,
-          borderColor: error ? theme.destructive : theme.input,
-          borderRadius: radii.md,
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm + 4,
-        }}
+        className={cn(
+          'bg-background h-11 flex-row items-center rounded-md border px-3',
+          error ? 'border-destructive' : 'border-input',
+        )}
       >
-        <Text style={{ flex: 1, color: theme.foreground }}>
-          {options.find((o) => o.value === value)?.label ?? ''}
-        </Text>
-        <Icon name="arrow-drop-down" color={theme.mutedForeground} />
+        <Text className="flex-1">{options.find((o) => o.value === value)?.label ?? ''}</Text>
+        <Icon as={ChevronDown} className="text-muted-foreground" />
       </Pressable>
-      {error ? <Text style={{ color: theme.destructive }}>{error}</Text> : null}
-      <ConfirmDialog
-        visible={open}
-        title={label}
-        confirmLabel={t('close')}
-        hideCancel
-        onConfirm={() => setOpen(false)}
-        onCancel={() => setOpen(false)}
-      >
-        <ScrollView style={{ maxHeight: 320 }}>
-          <RadioGroup
-            options={choices}
-            value={value}
-            onChange={(v) => {
-              onChange(v);
-              setOpen(false);
-            }}
-          />
-        </ScrollView>
-      </ConfirmDialog>
+      {error ? <Text className="text-destructive text-sm">{error}</Text> : null}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent closeLabel={t('close')}>
+          <SheetHeader>
+            <SheetTitle role="heading">{label}</SheetTitle>
+          </SheetHeader>
+          <ScrollView style={{ maxHeight: 320 }}>
+            <RadioGroup
+              options={choices}
+              value={value}
+              onChange={(v) => {
+                onChange(v);
+                setOpen(false);
+              }}
+            />
+          </ScrollView>
+        </SheetContent>
+      </Sheet>
     </View>
   );
 }

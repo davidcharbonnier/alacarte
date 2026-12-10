@@ -1,22 +1,25 @@
 import { suggestedDisplayName } from '@alacarte/domain';
+import { Button } from '@alacarte/ui-native/components/button';
+import { Icon } from '@alacarte/ui-native/components/icon';
+import { Switch } from '@alacarte/ui-native/components/switch';
+import { Text } from '@alacarte/ui-native/components/text';
 import { useQueryClient } from '@tanstack/react-query';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import Lock from 'lucide-react-native/icons/lock';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Switch, Text, View } from 'react-native';
-import { Button } from '../components/button';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Card } from '../components/card';
-import { Icon } from '../components/icon';
 import { Screen } from '../components/screen';
 import { TextField } from '../components/text-field';
 import { $api, client } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chars, MAX_LENGTH, MIN_LENGTH, useAvailability } from '../lib/availability';
-import { radii, spacing, useTheme } from '../theme';
 
 /** Display-name setup (section 5). No back button and no header (PROF-01): the route guard owns the way out. */
 export default function Setup() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const queryClient = useQueryClient();
   const { profileCompleted } = useAuth();
   // `enabled: false`: the API answers 403 on /api/user/me until the profile is complete, so this
@@ -80,22 +83,12 @@ export default function Setup() {
 
   return (
     <Screen>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: spacing.lg, paddingVertical: spacing.lg }}
-      >
-        <View style={{ gap: spacing.sm }}>
-          <Text
-            accessibilityRole="header"
-            style={{ color: theme.foreground, fontSize: 24, fontWeight: '600' }}
-          >
-            {t('completeYourProfile')}
-          </Text>
-          <Text style={{ color: theme.foreground }}>{t('welcomeToAlacarte')}</Text>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 py-6">
+        <View className="gap-2">
+          <Text variant="h3">{t('completeYourProfile')}</Text>
+          <Text>{t('welcomeToAlacarte')}</Text>
           {firstName ? (
-            <Text style={{ color: theme.mutedForeground }}>
-              {t('hiUserSetupProfile', { firstName })}
-            </Text>
+            <Text className="text-muted-foreground">{t('hiUserSetupProfile', { firstName })}</Text>
           ) : null}
         </View>
 
@@ -103,17 +96,13 @@ export default function Setup() {
           <View
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
-            style={{
-              backgroundColor: theme.destructive,
-              borderRadius: radii.md,
-              padding: spacing.sm + spacing.xs,
-            }}
+            className="bg-destructive rounded-lg p-3"
           >
-            <Text style={{ color: theme.destructiveForeground }}>{error}</Text>
+            <Text className="text-destructive-foreground">{error}</Text>
           </View>
         )}
 
-        <View style={{ gap: spacing.sm }}>
+        <View className="gap-2">
           <TextField
             label={t('displayName')}
             value={name}
@@ -126,60 +115,51 @@ export default function Setup() {
             autoCorrect={false}
             right={
               status === 'checking' ? (
-                <ActivityIndicator color={theme.primary} />
+                <ActivityIndicator colorClassName="accent-primary" />
               ) : status === 'available' ? (
-                <Icon name="check-circle" size={20} color={theme.success} />
+                <Icon as={CircleCheck} className="text-success" />
               ) : status === 'taken' || status === 'error' ? (
-                <Icon name="error" size={20} color={theme.destructive} />
+                <Icon as={CircleAlert} className="text-destructive" />
               ) : undefined
             }
           />
           {status === 'available' ? (
-            <Text accessibilityLiveRegion="polite" style={{ color: theme.success }}>
+            <Text accessibilityLiveRegion="polite" className="text-success">
               {t('displayNameAvailable')}
             </Text>
           ) : !failure ? (
-            <Text style={{ color: theme.mutedForeground }}>{t('displayNameFieldHelper')}</Text>
+            <Text className="text-muted-foreground">{t('displayNameFieldHelper')}</Text>
           ) : null}
           {status === 'error' ? (
-            <Button variant="outline" label={t('retry')} onPress={retry} />
+            <Button variant="outline" onPress={retry}>
+              <Text>{t('retry')}</Text>
+            </Button>
           ) : null}
         </View>
 
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-            <Text style={{ color: theme.foreground, fontWeight: '600' }}>
-              {t('privacySettingsTitle')}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Text style={{ flex: 1, color: theme.foreground }}>{t('discoverableByOthers')}</Text>
-              <Switch
-                accessibilityLabel={t('discoverableByOthers')}
-                value={discoverable}
-                onValueChange={setDiscoverable}
-                trackColor={{ true: theme.primary }}
-              />
-            </View>
-            <Text style={{ color: theme.mutedForeground }}>{t('discoverabilityHelper')}</Text>
+        <Card className="gap-2">
+          <Text className="font-semibold">{t('privacySettingsTitle')}</Text>
+          <View className="flex-row items-center gap-3">
+            <Text className="flex-1">{t('discoverableByOthers')}</Text>
+            <Switch
+              accessibilityLabel={t('discoverableByOthers')}
+              checked={discoverable}
+              onCheckedChange={setDiscoverable}
+            />
           </View>
+          <Text className="text-muted-foreground">{t('discoverabilityHelper')}</Text>
         </Card>
 
-        <Button
-          label={t(busy ? 'settingUpProfile' : 'completeProfile')}
-          onPress={submit}
-          disabled={!canSubmit}
-          leading={busy ? <ActivityIndicator color={theme.primaryForeground} /> : undefined}
-        />
+        <Button size="lg" onPress={submit} disabled={!canSubmit}>
+          {busy ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
+          <Text>{t(busy ? 'settingUpProfile' : 'completeProfile')}</Text>
+        </Button>
 
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Icon name="lock" size={20} color={theme.primary} />
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <Text style={{ color: theme.foreground, fontWeight: '600' }}>
-                {t('yourPrivacyMatters')}
-              </Text>
-              <Text style={{ color: theme.mutedForeground }}>{t('privacyExplanation')}</Text>
-            </View>
+        <Card className="flex-row items-center gap-3">
+          <Icon as={Lock} className="text-primary" />
+          <View className="flex-1 gap-1">
+            <Text className="font-semibold">{t('yourPrivacyMatters')}</Text>
+            <Text className="text-muted-foreground">{t('privacyExplanation')}</Text>
           </View>
         </Card>
       </ScrollView>

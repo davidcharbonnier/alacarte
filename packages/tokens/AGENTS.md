@@ -7,7 +7,7 @@
 ## Ownership
 
 - Code: `packages/tokens/`
-- The only place colors, radius and font names are defined. `apps/mobile/src/theme.ts` is the temporary exception until ds.9 (#268); the Android adaptive icon `backgroundColor` in `apps/mobile/app.config.ts` is the other hand-typed copy (Node reads it at build time and cannot import the CSS), a comment there points to `theme.css`
+- The only place colors, radius and font names are defined. the Android adaptive icon `backgroundColor` in `apps/mobile/app.config.ts` is the one hand-typed copy (Node reads it at build time and cannot import the CSS), a comment there points to `theme.css`
 
 ## Local Contracts
 

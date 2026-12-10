@@ -7,10 +7,20 @@ import { client } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { i18n } from '../lib/i18n';
 import { readLanguage, readTheme } from '../lib/preferences';
-import { ThemeProvider } from '../theme';
+import { ThemeProvider } from '../lib/theme';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+const mockBack = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    push: mockPush,
+    back: mockBack,
+    canGoBack: mockCanGoBack,
+    replace: mockReplace,
+  }),
+}));
 jest.mock('../lib/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('../lib/api', () => ({
   client: { PATCH: jest.fn(), DELETE: jest.fn(), GET: jest.fn() },
@@ -53,6 +63,14 @@ const button = (name: string | RegExp) =>
 const radio = (name: string) => screen.getByRole('radio', { name });
 
 describe('preferences (SET-02/03)', () => {
+  it('goes back to where it was opened from, else to the Profile tab (NAV-06)', async () => {
+    await fireEvent.press(screen.getByRole('button', { name: t('back') }));
+    expect(mockBack).toHaveBeenCalled();
+    mockCanGoBack.mockReturnValueOnce(false);
+    await fireEvent.press(screen.getByRole('button', { name: t('back') }));
+    expect(mockReplace).toHaveBeenCalledWith('/profile');
+  });
+
   it('persists the theme choice, default system', async () => {
     expect(radio(t('themeSystem')).props.accessibilityState.checked).toBe(true);
     await fireEvent.press(radio(t('themeDark')));
