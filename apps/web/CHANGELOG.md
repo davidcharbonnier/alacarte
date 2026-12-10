@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/davidcharbonnier/alacarte/compare/web-v1.0.1...web-v1.1.0) (2026-12-10)
+
+
+### Features
+
+* **admin:** sidebar shell, icon and colour pickers on the new theme ([51a15f3](https://github.com/davidcharbonnier/alacarte/commit/51a15f3adef87f856b76e40b7893419a0db57aac))
+* **ui:** add illustrations, logo mark and design system reference ([8033e34](https://github.com/davidcharbonnier/alacarte/commit/8033e3439af78712a216ef911c6a37eaacdf0f1f)), closes [#269](https://github.com/davidcharbonnier/alacarte/issues/269) [#259](https://github.com/davidcharbonnier/alacarte/issues/259)
+* **ui:** add tokens package, sage and terracotta theme and storybook on pages ([340af17](https://github.com/davidcharbonnier/alacarte/commit/340af172a8b4afec36d0f2f0d00e4f0e00b1e17d)), closes [#260](https://github.com/davidcharbonnier/alacarte/issues/260)
+* **web:** desktop app shell and shared item components ([ad1168f](https://github.com/davidcharbonnier/alacarte/commit/ad1168f482f40c6452d8d3a7a3e2e0460a92c2fb))
+* **web:** pre-rendered landing page ([83723a1](https://github.com/davidcharbonnier/alacarte/commit/83723a1f3359548936ffbd2f3ec704de43f421bb)), closes [#265](https://github.com/davidcharbonnier/alacarte/issues/265)
+* **web:** rebuild screens on the new design system ([28a56d4](https://github.com/davidcharbonnier/alacarte/commit/28a56d4a0b19ed8ae573a4efaa27e37ba5f35834)), closes [#264](https://github.com/davidcharbonnier/alacarte/issues/264) [#259](https://github.com/davidcharbonnier/alacarte/issues/259)
+
 ## [1.0.1](https://github.com/davidcharbonnier/alacarte/compare/web-v1.0.0...web-v1.0.1) (2026-12-07)
 
 
