@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>À la carte</title>
+    <meta name="theme-color" content="#f6f5ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131814" media="(prefers-color-scheme: dark)" />
     <script>
       // SET-02: set the .dark class before React mounts (no flash). Saved light/dark wins; else follow the system. Keys: src/lib/preferences.ts.
       try {
@@ -12,9 +14,18 @@
           document.documentElement.classList.add('dark');
         }
       } catch (e) {}
+      // The pre-rendered landing (#prerender) is the signed-out `/` in English: any other visit hides it before first paint (main.css).
+      // Keys: src/lib/auth/session.ts (token), src/lib/preferences.ts (language).
+      try {
+        var lang = localStorage.getItem('language');
+        var french = lang === 'fr' || (lang !== 'en' && navigator.language.slice(0, 2) === 'fr');
+        var other = french || sessionStorage.getItem('jwt_token');
+      } catch (e) {}
+      if (location.pathname !== '/' || other) document.documentElement.classList.add('spa');
     </script>
   </head>
   <body>
+    <div id="prerender"><!--landing--></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

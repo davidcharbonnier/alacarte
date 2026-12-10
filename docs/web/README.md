@@ -72,11 +72,23 @@ Signed-in routes render inside `WebShell` (`src/components/web-shell.tsx`, `AppS
 
 Screens (ds.5, design system plan): **Home** is a greeting, one tile per active type (`n rated of m`, a bar in the type colour), the ten latest ratings (own and shared with me, newest edit first, `recentRatings`) and, in the right column from 1280 px (stacked below the main column under it), the privacy summary and *Rate something new* (`HomeRail`, which links to Browse). **Browse** (`/browse`) is the type chooser: the third bottom tab on phones, a page on desktop. A type page has the All and My list tabs, and from 768 px the tabs, the filter toggle and the refresh button share one row (the search box lives in the top bar). **Item detail** is photo left (sticky) and details plus rating cards right from 1024 px, one column below. Sign-in, setup and the forms use the brand mark, serif headings and token cards. Wording follows the plan: plain words for navigation and actions (Home, Browse, My list, Profile, Rate, Share), no type-specific vocabulary.
 
+## Landing (ds.6)
+
+The signed-out `/` is the landing of the [design system plan](/docs/architecture/design-system-plan.md#landing): hero with the Google button, three value points, privacy promise, how it works, APK download, footer (privacy policy, FR/EN). Signed in, `/` redirects to `/home`.
+
+- **Pre-render**: `vite build` writes the landing markup into `dist/index.html` (`#prerender`, before `#root`) with the title, description and Open Graph tags, so crawlers and link previews see it without running JavaScript. `vite.landing.ts` renders `src/landing/landing.tsx` through `src/landing/prerender.tsx` with a throwaway Vite SSR server (`transformIndexHtml`), in English. Chosen over a prerender package or a framework because the page is one route, one build step and the component already exists for the client; the rest of the app stays an SPA. In `vite dev` nothing is pre-rendered (the app renders the landing).
+- **SPA hand-over**: the host serves `index.html` for every path (Cloudflare Pages SPA mode: no `404.html`, no `_redirects` needed), so a deep link also receives the landing markup. The inline script in `index.html` adds `spa` to `<html>` before first paint when the visit is not `/`, when a session token exists or when the language is French, and `main.css` hides `#prerender` then. Once the app is up, `routes/__root.tsx` removes `#prerender` before paint; `/` then renders the same markup from `pages/landing.tsx` (no flash, no replay of the star animation). The script duplicates the `jwt_token` and `language` keys of `lib/auth/session.ts` and `lib/preferences.ts`: keep them in step.
+- **Hero button**: the pre-render holds a link to `/auth`; the app swaps in Google's button (`components/sign-in.tsx`, shared with `/auth`) once Google's script has loaded. When the Stytch epic (#222) changes sign-in, only `lib/auth/` and `components/sign-in.tsx` change.
+- **APK link**: `vite.landing.ts` calls `GET https://api.github.com/repos/<repo>/releases?per_page=100` once per build (5 s timeout; sends `GITHUB_TOKEN` when the environment has one, the deploy workflow does not pass one so the build step holds no write token: if deploy logs show the rate-limit fallback, add a read-only token) and takes the newest published `mobile-v*` release that has an `.apk` asset (`src/landing/release.ts`; only `https://github.com/<repo>/releases/download/` links are accepted). Offline, rate limited or no release: the build logs a warning and the button opens the mobile releases page, it never fails. The link is fixed at build time: it points at the release that was latest then, so redeploy the web app (a `web-v*` release or *Run workflow*) after a mobile release to move it; turbo caches the build, use `--force` locally.
+- **Look**: tokens only (no hex); paper grain on the hero (`.paper`, landing only); one load animation (the stars fill in, `.landing-star`) that only runs under `prefers-reduced-motion: no-preference`. Wordmark "À la carte" in Fraunces with the placeholder "à" tile; the plate and glass drawing is inline until the shared illustrations of ds.10 (#269). Copy is the `landing.*` keys of `@alacarte/i18n`.
+- **Not in the pre-render**: `og:image`, `canonical` and `og:url` (they need the production origin and a logo), a sitemap, French (the language switch and French visitors get the client-rendered copy; `robots.txt` allows everything).
+- **Server unavailable**: the OFF-08 panel still covers the whole app, landing included, once the app is up.
+
 ## Routes
 
 | Path | Screen | Back parent (NAV-06) | Avatar (BAR-04/05, superseded: the user menu is in the shell top bar) |
 |---|---|---|---|
-| `/` | redirect to `/home` | | |
+| `/` | signed out: landing (pre-rendered); signed in: redirect to `/home` | | |
 | `/auth` | sign-in | | no |
 | `/setup` | profile setup | none | no |
 | `/home` | Home | | yes |

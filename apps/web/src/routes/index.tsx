@@ -1,8 +1,11 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { getToken } from '../lib/auth/session';
+import { LandingPage } from '../pages/landing';
 
-// The host root lands on /home, which applies the session gates.
+// Signed out: the landing (pre-rendered into index.html). Signed in: /home, which applies the profile gate.
 export const Route = createFileRoute('/')({
   beforeLoad: () => {
-    throw redirect({ to: '/home' });
+    if (getToken()) throw redirect({ to: '/home' });
   },
+  component: LandingPage,
 });
