@@ -3,7 +3,7 @@ name: PR Snapshot
 # Builds only the apps the PR affects and keeps one sticky comment with every artifact link.
 # Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped. Release PRs (`release-please--*` branches) are skipped too: `release.yml` builds them at the tag.
 # The mobile APK is built here (expo prebuild + Gradle) and signed with the release keystore secrets (owner PRs only; others use the debug keystore).
-# Admin and web have no build here: their Pages previews come from admin-preview.yml and web-preview.yml (see docs/operations/ci-cd-setup.md).
+# Admin, web and Storybook have no build here: their Pages previews come from admin-preview.yml, web-preview.yml and storybook-preview.yml (see docs/operations/ci-cd-setup.md).
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -29,6 +29,7 @@ jobs:
       api: ${{ steps.diff.outputs.api }}
       admin: ${{ steps.diff.outputs.admin }}
       web: ${{ steps.diff.outputs.web }}
+      storybook: ${{ steps.diff.outputs.storybook }}
       mobile: ${{ steps.diff.outputs.mobile }}
       version: pr-${{ github.event.pull_request.number }}.${{ github.event.pull_request.commits }}
     steps:
@@ -52,6 +53,7 @@ jobs:
         # jq -e exits 1 for "false"; any other code (bad JSON) fails the step
         jq -e 'any(.tasks[]; .package == "@alacarte/admin")' <<< "$plan" > /dev/null && echo "admin=true" >> "$GITHUB_OUTPUT" || [ $? -eq 1 ]
         jq -e 'any(.tasks[]; .package == "@alacarte/web")' <<< "$plan" > /dev/null && echo "web=true" >> "$GITHUB_OUTPUT" || [ $? -eq 1 ]
+        jq -e 'any(.tasks[]; .package == "@alacarte/storybook")' <<< "$plan" > /dev/null && echo "storybook=true" >> "$GITHUB_OUTPUT" || [ $? -eq 1 ]
         if grep -qE '^\.github/workflows/pr-snapshot\.yml$' <<< "$files" || jq -e 'any(.tasks[]; .package == "@alacarte/mobile")' <<< "$plan" > /dev/null; then
           echo "mobile=true" >> "$GITHUB_OUTPUT"
         elif [ $? -ne 1 ]; then exit 1; fi
@@ -162,6 +164,7 @@ jobs:
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
         PAGES_PROJECT_WEB: ${{ vars.CLOUDFLARE_PAGES_PROJECT_WEB }}
+        PAGES_PROJECT_STORYBOOK: ${{ vars.CLOUDFLARE_PAGES_PROJECT_STORYBOOK }}
       with:
         script: |
           const needs = JSON.parse(process.env.NEEDS);
@@ -195,6 +198,12 @@ jobs:
             rows.push(project
               ? `**Web preview:** https://pr-${pr}.${project}.pages.dev (deployed by the Web Preview workflow, no sign-in)`
               : '**Web preview:** unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` is not set');
+          }
+          if (needs.changes.outputs.storybook === 'true') {
+            const project = process.env.PAGES_PROJECT_STORYBOOK;
+            rows.push(project
+              ? `**Storybook preview:** https://pr-${pr}.${project}.pages.dev (deployed by the Storybook Preview workflow)`
+              : '**Storybook preview:** unavailable, repository variable `CLOUDFLARE_PAGES_PROJECT_STORYBOOK` is not set');
           }
 
           const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr });

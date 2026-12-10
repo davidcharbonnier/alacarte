@@ -1,0 +1,4 @@
+{
+  "extends": "@alacarte/tsconfig/react.json",
+  "include": [".storybook", "stories"]
+}

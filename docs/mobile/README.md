@@ -11,7 +11,7 @@
 | Data / startup cache | TanStack Query v5 persisted to MMKV (`src/lib/storage.ts`), 24 h `maxAge`; wiped on sign-out; speeds up startup only, the app is blocked offline (D-03) |
 | Auth | `@react-native-google-signin/google-signin` (ID token + access token) → `POST /auth/google` → JWT in `expo-secure-store` |
 | i18n | `@alacarte/i18n` + `react-i18next`; device language when `fr`/`en`, else `en` |
-| Theme | `src/theme.ts` only (mirrors the M3 tokens of `packages/ui/src/styles.css`, plus the mobile-only semantic colors). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |
+| Theme | `src/theme.ts` only (the old M3 deep purple kept by hand until epic #259 ds.7-ds.9 moves mobile onto `packages/tokens`, plus the mobile-only semantic colors). `packages/ui` is DOM-only (Radix, `react-dom`) and is not used on React Native |
 | UI kit | Hand-rolled primitives on plain React Native (DSN-09), see [UI primitives](#ui-primitives); icons from `@expo/vector-icons` (MaterialIcons), images from `expo-image`, `react-native-gesture-handler` at the root |
 | Build | `expo prebuild` + Gradle in GitHub Actions. No EAS, no OTA |
 | Tests | Jest (`jest-expo`) + React Native Testing Library for session logic (JWT `exp`, 401/403 routing), auth, sign-in, route guards and the connectivity gate (`expo-router/testing-library`), the connectivity state machine (fake timers), theme, icon mapping and toasts |

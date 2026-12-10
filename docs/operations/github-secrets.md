@@ -125,6 +125,7 @@ Variables to add:
 | `RELEASE_APP_ID` | ID of the release GitHub App |
 | `CLOUDFLARE_PAGES_PROJECT` | Cloudflare Pages project name (used by the deploy workflows and by the PR snapshot comment, which builds the admin preview link from it; repository level only, not per environment) |
 | `CLOUDFLARE_PAGES_PROJECT_WEB` | Same for the web app's own Pages project (`web-preview.yml`, snapshot comment) |
+| `CLOUDFLARE_PAGES_PROJECT_STORYBOOK` | Same for the Storybook's own Pages project (`storybook-preview.yml`, snapshot comment) |
 
 ### Variables (Environment Level)
 

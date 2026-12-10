@@ -1,0 +1,110 @@
+/*
+ * Sage & Terracotta. Source of truth for web, admin and (later) mobile: see docs/architecture/design-system-plan.md.
+ * Platform-neutral: no Tailwind import, no fonts files (fonts.css). Dark mode = `.dark` class on <html>.
+ * Every pair is checked by `pnpm --filter @alacarte/tokens test` (WCAG 2.2 AA, both themes).
+ */
+:root {
+  --background: #f6f5ee;
+  --foreground: #222823;
+  --card: #ffffff;
+  --card-foreground: #222823;
+  --popover: #ffffff;
+  --popover-foreground: #222823;
+  --border: #dcdfd3;
+  --input: #7e8a80;
+  --primary: #3e6b4b;
+  --primary-foreground: #ffffff;
+  --ring: #3e6b4b;
+  --secondary: #e3ebdd;
+  --secondary-foreground: #24402e;
+  --muted: #ecebe1;
+  --muted-foreground: #5a6359;
+  --accent: #b4441c;
+  --accent-foreground: #ffffff;
+  --accent-soft: #f6d9c9;
+  --accent-soft-foreground: #7a2e10;
+  --personal: #3e6b4b;
+  --recommendation: #b4441c;
+  --community: #8a5e0f;
+  --destructive: #9b1b30;
+  --destructive-foreground: #ffffff;
+  --success: #1f7a3d;
+  --success-foreground: #ffffff;
+  --warning: #f0c15a;
+  --warning-foreground: #3a2a00;
+  --info: #2b5c8a;
+  --info-foreground: #ffffff;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #131814;
+  --foreground: #e9eee9;
+  --card: #1b221c;
+  --card-foreground: #e9eee9;
+  --popover: #1b221c;
+  --popover-foreground: #e9eee9;
+  --border: #2e3830;
+  --input: #6e7b70;
+  --primary: #9dcba8;
+  --primary-foreground: #10291a;
+  --ring: #9dcba8;
+  --secondary: #26352a;
+  --secondary-foreground: #d3e8d8;
+  --muted: #212a23;
+  --muted-foreground: #aab6ab;
+  --accent: #e8946e;
+  --accent-foreground: #3a1306;
+  --accent-soft: #5a2a15;
+  --accent-soft-foreground: #f6d9c9;
+  --personal: #9dcba8;
+  --recommendation: #e8946e;
+  --community: #e0b45c;
+  --destructive: #f4a3b0;
+  --destructive-foreground: #4a0a16;
+  --success: #7fd08f;
+  --success-foreground: #0f2a17;
+  --warning: #e0b45c;
+  --warning-foreground: #2e2100;
+  --info: #8fb8e0;
+  --info-foreground: #0f2236;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-personal: var(--personal);
+  --color-recommendation: var(--recommendation);
+  --color-community: var(--community);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+}

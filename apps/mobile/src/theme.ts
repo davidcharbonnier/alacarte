@@ -1,9 +1,9 @@
 import { createContext, createElement, type ReactNode, useContext, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
-// The only place mobile colors live. Mirrors the M3 tokens in packages/ui/src/styles.css
-// (deep purple seed, same as the Flutter client); keep both in sync until a shared tokens file exists.
-// The semantic colors (personal … info) serve DSN-01, FEED-01..03; web has the same values as `--success`, `--warning`, `--info` (and their `-foreground`) in packages/ui/src/styles.css.
+// The only place mobile colors live. Still the M3 deep purple of the Flutter client: web and admin moved to
+// Sage & Terracotta (packages/tokens/theme.css); mobile follows with the Uniwind work (epic #259, ds.7-ds.9).
+// The semantic colors (personal … info) serve DSN-01, FEED-01..03; web has them as `--success`, `--warning`, `--info` (and their `-foreground`) in packages/tokens/theme.css, with new values.
 const light = {
   background: '#fef7ff',
   foreground: '#1d1b20',

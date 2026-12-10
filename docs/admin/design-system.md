@@ -5,9 +5,9 @@
 
 ## Overview
 
-Current state. The target system (new palette, fonts, tokens package) is the [Design System Plan](/docs/architecture/design-system-plan.md).
+Palette, fonts and tokens package follow the [Design System Plan](/docs/architecture/design-system-plan.md); layout and components are still the old ones until the admin pilot.
 
-The admin panel is built on **Tailwind CSS v4 and shadcn/ui components from the shared `@alacarte/ui` package** (`packages/ui`). Colors come from the semantic tokens (`--background`, `--primary`, …) defined once in `packages/ui/src/styles.css`; the palette is the Material 3 tonal palette derived from the **deep purple seed**, matching the web and mobile apps. Dark mode is a `.dark` class on `<html>`.
+The admin panel is built on **Tailwind CSS v4 and shadcn/ui components from the shared `@alacarte/ui` package** (`packages/ui`). Colors come from the semantic tokens (`--background`, `--primary`, …) defined once in `packages/tokens/theme.css` (imported by `packages/ui/src/styles.css`); the palette is **Sage & Terracotta** with **Fraunces** headings and **Figtree** body text, self-hosted. Dark mode is a `.dark` class on `<html>`.
 
 **Related Documentation:**
 
@@ -31,7 +31,7 @@ The admin panel is built on **Tailwind CSS v4 and shadcn/ui components from the 
 
 ## Color System
 
-Use semantic token classes only (`bg-background`, `bg-card`, `bg-muted`, `bg-secondary`, `bg-accent`, `text-foreground`, `text-muted-foreground`, `text-primary`, `text-destructive`, `border-border`, …). No hex values and no palette classes (`bg-red-500`) in components. Change colors in `packages/ui/src/styles.css`.
+Use semantic token classes only (`bg-background`, `bg-card`, `bg-muted`, `bg-secondary`, `bg-accent`, `text-foreground`, `text-muted-foreground`, `text-primary`, `text-destructive`, `border-border`, …). No hex values and no palette classes (`bg-red-500`) in components. Change colors in `packages/tokens/theme.css`; `pnpm --filter @alacarte/tokens test` checks AA contrast of every pair in both themes.
 
 | Token | Use |
 |-------|-----|
@@ -39,10 +39,12 @@ Use semantic token classes only (`bg-background`, `bg-card`, `bg-muted`, `bg-sec
 | `card` | Cards, sidebar |
 | `popover` | Header, dialogs, menus |
 | `muted` / `muted-foreground` | Tinted blocks, secondary text |
-| `secondary` | Active nav item, icon tiles |
-| `accent` | Warning callouts (`Alert variant="warning"`) |
-| `primary` | Brand actions |
-| `destructive` | Errors, delete actions |
+| `secondary` | Active nav item, icon tiles, hover and focus of menu items and ghost buttons |
+| `accent` / `accent-soft` | Terracotta accent (share, highlights); never errors or warnings |
+| `primary` | Sage: main actions, focus ring |
+| `destructive` | Errors, delete actions (crimson, always with an icon) |
+| `success` / `warning` / `info` | Solid fills with `-foreground`: toasts, `Alert variant="warning"` |
+| `personal` / `recommendation` / `community` | Rating badges |
 
 **Rules:**
 
@@ -87,7 +89,7 @@ Never hardcode light-only colors. Semantic tokens resolve per mode through `.dar
 
 ## Conventions (from `apps/admin/AGENTS.md`)
 
-- Tokens live only in `packages/ui/src/styles.css`; components use token classes
+- Tokens live only in `packages/tokens/theme.css`; components use token classes. Headings (`h1`–`h3`) are Fraunces (`font-serif`), the rest Figtree (`font-sans`); use `tabular-nums` for grades and counts
 - Item types have no frontend color list: read `schema.color` / `schema.icon` at render with `getAccentColor` / `resolveIcon`
 - Verify with `pnpm turbo build typecheck --filter=@alacarte/admin` (`build` is Vite only and does not type-check)
 

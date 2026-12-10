@@ -12,6 +12,7 @@ Overview: [ci-cd-setup.md](ci-cd-setup.md#3-deploys). Variable/secret reference:
 | Admin release PR merged (or manual run with an `admin-v*` tag) | Pages `staging` alias (staging API) → Pages production (prod API) |
 | Web release PR merged (or manual run with a `web-v*` tag) | Pages `staging` alias of the web project (staging API) → Pages production (prod API) |
 | PR touching `apps/web/**`, `packages/**` (`web-preview.yml`) | Pages preview `pr-<number>.<web-project>.pages.dev` (staging API vars, no sign-in), never production. Manual run of `Web Preview` (`workflow_dispatch`): the selected ref to the `staging` alias. |
+| PR or push to `master` touching `packages/**` (`storybook-preview.yml`) | Storybook Pages preview `pr-<number>.<storybook-project>.pages.dev` (no API, no sign-in); a push to `master` updates the project's production branch |
 | PR touching `apps/admin/**`, `packages/**` | Pages preview `pr-<number>.<project>.pages.dev` (staging API vars, no sign-in), URL shown as a GitHub deployment and in the job summary |
 
 Rollback: for the API, run `Deploy API` (`workflow_dispatch`) with an environment and an existing image tag (Go `3.0.0` too), or shift Cloud Run traffic: [api-rollback.md](api-rollback.md). For admin and web, run `release.yml` manually with an older tag (`admin-v*` / `web-v*`); it rebuilds that tag and redeploys it to staging then prod.
@@ -125,6 +126,8 @@ Service URLs (`gcloud run services describe <service> --region=<REGION> --format
 4. Google Cloud Console → Credentials → admin Web OAuth client → add authorized JavaScript origins: the production origin and `https://staging.<PAGES_PROJECT>.pages.dev`. Preview URLs (`pr-N.…`) are not added: sign-in does not work there.
 
 Web: create a second Pages project (`npx wrangler pages project create <PAGES_PROJECT_WEB> --production-branch=master`) with the same token, set the repository variable `CLOUDFLARE_PAGES_PROJECT_WEB` = `<PAGES_PROJECT_WEB>`, and add `https://staging.<PAGES_PROJECT_WEB>.pages.dev` and the production origin to the Google web OAuth client and to the API `ALLOWED_ORIGINS` (each app has its own origin). Environment variables `WEB_VITE_API_URL` and `WEB_VITE_GOOGLE_CLIENT_ID` go in `staging` and `prod` (the web release builds read `prod`), next to `ADMIN_VITE_*`. Web releases (`web-v*`) deploy `staging` then `master` like the admin's; they need no new secret.
+
+Storybook: a third Pages project (`npx wrangler pages project create <PAGES_PROJECT_STORYBOOK> --production-branch=master`) with the same token, repository variable `CLOUDFLARE_PAGES_PROJECT_STORYBOOK` = `<PAGES_PROJECT_STORYBOOK>`. No OAuth origin, environment variable or secret: the catalogue has no sign-in or API. `storybook-preview.yml` deploys PR previews and, on a push to `master`, the production branch.
 
 Deployments from the workflow use `--branch=master` (production), `--branch=staging` (alias `staging.<PAGES_PROJECT>.pages.dev`) and `--branch=pr-<number>` (preview).
 

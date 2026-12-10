@@ -138,7 +138,7 @@ Own components, in both packages with the same props: `StarRating`, `StarInput`,
 ### Catalogue and design source
 
 - Code is the source of truth. Figma Starter (free) is optional for sketches only: 3 design files, about 3 pages each, no Dev Mode, no team libraries.
-- Storybook, two builds composed into one static site on Cloudflare Pages (own Pages project, PR previews like admin and web): `packages/ui` with `@storybook/react-vite`, `packages/ui-native` with `@storybook/react-native-web-vite` plus the `uniwind/vite` plugin. The web rendering of native components does not show native shadows, ripple, gestures or font rendering: check those on a device.
+- Storybook, two builds composed into one static site on Cloudflare Pages (own Pages project, PR previews like admin and web): `packages/ui` with `@storybook/react-vite` (the build lives in its own workspace package `packages/storybook`, so web and admin builds never run it), `packages/ui-native` with `@storybook/react-native-web-vite` plus the `uniwind/vite` plugin. The web rendering of native components does not show native shadows, ripple, gestures or font rendering: check those on a device.
 
 ## Rollout
 

@@ -10,7 +10,7 @@ const alertVariants = cva(
       variant: {
         default: 'bg-card text-card-foreground',
         destructive: 'border-destructive/50 bg-destructive/10 text-destructive',
-        warning: 'border-transparent bg-accent text-accent-foreground',
+        warning: 'border-transparent bg-warning text-warning-foreground',
       },
     },
     defaultVariants: { variant: 'default' },

@@ -163,7 +163,7 @@ export function GenericDeleteImpact({
 
 const TONES = {
   error: 'bg-destructive/10 text-destructive',
-  warning: 'bg-accent text-accent-foreground',
+  warning: 'bg-warning text-warning-foreground',
   neutral: 'bg-secondary text-secondary-foreground',
 };
 
