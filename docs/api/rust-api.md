@@ -63,7 +63,7 @@ Same payloads, status codes and error texts as the Go API (derived from `api-v3.
 
 Go behaviours kept on purpose, because clients and tests see them:
 
-- `icon` and `color` are design-system token names, not free text (decision of the design-system plan, `docs/architecture/design-system-plan.md`): `icon` a lucide name from `packages/tokens/icons.json`, `color` a key of `packages/tokens/type-colors.json`. `POST` rejects anything else, an empty value included, with 400 `Invalid icon '<value>'` / `Invalid color '<value>'`; `PUT` rejects a non-empty value outside the lists the same way (an empty or absent one keeps the stored value). The lists are constants in `schemas/rules.rs`; a unit test fails when they differ from the JSON. Legacy Material names and hex colours are not accepted anywhere: migration `0004` rewrote the stored ones
+- `icon` and `color` are design-system token names, not free text (decision of the design-system plan, `docs/architecture/design-system-plan.md`): `icon` a lucide name from `packages/tokens/icons.json`, `color` a key of `packages/tokens/type-colors.json`. `POST` rejects anything else, an empty value included, with 400 `Invalid icon '<value>'` / `Invalid color '<value>'`; `PUT` rejects a non-empty value outside the lists the same way (an empty or absent one keeps the stored value). The API reads those two files at compile time (`include_str!` in `schemas/rules.rs`), so the JSON is the only list. Legacy Material names and hex colours are not accepted anywhere: migration `0004` rewrote the stored ones
 - Deleting a schema soft-deletes it, its fields and its versions. Its name stays taken: creating it again answers 409
 - `PUT` with a field list equal to the active version's changes nothing; with a different list it adds a version, rewrites the fields it already has by `key` (omitted columns become empty), adds new ones and soft-deletes the rest. `fields: []` soft-deletes every field and adds no version
 - `validation` is `[]` and `display` is `{}` in responses when a field has none; `unique_fields` is `null` in the detail of a schema whose column is empty; `GET /api/schemas` answers `{"schemas": null}` when nothing is listed
@@ -203,6 +203,6 @@ CI regenerates both files and fails when the committed copies differ, so a contr
 
 ## CI
 
-Job `api` in `ci.yml` runs only when `apps/api/**`, `packages/api-client/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` change: `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), OpenAPI drift check, migrations applied to a Postgres service, `cargo sqlx prepare --workspace --check` (the Docker build runs in job `contract`). See [CI/CD setup](/docs/operations/ci-cd-setup.md).
+Job `api` in `ci.yml` runs only when `apps/api/**`, `packages/api-client/**`, `packages/tokens/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` change: `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), OpenAPI drift check, migrations applied to a Postgres service, `cargo sqlx prepare --workspace --check` (the Docker build runs in job `contract`). See [CI/CD setup](/docs/operations/ci-cd-setup.md).
 
 Job `contract` runs the shared HTTP suite in [`packages/contract-tests`](/packages/contract-tests/AGENTS.md) against the Rust image; every test must pass.
