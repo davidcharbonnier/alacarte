@@ -74,6 +74,8 @@ Components in `src/components/`; colors, spacing and radii only from `src/theme.
 | `ConfirmDialog` | Modal with cancel + action, 500 px cap (FEED-04, DSN-06); optional `children` body, `confirmDisabled`, `hideCancel` |
 | `RadioGroup` | Single choice list with optional hint per option (settings theme and language) |
 
+Uniwind trial (ds.7, #266, [result](/docs/architecture/design-system-plan.md#mobile-trial-result-ds7-go-uniwind)): `/trial` (`adb shell am start -a android.intent.action.VIEW -d alacarte://trial`, no sign-in) shows the Reusables Button and Dialog on the `packages/tokens` theme with a light/dark/system switch. Trial-only; ds.8 moves the components to `packages/ui-native`, ds.9 moves the app onto them.
+
 Theme: `ThemeProvider` wraps the root layout; `useTheme()` returns the palette, `useThemePreference()` returns `{ preference, setPreference, scheme }` for `system` (default), `light`, `dark` (SET-02). The root layout seeds the preference from MMKV (`readTheme()`, default `system`) and the settings screen saves changes, so the first paint already uses the saved theme. Semantic colors: `personal`, `recommendation`, `community`, `success`, `warning`, `info` (loading toast).
 
 ## Navigation and session

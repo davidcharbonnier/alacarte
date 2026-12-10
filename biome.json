@@ -5,6 +5,7 @@
     "includes": [
       "**/*.{js,jsx,ts,tsx,json,jsonc,css}",
       "!**/routeTree.gen.ts",
+      "!**/uniwind-types.d.ts",
       "!packages/api-client/openapi.json",
       "!packages/api-client/src/schema.d.ts"
     ]

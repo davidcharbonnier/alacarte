@@ -1,7 +1,20 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
+const { withUniwindConfig } = require('uniwind/metro');
 
 const config = getDefaultConfig(__dirname);
+
+// Uniwind reads dark variable values only as `@variant dark` inside `@layer theme`; the shared
+// tokens file (web) writes them as a `.dark { ... }` block. Derive the Uniwind form at start-up
+// so packages/tokens/theme.css stays the single source.
+const tokens = fs.readFileSync(path.join(__dirname, '../../packages/tokens/theme.css'), 'utf8');
+const native = tokens.replace(
+  /^\.dark \{([^}]*)\}/m,
+  '@layer theme {\n  :root {\n    @variant dark {$1}\n  }\n}',
+);
+if (native === tokens) throw new Error('packages/tokens/theme.css: no .dark block to convert');
+fs.writeFileSync(path.join(__dirname, 'src/theme.generated.css'), native);
 
 // React Native needs its exact React (19.2.x) and one TanStack Query: the workspace packages
 // (api-client) resolve their own copies under pnpm, which would break hooks and the query context.
@@ -17,4 +30,8 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   );
 };
 
-module.exports = config;
+// Outermost wrapper (Uniwind requirement).
+module.exports = withUniwindConfig(config, {
+  cssEntryFile: './src/global.css',
+  dtsFile: './src/uniwind-types.d.ts',
+});

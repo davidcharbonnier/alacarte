@@ -4,3 +4,4 @@ ios/
 .expo/
 dist/
 expo-env.d.ts
+src/theme.generated.css
