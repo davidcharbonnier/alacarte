@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v6.0.1...api-v7.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** schema icon and color accept only token names. Stored Material icon names and hex colours are rewritten by migration 0004. Old mobile builds show their fallback icon and grey until updated.
+
+### Features
+
+* **api:** lucide icon and colour token names for schemas ([9f6a0e8](https://github.com/davidcharbonnier/alacarte/commit/9f6a0e825b9b9abf07dbf8510b69be2edaa3c948))
+
 ## [6.0.1](https://github.com/davidcharbonnier/alacarte/compare/api-v6.0.0...api-v6.0.1) (2026-12-07)
 
 

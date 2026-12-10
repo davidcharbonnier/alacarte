@@ -1,5 +1,5 @@
 {
-  "apps/api": "6.0.1",
+  "apps/api": "7.0.0",
   "apps/admin": "3.0.1",
   "apps/web": "1.0.1",
   "apps/mobile": "3.0.1"
