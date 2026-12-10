@@ -2,6 +2,7 @@ name: Storybook Preview
 
 # Not a required check, so a workflow-level `paths:` filter is fine here (see AGENTS.md).
 # PRs get `pr-<number>.<project>.pages.dev`; a push to `master` updates the Pages production branch (the stable catalogue).
+# Skipped until the repository variable `CLOUDFLARE_PAGES_PROJECT_STORYBOOK` is set (the Pages project must exist first).
 # Fork PRs get no secrets, release PRs (`release-please--*` branches) change no UI: skipped.
 on:
   pull_request:
@@ -30,7 +31,7 @@ permissions:
 
 jobs:
   preview:
-    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release-please--'))
+    if: vars.CLOUDFLARE_PAGES_PROJECT_STORYBOOK != '' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release-please--')))
     permissions:
       contents: read
       deployments: write
