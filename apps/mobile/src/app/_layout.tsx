@@ -1,9 +1,11 @@
+import { PortalHost } from '@rn-primitives/portal';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import '../global.css';
 import { ConnectivityGate } from '../components/connectivity-gate';
 import { ToastProvider } from '../components/toast';
 import { UserMenu } from '../components/user-menu';
@@ -45,6 +47,7 @@ function Routes() {
       }}
     >
       <Stack.Screen name="initialization" />
+      <Stack.Screen name="trial" />
       <Stack.Protected guard={!token}>
         <Stack.Screen name="auth" />
       </Stack.Protected>
@@ -86,6 +89,7 @@ export default function RootLayout() {
                 <ConnectivityGate>
                   <Routes />
                 </ConnectivityGate>
+                <PortalHost />
               </ToastProvider>
             </AuthProvider>
           </PersistQueryClientProvider>

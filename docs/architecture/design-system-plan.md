@@ -121,13 +121,38 @@ Same information architecture on web and mobile:
 | Concern | Web + admin | Mobile |
 |---|---|---|
 | Components | shadcn/ui on Radix (`packages/ui`) | React Native Reusables (`packages/ui-native`, new) |
-| Styling | Tailwind v4 | Uniwind (Tailwind v4 for RN); NativeWind if the trial fails |
+| Styling | Tailwind v4 | Uniwind (Tailwind v4 for RN), chosen by the ds.7 trial (NativeWind not needed) |
 | Icons | `lucide-react` | `lucide-react-native` |
-| Tokens | `packages/tokens/theme.css` | same file through Uniwind; raw values at runtime through Uniwind's CSS variable hooks |
+| Tokens | `packages/tokens/theme.css` | same file through Uniwind (its `.dark` block is rewritten at Metro start-up, see the trial result); raw values at runtime through Uniwind's CSS variable hooks |
 
 - Two implementations, one system: no react-native-web app; Expo is for mobile only. Both packages expose the same component names and props where the platforms allow.
 - `packages/tokens` (new): `theme.css` (`:root`, `.dark`, `@theme`), type colour list, icon allowlist. It replaces the hand-synced copy in `apps/mobile/src/theme.ts`. The only value typed by hand elsewhere is the Android adaptive icon `backgroundColor` in `apps/mobile/app.config.ts` (read by Node at build time), with a comment pointing to `theme.css`.
-- Expo SDK 57 / RN 0.86 + Uniwind + Reusables has no official support statement yet (community projects run it); the mobile work starts with a go/no-go trial.
+- Expo SDK 57 / RN 0.86 + Uniwind + Reusables has no official support statement; ds.7 (#266) ran the go/no-go trial, see below.
+
+#### Mobile trial result (ds.7): GO, Uniwind
+
+Engine: **Uniwind 1.14.1** (Tailwind 4.3) with the **Reusables `uniwind` registry** (Button, Dialog, Text, Icon, `@rn-primitives/*`, `lucide-react-native`). NativeWind is not needed. Trial code: `apps/mobile/src/components/ui/`, the unguarded route `/trial` (`alacarte://trial`) and its light/dark/system switch; all trial-only except what ds.8 moves into `packages/ui-native`.
+
+Checked on Expo SDK 57 / RN 0.86.3 / Reanimated 4.5.1 / New Architecture: `expo export`, `expo prebuild` + `gradlew assembleRelease` (R8 and resource shrinking on, x86_64 only) and the release APK run on an Android 16 x86_64 emulator, in light and dark: sage tokens on the Button variants, the Dialog open with its Reanimated enter animation, the switch re-theming the whole screen. Not checked: ARM devices (`pr-snapshot.yml` builds the arm64-v8a APK), iOS, the all-ABI APK (built by `release.yml`).
+
+What worked:
+
+- Uniwind reads the token file: `@theme inline` colours and radii become classes (`bg-primary`, `text-muted-foreground`, `rounded-lg`) and `:root` is the light theme as it is.
+- Metro: `withUniwindConfig` must be the outermost wrapper; the existing singleton `resolveRequest` (`react`, `@tanstack/react-query`) keeps working inside it.
+- Theme switch: `Uniwind.setTheme('light' | 'dark' | 'system')` (`system` follows the device), `useUniwind()` reads it.
+
+Issues found, for ds.8 and ds.9:
+
+- **`.dark { … }` is not read as dark values.** Uniwind accepts dark variable values only as `@variant dark` inside `@layer theme { :root { … } }`; with `theme.css` as is, `dark:` classes switch but `bg-background`, `bg-primary` and the rest stay light. Fix, in `apps/mobile/metro.config.js`: at start-up the `.dark` block is rewritten into that form and written to the git-ignored `src/theme.generated.css`, which `src/global.css` imports. `theme.css` stays the single source (an edit to its `.dark` shape that no longer matches makes Metro throw). ds.8 keeps this step or moves it into `packages/ui-native`.
+- **Two theme systems**: `src/theme.ts` (`ThemeProvider`, saved preference) and Uniwind each hold a light/dark state. ds.9 makes `ThemeProvider` call `Uniwind.setTheme` and deletes `theme.ts`; until then the trial screen switches only the Uniwind side.
+- **Reusables classes assume shadcn's stock palette**: the Dialog close icon uses `text-accent-foreground` (white on terracotta here, so invisible on the light surface and dark brown on the dark one), the `destructive` Button text is `text-white` over `dark:bg-destructive/60` (our dark destructive is a light pink), and the Dialog surface is `bg-background` instead of `bg-popover`. ds.8 fixes these in `packages/ui-native` (`text-muted-foreground`, `text-destructive-foreground`, `bg-popover`) and checks every variant in both themes.
+- **Touch targets**: Reusables sizes are `h-10` (40 px) by default and `h-11` (44 px) for `lg`; the plan's 44 px minimum means ds.8 makes `lg` the default. Sizes also shrink by 4 px at `sm:` (screens 640 px or wider, tablets), so ds.8 removes the `sm:h-*` overrides.
+- **Fonts**: `theme.css` names `Figtree Variable` and `Fraunces Variable`; React Native only finds a font that `expo-font` loaded under that exact name, so `font-sans` and `font-serif` render the system font until ds.8 bundles the files.
+- **Jest**: `@rn-primitives/*` ships untranspiled JSX (added to `transformIgnorePatterns`) and Jest cannot parse `global.css` (`moduleNameMapper` stub); both in `apps/mobile/jest.config.js`.
+- **Generated types**: Metro writes `src/uniwind-types.d.ts` (`tsc` needs it for `className`); it is committed and excluded from Biome.
+- **Version risk**: `@rn-primitives/*` declare `*` peer ranges and `uniwind` an open `>=0.81.0`; nothing ties them to RN 0.86. Uniwind is pinned exactly; read its changelog before each Expo SDK bump.
+- **Bundle size**: `lucide-react-native` import size is unmeasured; ds.8 should check it and import icons individually if the barrel is bundled.
+- **Local APK builds**: `EXPO_PUBLIC_*` values are cached by Metro and by Gradle's bundle task; to change them for a rebuild, delete `/tmp/metro-cache` and `android/app/build/generated/assets/react`.
 
 ### Components
 
