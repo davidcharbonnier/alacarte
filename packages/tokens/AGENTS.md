@@ -15,12 +15,13 @@
 - `fonts.css`: self-hosted `@fontsource-variable/fraunces` (`opsz` axis) and `@fontsource-variable/figtree`; web only (mobile bundles the files with `expo-font`). `packages/ui/src/styles.css` imports both CSS files
 - `type-colors.json`: item-type colour names with a `light` and a `dark` strong value (4.5:1 on background and card). A schema stores the name, never a hex
 - `icons.json`: allowlist of lucide icon names (kebab-case) for item types
+- Both lists are also constants in `apps/api/src/schemas/rules.rs` (the API rejects other names); a test there fails when they differ from these files. Adding or removing a name: change the JSON and the constants together
 - A token added to `:root` is added to `.dark` and `@theme inline` in the same change
 
 ## Work Guidance
 
 - Edit values in `theme.css` only; then run the test. Add the new pair to `contrast.test.mjs` if a new foreground/background combination appears
-- Adding an icon: use the lucide name, the test fails on an unknown one
+- Adding an icon: use the lucide name, the test fails on an unknown one; then add it to `ICONS` in `apps/api/src/schemas/rules.rs` (`cargo test -p api`). Same for a colour name (`COLORS`)
 
 ## Verification
 

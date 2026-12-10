@@ -179,7 +179,7 @@ fn detail_of(schema: &Schema, versions: &[Version], item_count: i64) -> SchemaDe
         is_active: schema.is_active,
         unique_fields: schema.unique_field_names(),
         version: active.map_or(0, |v| v.version),
-        version_hash: active.map(version_hash).unwrap_or_default(),
+        version_hash: active.map(|v| version_hash(schema, v)).unwrap_or_default(),
         item_count,
         fields: fields_out(schema),
         versions: versions
@@ -328,7 +328,7 @@ pub async fn detail(
 
 #[utoipa::path(post, path = "/admin/schemas", security(("bearer" = [])), request_body = CreateBody,
     responses((status = 200, body = Created),
-              (status = 400, description = "Invalid body, missing names, duplicate name or bad field type", body = ErrorBody),
+              (status = 400, description = "Invalid body, missing names, duplicate name, icon or colour outside the token lists, or bad field type", body = ErrorBody),
               (status = 401, body = ErrorBody), (status = 403, body = ErrorBody),
               (status = 409, description = "The name is held by a deleted schema", body = ErrorBody)))]
 pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Created>, Fail> {
@@ -357,6 +357,7 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
             "name, display_name, and plural_name are required",
         ));
     }
+    rules::check_tokens(&new.icon, &new.color, false).map_err(|m| Fail::new(BAD_REQUEST, m))?;
     let taken = db::name_taken(&s.pool, &new.name)
         .await
         .map_err(ApiError::internal("Failed to create schema"))?;
@@ -419,7 +420,7 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
 #[utoipa::path(put, path = "/admin/schemas/{type}", security(("bearer" = [])), request_body = UpdateBody,
     params(("type" = String, Path, description = "Schema name")),
     responses((status = 200, body = SchemaUpdated),
-              (status = 400, description = "Invalid body or bad field type", body = ErrorBody),
+              (status = 400, description = "Invalid body, icon or colour outside the token lists, or bad field type", body = ErrorBody),
               (status = 401, body = ErrorBody), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody)))]
 pub async fn update(
@@ -432,6 +433,12 @@ pub async fn update(
         .ok_or_else(invalid_body)?
         .unwrap_or_default();
     let id = known.id;
+    rules::check_tokens(
+        body.icon.as_deref().unwrap_or_default(),
+        body.color.as_deref().unwrap_or_default(),
+        true,
+    )
+    .map_err(|m| Fail::new(BAD_REQUEST, m))?;
 
     let mut tx = s
         .pool

@@ -306,7 +306,7 @@
             }
           },
           "400": {
-            "description": "Invalid body, missing names, duplicate name or bad field type",
+            "description": "Invalid body, missing names, duplicate name, icon or colour outside the token lists, or bad field type",
             "content": {
               "application/json": {
                 "schema": {
@@ -389,7 +389,7 @@
             }
           },
           "400": {
-            "description": "Invalid body or bad field type",
+            "description": "Invalid body, icon or colour outside the token lists, or bad field type",
             "content": {
               "application/json": {
                 "schema": {
@@ -3054,7 +3054,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Colour token name from `packages/tokens/type-colors.json`; required."
           },
           "display_name": {
             "type": [
@@ -3075,7 +3076,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Lucide icon name from `packages/tokens/icons.json`; required."
           },
           "name": {
             "type": [
@@ -3904,7 +3906,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Colour token name from `packages/tokens/type-colors.json`; empty or absent = unchanged."
           },
           "display_name": {
             "type": [
@@ -3925,7 +3928,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Lucide icon name from `packages/tokens/icons.json`; empty or absent = unchanged."
           },
           "is_active": {
             "type": [

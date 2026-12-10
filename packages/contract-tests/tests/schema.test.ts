@@ -39,7 +39,11 @@ const unknownSchema = () => `nope-${Math.random().toString(36).slice(2, 10)}`;
 describe('schema', () => {
   test('POST /admin/schemas validates the body', async () => {
     const admin = await createAdmin();
-    const post = (json: unknown) => call('POST', '/admin/schemas', { token: admin.token, json });
+    const post = (json: object) =>
+      call('POST', '/admin/schemas', {
+        token: admin.token,
+        json: { icon: 'wine', color: 'slate', ...json },
+      });
     expectError(await post({ name: 'x' }), 400, 'name, display_name, and plural_name are required');
     const malformed = await call('POST', '/admin/schemas', {
       token: admin.token,
@@ -63,12 +67,45 @@ describe('schema', () => {
     );
   });
 
+  test('POST and PUT /admin/schemas reject icon and colour names outside the token lists', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const base = { display_name: 'X', plural_name: 'Xs' };
+    const post = (json: object) =>
+      call('POST', '/admin/schemas', {
+        token: admin.token,
+        json: { name: unknownSchema(), ...base, ...json },
+      });
+    const put = (json: object) =>
+      call('PUT', `/admin/schemas/${name}`, { token: admin.token, json });
+    expectError(
+      await post({ icon: 'LocalPizza', color: 'slate' }),
+      400,
+      "Invalid icon 'LocalPizza'",
+    );
+    expectError(await post({ icon: 'wine', color: '#8C2443' }), 400, "Invalid color '#8C2443'");
+    expectError(await post({ icon: 'wine' }), 400, "Invalid color ''");
+    expectError(await put({ icon: 'cheese' }), 400, "Invalid icon 'cheese'");
+    expectError(await put({ color: '#000000' }), 400, "Invalid color '#000000'");
+    // An empty value on update means "unchanged".
+    expect((await put({ icon: '', display_name: 'Fromage' })).status).toBe(200);
+    expect((await detail(name)).body).toMatchObject({ icon: 'wine', color: 'butter' });
+  });
+
+  test('a schema ETag changes with its icon and colour', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const before = (await detail(name)).body.version_hash;
+    await call('PUT', `/admin/schemas/${name}`, { token: admin.token, json: { color: 'plum' } });
+    expect((await detail(name)).body.version_hash).not.toBe(before);
+  });
+
   test('POST /admin/schemas creates a schema and rejects duplicates', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
     const dup = await call('POST', '/admin/schemas', {
       token: admin.token,
-      json: { name, display_name: 'Again', plural_name: 'Agains' },
+      json: { name, display_name: 'Again', plural_name: 'Agains', icon: 'wine', color: 'slate' },
     });
     expectError(dup, 400, 'Schema with this name already exists');
     expect(await detail(name)).toMatchObject({
@@ -83,7 +120,7 @@ describe('schema', () => {
     await call('DELETE', `/admin/schemas/${name}`, { token: admin.token });
     const again = await call('POST', '/admin/schemas', {
       token: admin.token,
-      json: { name, display_name: 'Again', plural_name: 'Agains' },
+      json: { name, display_name: 'Again', plural_name: 'Agains', icon: 'wine', color: 'slate' },
     });
     expectError(again, 409, 'A schema with this name already exists');
   });
@@ -93,7 +130,7 @@ describe('schema', () => {
     const name = unknownSchema();
     const res = await call('POST', '/admin/schemas', {
       token: admin.token,
-      json: { name, display_name: 'Bare', plural_name: 'Bares' },
+      json: { name, display_name: 'Bare', plural_name: 'Bares', icon: 'wine', color: 'slate' },
     });
     expect(res.status).toBe(200);
     const bare = await detail(name);
@@ -210,8 +247,8 @@ describe('schema', () => {
         name,
         display_name: 'Gin',
         plural_name: 'Gins',
-        icon: 'gin',
-        color: '#123456',
+        icon: 'martini',
+        color: 'ocean',
         unique_fields: ['name'],
       },
     });
@@ -220,8 +257,8 @@ describe('schema', () => {
       name,
       display_name: 'Gin',
       plural_name: 'Gins',
-      icon: 'gin',
-      color: '#123456',
+      icon: 'martini',
+      color: 'ocean',
       is_active: true,
       unique_fields: '["name"]',
     });
@@ -238,8 +275,8 @@ describe('schema', () => {
       name,
       display_name: 'Cheese',
       plural_name: 'Cheeses',
-      icon: 'cheese',
-      color: '#ffcc00',
+      icon: 'wine',
+      color: 'butter',
       is_active: true,
       unique_fields: ['name'],
     });
@@ -384,8 +421,8 @@ describe('schema', () => {
         json: {
           display_name: 'Fromage',
           plural_name: 'Fromages',
-          icon: 'brie',
-          color: '#000000',
+          icon: 'beer',
+          color: 'slate',
           unique_fields: ['name', 'brand'],
         },
       },
@@ -396,8 +433,8 @@ describe('schema', () => {
       name,
       display_name: 'Fromage',
       plural_name: 'Fromages',
-      icon: 'brie',
-      color: '#000000',
+      icon: 'beer',
+      color: 'slate',
       unique_fields: ['name', 'brand'],
       version: 1,
     });

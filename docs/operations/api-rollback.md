@@ -18,6 +18,7 @@ The Go source was deleted from `master` in plan PR 4.2 ([#76](https://github.com
 | `0001_baseline.sql` | Never run in prod. You record it as applied once (below) | Go ignores `_sqlx_migrations` |
 | `0002_ratings_unique_live.sql` | Runs at the first Rust start. Replaces `idx_ratings_user_item` (unique on `user_id, item_id`) by a partial unique index `WHERE deleted_at IS NULL`, same name | Safe. Go's AutoMigrate finds the index by name and skips it |
 | `0003_field_values_only.sql` | Rebuilds `items.field_values` from the value rows, drops `item_field_values`, `json` to `jsonb` | **Not safe.** Go and Rust 4.0.x read `item_field_values`: only a Neon restore rolls back (see [Before deploying the json release](#before-deploying-the-json-release-migration-0003)) |
+| `0004_token_names.sql` | Rewrites every schema's `icon` and `color` to design-system token names (lossy) | **Not safe.** No column changes, but the previous image fails to start while `_sqlx_migrations` lists version 4 (`VersionMissing`). Only a Neon restore rolls back (see [Before deploying the token-names release](#before-deploying-the-token-names-release-migration-0004)) |
 
 Rollback to Go after `0002` (before `0003`) is safe. No column or table changes, and the data Rust writes is read by Go (`item_field_values` rows, `rating_viewers`, `deleted_at`, image keys and URLs: pinned by the contract suite, which ran against both images until the Go target was removed in PR 4.2). What differs after a rollback:
 
@@ -56,6 +57,30 @@ Rollback to Go after `0002` (before `0003`) is safe. No column or table changes,
    `drifted = 0` means no value the API shows today changes. The migration still drops keys that are not live fields and types number and checkbox values (`"9"` becomes `9`, `"1"` becomes `true`). Otherwise look at a few rows (`eav` is what the API shows today and what the migration keeps) before going on.
 2. **Create a Neon branch from the production branch right before the prod deploy** (for example `pre-json-1`) and keep it until the release is verified.
 3. Rollback, in this order: first send all traffic to the previous revision (revision pin, or the `Deploy API` workflow with the previous version), because a new-image instance that starts after the restore would run `0003` again. Then restore the production branch from `pre-json-1` in Neon. Then check that `SELECT version FROM _sqlx_migrations` does not list 3 (if it does, the old image cannot start). Everything written after the branch was created is lost: prefer fixing forward.
+
+## Before deploying the token-names release (migration `0004`)
+
+`0004_token_names.sql` runs at the first start of the release that carries it (design-system plan ds.2, issue #261). It rewrites `item_type_schemas.icon` (legacy Material name to a lucide name from `packages/tokens/icons.json`; no equivalent in the allowlist or unknown gives `utensils`) and `color` (`#RRGGBB` to the nearest of the ten tokens of `type-colors.json` by RGB distance to the light value; empty, shorthand `#abc`, `#AARRGGBB` or anything else gives `slate`) on every row, soft-deleted schemas included (a value that is already a token name is kept). It changes no column and no item data. It cannot be undone from the database itself: several Material names map to one lucide name and every hex is rounded. The API only accepts the new names from this release on, and old mobile builds (Flutter and the first Expo ones) read an unknown icon as `help-outline` and an unparsable colour as grey: they do not crash, but they look degraded until the new mobile release is installed. Ship that release close to this one.
+
+1. **Save the old values (read-only), staging then prod.** This is the manual restore list:
+
+   ```sql
+   SELECT id, name, icon, color, deleted_at IS NOT NULL AS deleted FROM item_type_schemas ORDER BY id;
+   ```
+
+2. **Preview the result on a Neon branch of prod** (nothing is kept: the transaction rolls back):
+
+   ```sql
+   BEGIN;
+   -- paste the contents of apps/api/migrations/0004_token_names.sql here
+   SELECT name, icon, color FROM item_type_schemas ORDER BY id;
+   ROLLBACK;
+   ```
+
+   Check each row: a schema that fell to `utensils` or `slate` can be set by hand in the admin after the deploy (it needs the new pickers, ds.3) or with `UPDATE item_type_schemas SET icon = '...', color = '...' WHERE name = '...'` (names from the two JSON lists).
+3. **Create a Neon branch from the production branch right before the prod deploy** (for example `pre-token-names`) and keep it until the release is verified. Staging first: the API migrates on start, so the staging deploy runs it.
+4. After the deploy: `SELECT icon, color, count(*) FROM item_type_schemas GROUP BY 1, 2` shows only token names, and `GET /api/schemas` answers them.
+5. Rollback to the previous image: the database is the rollback, as for `0003`. The previous image does not know migration 4 and exits at startup while `_sqlx_migrations` lists it, so sending traffic back to the previous revision alone gives crashing cold starts. First send all traffic to the previous revision (a new-image instance that starts after the restore would run `0004` again), then restore the production branch from `pre-token-names` in Neon, then check that `SELECT version FROM _sqlx_migrations` does not list 4. Everything written after the branch is lost: prefer fixing forward. To fix a few schemas on the new image, use `UPDATE item_type_schemas SET icon = ..., color = ... WHERE id = ...` from the list saved in step 1. Never delete the version 4 row by hand to let the old image start: `0004` keeps token names it already wrote, but it cannot restore the old values.
 
 ## Before the first Rust start (staging, then prod)
 

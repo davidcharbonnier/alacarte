@@ -34,7 +34,9 @@ pub struct CreateBody {
     pub name: Option<String>,
     pub display_name: Option<String>,
     pub plural_name: Option<String>,
+    /// Lucide icon name from `packages/tokens/icons.json`; required.
     pub icon: Option<String>,
+    /// Colour token name from `packages/tokens/type-colors.json`; required.
     pub color: Option<String>,
     pub unique_fields: Option<Vec<String>>,
     #[schema(value_type = Option<Vec<FieldIn>>)]
@@ -47,12 +49,66 @@ pub struct CreateBody {
 pub struct UpdateBody {
     pub display_name: Option<String>,
     pub plural_name: Option<String>,
+    /// Lucide icon name from `packages/tokens/icons.json`; empty or absent = unchanged.
     pub icon: Option<String>,
+    /// Colour token name from `packages/tokens/type-colors.json`; empty or absent = unchanged.
     pub color: Option<String>,
     pub is_active: Option<bool>,
     pub unique_fields: Option<Vec<String>>,
     #[schema(value_type = Option<Vec<FieldIn>>)]
     pub fields: Option<Vec<RawField>>,
+}
+
+/// Icon names a schema may store: lucide, kebab-case. Same list as `packages/tokens/icons.json`
+/// (a test fails when they differ: add the name in both).
+const ICONS: [&str; 30] = [
+    "apple",
+    "beer",
+    "cake",
+    "chef-hat",
+    "coffee",
+    "cookie",
+    "cooking-pot",
+    "croissant",
+    "cup-soda",
+    "droplet",
+    "drumstick",
+    "egg",
+    "egg-fried",
+    "fish",
+    "flame",
+    "flower-2",
+    "glass-water",
+    "hamburger",
+    "ice-cream-cone",
+    "leaf",
+    "martini",
+    "pizza",
+    "salad",
+    "sandwich",
+    "soup",
+    "tree-pine",
+    "utensils",
+    "utensils-crossed",
+    "wheat",
+    "wine",
+];
+
+/// Colour token names a schema may store: the keys of `packages/tokens/type-colors.json`
+/// (same test).
+const COLORS: [&str; 10] = [
+    "butter", "claret", "juniper", "roast", "pepper", "malt", "olive", "plum", "ocean", "slate",
+];
+
+/// The 400 message for an icon or colour outside the lists. On update (`partial`) an empty value
+/// means "unchanged", like the other metadata; on create it is rejected.
+pub fn check_tokens(icon: &str, color: &str, partial: bool) -> Result<(), String> {
+    for (what, value, list) in [("icon", icon, &ICONS[..]), ("color", color, &COLORS[..])] {
+        if !(partial && value.is_empty()) && !list.contains(&value) {
+            return Err(format!("Invalid {what} '{value}'"));
+        }
+    }
+    Ok(())
 }
 
 fn string_of(m: &Map<String, Value>, key: &str) -> String {
@@ -242,8 +298,8 @@ mod tests {
             name: "cheese".into(),
             display_name: "Cheese".into(),
             plural_name: "Cheeses".into(),
-            icon: "cheese".into(),
-            color: "#ffcc00".into(),
+            icon: "wine".into(),
+            color: "ocean".into(),
             is_active: true,
             unique_fields: r#"["name", "brand"]"#.into(),
             fields: vec![],
@@ -302,12 +358,50 @@ mod tests {
     }
 
     #[test]
+    fn check_tokens_accepts_only_listed_names() {
+        assert_eq!(check_tokens("wine", "ocean", false), Ok(()));
+        let bad = |i, c, partial| check_tokens(i, c, partial).unwrap_err();
+        assert_eq!(
+            bad("LocalPizza", "ocean", false),
+            "Invalid icon 'LocalPizza'"
+        );
+        assert_eq!(bad("wine", "#8C2443", false), "Invalid color '#8C2443'");
+        assert_eq!(bad("", "ocean", false), "Invalid icon ''");
+        assert_eq!(check_tokens("", "", true), Ok(()));
+        assert_eq!(bad("Wine", "", true), "Invalid icon 'Wine'");
+    }
+
+    #[test]
+    fn token_lists_match_packages_tokens() {
+        let read = |f: &str| -> Value {
+            let path = format!("{}/../../packages/tokens/{f}", env!("CARGO_MANIFEST_DIR"));
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+        };
+        let mut icons: Vec<String> = serde_json::from_value(read("icons.json")).unwrap();
+        let mut colors: Vec<String> = read("type-colors.json")
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        icons.sort();
+        colors.sort();
+        let (mut my_icons, mut my_colors) = (ICONS.to_vec(), COLORS.to_vec());
+        my_icons.sort();
+        my_colors.sort();
+        // the `color` column is varchar(7)
+        assert!(COLORS.iter().all(|c| c.len() <= 7));
+        assert_eq!(icons, my_icons);
+        assert_eq!(colors, my_colors);
+    }
+
+    #[test]
     fn changes_skip_empty_and_equal_values() {
         let body = |v: Value| serde_json::from_value::<UpdateBody>(v).unwrap();
         assert!(
             !changes(
                 &schema(),
-                &body(json!({"display_name": "", "icon": "cheese"}))
+                &body(json!({"display_name": "", "icon": "wine"}))
             )
             .any()
         );
