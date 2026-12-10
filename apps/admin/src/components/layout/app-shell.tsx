@@ -32,7 +32,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nextMode = mode === 'light' ? 'dark' : 'light';
   const [drawer, setDrawer] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close the drawer on navigation
   useEffect(() => setDrawer(false), [pathname]);
 
   const navContent = (
