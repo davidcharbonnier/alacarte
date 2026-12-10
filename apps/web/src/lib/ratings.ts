@@ -36,6 +36,21 @@ export function itemRatings(ratings: Rating[], itemId: number, userId: number) {
   };
 }
 
+/** Home: the newest own and shared-with-me ratings of the given (active) types, newest edit first. */
+export function recentRatings<S extends { id: number }>(
+  ratings: Rating[],
+  schemas: S[],
+  limit = 10,
+) {
+  return ratings
+    .flatMap((rating) => {
+      const schema = schemas.find((s) => s.id === rating.item.schema_id);
+      return schema ? [{ rating, schema }] : [];
+    })
+    .sort((a, b) => Date.parse(b.rating.UpdatedAt) - Date.parse(a.rating.UpdatedAt))
+    .slice(0, limit);
+}
+
 /** One decimal in the app language (`4,5` in French, I18N-09), for `averageRating`'s `{{rating}}`. */
 export const formatGrade = (language: string, grade: number) =>
   new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(

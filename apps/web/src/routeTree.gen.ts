@@ -14,6 +14,7 @@ import { Route as R404RouteImport } from './routes/404'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as AppBrowseRouteImport } from './routes/_app.browse'
 import { Route as AppHomeRouteImport } from './routes/_app.home'
 import { Route as AppPrivacyRouteImport } from './routes/_app.privacy'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
@@ -47,6 +48,11 @@ const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppBrowseRoute = AppBrowseRouteImport.update({
+  id: '/browse',
+  path: '/browse',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof R404Route
   '/auth': typeof AuthRoute
   '/setup': typeof SetupRoute
+  '/browse': typeof AppBrowseRoute
   '/home': typeof AppHomeRoute
   '/privacy': typeof AppPrivacyRoute
   '/settings': typeof AppSettingsRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/404': typeof R404Route
   '/auth': typeof AuthRoute
   '/setup': typeof SetupRoute
+  '/browse': typeof AppBrowseRoute
   '/home': typeof AppHomeRoute
   '/privacy': typeof AppPrivacyRoute
   '/settings': typeof AppSettingsRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/setup': typeof SetupRoute
+  '/_app/browse': typeof AppBrowseRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/privacy': typeof AppPrivacyRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/auth'
     | '/setup'
+    | '/browse'
     | '/home'
     | '/privacy'
     | '/settings'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/auth'
     | '/setup'
+    | '/browse'
     | '/home'
     | '/privacy'
     | '/settings'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/auth'
     | '/setup'
+    | '/_app/browse'
     | '/_app/home'
     | '/_app/privacy'
     | '/_app/settings'
@@ -236,6 +248,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/browse': {
+      id: '/_app/browse'
+      path: '/browse'
+      fullPath: '/browse'
+      preLoaderRoute: typeof AppBrowseRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/home': {
       id: '/_app/home'
@@ -304,6 +323,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppBrowseRoute: typeof AppBrowseRoute
   AppHomeRoute: typeof AppHomeRoute
   AppPrivacyRoute: typeof AppPrivacyRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -316,6 +336,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppBrowseRoute: AppBrowseRoute,
   AppHomeRoute: AppHomeRoute,
   AppPrivacyRoute: AppPrivacyRoute,
   AppSettingsRoute: AppSettingsRoute,

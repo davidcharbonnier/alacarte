@@ -11,7 +11,7 @@ const VARIANTS = {
 
 /**
  * A rating figure in its role colour: `personal` (my grade), `recommendation` (ratings shared with
- * me, `value` is their count), `community` (`value` like `4,5 (12)`). `empty` greys it out.
+ * me, `value` is their count or one shared grade), `community` (`value` like `4,5 (12)`). `empty` greys it out.
  */
 function RatingBadge({
   variant,

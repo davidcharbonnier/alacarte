@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from '@alacarte/ui/components/avatar';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button, buttonVariants } from '@alacarte/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@alacarte/ui/components/card';
-import { Separator } from '@alacarte/ui/components/separator';
+import { ItemThumb } from '@alacarte/ui/components/item-thumb';
 import { Link } from '@tanstack/react-router';
 import {
   Check,
@@ -311,15 +311,32 @@ export function ItemDetail({
   const description = typeof item.description === 'string' ? item.description.trim() : '';
   const fieldType = (key: string) => schema.fields.find((f) => f.key === key)?.field_type ?? 'text';
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="flex-row items-center gap-2">
-          <CardTitle className="min-w-0 flex-1 truncate text-xl">{item.name}</CardTitle>
-          {badge !== undefined && (
-            <Badge variant="secondary">
-              <Value value={badge} />
-            </Badge>
-          )}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        {item.image_url ? (
+          <ImageLightbox
+            src={item.image_url}
+            alt={item.name}
+            className="aspect-[4/3] max-h-80 w-full border object-cover lg:max-h-none"
+          />
+        ) : (
+          <ItemThumb
+            icon={schema.icon}
+            color={schema.color}
+            className="aspect-[4/3] h-auto max-h-80 rounded-lg border lg:max-h-none"
+          />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        <header className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-3xl leading-tight break-words">{item.name}</h2>
+            {badge !== undefined && (
+              <Badge variant="secondary" className="mt-2">
+                <Value value={badge} />
+              </Badge>
+            )}
+          </div>
           {item.user_id === userId && (
             <Button asChild variant="ghost" size="icon">
               <Link
@@ -332,50 +349,41 @@ export function ItemDetail({
               </Link>
             </Button>
           )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {rows.map((row) => {
-            const Icon = FIELD_ICON[fieldType(row.key)] ?? Type;
-            return (
-              <div key={row.key} className="flex items-start gap-3">
-                <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground">{row.label}</p>
-                  <p className="break-words">
-                    <Value value={row.value} />
-                  </p>
+        </header>
+        {rows.length > 0 && (
+          <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {rows.map((row) => {
+              const Icon = FIELD_ICON[fieldType(row.key)] ?? Type;
+              return (
+                <div key={row.key} className="flex items-start gap-3">
+                  <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-sm text-muted-foreground">{row.label}</p>
+                    <p className="break-words">
+                      <Value value={row.value} />
+                    </p>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-          {item.image_url && (
-            <>
-              <Separator />
-              <ImageLightbox src={item.image_url} alt={item.name} />
-            </>
-          )}
-          {description !== '' && (
-            <>
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-muted-foreground">
-                  {t('description')}
-                </span>
-                <Separator className="flex-1" />
-              </div>
-              <p className="whitespace-pre-wrap">{description}</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-      <CommunityCard name={item.name} stats={stats} loading={statsLoading} />
-      <MyRatingCard
-        item={item}
-        type={schema}
-        rating={ratings.mine}
-        userId={userId}
-        onDelete={onDeleteRating}
-      />
-      <Recommendations name={item.name} ratings={ratings.others} />
+              );
+            })}
+          </div>
+        )}
+        {description !== '' && (
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-muted-foreground">{t('description')}</h3>
+            <p className="whitespace-pre-wrap">{description}</p>
+          </div>
+        )}
+        <CommunityCard name={item.name} stats={stats} loading={statsLoading} />
+        <MyRatingCard
+          item={item}
+          type={schema}
+          rating={ratings.mine}
+          userId={userId}
+          onDelete={onDeleteRating}
+        />
+        <Recommendations name={item.name} ratings={ratings.others} />
+      </div>
     </div>
   );
 }
@@ -458,6 +466,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     <Screen
       title={title}
       back={parent}
+      wide
       actions={
         item.data && (
           <Button

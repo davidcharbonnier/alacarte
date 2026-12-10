@@ -10,6 +10,7 @@ import {
   RatingError,
   ratingErrors,
   ratingMutations,
+  recentRatings,
 } from './ratings';
 
 // openapi-fetch captures `fetch` when the client is created: install the mock before ./api loads.
@@ -32,6 +33,21 @@ describe('itemRatings (DET-08/09, RATE-12)', () => {
   it('has no own rating when the viewer did not rate the item', () => {
     expect(itemRatings(all, 6, 2).mine).toBeUndefined();
     expect(itemRatings(all, 7, 1)).toEqual({ mine: undefined, others: [] });
+  });
+});
+
+describe('recentRatings (Home)', () => {
+  const at = (ID: number, schema_id: number, UpdatedAt: string) =>
+    ({ ID, UpdatedAt, item: { schema_id } }) as components['schemas']['Rating'];
+  it('keeps ratings of the given types, newest edit first, up to the limit', () => {
+    const all = [
+      at(1, 1, '2026-01-01'),
+      at(2, 2, '2026-03-01'),
+      at(3, 9, '2026-04-01'),
+      at(4, 1, '2026-02-01'),
+    ];
+    expect(recentRatings(all, [{ id: 1 }, { id: 2 }]).map((x) => x.rating.ID)).toEqual([2, 4, 1]);
+    expect(recentRatings(all, [{ id: 1 }, { id: 2 }], 2).map((x) => x.schema.id)).toEqual([2, 1]);
   });
 });
 

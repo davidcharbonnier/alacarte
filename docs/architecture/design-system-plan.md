@@ -174,6 +174,13 @@ Issues found, for ds.8 and ds.9:
 - **Placeholder icon**: lowercase "à" in Fraunces on the sage tile (`apps/mobile/assets`), until a logo exists.
 - **Not done / not verifiable here**: no Android emulator or device run (see the PR); iOS fonts are embedded but the theme's family aliases do not match the file names, so iOS uses the system font until mapped; release APK in both themes with reduce-motion and the real-device checks are manual.
 
+### Web rebuild result (ds.5)
+
+- **Screens**: Home (greeting, type tiles with `n rated of m` and a progress bar, recent activity of ten ratings, right rail), Browse (`/browse`, new), type pages, item detail (photo left, details right from 1024 px), item and rating forms, settings, privacy, setup and sign-in are on the shell and the shared components; Fraunces headings and token cards throughout.
+- **Home right column**: privacy summary and *Rate something new* (to Browse); `HomeRail` is the shell `aside` from 1280 px and stacks under the main column below.
+- **Type page**: tabs are named **All** and **My list**; from 768 px the tabs, the filter toggle and the refresh button share one row (`FilterBar` `leading` / `trailing` slots, web only).
+- **Not built**: the "see all" link of recent activity (needs the cross-type My list, #288). Visual check against a mock API at 390, 1000 and 1280 px in both themes; no real-device or Google sign-in run.
+
 #### Web components (ds.4): shell and item components
 
 `packages/ui` gained the own components of the list below (`StarRating`, `StarInput`, `RatingBadge`, `TypeBadge`, `ItemThumb`, `ItemCard`, `FilterBar`, `FilterChip`, `StatePanel`, `ShareSheet`, `ImageLightbox`, `PageHeader`, `AppShell`) and `Sheet`, with stories checked with axe in both themes; `apps/web` keeps thin adapters for i18n and the router (`apps/web/AGENTS.md`). Results:
@@ -182,7 +189,7 @@ Issues found, for ds.8 and ds.9:
 - **Reduced motion**: one global rule in `packages/ui/src/styles.css`.
 - **Admin**: below 768 px the sidebar is a left `Sheet` drawer.
 - **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).
-- **Left for ds.5**: right-column content (privacy summary, rate shortcut) and a Browse page; **for ds.9**: the `packages/ui-native` mirror; **for ds.10**: `StatePanel` illustrations.
+- **Done in ds.5**: right-column content (privacy summary, rate shortcut), the Browse page and the filter toggle row, see [ds.5 result](#web-rebuild-result-ds5). **For ds.10**: `StatePanel` illustrations.
 
 ### Components
 

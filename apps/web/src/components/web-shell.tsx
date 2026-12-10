@@ -13,6 +13,7 @@ import { createContext, type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { typeName, useSchemas } from '../lib/schemas';
+import { HomeRail } from './home-rail';
 import { RouterLink } from './router-link';
 import { UserMenu } from './user-menu';
 
@@ -93,7 +94,6 @@ export function WebShell({ children }: { children: ReactNode }) {
   const current = useParams({ strict: false }).itemType;
   const schemas = (useSchemas().data?.schemas ?? []).filter((s) => s.is_active);
   const active = schemas.find((s) => s.name === current);
-  const browseTarget = active ?? schemas[0];
   // The list page puts its own search box into the top bar (`TopBarSearch`).
   const onList = !!active && pathname.replace(/\/$/, '') === `/items/${active.name}`;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -112,13 +112,13 @@ export function WebShell({ children }: { children: ReactNode }) {
     icon: <User className="size-5" />,
     active: is(pathname, '/settings') || is(pathname, '/privacy'),
   };
-  // Phones: Browse opens the current type, else the first active one, else the hub.
+  // Phones: the type chooser; a type page keeps the tab lit.
   const browse: ShellItem = {
     id: 'browse',
     label: t('browse'),
-    href: browseTarget ? `/items/${browseTarget.name}` : '/home',
+    href: '/browse',
     icon: <Compass className="size-5" />,
-    active: pathname.startsWith('/items/'),
+    active: is(pathname, '/browse') || is(pathname, '/items'),
   };
   const types = schemas.map<ShellItem>((s) => ({
     id: s.name,
@@ -147,6 +147,7 @@ export function WebShell({ children }: { children: ReactNode }) {
           </div>
         }
         actions={<UserMenu />}
+        aside={is(pathname, '/home') ? <HomeRail /> : undefined}
       >
         {children}
       </AppShell>

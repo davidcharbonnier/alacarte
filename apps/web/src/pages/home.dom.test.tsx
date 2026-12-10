@@ -23,9 +23,11 @@ const fetchMock = vi.hoisted(() => {
 });
 const json = (body: unknown) => Response.json(body);
 let calls: string[];
+let viewerRatings: unknown[] = [];
 
 beforeEach(() => {
   calls = [];
+  viewerRatings = [];
   fetchMock.mockImplementation(async (req: Request) => {
     const { pathname } = new URL(req.url);
     calls.push(pathname);
@@ -36,30 +38,35 @@ beforeEach(() => {
       });
     }
     if (pathname === '/api/stats/type/cheese') return json({ total_items: 4, user_rated_count: 1 });
+    if (pathname === '/api/rating/viewer/1') return json(viewerRatings);
     return json([]);
   });
 });
 
+const renderHome = async () => {
+  const root = createRootRoute({ component: HomePage });
+  const router = createRouter({
+    routeTree: root.addChildren([
+      createRoute({ getParentRoute: () => root, path: '/items/$itemType' }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  await router.load();
+  render(
+    <I18nextProvider i18n={createI18n('en')}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+};
+
 describe('home hub refresh (HOME-07)', () => {
   it('refetches the schemas, the type stats and the viewer ratings', async () => {
-    const root = createRootRoute({ component: HomePage });
-    const router = createRouter({
-      routeTree: root.addChildren([
-        createRoute({ getParentRoute: () => root, path: '/items/$itemType' }),
-      ]),
-      history: createMemoryHistory({ initialEntries: ['/'] }),
-    });
-    await router.load();
-    render(
-      <I18nextProvider i18n={createI18n('en')}>
-        <QueryClientProvider
-          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-        >
-          <RouterProvider router={router} />
-        </QueryClientProvider>
-      </I18nextProvider>,
-    );
-    await screen.findByText('4 items available');
+    await renderHome();
+    await screen.findByText('1 rated of 4');
     const refresh = screen.getByRole('button', { name: 'Refresh' });
     await waitFor(() => expect(refresh).toBeEnabled());
     expect(calls).toContain('/api/rating/viewer/1');
@@ -72,5 +79,31 @@ describe('home hub refresh (HOME-07)', () => {
         '/api/stats/type/cheese',
       ]),
     );
+  });
+});
+
+describe('recent activity', () => {
+  it('marks my rating as mine and a shared one with its sender', async () => {
+    const rating = (
+      ID: number,
+      user_id: number,
+      name: string,
+      grade: number,
+      display_name: string,
+    ) => ({
+      ID,
+      user_id,
+      item_id: ID,
+      grade,
+      UpdatedAt: `2026-01-0${ID}T10:00:00Z`,
+      item: { name, schema_id: 10 },
+      user: { display_name, email: '' },
+    });
+    viewerRatings = [rating(1, 1, 'Brie', 4, 'Me'), rating(2, 2, 'Comté', 5, 'Ana')];
+    await renderHome();
+    expect(await screen.findByText('Comté')).toBeTruthy();
+    expect(screen.getAllByText('Shared by Ana')).toHaveLength(1);
+    expect(screen.getAllByText(/Your Rating/)).toHaveLength(1);
+    expect(screen.getByText('Brie')).toBeTruthy();
   });
 });

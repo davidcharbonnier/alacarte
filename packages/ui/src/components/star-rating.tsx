@@ -38,7 +38,7 @@ function StarRating({
         const half = !full && grade >= i + 0.5;
         return (
           <span key={i} className="relative inline-flex">
-            <Star size={size} className={full ? 'fill-current' : 'text-muted-foreground/40'} />
+            <Star size={size} className={full ? 'fill-current' : 'text-input'} />
             {half && <StarHalf size={size} className="absolute inset-0 fill-current" />}
           </span>
         );

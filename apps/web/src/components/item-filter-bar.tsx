@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@alacarte/ui/c
 import { FilterBar } from '@alacarte/ui/components/filter-bar';
 import { FilterChip } from '@alacarte/ui/components/filter-chip';
 import { Check } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { filterCount, filtersActive, type ItemFilters } from '../lib/item-filters';
 import { typeName } from '../lib/schemas';
@@ -25,6 +25,8 @@ export function ItemFilterBar({
   onCategory,
   onPicture,
   onClear,
+  leading,
+  trailing,
 }: {
   schema: Schema;
   filters: ItemFilters;
@@ -33,6 +35,8 @@ export function ItemFilterBar({
   onCategory: (key: string, value: string) => void;
   onPicture: () => void;
   onClear: () => void;
+  leading?: ReactNode;
+  trailing?: ReactNode;
 }) {
   const { t } = useTranslation();
   const count = filterCount(filters);
@@ -59,6 +63,8 @@ export function ItemFilterBar({
         onSearchChange={onText}
         // The top bar has the search box from md up.
         searchClassName="md:hidden"
+        leading={leading}
+        trailing={trailing}
         searchLabel={hint}
         clearSearchLabel={t('clearSearch')}
         toggleLabel={toggle}
