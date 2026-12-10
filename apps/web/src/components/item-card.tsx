@@ -2,11 +2,11 @@ import type { components } from '@alacarte/api-client';
 import { type DisplayValue, itemDisplay, type RatingBadges, ratingBadges } from '@alacarte/domain';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Card } from '@alacarte/ui/components/card';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
 import { User, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accentColor, resolveIcon } from '../lib/icons';
 import { formatGrade, useCommunityStats } from '../lib/ratings';
 
 type Item = components['schemas']['ItemOut'];
@@ -83,8 +83,6 @@ export function ItemCard({
   const { t } = useTranslation();
   const { badge, subtitle } = itemDisplay(schema, item.field_values);
   const show = (v: DisplayValue) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
-  const Icon = resolveIcon(schema.icon);
-  const color = accentColor(schema.color) ?? 'var(--muted-foreground)';
   const [failed, setFailed] = useState<string>();
   return (
     <Link
@@ -94,11 +92,8 @@ export function ItemCard({
     >
       <Card className="flex items-center gap-3 p-3 transition-colors hover:bg-secondary">
         {/* IMG-08: the typed icon sits under the image while it loads and stays when it fails. */}
-        <span
-          className="relative flex size-[60px] shrink-0 items-center justify-center overflow-hidden rounded-lg"
-          style={{ color, backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}
-        >
-          <Icon className="size-7" aria-hidden />
+        <span className="relative size-[60px] shrink-0 overflow-hidden rounded-lg">
+          <TypeIcon icon={schema.icon} color={schema.color} size={30} tile className="rounded-lg" />
           {item.image_url && failed !== item.image_url && (
             <img
               src={item.image_url}

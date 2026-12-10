@@ -1,12 +1,12 @@
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { GenericItemTable } from '../components/shared/generic-item-table';
 import { errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
-import { getAccentColor, resolveIcon } from '../lib/icons/icon-registry';
 
 export function ItemListPage({ itemType }: { itemType: string }) {
   const { schema, isLoading, error } = useSchema(itemType);
@@ -25,15 +25,10 @@ export function ItemListPage({ itemType }: { itemType: string }) {
       </Alert>
     );
 
-  const accent = getAccentColor(schema.color);
-  const Icon = resolveIcon(schema.icon);
-
   return (
     <div className="flex flex-col gap-8 pb-24">
       <div className="flex items-center gap-4">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary">
-          <Icon className="size-6" style={{ color: accent }} />
-        </div>
+        <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
         <div>
           <h1 className="text-2xl">{schema.plural_name}</h1>
           <p className="text-sm text-muted-foreground">

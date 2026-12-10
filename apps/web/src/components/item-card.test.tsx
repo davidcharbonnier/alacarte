@@ -42,8 +42,8 @@ const schema = {
   name: 'wine',
   display_name: 'Wine',
   plural_name: 'Wines',
-  icon: 'WineBar',
-  color: '#9C27B0',
+  icon: 'wine',
+  color: 'claret',
   is_active: true,
   unique_fields: [],
   fields: [
@@ -95,7 +95,7 @@ describe('ItemCard (LIST-08)', () => {
     expect(out).toContain('Chianti');
     expect(out).toContain('Red');
     expect(out).toContain('Tuscany');
-    expect(out).toContain('#9C27B0');
+    expect(out).toContain('--type-light:#8C2443');
     expect(out).toContain('aside');
     expect(out).toContain('href="/items/wine/7"');
     expect(out).not.toContain('<img');

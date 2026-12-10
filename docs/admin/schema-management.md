@@ -59,8 +59,8 @@ Click **"Create schema"** on the schema list page. A small dialog asks for the s
 | **Name** | Unique kebab-case identifier (cannot change later) | `craft-beer` |
 | **Display Name** | Human-readable singular name | `Craft Beer` |
 | **Plural Name** | Human-readable plural name | `Craft Beers` |
-| **Icon** | Icon from the admin icon picker (stored as the legacy Material icon name; rendered with a lucide icon) | `SportsBar` (shown as "Beer") |
-| **Color** | Pick a color from the dialog's swatch palette (stored as hex) | a swatch such as orange |
+| **Icon** | Icon from the admin icon picker (stored as a lucide name from the allowlist) | `beer` |
+| **Color** | Pick one of the ten colour swatches; the preview shows it on a light and a dark surface (stored as a colour token name) | `juniper` |
 
 **Important:** The `name` field must be unique and use kebab-case (lowercase with hyphens). This becomes part of the API URL: `/api/items/craft-beer`.
 
@@ -390,8 +390,7 @@ If you want to keep the data but hide the type, deactivate the schema instead of
 ### Color Selection
 
 - Choose colors that stand out from existing types
-- Ensure good contrast for accessibility
-- Test in both light and dark modes
+- All ten colours pass AA in both themes; the picker preview shows each one on a light and a dark surface
 
 ---
 

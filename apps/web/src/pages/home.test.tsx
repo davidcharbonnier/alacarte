@@ -30,8 +30,8 @@ async function html(ui: ReactElement) {
 const wine: HubType = {
   name: 'wine',
   displayName: 'Wine',
-  icon: 'WineBar',
-  color: '#9C27B0',
+  icon: 'wine',
+  color: 'claret',
   total: 12,
   rated: 3,
 };
@@ -53,13 +53,13 @@ describe('home hub cards', () => {
     expect(out).toContain('Wine');
     expect(out).toContain('12 items available');
     expect(out).toContain('3 in your list');
-    expect(out).toContain('#9C27B0');
+    expect(out).toContain('--type-light:#8C2443');
     expect(out).toContain('href="/items/wine"');
   });
 
   it('falls back to the muted token for an unparsable colour', async () => {
     const out = await html(<TypeCard type={{ ...wine, color: 'nope' }} />);
-    expect(out).toContain('var(--muted-foreground)');
+    expect(out).toContain('text-muted-foreground');
   });
 
   it('renders the disabled coming-soon card', async () => {

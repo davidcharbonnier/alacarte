@@ -23,8 +23,8 @@ const schema = {
   name: 'wine',
   display_name: 'Wine',
   plural_name: 'Wines',
-  icon: 'WineBar',
-  color: '#9C27B0',
+  icon: 'wine',
+  color: 'claret',
   is_active: true,
   unique_fields: [],
   fields: [

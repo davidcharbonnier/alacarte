@@ -69,7 +69,7 @@ Semantic names follow shadcn so both component libraries consume them unchanged.
   | `ocean` | `#28618F` | `#8FBDE6` |
   | `slate` | `#56605B` | `#AAB6AB` |
 
-- **Icon**: a schema stores a **lucide icon name** (kebab-case, e.g. `wine`, `martini`) from a curated allowlist; the admin picks it from an icon picker. Replaces the legacy Material names and the duplicated maps in `apps/admin/src/lib/icons/icon-registry.ts` and `apps/web/src/lib/icons.ts`. `@expo/vector-icons` is dropped; mobile uses `lucide-react-native`.
+- **Icon**: a schema stores a **lucide icon name** (kebab-case, e.g. `wine`, `martini`) from a curated allowlist; the admin picks it from an icon picker. Replaces the legacy Material names and the duplicated maps in `apps/admin/src/lib/icons/icon-registry.ts` and `apps/web/src/lib/icons.ts` (both deleted in ds.3: one registry, `TypeIcon` in `packages/ui`). `@expo/vector-icons` is dropped; mobile uses `lucide-react-native`.
 - **Validation**: the API rejects colour and icon names outside the lists. The lists live in `packages/tokens` as JSON, read by the API validation (fixture) and both UI packages.
 - **Cutover**: one API release migrates stored values (legacy Material name to lucide name, hex to the nearest colour token, else `slate`) and accepts only the new values from then on; no dual format. Installed old mobile builds degrade (unknown icon = `help-outline`, unparsable colour = grey), they do not crash. Ship the new mobile release close to the API release.
 

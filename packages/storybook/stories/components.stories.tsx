@@ -22,6 +22,8 @@ export const Buttons: Story = {
         <TriangleAlert /> Delete
       </Button>
       <Button disabled>Disabled</Button>
+      <Button size="sm">Compact</Button>
+      <Button size="lg">Large</Button>
     </div>
   ),
 };

@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@alacarte/ui/components/select';
 import { Textarea } from '@alacarte/ui/components/textarea';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
@@ -20,7 +21,6 @@ import { ItemImageField } from '../components/item-image-field';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
-import { accentColor, resolveIcon } from '../lib/icons';
 import {
   fieldErrors,
   formState,
@@ -157,7 +157,6 @@ export function ItemForm({
   const mode = item ? 'update' : 'create';
   const fields = formFields(schema);
   const label = typeName(schema.name, schema.display_name, t);
-  const Icon = resolveIcon(schema.icon);
   const [values, setValues] = useState(() => startValues(schema, item));
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -211,11 +210,7 @@ export function ItemForm({
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Icon
-          className="size-10 shrink-0"
-          style={{ color: accentColor(schema.color) ?? 'var(--muted-foreground)' }}
-          aria-hidden
-        />
+        <TypeIcon icon={schema.icon} color={schema.color} size={40} />
         <div className="min-w-0">
           <h2 className="truncate text-2xl font-semibold">
             {t(item ? 'editItemType' : 'createItem', { itemType: label })}

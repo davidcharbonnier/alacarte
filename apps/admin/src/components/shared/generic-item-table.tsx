@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@alacarte/ui/components/table';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { cn } from '@alacarte/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 import {
@@ -34,7 +35,6 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { $api } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
-import { resolveIcon } from '../../lib/icons/icon-registry';
 import { Spinner } from './spinner';
 
 const PAGE_SIZES = [10, 20, 50];
@@ -97,7 +97,6 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const isLoading = schemaLoading || itemsLoading;
-  const Icon = resolveIcon(schema?.icon);
 
   const tableColumns = useMemo<SchemaField[]>(() => {
     const uniqueFields = schema?.unique_fields || [];
@@ -182,7 +181,9 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
             <TableRow>
               {sortableHead('name', 'Name')}
               {tableColumns.map((f) => sortableHead(f.key, f.label))}
-              <TableHead className="w-24" />
+              <TableHead className="w-24">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -209,9 +210,7 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
                           className="size-10 rounded-lg object-cover"
                         />
                       ) : (
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                          <Icon className="size-5" />
-                        </div>
+                        <TypeIcon icon={schema?.icon} color={schema?.color} tile />
                       )}
                       <span className="font-medium">{itemName}</span>
                     </div>
