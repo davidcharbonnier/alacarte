@@ -105,8 +105,8 @@ function CommunityCard({
           <div className="flex items-center gap-2 text-community">
             <RatingStars
               grade={Math.round(stats.average_rating * 2) / 2}
-              className="size-6"
-              color="text-community"
+              size={24}
+              tone="community"
             />
             <span className="font-semibold">
               {formatGrade(i18n.language, stats.average_rating)}
@@ -208,7 +208,7 @@ function MyRatingCard({
       {rating ? (
         <>
           <div className="flex items-center gap-2">
-            <RatingStars grade={rating.grade} color="text-personal" />
+            <RatingStars grade={rating.grade} tone="personal" />
             <Badge variant="outline" className="border-personal text-personal">
               {formatGrade(i18n.language, rating.grade)}
             </Badge>
@@ -270,7 +270,7 @@ function Recommendations({ name, ratings }: { name: string; ratings: Rating[] })
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{author}</p>
                 <div className="flex items-center gap-2">
-                  <RatingStars grade={r.grade} className="size-4" color="text-recommendation" />
+                  <RatingStars grade={r.grade} size={16} tone="recommendation" />
                   <Badge variant="outline" className="border-recommendation text-recommendation">
                     {formatGrade(i18n.language, r.grade)}
                   </Badge>
@@ -418,7 +418,6 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
   };
 
   let body: ReactNode;
-  let loading = false; // BAR-04: no avatar behind the spinner
   if (notFound) {
     // DET-01, DET-11, D-05: a missing item, or an unknown or inactive type, is not a spinner.
     body = <NotFoundPanel message={t('itemNotFound')} onBack={goBack} />;
@@ -436,7 +435,6 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     );
   } else if (!schema || !item.data || !user || !viewer.data) {
     body = <Spinner />;
-    loading = true;
   } else {
     body = (
       <ItemDetail
@@ -460,7 +458,6 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     <Screen
       title={title}
       back={parent}
-      avatar={!loading}
       actions={
         item.data && (
           <Button

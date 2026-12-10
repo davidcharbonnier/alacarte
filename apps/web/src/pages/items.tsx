@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@alacarte/ui/components/dropdown-menu';
+import { StatePanel } from '@alacarte/ui/components/state-panel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,8 @@ import { useTranslation } from 'react-i18next';
 import { CommunityBadge, ItemCard, MyListBadges } from '../components/item-card';
 import { ItemFilterBar } from '../components/item-filter-bar';
 import { Screen } from '../components/screen';
-import { LoadError, Spinner, StatePanel } from '../components/status';
+import { LoadError, Spinner } from '../components/status';
+import { TopBarSearch } from '../components/web-shell';
 import { $api } from '../lib/api';
 import { filtersActive, type ItemFilters, useItemFilters } from '../lib/item-filters';
 import {
@@ -41,6 +43,7 @@ import {
 } from '../lib/items';
 import { useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
+import { useMediaQuery } from '../lib/use-media-query';
 
 type Schema = components['schemas']['SchemaSummary'];
 type ItemPage = components['schemas']['ItemPage'];
@@ -102,7 +105,7 @@ function AddButton({ schema, name }: { schema: Schema; name: string }) {
   const { t } = useTranslation();
   const label = t('addItem', { itemType: name });
   return (
-    <div className="sticky bottom-6 mt-4 flex justify-end">
+    <div className="sticky bottom-24 mt-4 md:bottom-6 flex justify-end">
       <Button asChild size="icon" className="size-14 rounded-2xl shadow-lg">
         <Link
           to="/items/$itemType/create"
@@ -144,6 +147,8 @@ function ItemFeed({
     q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError && !q.isPlaceholderData,
     q.fetchNextPage,
   );
+  // Phones get rows, from md up a grid of photo cards (design system plan, catalogue).
+  const grid = useMediaQuery('(min-width: 768px)');
   const merged = mergePages(q.data?.pages ?? []);
   const userId = user?.ID ?? 0;
   const items = mine
@@ -204,13 +209,18 @@ function ItemFeed({
       )}
       <div
         aria-busy={q.isPlaceholderData}
-        className={`flex flex-col gap-3 transition-opacity ${q.isPlaceholderData ? 'opacity-60' : ''}`}
+        className={`transition-opacity ${
+          grid
+            ? 'grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4'
+            : 'flex flex-col gap-3'
+        } ${q.isPlaceholderData ? 'opacity-60' : ''}`}
       >
         {items.map((item) => (
           <ItemCard
             key={item.id}
             item={item}
             schema={schema}
+            variant={grid ? 'grid' : 'list'}
             aside={
               mine ? (
                 <MyListBadges badges={ratingBadges(ratings, item.id, userId)} />
@@ -243,6 +253,9 @@ function ListTabs({ schema }: { schema: Schema }) {
   const [tab, setTab] = useState(rememberedTab(schema.name));
   const [refreshing, setRefreshing] = useState(false);
   const f = useItemFilters(schema.name);
+  const searchLabel = t('searchItemsByName', {
+    itemType: typeName(schema.name, schema.display_name, t).toLowerCase(),
+  });
   const choose = (value: string) => {
     const next = value === 'mine' ? 'mine' : 'all';
     rememberTab(schema.name, next);
@@ -267,6 +280,7 @@ function ListTabs({ schema }: { schema: Schema }) {
   };
   return (
     <>
+      <TopBarSearch value={f.text} onChange={f.setText} label={searchLabel} />
       <ItemFilterBar
         schema={schema}
         filters={f.filters}
@@ -332,7 +346,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
       title={<TypeSwitcher current={schema} label={name} schemas={active} />}
       back={{ to: '/home' }}
       backLabel={t('backToHub')}
-      avatar
+      wide
     >
       {!schemas.data ? (
         schemas.isError ? (

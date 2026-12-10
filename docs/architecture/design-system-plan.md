@@ -165,6 +165,16 @@ Issues found, for ds.8 and ds.9:
 - **Storybook**: `packages/storybook-native` (`@storybook/react-native-web-vite` + `uniwind/vite` + axe) is built into `packages/storybook/dist/native` and composed into the same Pages site as a `refs` entry (section `Native`). The tokens are imported as is there; the Metro rewrite of `.dark` stays in `apps/mobile/metro.config.js` (web's unlayered `:root` would beat the rewritten form).
 - **Left for ds.9**: `ThemeProvider` calling `Uniwind.setTheme`, deleting `src/theme.ts` and the mobile token copy, Material to lucide icon mapping in screens, Toast, Sheet and the own components.
 
+#### Web components (ds.4): shell and item components
+
+`packages/ui` gained the own components of the list below (`StarRating`, `StarInput`, `RatingBadge`, `TypeBadge`, `ItemThumb`, `ItemCard`, `FilterBar`, `FilterChip`, `StatePanel`, `ShareSheet`, `ImageLightbox`, `PageHeader`, `AppShell`) and `Sheet`, with stories checked with axe in both themes; `apps/web` keeps thin adapters for i18n and the router (`apps/web/AGENTS.md`). Results:
+
+- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. The user menu moved to the top bar, so the avatar rules BAR-04/05 no longer apply on web. The top bar search is scoped to the current type (a type picker elsewhere); a cross-type search needs an API and stays later.
+- **Reduced motion**: one global rule in `packages/ui/src/styles.css`.
+- **Admin**: below 768 px the sidebar is a left `Sheet` drawer.
+- **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).
+- **Left for ds.5**: right-column content (privacy summary, rate shortcut) and a Browse page; **for ds.9**: the `packages/ui-native` mirror; **for ds.10**: `StatePanel` illustrations.
+
 ### Components
 
 From shadcn (web) and Reusables (mobile), same names: Button, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Dialog, AlertDialog, Sheet (bottom sheet on phones, side sheet on desktop), DropdownMenu, Popover, Tabs, Avatar, Badge, Card, Skeleton, Separator, Toast. Web only: Tooltip, Table, Command (admin pickers).

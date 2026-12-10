@@ -1,6 +1,6 @@
 import { Button } from '@alacarte/ui/components/button';
-import { CircleAlert, Loader2, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { StatePanel } from '@alacarte/ui/components/state-panel';
+import { CircleAlert, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export function Spinner({ className = 'my-16' }: { className?: string }) {
@@ -11,36 +11,6 @@ export function Spinner({ className = 'my-16' }: { className?: string }) {
       aria-label={t('loading')}
       className={`mx-auto size-8 animate-spin text-muted-foreground ${className}`}
     />
-  );
-}
-
-/**
- * Centered icon + text (+ `action`) panel, as mobile's `StatePanel`: load error (`error`: red icon,
- * plain text), coming soon and empty states (muted icon, bold title, optional muted `message`).
- */
-export function StatePanel({
-  icon: Icon,
-  title,
-  message,
-  action,
-  error,
-}: {
-  icon: LucideIcon;
-  title: string;
-  message?: string;
-  action?: ReactNode;
-  error?: boolean;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
-      <Icon
-        className={`size-12 ${error ? 'text-destructive' : 'text-muted-foreground'}`}
-        aria-hidden
-      />
-      <p className={error ? undefined : 'text-lg font-semibold'}>{title}</p>
-      {message !== undefined && <p className="text-muted-foreground">{message}</p>}
-      {action}
-    </div>
   );
 }
 

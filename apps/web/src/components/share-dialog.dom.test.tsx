@@ -201,4 +201,12 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([]);
   });
+  it('reopening after Cancel starts from the rating viewers again', async () => {
+    const { u, trigger } = await open();
+    await u.click(await box('bob'));
+    await u.click(screen.getByRole('button', { name: 'Cancel' }));
+    await u.click(trigger);
+    expect(await box('bob')).not.toBeChecked();
+    expect(save('No Changes')).toBeDisabled();
+  });
 });

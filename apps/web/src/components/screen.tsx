@@ -1,46 +1,50 @@
-import { Button } from '@alacarte/ui/components/button';
+import { PageHeader } from '@alacarte/ui/components/page-header';
+import { cn } from '@alacarte/ui/lib/utils';
 import type { NavigateOptions } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBack } from '../lib/navigation';
-import { UserMenu } from './user-menu';
 
-function BackButton({ to, label }: { to: NavigateOptions; label?: string }) {
+function BackHeader({
+  to,
+  label,
+  ...props
+}: { to: NavigateOptions; label?: string } & Omit<
+  Parameters<typeof PageHeader>[0],
+  'onBack' | 'backLabel'
+>) {
   const { t } = useTranslation();
-  return (
-    <Button variant="ghost" size="icon" aria-label={label ?? t('back')} onClick={useBack(to)}>
-      <ArrowLeft />
-    </Button>
-  );
+  return <PageHeader onBack={useBack(to)} backLabel={label ?? t('back')} {...props} />;
 }
 
-/** App bar plus the centered 600 px column (APP-03). `back` is the NAV-06 parent; `avatar` follows BAR-04/05. */
+/**
+ * Page title (`PageHeader`) and content column inside the app shell's `main` (APP-03: 600 px,
+ * `wide` for catalogues). `back` is the NAV-06 parent; the user menu belongs to the shell.
+ */
 export function Screen({
   title,
   back,
   backLabel,
   actions,
-  avatar = false,
+  wide,
   children,
 }: {
   title: ReactNode;
   back?: NavigateOptions;
   backLabel?: string;
-  /** Icon buttons between the title and the avatar. */
+  /** Icon buttons right of the title. */
   actions?: ReactNode;
-  avatar?: boolean;
+  wide?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-full flex-col bg-background text-foreground">
-      <header className="flex h-14 items-center gap-2 border-b bg-card px-4">
-        {back && <BackButton to={back} label={backLabel} />}
-        <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
-        {actions}
-        {avatar && <UserMenu />}
-      </header>
-      <main className="mx-auto w-full max-w-[600px] flex-1 p-4">{children}</main>
+    <div className={cn('mx-auto flex w-full flex-col gap-4', wide ? 'max-w-5xl' : 'max-w-[600px]')}>
+      {back ? (
+        <BackHeader to={back} label={backLabel} title={title} actions={actions} />
+      ) : (
+        <PageHeader title={title} actions={actions} />
+      )}
+      {children}
     </div>
   );
 }

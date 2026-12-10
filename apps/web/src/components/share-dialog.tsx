@@ -7,31 +7,20 @@ import {
   shareToast,
   withViewers,
 } from '@alacarte/domain';
-import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { Button } from '@alacarte/ui/components/button';
-import { Checkbox } from '@alacarte/ui/components/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@alacarte/ui/components/dialog';
-import { CircleAlert, Share2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { ShareSheet } from '@alacarte/ui/components/share-sheet';
+import { Share2 } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currentViewers, useShareableUsers, useShareRating } from '../lib/share';
 import { notify } from '../lib/toast';
-import { Spinner, StatePanel } from './status';
 
 type Rating = components['schemas']['Rating'];
 
 /**
- * SHARE-02..09, D-23: the share button of the my-rating card and its dialog. The body mounts on open,
- * so the selection starts from the rating's viewers at that moment. The trigger stays mounted, so
- * Radix returns the focus to it on close. The dialog cannot close while a save runs.
+ * SHARE-02..09, D-23: the share button of the my-rating card and its dialog. The sheet stays mounted and
+ * opening resets the selection to the rating's viewers. The trigger stays mounted, so Radix
+ * returns the focus to it on close. The dialog cannot close while a save runs.
  */
 export function ShareRating({
   rating,
@@ -63,8 +52,12 @@ export function ShareRating({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !isPending && setOpen(next)}>
-      <DialogTrigger asChild>
+    <ShareForm
+      rating={rating}
+      myId={myId}
+      open={open}
+      onOpenChange={(next) => !isPending && setOpen(next)}
+      trigger={
         <Button
           variant="ghost"
           size="icon"
@@ -74,35 +67,35 @@ export function ShareRating({
         >
           <Share2 />
         </Button>
-      </DialogTrigger>
-      <DialogContent closeLabel={t('close')}>
-        <ShareForm
-          rating={rating}
-          myId={myId}
-          pending={isPending}
-          onSave={save}
-          onCancel={() => setOpen(false)}
-        />
-      </DialogContent>
-    </Dialog>
+      }
+      pending={isPending}
+      onSave={save}
+      onCancel={() => setOpen(false)}
+    />
   );
 }
 
 function ShareForm({
   rating,
   myId,
+  open,
+  onOpenChange,
+  trigger,
   pending,
   onSave,
   onCancel,
 }: {
   rating: Rating;
   myId: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger: ReactNode;
   pending: boolean;
   onSave: (diff: ShareDiff) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const users = useShareableUsers();
+  const users = useShareableUsers(open);
   // Live, so a partial failure (invalidation) recomputes the diff from the server's state.
   const original = currentViewers(rating, myId);
   const [selected, setSelected] = useState(original);
@@ -112,79 +105,51 @@ function ShareForm({
   const list =
     users.data && withViewers(users.data, rating.viewers ?? [], myId).filter((u) => u.ID);
 
-  const toggle = (id: number) =>
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-
   return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{t('shareRatingWith')}</DialogTitle>
-        <DialogDescription>{t('selectUsersToShare')}</DialogDescription>
-      </DialogHeader>
-      {users.isError ? (
-        <StatePanel
-          error
-          icon={CircleAlert}
-          title={t('failedToLoadUsers')}
-          action={<Button onClick={() => users.refetch()}>{t('tryAgain')}</Button>}
-        />
-      ) : !list ? (
-        <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground">
-          <Spinner className="my-0" />
-          <p>{t('loadingUsers')}</p>
-        </div>
-      ) : list.length === 0 ? (
-        <StatePanel icon={Users} title={t('noUsersAvailable')} />
-      ) : (
-        <>
-          {original.length > 0 && (
-            <Button
-              variant="outline"
-              className="justify-self-start"
-              disabled={pending || selected.length === 0}
-              onClick={() => setSelected([])}
-            >
-              {t('makePrivate')}
-            </Button>
-          )}
-          <ul className="flex max-h-80 flex-col overflow-y-auto">
-            {list.map((u) => {
-              const name = u.display_name || u.full_name || t('anonymousUser');
-              return (
-                <li key={u.ID}>
-                  <label
-                    htmlFor={`share-${u.ID}`}
-                    className="flex cursor-pointer items-center gap-3 py-2"
-                  >
-                    <Checkbox
-                      id={`share-${u.ID}`}
-                      checked={selected.includes(u.ID)}
-                      disabled={pending}
-                      onCheckedChange={() => toggle(u.ID)}
-                    />
-                    <Avatar aria-hidden className="size-9 bg-secondary">
-                      {u.avatar ? (
-                        <AvatarImage src={u.avatar} alt="" />
-                      ) : (
-                        <AvatarFallback>{initials(u)}</AvatarFallback>
-                      )}
-                    </Avatar>
-                    <span className="min-w-0 flex-1 truncate">{name}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-      <DialogFooter>
-        <Button variant="outline" disabled={pending} onClick={onCancel}>
-          {t('cancel')}
-        </Button>
-        <Button disabled={!changed || pending} onClick={() => onSave(diff)}>
-          {t(changed ? 'saveChanges' : 'noChanges')}
-        </Button>
-      </DialogFooter>
-    </>
+    <ShareSheet
+      open={open}
+      onOpenChange={(next) => {
+        // The selection starts from the rating's viewers each time the sheet opens.
+        if (next) setSelected(original);
+        onOpenChange(next);
+      }}
+      trigger={trigger}
+      title={t('shareRatingWith')}
+      description={t('selectUsersToShare')}
+      closeLabel={t('close')}
+      users={list?.map((u) => ({
+        id: u.ID,
+        name: u.display_name || u.full_name || t('anonymousUser'),
+        avatar: u.avatar,
+        initials: initials(u),
+      }))}
+      error={users.isError}
+      onRetry={() => users.refetch()}
+      selected={selected}
+      onToggle={(id) =>
+        setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+      }
+      pending={pending}
+      changed={changed}
+      onSave={() => onSave(diff)}
+      onCancel={onCancel}
+      saveLabel={t(changed ? 'saveChanges' : 'noChanges')}
+      cancelLabel={t('cancel')}
+      makePrivate={
+        original.length > 0
+          ? {
+              label: t('makePrivate'),
+              onClick: () => setSelected([]),
+              disabled: pending || selected.length === 0,
+            }
+          : undefined
+      }
+      labels={{
+        loading: t('loadingUsers'),
+        loadError: t('failedToLoadUsers'),
+        retry: t('tryAgain'),
+        empty: t('noUsersAvailable'),
+      }}
+    />
   );
 }

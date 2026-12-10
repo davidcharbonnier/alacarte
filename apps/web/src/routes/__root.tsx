@@ -9,7 +9,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       <ServerGate>
         <Outlet />
       </ServerGate>
-      <Toaster />
+      <Toaster offset={{ bottom: 80 }} mobileOffset={{ bottom: 80 }} />
     </>
   ),
 });

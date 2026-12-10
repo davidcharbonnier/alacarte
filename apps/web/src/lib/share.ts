@@ -8,9 +8,10 @@ type Rating = components['schemas']['Rating'];
 
 export const SHAREABLE_KEY = ['get', '/api/users/shareable'] as const;
 
-/** SHARE-03: the users the viewer can share with, merged and sorted; refetched on every open. */
-export function useShareableUsers() {
+/** SHARE-03: the users the viewer can share with, merged and sorted; fetched only while `enabled` (the sheet is open) and refetched on every open. */
+export function useShareableUsers(enabled = true) {
   return $api.useQuery('get', '/api/users/shareable', undefined, {
+    enabled,
     staleTime: 0,
     select: (s) => mergeShareableUsers(s),
   });

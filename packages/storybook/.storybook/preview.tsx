@@ -28,7 +28,20 @@ const preview: Preview = {
     },
   ],
   // Every story runs axe and violations show in the a11y panel. `error` also fails a story once a story test runner exists (none yet).
-  parameters: { a11y: { test: 'error' }, layout: 'fullscreen' },
+  // The three page-level rules are off: a story is one component, not a page (the shell stories do have `main` and `h1`).
+  parameters: {
+    a11y: {
+      test: 'error',
+      config: {
+        rules: [
+          { id: 'landmark-one-main', enabled: false },
+          { id: 'page-has-heading-one', enabled: false },
+          { id: 'region', enabled: false },
+        ],
+      },
+    },
+    layout: 'fullscreen',
+  },
 };
 
 export default preview;

@@ -19,6 +19,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { buttonVariants } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
+import { Chip } from '@alacarte/ui/components/chip';
 import {
   Dialog,
   DialogContent,
@@ -27,14 +28,14 @@ import {
   DialogTitle,
 } from '@alacarte/ui/components/dialog';
 import { Label } from '@alacarte/ui/components/label';
+import { StatePanel } from '@alacarte/ui/components/state-panel';
 import { Switch } from '@alacarte/ui/components/switch';
 import { ChevronRight, Lock, LockKeyhole, Star, UserMinus, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chip } from '../components/item-filter-bar';
 import { Screen } from '../components/screen';
 import { ShareRating } from '../components/share-dialog';
-import { LoadError, Spinner, StatePanel } from '../components/status';
+import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { typeChips, usePrivacyActions } from '../lib/privacy';
 import { formatGrade, useViewerRatings } from '../lib/ratings';
@@ -226,11 +227,11 @@ export function PrivacyPage() {
           <Section title={t('manageIndividualShares')}>
             {chips.length > 1 && (
               <div className="flex flex-wrap gap-2">
-                <Chip selected={active === null} onClick={() => setType(null)}>
+                <Chip pressed={active === null} onClick={() => setType(null)}>
                   {`${t('allFilterOption')} (${shared.length})`}
                 </Chip>
                 {chips.map((c) => (
-                  <Chip key={c.id} selected={active === c.id} onClick={() => setType(c.id)}>
+                  <Chip key={c.id} pressed={active === c.id} onClick={() => setType(c.id)}>
                     {`${c.name} (${c.count})`}
                   </Chip>
                 ))}
