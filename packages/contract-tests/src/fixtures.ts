@@ -77,7 +77,7 @@ export async function insertItem(owner: TestUser, schemaName?: string) {
       ])
     : await db().query<{ id: string }>(
         `INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, icon, color)
-         VALUES (now(), now(), $1, 'Fixture', 'Fixtures', 'icon', '#000000') RETURNING id`,
+         VALUES (now(), now(), $1, 'Fixture', 'Fixtures', 'wine', 'slate') RETURNING id`,
         [`fixture-${uid()}`],
       );
   const { rows } = await db().query<{ id: string }>(
@@ -138,8 +138,8 @@ export async function createSchema(
       name,
       display_name: 'Cheese',
       plural_name: 'Cheeses',
-      icon: 'cheese',
-      color: '#ffcc00',
+      icon: 'wine',
+      color: 'butter',
       unique_fields: ['name'],
       fields,
       ...extra,

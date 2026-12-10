@@ -62,7 +62,7 @@ Built from `@alacarte/ui`: `Alert`, `Avatar`, `Badge`, `Button`, `Card`, `Checkb
 
 ## Item-Type Accents & Icons
 
-Item types are **config-driven at runtime** — the backend schema registry supplies `schema.color` (hex) and `schema.icon` (name) per type. There is no hardcoded per-type color list in the frontend.
+Item types are **config-driven at runtime** — the backend schema registry supplies `schema.color` and `schema.icon` per type. Since API migration `0004` (ds.2) these are token names (a lucide icon name, a colour token name), no longer Material names and hex; the registry below still maps Material names and is rewritten in the admin pilot (ds.3), until then it shows the fallback icon and an unthemed colour (a token name is not a CSS colour), and saving a new icon or colour from the editor fails with 400. There is no hardcoded per-type color list in the frontend.
 
 ### Icon registry (`src/lib/icons/icon-registry.ts`)
 

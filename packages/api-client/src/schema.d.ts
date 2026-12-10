@@ -584,9 +584,11 @@ export interface components {
         };
         /** @description Body of `POST /admin/schemas`. Absent and `null` values are empty, like Go's zero values. */
         CreateBody: {
+            /** @description Colour token name from `packages/tokens/type-colors.json`; required. */
             color?: string | null;
             display_name?: string | null;
             fields?: components["schemas"]["FieldIn"][] | null;
+            /** @description Lucide icon name from `packages/tokens/icons.json`; required. */
             icon?: string | null;
             name?: string | null;
             plural_name?: string | null;
@@ -866,9 +868,11 @@ export interface components {
          *     removes every field.
          */
         UpdateBody: {
+            /** @description Colour token name from `packages/tokens/type-colors.json`; empty or absent = unchanged. */
             color?: string | null;
             display_name?: string | null;
             fields?: components["schemas"]["FieldIn"][] | null;
+            /** @description Lucide icon name from `packages/tokens/icons.json`; empty or absent = unchanged. */
             icon?: string | null;
             is_active?: boolean | null;
             plural_name?: string | null;
@@ -1178,7 +1182,7 @@ export interface operations {
                     "application/json": components["schemas"]["Created"];
                 };
             };
-            /** @description Invalid body, missing names, duplicate name or bad field type */
+            /** @description Invalid body, missing names, duplicate name, icon or colour outside the token lists, or bad field type */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1238,7 +1242,7 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaUpdated"];
                 };
             };
-            /** @description Invalid body or bad field type */
+            /** @description Invalid body, icon or colour outside the token lists, or bad field type */
             400: {
                 headers: {
                     [name: string]: unknown;

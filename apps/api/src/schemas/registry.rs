@@ -69,9 +69,14 @@ pub fn active_version(versions: &[Version]) -> Option<&Version> {
         .max_by_key(|v| v.version)
 }
 
-/// ETag of a schema version: sha256 over `"<schema_id>-<version>-<fields text>"`, hex.
-pub fn version_hash(v: &Version) -> String {
-    let data = format!("{}-{}-{}", v.schema_id, v.version, v.fields);
+/// ETag of a schema version: sha256 over `"<schema_id>-<version>-<fields text>-<icon>-<color>"`,
+/// hex. Icon and colour are in it so a client revalidating a cached detail sees them change
+/// (migration `0004` rewrites them without a new version).
+pub fn version_hash(schema: &Schema, v: &Version) -> String {
+    let data = format!(
+        "{}-{}-{}-{}-{}",
+        v.schema_id, v.version, v.fields, schema.icon, schema.color
+    );
     Sha256::digest(data.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))

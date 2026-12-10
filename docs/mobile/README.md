@@ -69,7 +69,7 @@ Components in `src/components/`; colors, spacing and radii only from `src/theme.
 | `Button` | `primary` (default), `destructive`, `outline`, `text` |
 | `TextField` | Label, `error` text, `right` suffix slot, all `TextInput` props |
 | `Avatar` | Image via `expo-image`, initials when missing or failing |
-| `Icon` | MaterialIcons glyph, themed. API schema icon names (PascalCase): `materialIconName(name)` from `src/lib/icons.ts`, unknown → `help-outline` (DSN-03) |
+| `Icon` | MaterialIcons glyph, themed. API schema icon names (PascalCase): `materialIconName(name)` from `src/lib/icons.ts`, unknown → `help-outline` (DSN-03). Since API migration `0004` (ds.2) schemas carry lucide names, so this shows `help-outline` until the mobile rework (ds.8-ds.9) |
 | `ToastProvider` / `useToast()` | `success` 2 s, `error` 3 s with Dismiss, `loading` until replaced or `clear()` (30 s cap); one toast at a time (FEED-01..03) |
 | `ConfirmDialog` | Modal with cancel + action, 500 px cap (FEED-04, DSN-06); optional `children` body, `confirmDisabled`, `hideCancel` |
 | `RadioGroup` | Single choice list with optional hint per option (settings theme and language) |
