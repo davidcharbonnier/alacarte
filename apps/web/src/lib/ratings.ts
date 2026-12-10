@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { MAX_GRADE } from '@alacarte/ui/components/star-rating';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client, STALE_TIME } from './api';
 import { COMMUNITY_KEY, ITEMS_KEY, STATS_KEY, VIEWER_RATINGS_KEY } from './items';
@@ -41,35 +42,9 @@ export const formatGrade = (language: string, grade: number) =>
     grade,
   );
 
-export const MAX_GRADE = 5;
+export { gradeAt, gradeForKey } from '@alacarte/ui/components/star-input';
+export { MAX_GRADE };
 export const MAX_NOTE = 1000;
-
-/** RATE-02: a pointer position `x` inside a star row `width` wide to the grade (0.5 steps, clamped to 0-5). */
-export function gradeAt(x: number, width: number): number {
-  if (!(width > 0)) return 0;
-  return Math.min(MAX_GRADE, Math.max(0, Math.ceil((x / width) * MAX_GRADE * 2) / 2));
-}
-
-/** RATE-02: the grade a key press on the star input gives (arrows ±0.5, Page keys ±1, Home/End), `undefined` for other keys. */
-export function gradeForKey(key: string, grade: number): number | undefined {
-  const clamp = (n: number) => Math.min(MAX_GRADE, Math.max(0, n));
-  switch (key) {
-    case 'ArrowRight':
-    case 'ArrowUp':
-      return clamp(grade + 0.5);
-    case 'ArrowLeft':
-    case 'ArrowDown':
-      return clamp(grade - 0.5);
-    case 'PageUp':
-      return clamp(grade + 1);
-    case 'PageDown':
-      return clamp(grade - 1);
-    case 'Home':
-      return 0;
-    case 'End':
-      return MAX_GRADE;
-  }
-}
 
 /** RATE-04: i18n keys of what blocks saving. */
 export function ratingErrors(grade: number, note: string): string[] {

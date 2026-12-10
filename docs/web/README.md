@@ -66,9 +66,13 @@ The API layer is mocked like in `src/lib/item-form.test.ts`: install a `fetch` m
 
 A full-page panel (*Server Unavailable*, *Retry*) covers every route, `/auth` included, while the API cannot be reached: `navigator.onLine` is false or `GET <VITE_API_URL>/health` does not answer 200 within 3 s. One check runs at startup and on the browser's `online`/`offline` events, and again whenever an API call fails without a response (network error; aborted requests are ignored). While the server is down the probe repeats every 30 s; *Retry* checks at once. The app stays mounted under the panel (a controlled alert dialog from `@alacarte/ui`), so when the server answers again the user is back on the same screen and failed queries and route guards re-run. Lighter than mobile (no connectivity states, no offline auth restore): see [mobile connectivity gate](/docs/mobile/README.md#connectivity-gate) for the fuller behavior. Logic: `src/lib/server-status.ts` (unit-tested), `src/lib/connection.ts`, `src/components/server-gate.tsx`.
 
+## App shell
+
+Signed-in routes render inside `WebShell` (`src/components/web-shell.tsx`, `AppShell` of `@alacarte/ui`): a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px to 1279 px, and three bottom tabs (Home, Browse, Profile) below 768 px. The skip link is the first tab stop and animations stop under `prefers-reduced-motion`. The user menu is in the top bar. The top bar search filters the current type (on the item list); elsewhere it asks for a type first. On the item list, cards are a grid from 768 px and rows below.
+
 ## Routes
 
-| Path | Screen | Back parent (NAV-06) | Avatar (BAR-04/05) |
+| Path | Screen | Back parent (NAV-06) | Avatar (BAR-04/05, superseded: the user menu is in the shell top bar) |
 |---|---|---|---|
 | `/` | redirect to `/home` | | |
 | `/auth` | sign-in | | no |

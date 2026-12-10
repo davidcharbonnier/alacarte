@@ -56,7 +56,7 @@ Use semantic token classes only (`bg-background`, `bg-card`, `bg-muted`, `bg-sec
 Built from `@alacarte/ui`: `Alert`, `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Chip`, `ColorPicker`, `Dialog`, `DropdownMenu`, `IconPicker`, `Input`, `Label`, `Select`, `Skeleton`, `Table`, `Tabs`, `Tooltip`, `TypeIcon`.
 
 - Shape: buttons, chips and badges are pills; `Button size="sm"` (h-9) is the compact size for tables and forms.
-- Shell (`src/components/layout/app-shell.tsx`): one sidebar on `bg-card`. Below 1280 px it is a 64 px icon rail (names in tooltips), from 1280 px a 240 px sidebar with labels. Order: brand (Fraunces `à` on a sage tile), Dashboard, item types, Users, Schemas, account menu, theme toggle. The active link is a `secondary` pill with `aria-current="page"`; "Skip to content" is the first tab stop.
+- Shell (`src/components/layout/app-shell.tsx`): one sidebar on `bg-card`. Below 1280 px it is a 64 px icon rail (names in tooltips), from 1280 px a 240 px sidebar with labels. Order: brand (Fraunces `à` on a sage tile), Dashboard, item types, Users, Schemas, account menu, theme toggle. The active link is a `secondary` pill with `aria-current="page"`; "Skip to content" is the first tab stop. Below 768 px the sidebar is a left drawer (`Sheet`) opened from a top bar menu button.
 
 - Link buttons: `<Button asChild><Link to=… params=…>…</Link></Button>` (typed TanStack routes, never template-string `to`).
 - Loading: `Spinner` / `PageSpinner` in `src/components/shared/spinner.tsx`; placeholders with `Skeleton`.

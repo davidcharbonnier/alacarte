@@ -14,7 +14,6 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Screen } from '../components/screen';
 import { $api } from '../lib/api';
 import { RatingCreatePage } from './rating-create';
 import { RatingEditPage } from './rating-edit';
@@ -68,7 +67,7 @@ async function mount(ui: ReactElement) {
   });
   await router.load();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // The viewer is cached, as behind the signed-in layout: an avatar would show at once.
+  // The viewer is cached, as behind the signed-in layout.
   queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, me);
   render(
     <I18nextProvider i18n={createI18n('en')}>
@@ -82,25 +81,6 @@ async function mount(ui: ReactElement) {
 
 const create = () => <RatingCreatePage itemType="cheese" itemId="5" />;
 const edit = () => <RatingEditPage ratingId="7" />;
-
-describe('rating screens (BAR-04)', () => {
-  it('control: a screen with `avatar` shows the menu in this setup', async () => {
-    await mount(<Screen title="x" avatar />);
-    expect(await screen.findByRole('button', { name: 'Me' })).toBeInTheDocument();
-  });
-
-  it('create shows no avatar menu', async () => {
-    await mount(create());
-    await screen.findByRole('slider');
-    expect(screen.queryByRole('button', { name: 'Me' })).not.toBeInTheDocument();
-  });
-
-  it('edit shows no avatar menu', async () => {
-    await mount(edit());
-    await screen.findByRole('slider');
-    expect(screen.queryByRole('button', { name: 'Me' })).not.toBeInTheDocument();
-  });
-});
 
 describe('rating save errors (CACHE-06)', () => {
   const failures = [

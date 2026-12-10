@@ -579,5 +579,11 @@
   "allItemsTab": "Tous les éléments",
   "myItemsTab": "Mes éléments",
   "continueWithGoogle": "Continuer avec Google",
-  "signingIn": "Connexion..."
+  "signingIn": "Connexion...",
+  "skipToContent": "Aller au contenu",
+  "mainNavigation": "Navigation principale",
+  "browse": "Parcourir",
+  "profile": "Profil",
+  "itemTypes": "Types d'articles",
+  "searchInType": "Rechercher dans…"
 }

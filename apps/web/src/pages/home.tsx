@@ -24,6 +24,7 @@ export interface HubType {
 /** HOME-02 card: schema icon and colour, type name (D-20), both counts, chevron; tap opens the type list. */
 export function TypeCard({ type }: { type: HubType }) {
   const { t } = useTranslation();
+  const vars = typeColorVars(type.color);
   return (
     <Link to="/items/$itemType" params={{ itemType: type.name }} replace className="block">
       <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-secondary">
@@ -34,11 +35,8 @@ export function TypeCard({ type }: { type: HubType }) {
             {t('itemsAvailable', { count: type.total })}
           </p>
           <p
-            className={cn(
-              'text-sm font-medium',
-              typeColorVars(type.color) ? TYPE_COLOR_CLASS : 'text-muted-foreground',
-            )}
-            style={typeColorVars(type.color)}
+            className={cn('text-sm font-medium', vars ? TYPE_COLOR_CLASS : 'text-muted-foreground')}
+            style={vars}
           >
             {t('inYourList', { count: type.rated })}
           </p>
@@ -90,7 +88,7 @@ export function HomePage() {
   const refreshing = schemas.isFetching || stats.some((q) => q.isFetching) || viewer.isFetching;
 
   return (
-    <Screen title={t('appTitle')} avatar>
+    <Screen title={t('appTitle')}>
       {schemas.data ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">

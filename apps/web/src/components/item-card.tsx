@@ -1,13 +1,11 @@
 import type { components } from '@alacarte/api-client';
 import { type DisplayValue, itemDisplay, type RatingBadges, ratingBadges } from '@alacarte/domain';
-import { Badge } from '@alacarte/ui/components/badge';
-import { Card } from '@alacarte/ui/components/card';
-import { TypeIcon } from '@alacarte/ui/components/type-icon';
-import { Link } from '@tanstack/react-router';
-import { User, Users } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { ItemCard as UiItemCard } from '@alacarte/ui/components/item-card';
+import { RatingBadge } from '@alacarte/ui/components/rating-badge';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatGrade, useCommunityStats } from '../lib/ratings';
+import { RouterLink } from './router-link';
 
 type Item = components['schemas']['ItemOut'];
 type Schema = components['schemas']['SchemaSummary'];
@@ -20,18 +18,20 @@ export function StatsBadge({
   itemId: number;
   stats?: Partial<components['schemas']['CommunityStats']>;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   // The All tab has no user ratings: only `community` is read. Its grade is formatted here (I18N-09), not from `text`.
   const { community } = ratingBadges([], itemId, 0, stats);
   return (
-    <Badge
-      variant="outline"
-      className={community.count > 0 ? 'border-community text-community' : 'text-muted-foreground'}
-    >
-      {community.count > 0
-        ? `${formatGrade(i18n.language, community.average)} (${community.count})`
-        : community.text}
-    </Badge>
+    <RatingBadge
+      variant="community"
+      label={t('communityRatings')}
+      empty={community.count === 0}
+      value={
+        community.count > 0
+          ? `${formatGrade(i18n.language, community.average)} (${community.count})`
+          : community.text
+      }
+    />
   );
 }
 
@@ -51,20 +51,18 @@ export function MyListBadges({
   return (
     <div className="flex flex-col items-end gap-1">
       {personal && (
-        <Badge variant="outline" className="border-personal text-personal" title={t('yourRating')}>
-          <User aria-hidden />
-          {formatGrade(i18n.language, personal.grade)}
-        </Badge>
+        <RatingBadge
+          variant="personal"
+          label={t('yourRating')}
+          value={formatGrade(i18n.language, personal.grade)}
+        />
       )}
       {recommendation && (
-        <Badge
-          variant="outline"
-          className="border-recommendation text-recommendation"
-          title={t('recommendationsFromFriends', { count: recommendation.count })}
-        >
-          <Users aria-hidden />
-          {recommendation.count}
-        </Badge>
+        <RatingBadge
+          variant="recommendation"
+          label={t('recommendationsFromFriends', { count: recommendation.count })}
+          value={String(recommendation.count)}
+        />
       )}
     </div>
   );
@@ -75,46 +73,28 @@ export function ItemCard({
   item,
   schema,
   aside,
+  variant,
 }: {
   item: Item;
   schema: Schema;
   aside?: ReactNode;
+  variant?: 'list' | 'grid';
 }) {
   const { t } = useTranslation();
   const { badge, subtitle } = itemDisplay(schema, item.field_values);
   const show = (v: DisplayValue) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
-  const [failed, setFailed] = useState<string>();
   return (
-    <Link
-      to="/items/$itemType/$itemId"
-      params={{ itemType: schema.name, itemId: String(item.id) }}
-      className="block"
-    >
-      <Card className="flex items-center gap-3 p-3 transition-colors hover:bg-secondary">
-        {/* IMG-08: the typed icon sits under the image while it loads and stays when it fails. */}
-        <span className="relative size-[60px] shrink-0 overflow-hidden rounded-lg">
-          <TypeIcon icon={schema.icon} color={schema.color} size={30} tile className="rounded-lg" />
-          {item.image_url && failed !== item.image_url && (
-            <img
-              src={item.image_url}
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover"
-              onError={() => setFailed(item.image_url ?? undefined)}
-            />
-          )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate font-semibold">{item.name}</p>
-            {badge !== undefined && <Badge variant="secondary">{show(badge)}</Badge>}
-          </div>
-          {subtitle !== '' && (
-            <p className="truncate text-sm text-muted-foreground">{show(subtitle)}</p>
-          )}
-        </div>
-        {aside}
-      </Card>
-    </Link>
+    <UiItemCard
+      variant={variant}
+      name={item.name}
+      badge={badge === undefined ? undefined : String(show(badge))}
+      subtitle={subtitle === '' ? undefined : String(show(subtitle))}
+      image={item.image_url}
+      icon={schema.icon}
+      color={schema.color}
+      aside={aside}
+      href={`/items/${schema.name}/${item.id}`}
+      linkComponent={RouterLink}
+    />
   );
 }

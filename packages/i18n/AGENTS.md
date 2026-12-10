@@ -13,7 +13,7 @@
 ## Local Contracts
 
 - Source-only package (no build): `main`/`types`/`exports` point to `src/index.ts`; the consumer's bundler (Vite, Metro) compiles it
-- Catalogs: `src/locales/en.json`, `src/locales/fr.json`: flat keys (`keySeparator: false`), key names identical to the ARB keys; `en` is the fallback language
+- Catalogs: `src/locales/en.json`, `src/locales/fr.json`: flat keys (`keySeparator: false`), key names identical to the ARB keys (keys added after the port, e.g. the app shell labels `skipToContent`, `mainNavigation`, `browse`, `profile`, `itemTypes`, `searchInType`, are new and have no ARB twin); `en` is the fallback language
 - Interpolation `{{name}}`; plurals as `key_one` / `key_other` (call `t(key, { count })`)
 - Plural forms follow CLDR (`Intl.PluralRules`): FR 0 is singular. Mobile: if Hermes lacks `Intl.PluralRules`, load the `intl-pluralrules` polyfill before `createI18n`
 - Both catalogs hold the same keys with the same placeholders (enforced by `src/index.test.ts`)

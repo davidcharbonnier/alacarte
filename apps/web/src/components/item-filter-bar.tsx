@@ -2,30 +2,15 @@ import type { components } from '@alacarte/api-client';
 import { CATEGORY_LABEL_KEYS, filterChips } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@alacarte/ui/components/dialog';
-import { Input } from '@alacarte/ui/components/input';
-import { Check, FunnelX, ListFilter, Search, X } from 'lucide-react';
-import { type ComponentProps, useMemo, useState } from 'react';
+import { FilterBar } from '@alacarte/ui/components/filter-bar';
+import { FilterChip } from '@alacarte/ui/components/filter-chip';
+import { Check } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { filterCount, filtersActive, type ItemFilters } from '../lib/item-filters';
 import { typeName } from '../lib/schemas';
 
 type Schema = components['schemas']['SchemaSummary'];
-
-export function Chip({
-  selected,
-  ...props
-}: { selected: boolean } & ComponentProps<typeof Button>) {
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant={selected ? 'default' : 'outline'}
-      aria-pressed={selected}
-      className="rounded-full"
-      {...props}
-    />
-  );
-}
 
 /**
  * Search and filters of the item list (section 9, LIST-04): search box (FIL-01), filter toggle with
@@ -68,81 +53,40 @@ export function ItemFilterBar({
   });
   const toggle = `${expanded ? t('hideFilters') : t('showFilters')}${count ? ` (${count})` : ''}`;
   return (
-    <div className="mb-4 flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            aria-label={hint}
-            placeholder={hint}
-            value={text}
-            onChange={(e) => onText(e.target.value)}
-            autoComplete="off"
-            className="px-9 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {text !== '' && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t('clearSearch')}
-              title={t('clearSearch')}
-              className="absolute top-0 right-0 size-10"
-              onClick={() => onText('')}
-            >
-              <X />
-            </Button>
-          )}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={toggle}
-          title={toggle}
-          aria-expanded={expanded}
-          className="relative"
-          onClick={() => setExpanded((e) => !e)}
-        >
-          <ListFilter />
-          {count > 0 && (
-            <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
-              {count}
-            </span>
-          )}
-        </Button>
-      </div>
-      {expanded && (
-        <div className="flex flex-wrap gap-2">
-          {chips.map((c) => {
-            const value = filters.categories[c.key];
-            const chosen = c.options.find((o) => o.value === value);
-            return (
-              <Chip
-                key={c.key}
-                selected={value !== undefined}
-                aria-haspopup="dialog"
-                onClick={() => setOpen(c.key)}
-              >
-                {chosen ? `${c.label}: ${chosen.label}` : c.label}
-              </Chip>
-            );
-          })}
-          <Chip selected={filters.hasPicture} aria-pressed={filters.hasPicture} onClick={onPicture}>
-            {t('withPictureFilter')}
-          </Chip>
-        </div>
-      )}
-      {(text !== '' || filtersActive(filters)) && (
-        <Button type="button" variant="link" className="self-start px-0" onClick={onClear}>
-          <FunnelX />
-          {t('clearAllFilters')}
-        </Button>
-      )}
+    <div className="mb-4">
+      <FilterBar
+        search={text}
+        onSearchChange={onText}
+        // The top bar has the search box from md up.
+        searchClassName="md:hidden"
+        searchLabel={hint}
+        clearSearchLabel={t('clearSearch')}
+        toggleLabel={toggle}
+        count={count}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        clearAllLabel={t('clearAllFilters')}
+        onClearAll={text !== '' || filtersActive(filters) ? onClear : undefined}
+      >
+        {chips.map((c) => {
+          const value = filters.categories[c.key];
+          return (
+            <FilterChip
+              key={c.key}
+              label={c.label}
+              value={c.options.find((o) => o.value === value)?.label}
+              pressed={value !== undefined}
+              aria-haspopup="dialog"
+              onClick={() => setOpen(c.key)}
+            />
+          );
+        })}
+        <FilterChip
+          label={t('withPictureFilter')}
+          pressed={filters.hasPicture}
+          onClick={onPicture}
+        />
+      </FilterBar>
       {/* FIL-05: choosing a row applies it and closes; "All" clears the category. */}
       <Dialog open={!!dialog} onOpenChange={(o) => o || setOpen(undefined)}>
         <DialogContent aria-describedby={undefined} closeLabel={t('close')}>

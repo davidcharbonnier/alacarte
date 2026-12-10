@@ -8,9 +8,12 @@ import { Input } from './input';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 import { iconLabel, TYPE_ICONS, TypeIcon } from './type-icon';
 
+const COLUMNS = 6;
+
 /**
- * Picks one name of the icon allowlist. Arrow keys move through the grid and select (radio group),
- * Enter, Escape or a click on an icon closes it; ArrowDown in the search box enters the grid.
+ * Picks one name of the icon allowlist. Arrow keys move through the grid and select (radio group;
+ * up and down jump one row), Enter, Escape or a click on an icon closes it; ArrowDown in the search
+ * box enters the grid.
  */
 function IconPicker({
   value,
@@ -88,6 +91,18 @@ function IconPicker({
             value={value ?? ''}
             onValueChange={onValueChange}
             onKeyDown={(e) => e.key === 'Enter' && setOpen(false)}
+            // Radix steps one radio per arrow; up and down move a whole row instead.
+            onKeyDownCapture={(e) => {
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+              e.preventDefault();
+              e.stopPropagation();
+              const radios = [...e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')];
+              const at = radios.indexOf(document.activeElement as HTMLElement);
+              const to = radios[at + (e.key === 'ArrowUp' ? -COLUMNS : COLUMNS)];
+              // focusing alone would not select: Radix selects on the arrow's own click
+              to?.focus();
+              to?.click();
+            }}
             className="grid max-h-64 grid-cols-6 gap-1 overflow-y-auto p-1"
           >
             {names.map((name) => (
