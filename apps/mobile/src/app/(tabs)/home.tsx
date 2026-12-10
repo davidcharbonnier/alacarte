@@ -9,7 +9,6 @@ import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import Lock from 'lucide-react-native/icons/lock';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Star from 'lucide-react-native/icons/star';
@@ -79,7 +78,7 @@ function RecentActivity({ schemas }: { schemas: SchemaSummary[] }) {
       {isError && recent.length === 0 ? (
         <StatePanel
           error
-          icon={CircleAlert}
+          illustration="error"
           title={t('failedToLoadRatings')}
           body={cause(t, user.error, query.error)}
           action={
@@ -221,7 +220,7 @@ export default function Home() {
           {!schemas && isError && (
             <StatePanel
               error
-              icon={CircleAlert}
+              illustration="error"
               title={t('failedToLoadItemTypes')}
               body={errorCause}
               action={

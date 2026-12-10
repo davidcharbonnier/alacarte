@@ -30,7 +30,7 @@ import {
 import { Label } from '@alacarte/ui/components/label';
 import { StatePanel } from '@alacarte/ui/components/state-panel';
 import { Switch } from '@alacarte/ui/components/switch';
-import { ChevronRight, Lock, LockKeyhole, Star, UserMinus, Users } from 'lucide-react';
+import { ChevronRight, Lock, Star, UserMinus, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/screen';
@@ -201,9 +201,9 @@ export function PrivacyPage() {
 
       {shared.length === 0 ? (
         <StatePanel
-          icon={LockKeyhole}
+          illustration="notebook"
           title={t('noSharedRatingsYet')}
-          message={t('noSharedRatingsExplanation')}
+          body={t('noSharedRatingsExplanation')}
         />
       ) : (
         <>

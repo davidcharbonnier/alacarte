@@ -4,8 +4,6 @@ import { PageHeader } from '@alacarte/ui-native/components/page-header';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import Lock from 'lucide-react-native/icons/lock';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { ItemTabs } from '../../../components/item-tabs';
@@ -38,7 +36,7 @@ export default function ItemList() {
     body = isError ? (
       <StatePanel
         error
-        icon={CircleAlert}
+        illustration="error"
         title={t('failedToLoadItemTypes')}
         body={cause(t, error)}
         action={
@@ -56,7 +54,7 @@ export default function ItemList() {
       />
     );
   } else if (!schema) {
-    body = <StatePanel icon={Lock} title={t('comingSoon', { itemType: label })} />;
+    body = <StatePanel illustration="notebook" title={t('comingSoon', { itemType: label })} />;
   } else {
     body = <ItemTabs key={schema.name} schema={schema} />;
   }

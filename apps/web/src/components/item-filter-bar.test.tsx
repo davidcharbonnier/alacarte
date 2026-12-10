@@ -22,8 +22,8 @@ const schema = {
   name: 'cheese',
   display_name: 'Cheese',
   plural_name: 'Cheeses',
-  icon: 'x',
-  color: '#000000',
+  icon: 'wine',
+  color: 'claret',
   is_active: true,
   unique_fields: [],
   fields: [

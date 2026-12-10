@@ -13,7 +13,7 @@
 
 - `.storybook/global.css` is the Uniwind CSS entry: `tailwindcss`, `uniwind`, then `@alacarte/tokens/theme.css` as is (on the web the `.dark` block works; the Metro-only rewrite of `apps/mobile` is not needed and would lose to the unlayered `:root`), `@source` for `ui-native` and the stories. `main.ts` writes `ui-native/src/uniwind-types.d.ts` through the plugin's `dtsFile`
 - `.storybook/preview.tsx` imports `@alacarte/tokens/fonts.css` (the web copy of the fonts; mobile bundles TTFs with `expo-font`), toggles Uniwind's theme from the toolbar (`Uniwind.setTheme`) and mounts a `PortalHost` for dialogs and menus; axe runs on every story (violations show in the a11y panel; no story test runner yet, so CI does not fail on them)
-- `stories/*.stories.tsx`: Button, Forms, Display, Overlays, App (the own components: type icons, ratings, item cards, filters, states and toasts, navigation, sheet), real plain copy
+- `stories/*.stories.tsx`: Button, Forms, Display, Overlays, App (the own components: type icons, ratings, item cards, filters, states and toasts, `Illustrations` (the six drawings with and without a type icon and colour), navigation, sheet), real plain copy
 - Output `dist/` (turbo `build` output); telemetry is off; dev port 6007
 
 ## Work Guidance

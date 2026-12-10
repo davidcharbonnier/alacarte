@@ -3,8 +3,6 @@ import { Button } from '@alacarte/ui-native/components/button';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 import { NotFound } from '../../../../components/not-found';
@@ -38,7 +36,7 @@ function CreateForm({ type, id }: { type: string; id: number }) {
       <Screen>
         <StatePanel
           error
-          icon={CircleAlert}
+          illustration="error"
           title={t('failedToLoadItem')}
           body={cause(t, schemas.error, item.error)}
           action={
@@ -72,7 +70,7 @@ function CreateForm({ type, id }: { type: string; id: number }) {
     return (
       <Screen>
         <StatePanel
-          icon={SearchX}
+          illustration="search"
           title={t('itemNotFound')}
           action={
             <Button onPress={goBack}>

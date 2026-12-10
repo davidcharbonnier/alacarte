@@ -63,8 +63,8 @@ const field = (key: string, order: number, field_type: string, extra: object = {
 const schema = (extra: object = {}) => ({
   name: 'cheese',
   display_name: 'Cheese',
-  icon: 'restaurant',
-  color: '#ff0000',
+  icon: 'utensils',
+  color: 'pepper',
   is_active: true,
   fields: [
     field('name', 1, 'text', { required: true }),

@@ -1,8 +1,6 @@
 import { Button } from '@alacarte/ui-native/components/button';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
-import CloudOff from 'lucide-react-native/icons/cloud-off';
-import WifiOff from 'lucide-react-native/icons/wifi-off';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
@@ -47,8 +45,7 @@ export function ConnectivityGate({ children }: { children: ReactNode }) {
             <Screen>
               <View className="flex-1 justify-center">
                 <StatePanel
-                  error={networkOffline}
-                  icon={networkOffline ? WifiOff : CloudOff}
+                  illustration={networkOffline ? 'offline' : 'error'}
                   title={t(networkOffline ? 'noInternetConnectionTitle' : 'serverUnavailableTitle')}
                   body={t(
                     networkOffline

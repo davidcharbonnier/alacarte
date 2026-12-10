@@ -12,17 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/component
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import {
-  Bookmark,
-  Check,
-  ChevronDown,
-  Inbox,
-  List,
-  Lock,
-  Plus,
-  RefreshCw,
-  SearchX,
-} from 'lucide-react';
+import { Bookmark, Check, ChevronDown, List, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CommunityBadge, ItemCard, MyListBadges } from '../components/item-card';
@@ -97,7 +87,7 @@ function TypeSwitcher({
 /** LIST-03: an inactive or unknown schema. */
 function ComingSoon({ name }: { name: string }) {
   const { t } = useTranslation();
-  return <StatePanel icon={Lock} title={t('comingSoon', { itemType: name })} />;
+  return <StatePanel illustration="notebook" title={t('comingSoon', { itemType: name })} />;
 }
 
 /** LIST-05: floating add button, sticky at the bottom of the tab so it never covers the last card (LIST-06 padding). */
@@ -168,26 +158,32 @@ function ItemFeed({
     if (filtered)
       return (
         <StatePanel
-          icon={SearchX}
+          illustration="search"
+          typeIcon={schema.icon}
+          typeColor={schema.color}
           title={t('noResultsFound')}
-          message={t('adjustSearchFilters')}
+          body={t('adjustSearchFilters')}
           action={<Button onClick={onClear}>{t('clearAllFilters')}</Button>}
         />
       );
     return mine ? (
       <StatePanel
-        icon={Bookmark}
+        illustration="notebook"
+        typeIcon={schema.icon}
+        typeColor={schema.color}
         title={t('yourListEmpty', { itemType: name })}
-        message={t('rateItemsToBuild', { itemType: name })}
+        body={t('rateItemsToBuild', { itemType: name })}
         action={
           <Button onClick={() => onExplore?.()}>{t('exploreItems', { itemType: name })}</Button>
         }
       />
     ) : (
       <StatePanel
-        icon={Inbox}
+        illustration="plate"
+        typeIcon={schema.icon}
+        typeColor={schema.color}
         title={t('noItemsAvailable', { itemType: name })}
-        message={t('addFirstItem', { itemType: name })}
+        body={t('addFirstItem', { itemType: name })}
         action={
           <Button asChild>
             <Link to="/items/$itemType/create" params={{ itemType: schema.name }}>

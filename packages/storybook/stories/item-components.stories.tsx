@@ -1,13 +1,14 @@
 import { Button } from '@alacarte/ui/components/button';
+import { ILLUSTRATIONS, Illustration } from '@alacarte/ui/components/illustration';
 import { ItemCard } from '@alacarte/ui/components/item-card';
 import { ItemThumb } from '@alacarte/ui/components/item-thumb';
+import { LogoMark } from '@alacarte/ui/components/logo-mark';
 import { RatingBadge } from '@alacarte/ui/components/rating-badge';
 import { StarInput } from '@alacarte/ui/components/star-input';
 import { StarRating } from '@alacarte/ui/components/star-rating';
 import { StatePanel } from '@alacarte/ui/components/state-panel';
 import { TypeBadge } from '@alacarte/ui/components/type-badge';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Bookmark, CircleAlert, SearchX } from 'lucide-react';
 import { useState } from 'react';
 
 const meta = { title: 'Components/Items' } satisfies Meta;
@@ -117,23 +118,57 @@ export const States: Story = {
   render: () => (
     <div className="grid gap-4 md:grid-cols-3">
       <StatePanel
-        icon={Bookmark}
+        illustration="notebook"
+        typeIcon="wine"
+        typeColor="claret"
         title="Your list is empty"
-        message="Rate wines to build it."
+        body="Rate wines to build it."
         action={<Button>Explore wines</Button>}
       />
       <StatePanel
-        icon={SearchX}
+        illustration="search"
+        typeIcon="wine"
+        typeColor="claret"
         title="No results"
-        message="Adjust the search or the filters."
+        body="Adjust the search or the filters."
         action={<Button>Clear all filters</Button>}
       />
       <StatePanel
         error
-        icon={CircleAlert}
+        illustration="error"
         title="Could not load the items"
         action={<Button>Try again</Button>}
       />
+    </div>
+  ),
+};
+
+/** Decorative drawings on theme tokens: the same six with and without an item type's icon and colour. */
+export const Illustrations: Story = {
+  render: () => (
+    <div className="grid gap-6">
+      {[
+        { icon: undefined, color: undefined },
+        { icon: 'wine', color: 'claret' },
+        { icon: 'coffee', color: 'roast' },
+      ].map(({ icon, color }) => (
+        <div key={`${icon}`} className="flex flex-wrap items-end gap-6">
+          {ILLUSTRATIONS.map((name) => (
+            <Illustration key={name} name={name} icon={icon} color={color} />
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** Placeholder brand mark until a logo design (same as the favicon and the app icon). */
+export const Logo: Story = {
+  render: () => (
+    <div className="flex items-end gap-4">
+      <LogoMark size={36} />
+      <LogoMark size={56} />
+      <LogoMark size={96} />
     </div>
   ),
 };

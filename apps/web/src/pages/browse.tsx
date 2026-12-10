@@ -2,7 +2,7 @@ import { Card } from '@alacarte/ui/components/card';
 import { StatePanel } from '@alacarte/ui/components/state-panel';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Lock } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
@@ -24,9 +24,9 @@ export function BrowsePage() {
         )
       ) : active.length === 0 ? (
         <StatePanel
-          icon={Lock}
+          illustration="notebook"
           title={t('moreCategoriesTitle')}
-          message={t('moreCategoriesSubtitle')}
+          body={t('moreCategoriesSubtitle')}
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

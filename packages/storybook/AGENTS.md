@@ -12,7 +12,7 @@
 ## Local Contracts
 
 - `.storybook/preview.tsx` imports `@alacarte/ui/styles.css` and toggles `.dark` on `<html>` from the toolbar; axe runs on every story (violations show in the a11y panel; the page-level rules `landmark-one-main`, `page-has-heading-one` and `region` are off, as a story is a fragment); no story test runner yet, so CI does not fail on them
-- `stories/**/*.stories.tsx`, one file per component family; `Foundations/Tokens` shows the palette and type; `Components/App shell` has the three layouts at their own viewports (`sidebar`, `rail`, `phone` in the toolbar), `Components/Items` and `Components/Filters and sharing` the item components
+- `stories/**/*.stories.tsx`, one file per component family; `Foundations/Tokens` shows the palette and type; `Components/App shell` has the three layouts at their own viewports (`sidebar`, `rail`, `phone` in the toolbar), `Components/Items` (item components, `States`, the six `Illustrations` with and without a type icon and colour, the `Logo`) and `Components/Filters and sharing` the other item components
 - Output `dist/` (turbo `build` output); telemetry is off
 - The React Native Storybook (`packages/storybook-native`, a `devDependency`) is composed in: `build` copies its `dist` to `dist/native` and `main.ts` lists it under `refs` (`./native`, production builds only; `pnpm dev` shows the web catalogue alone, run `pnpm --filter @alacarte/storybook-native dev` for the native one). One static site, one Pages project
 

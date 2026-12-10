@@ -2,6 +2,7 @@ import { BottomTabBar } from '@alacarte/ui-native/components/bottom-tab-bar';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Chip } from '@alacarte/ui-native/components/chip';
 import { FilterBar } from '@alacarte/ui-native/components/filter-bar';
+import { ILLUSTRATIONS, Illustration } from '@alacarte/ui-native/components/illustration';
 import { ItemCard } from '@alacarte/ui-native/components/item-card';
 import { ItemThumb } from '@alacarte/ui-native/components/item-thumb';
 import { LogoMark } from '@alacarte/ui-native/components/logo-mark';
@@ -24,7 +25,6 @@ import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import Compass from 'lucide-react-native/icons/compass';
 import House from 'lucide-react-native/icons/house';
-import SearchX from 'lucide-react-native/icons/search-x';
 import UserRound from 'lucide-react-native/icons/user-round';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -127,7 +127,9 @@ export const States: StoryObj = {
   render: () => (
     <View className="max-w-md gap-4">
       <StatePanel
-        icon={SearchX}
+        illustration="search"
+        typeIcon="wine"
+        typeColor="claret"
         title="Nothing matches"
         body="Try another name or clear the filters."
         action={
@@ -145,6 +147,25 @@ export const States: StoryObj = {
       />
       <Toast kind="info" message="Link copied" />
       <Toast kind="loading" message="Making ratings private…" />
+    </View>
+  ),
+};
+
+/** Decorative drawings on theme tokens: the same six with and without an item type's icon and colour. */
+export const Illustrations: StoryObj = {
+  render: () => (
+    <View className="gap-6">
+      {[
+        { icon: undefined, color: undefined },
+        { icon: 'wine', color: 'claret' },
+        { icon: 'coffee', color: 'roast' },
+      ].map(({ icon, color }) => (
+        <View key={`${icon}`} className="flex-row flex-wrap items-end gap-6">
+          {ILLUSTRATIONS.map((name) => (
+            <Illustration key={name} name={name} icon={icon} color={color} />
+          ))}
+        </View>
+      ))}
     </View>
   ),
 };

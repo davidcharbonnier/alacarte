@@ -1,5 +1,7 @@
 import { type Language, languages } from '@alacarte/i18n';
 import { buttonVariants } from '@alacarte/ui/components/button';
+import { Illustration } from '@alacarte/ui/components/illustration';
+import { LogoMark } from '@alacarte/ui/components/logo-mark';
 import { cn } from '@alacarte/ui/lib/utils';
 import { Download, Lock, NotebookPen, Share2, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -22,13 +24,7 @@ export function SignInLink({ className }: { className?: string }) {
 function Wordmark() {
   return (
     <p className="flex items-center gap-3 font-serif text-2xl font-semibold">
-      <span
-        aria-hidden="true"
-        className="grid size-9 place-items-center rounded-lg bg-primary text-xl text-primary-foreground"
-      >
-        à
-      </span>
-      À la carte
+      <LogoMark size={36} />À la carte
     </p>
   );
 }
@@ -39,32 +35,12 @@ function NotebookPage({ animate }: { animate: boolean }) {
   return (
     <figure
       aria-hidden="true"
-      className="mx-auto w-full max-w-sm -rotate-1 rounded-xl border border-border bg-card p-6"
+      className="mx-auto w-full min-w-0 max-w-sm -rotate-1 rounded-xl border border-border bg-card p-6"
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 240 140"
-        className="mx-auto mb-4 h-36 w-full"
-        fill="none"
-        strokeWidth="2"
-      >
-        <ellipse cx="70" cy="95" rx="58" ry="24" className="fill-card stroke-primary" />
-        <ellipse cx="70" cy="95" rx="40" ry="15" className="fill-secondary stroke-primary" />
-        <circle cx="60" cy="93" r="4" className="fill-accent stroke-none" />
-        <circle cx="76" cy="98" r="4" className="fill-accent stroke-none" />
-        <circle cx="82" cy="89" r="3" className="fill-accent stroke-none" />
-        <path
-          d="M153 52h34c-1 18-8 28-17 30-9-2-16-12-17-30Z"
-          className="fill-accent stroke-none"
-        />
-        <path
-          d="M150 30h40c0 30-8 48-20 52-12-4-20-22-20-52ZM170 82v36"
-          className="stroke-foreground"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <ellipse cx="170" cy="120" rx="18" ry="4" className="stroke-foreground" />
-      </svg>
+      <div className="mb-4 flex items-end justify-center">
+        <Illustration name="plate" size={188} className="min-w-0 shrink" />
+        <Illustration name="glass" size={140} className="min-w-0 shrink" />
+      </div>
       <div className="mb-3 flex gap-1 text-personal">
         {[0, 1, 2, 3, 4].map((i) => (
           <Star
@@ -121,7 +97,7 @@ export function Landing({
           <div
             className={`${wrap} grid items-center gap-12 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:py-20`}
           >
-            <div>
+            <div className="min-w-0">
               <h1 className="max-w-2xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
                 {t('landing.heroTitle')}
               </h1>

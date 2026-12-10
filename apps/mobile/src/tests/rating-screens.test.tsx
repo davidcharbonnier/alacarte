@@ -33,8 +33,8 @@ const schema = {
   id: 3,
   name: 'cheese',
   display_name: 'Cheese',
-  icon: 'Restaurant',
-  color: '#FF0000',
+  icon: 'utensils',
+  color: 'pepper',
 };
 const rating = (extra: object = {}) => ({
   ID: 10,

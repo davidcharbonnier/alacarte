@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@alacarte/ui/components/dropdown-menu';
+import { LogoMark } from '@alacarte/ui/components/logo-mark';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@alacarte/ui/components/sheet';
 import {
   Tooltip,
@@ -37,12 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navContent = (
     <>
       <div className="mb-3 flex items-center gap-3 px-1 xl:px-2">
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-xl text-primary-foreground"
-        >
-          à
-        </span>
+        <LogoMark size={40} />
         <span data-label className="hidden font-serif text-lg leading-tight xl:block">
           À la carte
           <span className="block font-sans text-xs text-muted-foreground">Admin</span>
