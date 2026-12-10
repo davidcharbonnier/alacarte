@@ -1,0 +1,5 @@
+{
+  "extends": "@alacarte/tsconfig/react.json",
+  "compilerOptions": { "jsx": "react-jsx" },
+  "include": [".storybook", "stories", "../ui-native/src/uniwind-types.d.ts"]
+}

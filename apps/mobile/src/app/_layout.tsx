@@ -47,7 +47,6 @@ function Routes() {
       }}
     >
       <Stack.Screen name="initialization" />
-      <Stack.Screen name="trial" />
       <Stack.Protected guard={!token}>
         <Stack.Screen name="auth" />
       </Stack.Protected>

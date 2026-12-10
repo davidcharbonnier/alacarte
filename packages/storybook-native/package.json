@@ -1,0 +1,39 @@
+{
+  "name": "@alacarte/storybook-native",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 6007",
+    "build": "storybook build -o dist",
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "test": "echo 'No tests defined'"
+  },
+  "dependencies": {
+    "@alacarte/tokens": "workspace:*",
+    "@alacarte/ui-native": "workspace:*",
+    "@rn-primitives/portal": "^1.5.3",
+    "lucide-react-native": "^1.89.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-reanimated": "4.5.1",
+    "react-native-screens": "~4.26.2",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "^0.21.4",
+    "react-native-worklets": "0.10.1",
+    "uniwind": "1.14.1"
+  },
+  "devDependencies": {
+    "@alacarte/tsconfig": "workspace:*",
+    "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/react-native-web-vite": "^11.0.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "19.3.0",
+    "storybook": "^11.0.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vite": "^6.4.6"
+  }
+}
