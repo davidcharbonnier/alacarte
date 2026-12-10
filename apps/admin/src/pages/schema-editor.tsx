@@ -5,6 +5,9 @@ import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Checkbox } from '@alacarte/ui/components/checkbox';
+import { Chip } from '@alacarte/ui/components/chip';
+import { ColorPicker } from '@alacarte/ui/components/color-picker';
+import { IconPicker } from '@alacarte/ui/components/icon-picker';
 import { Input } from '@alacarte/ui/components/input';
 import { Label } from '@alacarte/ui/components/label';
 import {
@@ -15,6 +18,7 @@ import {
   SelectValue,
 } from '@alacarte/ui/components/select';
 import { Tabs, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { cn } from '@alacarte/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -34,37 +38,10 @@ import {
 } from 'lucide-react';
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useState } from 'react';
 import { $api } from '../lib/api/client';
-import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
 
 type SchemaDetail = components['schemas']['SchemaDetail'];
 type UpdateBody = components['schemas']['UpdateBody'];
 type FieldIn = components['schemas']['FieldIn'];
-
-const COLOR_OPTIONS = [
-  { value: '#E67E22', label: 'Orange' },
-  { value: '#9B59B6', label: 'Purple' },
-  { value: '#E74C3C', label: 'Red' },
-  { value: '#3498DB', label: 'Blue' },
-  { value: '#1ABC9C', label: 'Teal' },
-  { value: '#27AE60', label: 'Green' },
-  { value: '#F39C12', label: 'Yellow' },
-  { value: '#2C3E50', label: 'Dark' },
-  { value: '#16A085', label: 'Dark Teal' },
-  { value: '#D35400', label: 'Dark Orange' },
-  { value: '#7F8C8D', label: 'Gray' },
-  { value: '#C0392B', label: 'Dark Red' },
-  { value: '#2980B9', label: 'Dark Blue' },
-  { value: '#8E44AD', label: 'Dark Purple' },
-  { value: '#F1C40F', label: 'Bright Yellow' },
-  { value: '#673AB7', label: 'Deep Purple' },
-  { value: '#009688', label: 'Teal' },
-  { value: '#795548', label: 'Brown' },
-  { value: '#F44336', label: 'Red' },
-  { value: '#FF5722', label: 'Deep Orange' },
-  { value: '#607D8B', label: 'Blue Gray' },
-  { value: '#E91E63', label: 'Pink' },
-  { value: '#00BCD4', label: 'Cyan' },
-];
 
 const FIELD_TYPES = [
   { value: 'text', label: 'Text' },
@@ -121,7 +98,6 @@ export function SchemaEditorPage({ type }: { type: string }) {
     );
 
   const { fields } = schema;
-  const SchemaIcon = resolveIcon(schema.icon);
 
   return (
     <div className="flex flex-col gap-6">
@@ -134,7 +110,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
             </Link>
           </Button>
           <div className="flex items-center gap-3">
-            <IconTile icon={<SchemaIcon style={{ color: schema.color }} />} color={schema.color} />
+            <TypeIcon icon={schema.icon} color={schema.color} tile />
             <div>
               <h1 className="text-2xl">{schema.display_name}</h1>
               <p className="text-sm text-muted-foreground">
@@ -188,25 +164,6 @@ export function SchemaEditorPage({ type }: { type: string }) {
           <AlertDescription>{toast.message}</AlertDescription>
         </Alert>
       )}
-    </div>
-  );
-}
-
-function IconTile({
-  icon,
-  color,
-  className,
-}: {
-  icon: ReactNode;
-  color: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn('flex size-10 items-center justify-center rounded-lg', className)}
-      style={{ backgroundColor: `${color}20` }}
-    >
-      {icon}
     </div>
   );
 }
@@ -444,8 +401,6 @@ function SchemaSettings({
   const toggleUnique = (k: string) =>
     setUniqueFields((u) => (u.includes(k) ? u.filter((x) => x !== k) : [...u, k]));
 
-  const PreviewIcon = resolveIcon(icon);
-
   return (
     <Card>
       <CardContent className="p-6">
@@ -473,38 +428,16 @@ function SchemaSettings({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Icon">
-              <TypeSelect value={icon} onValueChange={setIcon}>
-                {ICON_OPTIONS.map((o) => (
-                  <SelectItem key={o.name} value={o.name}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </TypeSelect>
+              <IconPicker value={icon} onValueChange={setIcon} color={color} />
             </Field>
-            <Field label="Color">
-              <TypeSelect value={color} onValueChange={setColor}>
-                {COLOR_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    <span className="flex items-center gap-2">
-                      <span className="size-4 rounded-sm" style={{ backgroundColor: o.value }} />
-                      {o.label}
-                    </span>
-                  </SelectItem>
-                ))}
-              </TypeSelect>
-            </Field>
-          </div>
-          <div className="flex items-center gap-3 rounded-lg bg-muted p-4">
-            <IconTile
-              className="size-12 rounded-xl"
-              color={color}
-              icon={<PreviewIcon style={{ color }} />}
-            />
-            <div>
-              <p className="font-medium">Preview</p>
-              <p className="text-sm text-muted-foreground">
-                How your schema will appear in navigation
-              </p>
+            <div className="flex flex-col gap-2">
+              <Label id="schema-color">Colour</Label>
+              <ColorPicker
+                aria-labelledby="schema-color"
+                value={color}
+                onValueChange={setColor}
+                icon={icon}
+              />
             </div>
           </div>
           <div>
@@ -516,19 +449,10 @@ function SchemaSettings({
               {fields.map((f) => {
                 const active = uniqueFields.includes(f.key);
                 return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleUnique(f.key)}
-                    className={cn(
-                      'flex items-center gap-1 rounded-md border px-3 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      active && 'border-primary bg-primary text-primary-foreground',
-                    )}
-                  >
-                    <span className="font-medium">{f.label}</span>
+                  <Chip key={f.key} pressed={active} onClick={() => toggleUnique(f.key)}>
+                    {f.label}
                     <span className="text-xs opacity-70">({f.key})</span>
-                  </button>
+                  </Chip>
                 );
               })}
             </div>

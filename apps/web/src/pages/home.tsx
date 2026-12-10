@@ -1,5 +1,7 @@
 import { Button } from '@alacarte/ui/components/button';
 import { Card } from '@alacarte/ui/components/card';
+import { TYPE_COLOR_CLASS, TypeIcon, typeColorVars } from '@alacarte/ui/components/type-icon';
+import { cn } from '@alacarte/ui/lib/utils';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Lock, RefreshCw } from 'lucide-react';
@@ -7,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
-import { accentColor, resolveIcon } from '../lib/icons';
 import { useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
@@ -23,23 +24,22 @@ export interface HubType {
 /** HOME-02 card: schema icon and colour, type name (D-20), both counts, chevron; tap opens the type list. */
 export function TypeCard({ type }: { type: HubType }) {
   const { t } = useTranslation();
-  const Icon = resolveIcon(type.icon);
-  const color = accentColor(type.color) ?? 'var(--muted-foreground)';
   return (
     <Link to="/items/$itemType" params={{ itemType: type.name }} replace className="block">
       <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-secondary">
-        <span
-          className="flex size-12 shrink-0 items-center justify-center rounded-xl"
-          style={{ color, backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}
-        >
-          <Icon className="size-7" aria-hidden />
-        </span>
+        <TypeIcon icon={type.icon} color={type.color} size={24} tile />
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-semibold">{type.displayName}</p>
           <p className="text-sm text-muted-foreground">
             {t('itemsAvailable', { count: type.total })}
           </p>
-          <p className="text-sm font-medium" style={{ color }}>
+          <p
+            className={cn(
+              'text-sm font-medium',
+              typeColorVars(type.color) ? TYPE_COLOR_CLASS : 'text-muted-foreground',
+            )}
+            style={typeColorVars(type.color)}
+          >
             {t('inYourList', { count: type.rated })}
           </p>
         </div>

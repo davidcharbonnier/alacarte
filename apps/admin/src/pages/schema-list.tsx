@@ -3,6 +3,7 @@ import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Card } from '@alacarte/ui/components/card';
+import { ColorPicker } from '@alacarte/ui/components/color-picker';
 import {
   Dialog,
   DialogContent,
@@ -11,15 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@alacarte/ui/components/dialog';
+import { IconPicker } from '@alacarte/ui/components/icon-picker';
 import { Input } from '@alacarte/ui/components/input';
 import { Label } from '@alacarte/ui/components/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@alacarte/ui/components/select';
 import {
   Table,
   TableBody,
@@ -28,40 +23,12 @@ import {
   TableHeader,
   TableRow,
 } from '@alacarte/ui/components/table';
-import { cn } from '@alacarte/ui/lib/utils';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { $api, errorMessage } from '../lib/api/client';
-import { ICON_OPTIONS, resolveIcon } from '../lib/icons/icon-registry';
-
-const COLOR_OPTIONS = [
-  '#E67E22',
-  '#9B59B6',
-  '#E74C3C',
-  '#3498DB',
-  '#1ABC9C',
-  '#27AE60',
-  '#F39C12',
-  '#2C3E50',
-  '#16A085',
-  '#D35400',
-  '#7F8C8D',
-  '#C0392B',
-  '#2980B9',
-  '#8E44AD',
-  '#673AB7',
-  '#009688',
-  '#795548',
-  '#F44336',
-  '#FF5722',
-  '#607D8B',
-  '#E91E63',
-  '#00BCD4',
-  '#FFEB3B',
-  '#9C27B0',
-];
 
 export function SchemaListPage() {
   const queryClient = useQueryClient();
@@ -147,17 +114,11 @@ export function SchemaListPage() {
             </TableHeader>
             <TableBody>
               {schemas.map((schema) => {
-                const Icon = resolveIcon(schema.icon);
                 return (
                   <TableRow key={schema.id}>
                     <TableCell className="py-3">
                       <div className="flex items-center gap-3">
-                        <div
-                          className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-muted"
-                          style={{ color: schema.color }}
-                        >
-                          <Icon className="size-[18px]" />
-                        </div>
+                        <TypeIcon icon={schema.icon} color={schema.color} size={18} tile />
                         <span className="truncate font-medium">{schema.name}</span>
                       </div>
                     </TableCell>
@@ -283,8 +244,8 @@ function CreateSchemaForm({
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [pluralName, setPluralName] = useState('');
-  const [icon, setIcon] = useState(ICON_OPTIONS[0].name);
-  const [color, setColor] = useState(COLOR_OPTIONS[0]);
+  const [icon, setIcon] = useState('utensils');
+  const [color, setColor] = useState('slate');
 
   return (
     <form
@@ -308,18 +269,7 @@ function CreateSchemaForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="schema-icon">Icon</Label>
-          <Select value={icon} onValueChange={setIcon}>
-            <SelectTrigger id="schema-icon">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ICON_OPTIONS.map((opt) => (
-                <SelectItem key={opt.name} value={opt.name}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <IconPicker id="schema-icon" value={icon} onValueChange={setIcon} color={color} />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
@@ -343,23 +293,13 @@ function CreateSchemaForm({
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <Label>Color</Label>
-        <div className="flex flex-wrap gap-2">
-          {COLOR_OPTIONS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={c}
-              aria-pressed={color === c}
-              onClick={() => setColor(c)}
-              style={{ backgroundColor: c }}
-              className={cn(
-                'size-9 rounded-xl border-2 border-transparent transition-transform outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring',
-                color === c && 'border-foreground',
-              )}
-            />
-          ))}
-        </div>
+        <Label id="schema-color">Colour</Label>
+        <ColorPicker
+          aria-labelledby="schema-color"
+          value={color}
+          onValueChange={setColor}
+          icon={icon}
+        />
       </div>
       <DialogFooter>
         <Button type="submit" disabled={isLoading}>

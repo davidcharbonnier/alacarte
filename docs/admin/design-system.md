@@ -5,7 +5,7 @@
 
 ## Overview
 
-Palette, fonts and tokens package follow the [Design System Plan](/docs/architecture/design-system-plan.md); layout and components are still the old ones until the admin pilot.
+Palette, fonts, tokens, the sidebar shell and the type pickers follow the [Design System Plan](/docs/architecture/design-system-plan.md) (admin pilot, ds.3).
 
 The admin panel is built on **Tailwind CSS v4 and shadcn/ui components from the shared `@alacarte/ui` package** (`packages/ui`). Colors come from the semantic tokens (`--background`, `--primary`, …) defined once in `packages/tokens/theme.css` (imported by `packages/ui/src/styles.css`); the palette is **Sage & Terracotta** with **Fraunces** headings and **Figtree** body text, self-hosted. Dark mode is a `.dark` class on `<html>`.
 
@@ -48,12 +48,15 @@ Use semantic token classes only (`bg-background`, `bg-card`, `bg-muted`, `bg-sec
 
 **Rules:**
 
-- Item-type accent colors tint icons/indicators only (inline `style={{ color }}`); never a page background.
-- No border-left stripes and no hex-opacity tinted boxes, except the schema editor's icon preview tile, which tints the tile with the chosen color.
+- Item-type colours tint icons and indicators only (`TypeIcon`, its tile tint is `color-mix` of the icon colour); never a page background.
+- No border-left stripes. The `ColorPicker` preview panes use the two `--card` values as literals (`PREVIEW_SURFACE`, test-checked) because a dark pane must show on a light page and the reverse.
 
 ## Components
 
-Built from `@alacarte/ui`: `Alert`, `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Dialog`, `DropdownMenu`, `Input`, `Label`, `Select`, `Skeleton`, `Table`, `Tabs`.
+Built from `@alacarte/ui`: `Alert`, `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Chip`, `ColorPicker`, `Dialog`, `DropdownMenu`, `IconPicker`, `Input`, `Label`, `Select`, `Skeleton`, `Table`, `Tabs`, `Tooltip`, `TypeIcon`.
+
+- Shape: buttons, chips and badges are pills; `Button size="sm"` (h-9) is the compact size for tables and forms.
+- Shell (`src/components/layout/app-shell.tsx`): one sidebar on `bg-card`. Below 1280 px it is a 64 px icon rail (names in tooltips), from 1280 px a 240 px sidebar with labels. Order: brand (Fraunces `à` on a sage tile), Dashboard, item types, Users, Schemas, account menu, theme toggle. The active link is a `secondary` pill with `aria-current="page"`; "Skip to content" is the first tab stop.
 
 - Link buttons: `<Button asChild><Link to=… params=…>…</Link></Button>` (typed TanStack routes, never template-string `to`).
 - Loading: `Spinner` / `PageSpinner` in `src/components/shared/spinner.tsx`; placeholders with `Skeleton`.
@@ -62,26 +65,18 @@ Built from `@alacarte/ui`: `Alert`, `Avatar`, `Badge`, `Button`, `Card`, `Checkb
 
 ## Item-Type Accents & Icons
 
-Item types are **config-driven at runtime** — the backend schema registry supplies `schema.color` and `schema.icon` per type. Since API migration `0004` (ds.2) these are token names (a lucide icon name, a colour token name), no longer Material names and hex; the registry below still maps Material names and is rewritten in the admin pilot (ds.3), until then it shows the fallback icon and an unthemed colour (a token name is not a CSS colour), and saving a new icon or colour from the editor fails with 400. There is no hardcoded per-type color list in the frontend.
+Item types are **config-driven at runtime**: the backend schema registry supplies `schema.color` and `schema.icon` per type. Since API migration `0004` (ds.2) these are token names, a lucide icon name from `packages/tokens/icons.json` and a colour name from `packages/tokens/type-colors.json`; the API answers 400 to anything else. There is no hardcoded per-type colour list in the frontend.
 
-### Icon registry (`src/lib/icons/icon-registry.ts`)
+### Shared registry (`@alacarte/ui/components/type-icon`)
 
-Curated registry of [lucide](https://lucide.dev) icons — no namespace import:
+- `TypeIcon` draws the icon in the type colour: `<TypeIcon icon={schema.icon} color={schema.color} size={20} tile />`. `tile` adds the tinted square (twice the icon size). Unknown icon → help icon, unknown colour → muted foreground.
+- The colour has a light and a dark strong value (4.5:1 on background and card); `TypeIcon` follows the `.dark` class, nothing to pass.
+- `TYPE_ICONS` is the only icon map (web uses it too). **Adding an icon:** JSON + `apps/api/src/schemas/rules.rs` (`packages/tokens/AGENTS.md`), then `TYPE_ICONS`; `pnpm turbo test --filter=@alacarte/ui` fails when they differ.
 
-- `ICON_OPTIONS` — name/label list for schema editors
-- `ICON_MAP` — stored name → lucide component. Stored names are the legacy Material icon names (e.g. `LocalPizza`) because they live in the backend; do not rename them
-- `resolveIcon(name?)` — returns the component or `FALLBACK_ICON` (`CircleHelp`)
-- `getAccentColor(hex?)` — schema color or the grey fallback `FALLBACK_ACCENT` (`#79747E`)
+### Pickers (schema editor and create dialog)
 
-**Adding an icon:** extend `ICON_OPTIONS` and `ICON_MAP` together.
-
-```tsx
-const Icon = resolveIcon(schema.icon);
-
-<div className="flex size-14 items-center justify-center rounded-2xl bg-muted" style={{ color: getAccentColor(schema.color) }}>
-  <Icon className="size-7" />
-</div>
-```
+- `IconPicker`: a button showing the chosen icon opens a popover with a search box and the 30 allowed icons. Type to filter (`wine`, `chef`); ArrowDown goes into the grid, arrows move and select, Enter or Escape closes.
+- `ColorPicker`: ten swatches (arrows move and select) and, under them, the chosen icon and colour name on a light surface and on a dark surface, whatever the current theme.
 
 ### Dark mode
 
@@ -90,7 +85,7 @@ Never hardcode light-only colors. Semantic tokens resolve per mode through `.dar
 ## Conventions (from `apps/admin/AGENTS.md`)
 
 - Tokens live only in `packages/tokens/theme.css`; components use token classes. Headings (`h1`–`h3`) are Fraunces (`font-serif`), the rest Figtree (`font-sans`); use `tabular-nums` for grades and counts
-- Item types have no frontend color list: read `schema.color` / `schema.icon` at render with `getAccentColor` / `resolveIcon`
+- Item types have no frontend colour list: render `schema.icon` / `schema.color` with `TypeIcon`
 - Verify with `pnpm turbo build typecheck --filter=@alacarte/admin` (`build` is Vite only and does not type-check)
 
 ## Related Documentation

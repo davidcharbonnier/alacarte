@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@alacarte/ui/components/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
@@ -28,7 +29,6 @@ import { ItemFilterBar } from '../components/item-filter-bar';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner, StatePanel } from '../components/status';
 import { $api } from '../lib/api';
-import { accentColor, resolveIcon } from '../lib/icons';
 import { filtersActive, type ItemFilters, useItemFilters } from '../lib/item-filters';
 import {
   itemsKey,
@@ -50,12 +50,6 @@ function useTypeName() {
   return (s: Schema) => typeName(s.name, s.display_name, t);
 }
 
-function TypeIcon({ schema }: { schema?: Schema }) {
-  const Icon = resolveIcon(schema?.icon);
-  const color = accentColor(schema?.color) ?? 'var(--muted-foreground)';
-  return <Icon className="size-5 shrink-0" style={{ color }} aria-hidden />;
-}
-
 /** LIST-01/02 (D-04): the app bar title is a dropdown of the active schemas; picking one replaces the route. */
 function TypeSwitcher({
   current,
@@ -71,7 +65,7 @@ function TypeSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="max-w-full gap-2 px-2 text-lg font-semibold">
-          <TypeIcon schema={current} />
+          <TypeIcon icon={current?.icon} color={current?.color} />
           <span className="truncate">{label}</span>
           <ChevronDown aria-hidden />
         </Button>
@@ -86,7 +80,7 @@ function TypeSwitcher({
               aria-current={s.name === current?.name ? 'page' : undefined}
               className={s.name === current?.name ? 'font-semibold' : undefined}
             >
-              <TypeIcon schema={s} />
+              <TypeIcon icon={s.icon} color={s.color} />
               <span className="flex-1">{nameOf(s)}</span>
               {s.name === current?.name && <Check aria-hidden />}
             </Link>

@@ -11,10 +11,10 @@ import {
 } from '@alacarte/ui/components/alert-dialog';
 import { Button, buttonVariants } from '@alacarte/ui/components/button';
 import { Label } from '@alacarte/ui/components/label';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accentColor, resolveIcon } from '../lib/icons';
 import { type ImageChange, prepareImage } from '../lib/item-image';
 
 /**
@@ -45,7 +45,6 @@ export function ItemImageField({
   const [busy, setBusyState] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [preview, setPreview] = useState<string>();
-  const Icon = resolveIcon(schema.icon);
 
   useEffect(() => {
     if (!change) return setPreview(undefined);
@@ -83,11 +82,7 @@ export function ItemImageField({
         {src ? (
           <img src={src} alt={t('imageLabel')} className="size-full object-cover" />
         ) : (
-          <Icon
-            className="size-16"
-            style={{ color: accentColor(schema.color) ?? 'var(--muted-foreground)' }}
-            aria-hidden
-          />
+          <TypeIcon icon={schema.icon} color={schema.color} size={64} />
         )}
         {busy && <Loader2 className="absolute size-8 animate-spin text-primary" aria-hidden />}
       </div>

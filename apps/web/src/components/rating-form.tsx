@@ -3,10 +3,10 @@ import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { Label } from '@alacarte/ui/components/label';
 import { Textarea } from '@alacarte/ui/components/textarea';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accentColor, resolveIcon } from '../lib/icons';
 import { formatGrade, ratingErrors } from '../lib/ratings';
 import { StarInput } from './star-input';
 
@@ -24,15 +24,10 @@ export function RatingContext({
   caption?: string;
   subtitle: string;
 }) {
-  const Icon = resolveIcon(schema.icon);
   return (
     <Card>
       <CardContent className="flex items-center gap-4">
-        <Icon
-          className="size-8 shrink-0"
-          style={{ color: accentColor(schema.color) ?? 'var(--muted-foreground)' }}
-          aria-hidden
-        />
+        <TypeIcon icon={schema.icon} color={schema.color} size={32} />
         <div className="min-w-0">
           {caption && <p className="text-sm text-muted-foreground">{caption}</p>}
           <p className="truncate text-lg font-semibold">{name}</p>

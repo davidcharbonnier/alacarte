@@ -9,11 +9,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@alacarte/ui/components/dialog';
+import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, CircleCheck, CircleX, Maximize2, Package, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSchema } from '../../lib/context/schema-context';
-import { getAccentColor, resolveIcon } from '../../lib/icons/icon-registry';
 
 type ItemOut = components['schemas']['ItemOut'];
 
@@ -32,9 +32,6 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
 
   if (!schema)
     return <p className="text-muted-foreground">Schema not found for type: {itemType}</p>;
-
-  const accent = getAccentColor(schema.color);
-  const Icon = resolveIcon(schema.icon);
 
   const sortedFields = [...fields].sort((a, b) => a.order - b.order);
   const mainFields = sortedFields.filter(
@@ -55,9 +52,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
             </Link>
           </Button>
           <div className="flex items-center gap-3">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-secondary">
-              <Icon className="size-7" style={{ color: accent }} />
-            </div>
+            <TypeIcon icon={schema.icon} color={schema.color} size={28} tile />
             <div>
               <h1 className="text-2xl">{itemName}</h1>
               <p className="text-sm text-muted-foreground">{schema.display_name} detail</p>
