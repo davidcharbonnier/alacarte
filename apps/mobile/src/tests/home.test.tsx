@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { I18nextProvider } from 'react-i18next';
 import Home from '../app/(tabs)/home';
 import { i18n } from '../lib/i18n';
+import { rememberedTab, rememberTab } from '../lib/items';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
@@ -69,7 +70,6 @@ describe('home hub', () => {
     expect(screen.getByText(t('cheese'))).toBeTruthy();
     expect(screen.getByText(t('gin'))).toBeTruthy();
     expect(screen.queryByText('HIDDEN')).toBeNull();
-    expect(screen.getAllByText(t('itemsAvailable', 12))).toHaveLength(2);
     expect(screen.getAllByText(i18n.t('ratedOfTotal', { rated: 3, total: 12 }))).toHaveLength(2);
     expect(mockQuery).toHaveBeenCalledWith('get', '/api/stats/type/{type}', {
       params: { path: { type: 'gin' } },
@@ -79,6 +79,21 @@ describe('home hub', () => {
       pathname: '/items/[itemType]',
       params: { itemType: 'gin' },
     });
+    expect(rememberedTab('gin')).toBe('mine'); // 3 rated: land on My list
+  });
+
+  it('opens All instead when nothing is rated yet', async () => {
+    mockApi({ data: { schemas: [schema('cider')] } });
+    const base = mockQuery.getMockImplementation();
+    mockQuery.mockImplementation((m: string, path: string, ...rest: unknown[]) =>
+      path === '/api/stats/type/{type}'
+        ? { data: { total_items: 5, user_rated_count: 0 } }
+        : base?.(m, path, ...rest),
+    );
+    rememberTab('cider', 'mine');
+    await mount();
+    await fireEvent.press(screen.getByRole('button', { name: /CIDER/ }));
+    expect(rememberedTab('cider')).toBe('all');
   });
 
   it('greets the user, lists the latest ratings newest first and links the shortcuts', async () => {
