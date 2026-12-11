@@ -101,6 +101,7 @@ Same information architecture on web and mobile:
 | 768–1279 px | Sidebar collapsed to an icon rail · main column |
 | < 768 px (web) and the app | Three bottom tabs: Home, Browse, Profile |
 
+- Profile is the one account screen on both apps (sidebar footer or bottom tab): identity and display-name edit, Privacy, theme and language, About, Sign out, Delete account. No avatar menu and no separate settings screen.
 - A type page keeps its two tabs: **All** and **My list** (`GET /api/items/{type}?rated=true`: items the user rated or received a shared rating for).
 - Rating is an action on an item, never a tab. A cross-type "My list" tab can come later with a new endpoint.
 - Top bar search (desktop) searches the current type (the API searches one type); on Home it asks for a type first. Cross-type search is a later API issue.
@@ -108,9 +109,9 @@ Same information architecture on web and mobile:
 
 ### Home
 
-- Main column: greeting; type tiles (icon, colour, "12 rated of 340" from `GET /api/stats/type/{type}`); recent activity: my latest ratings and ratings shared with me, newest first, about ten, from `GET /api/rating/viewer/{id}` (`CreatedAt`, `UpdatedAt`, `item`, `user`, `viewers`), "see all" to the type's My list.
-- Right rail (desktop): privacy summary (ratings shared, recipients) and a "rate something new" shortcut. Reserved slot for a future feed.
-- Phones stack the same blocks.
+- Main column: greeting; a primary "rate something new" button (to Browse); type tiles (icon, colour, "12 rated of 340" and a progress bar in the type colour, same on web and mobile, from `GET /api/stats/type/{type}`), each opening the type's My list (All while nothing is rated), while Browse tiles open All; recent activity: my latest ratings and ratings shared with me, newest first, about ten, from `GET /api/rating/viewer/{id}` (`CreatedAt`, `UpdatedAt`, `item`, `user`, `viewers`), "see all" to the type's My list.
+- Right rail (desktop): privacy summary (ratings shared, recipients). Reserved slot for a future feed.
+- Phones stack the same blocks (the privacy summary last).
 
 ### Landing
 
@@ -187,7 +188,7 @@ Issues found, for ds.8 and ds.9:
 ### Mobile rebuild result (ds.9)
 
 - **Screens**: every screen of `apps/mobile` is on `packages/ui-native` and token classes; `src/theme.ts`, `@expo/vector-icons`, the Material icon map and `schemaColor` are deleted. `ThemeProvider` calls `Uniwind.setTheme`. `metro.config.js` also emits `@variant light` so Uniwind finds every variable in both themes.
-- **Navigation**: three bottom tabs (Home, Browse, Profile) through Expo Router `Tabs` and `BottomTabBar`; item, rating, settings and privacy screens stay root Stack screens (the bar hides there); each screen draws a `PageHeader`. Browse is a type chooser (tiles open the list); Profile holds Settings, Privacy and Sign out; the avatar menu is gone. Home: greeting, type tiles with rated/total, ten latest ratings (own and shared), privacy summary, a shortcut to Browse.
+- **Navigation**: three bottom tabs (Home, Browse, Profile) through Expo Router `Tabs` and `BottomTabBar`; item, rating and privacy screens stay root Stack screens (the bar hides there); each screen draws a `PageHeader`. Browse is a type chooser (tiles open the list on All); Profile is the one account screen (identity, Privacy, preferences, About, Sign out, Delete account); the avatar menu and the settings screen are gone. Home: greeting, a primary button to Browse, type tiles with rated/total and a progress bar (open My list), ten latest ratings (own and shared), privacy summary last.
 - **New ui-native components**: `Sheet`, `Toast`, `TypeIcon`, `TypeBadge`, `StarRating`, `RatingBadge`, `ItemThumb`, `ItemCard`, `Chip` (web's name for what this plan calls `FilterChip`), `FilterBar`, `StatePanel`, `PageHeader`, `BottomTabBar`, `LogoMark`. Each has a story in `packages/storybook-native`. `StarInput`, the share dialog and the image viewer stay in the app (gesture and dialog logic); `Illustration` and `LogoMark` shipped with ds.10 (see [Illustrations](#illustrations)); the ds.4 web shell mirrors the names and props.
 - **Schemas**: an unknown icon name (an old Material name from a stale cache) falls back to a help icon on a muted tile, an unknown colour to the muted colour.
 - **Placeholder icon**: lowercase "à" in Fraunces on the sage tile (`apps/mobile/assets`), until a logo exists.
@@ -204,7 +205,7 @@ Issues found, for ds.8 and ds.9:
 
 `packages/ui` gained the own components of the list below (`StarRating`, `StarInput`, `RatingBadge`, `TypeBadge`, `ItemThumb`, `ItemCard`, `FilterBar`, `FilterChip`, `StatePanel`, `ShareSheet`, `ImageLightbox`, `PageHeader`, `AppShell`) and `Sheet`, with stories checked with axe in both themes; `apps/web` keeps thin adapters for i18n and the router (`apps/web/AGENTS.md`). Results:
 
-- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. The user menu moved to the top bar, so the avatar rules BAR-04/05 no longer apply on web. The top bar search is scoped to the current type (a type picker elsewhere); a cross-type search needs an API and stays later.
+- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. There is no user menu: Profile (sidebar footer, bottom tab) holds sign-out, so the avatar rules BAR-04/05 no longer apply on web. The top bar search is scoped to the current type (a type picker elsewhere); a cross-type search needs an API and stays later.
 - **Reduced motion**: one global rule in `packages/ui/src/styles.css`.
 - **Admin**: below 768 px the sidebar is a left `Sheet` drawer.
 - **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).

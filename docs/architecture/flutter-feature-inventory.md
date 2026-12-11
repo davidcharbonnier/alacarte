@@ -55,7 +55,7 @@ Source: `routes/app_router.dart`, `routes/route_names.dart`, `utils/safe_navigat
 - M[x] W[x] NAV-04 Non-numeric `itemId` or `ratingId` shows an error screen, not a crash.
 - M[x] W[x] NAV-05 Unknown routes show an error screen with the error text. Flutter shows a developer placeholder here; the rewrite needs a real user-facing not-found screen (**decision D-12**).
 - M[x] W[x] NAV-06 Back behavior: pop when the stack allows, otherwise go to a fixed parent. Parents: item list → hub; item detail → item list; create/edit item → pop; rating create/edit/delete → item detail (fallback item list); settings → hub; privacy → hub (Settings opens it with `go`, so there is nothing to pop; the rewrite may choose Settings). Mobile: back pops, else the fallback is the parent above: item detail not-found → item list, rating create/edit → item detail (hub when the rating is unknown), item form → item list; privacy → Settings (Settings opens it with `push`).
-- M[x] W[x] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces. **Decision (default):** both pushes as specified; every other forward move that back must return from (list → detail, detail → rating, settings → privacy, profile tab → settings) pushes too, and back pops the stack (NAV-06), so it lands where Flutter's fixed parents did. Hub → list replaces on both clients. Web: the avatar menu → Settings also pushes, so back returns to the screen the menu was opened from; mobile replaces and returns to `/home`.
+- M[x] W[x] NAV-07 Item list → create item and item detail → edit item use push (back returns to the previous screen); every other transition replaces. **Decision (default):** both pushes as specified; every other forward move that back must return from (list → detail, detail → rating, profile → privacy) pushes too, and back pops the stack (NAV-06), so it lands where Flutter's fixed parents did. Hub → list replaces on both clients.
 - M[x] W[x] NAV-08 Tab choice on the item list (All / My list) is remembered per item type for the session.
 
 ## 3. Startup
@@ -83,7 +83,7 @@ Source: `providers/auth_provider.dart`, `services/auth_service.dart`, `services/
 - M[x] W[x] AUTH-09 Any non-success result from `/api/user/me` clears the session, including timeouts and connection errors (the API layer turns them into ordinary error results; the "keep the session on network errors" branch is reached only on thrown exceptions) **(decision D-15)**. Web: a 401 signs out (`api.ts`), any other failure keeps the session and shows the error screen (D-15).
 - M[x] W[-] AUTH-10 When connectivity returns to online while signed in, the user is re-validated the same way (mobile only: web has no connectivity states, **decision D-W1**).
 - M[x] W[x] AUTH-11 `User` fields consumed: `ID`, `google_id`, `email`, `full_name`, `display_name`, `avatar`, `discoverable` (default true), `profile_completed` (default false), `last_login_at`, `CreatedAt`, `UpdatedAt`. The rewrite uses the new API contract, but must expose the same information to the UI (id, names, avatar, discoverable, profile completed).
-- M[x] W[x] AUTH-12 Sign out (from the avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
+- M[x] W[x] AUTH-12 Sign out (from the Profile screen; superseded: no avatar menu): confirmation dialog `signOut` / `signOutConfirmation`; on confirm clear token, sign out of Google, clear state, go to `/auth`. A failing Google sign-out is ignored.
 - M[x] W[x] AUTH-13 Session ends with the same cleanup on account deletion (section 15).
 - M[x] W[x] AUTH-14 A 401/expired-token response from the API forces sign-out and a return to `/auth` **(decision D-02: Flutter has the handler but never calls it)**.
 - [ ] AUTH-15 [M] Google sign-in works on Android. Open: needs a device and the Android OAuth client, owner #85 (manual check 2).
@@ -109,7 +109,7 @@ Source: `screens/auth/display_name_setup_screen.dart`.
 Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `utils/schema_icon_utils.dart`.
 
 - M[x] W[x] HOME-01 App bar title is the hard-coded `À la carte`; body heading `yourPreferenceLists`; one card per **active** schema (`is_active`), in API order.
-- M[x] W[x] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` as the API sends it (Flutter does not localize it; **decision D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`. Mobile (ds.9): `ratedOfTotal` ("3 rated of 12") in `text-primary`, lucide `TypeIcon` tile.
+- M[x] W[x] HOME-02 Card: schema icon and color (see DSN-03), schema `display_name` as the API sends it (Flutter does not localize it; **decision D-20**), `itemsAvailable(total_items)`, `inYourList(user_rated_count)` in the schema color, chevron. Tap → `/items/:schemaName`. Web and mobile (ds.9, later): `ratedOfTotal` ("3 rated of 12") in the type colour with a progress bar, lucide `TypeIcon` tile; `itemsAvailable` is no longer used (key removed). The tile opens the type's My list (All while nothing is rated).
 - M[x] W[x] HOME-03 Counts come from `GET /api/stats/type/:type` (`total_items`, `user_rated_count`), loaded per schema after schemas load on every hub visit (the hub is entered with `go`) and again on pull-to-refresh; missing stats show 0.
 - M[x] W[x] HOME-04 Schemas load from `GET /api/schemas` on first visit; spinner while loading with no data.
 - M[x] W[x] HOME-05 Load error with nothing to show: error icon, `Failed to load item types`, Retry (localize, **D-08**).
@@ -119,6 +119,8 @@ Source: `screens/home/home_screen.dart`, `providers/schema_provider.dart`, `util
 - M[x] W[x] HOME-09 Item types are fully schema-driven: a new schema from the API appears with no client release. (The type switcher on the item list is not schema-driven in Flutter, see LIST-02.)
 
 ## 7. App bar and user menu
+
+**Superseded on both apps:** there is no avatar menu; the Profile screen holds sign-out (see the design-system plan). The rows below keep the Flutter behaviour for reference.
 
 Source: `utils/appbar_helper.dart`.
 
@@ -269,7 +271,7 @@ Source: `widgets/rating/share_rating_dialog.dart`, `widgets/items/my_rating_sect
 
 Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `providers/app_provider.dart`, `providers/locale_provider.dart`, `docs/client/features/settings-system.md` (removed in 9.1, see git history).
 
-- M[x] W[x] SET-01 Settings screen: back arrow to hub, no avatar menu. Sections: App preferences, Profile and account, About.
+- M[x] W[x] SET-01 Settings screen. **Superseded:** it is the Profile screen (mobile tab, web `/settings`), no back arrow, no avatar menu. Sections: App preferences, Profile and account, About.
 - M[x] W[x] SET-02 Theme row (`darkMode`): `system`, `light` or `dark`, default `system`; persisted and restored at launch. **Decision (owner):** replaces Flutter's dark mode switch (`dark_mode`, always light by default); the choice follows the OS until the user picks one.
 - M[x] W[x] SET-03 Language row opens a radio dialog: automatic (shows detected language: `automaticLanguage(<lang>)`, helper `followsDeviceLanguage`), `french`, `english`; persisted (`user_locale_preference`: `auto|french|english`); applied immediately.
 - M[x] W[x] SET-04 Profile row (signed-in): avatar or initials, display name (email prefix if empty), email, pencil to edit.
@@ -278,7 +280,7 @@ Source: `screens/settings/user_settings_screen.dart`, `widgets/settings/*`, `pro
 - M[x] W[x] SET-07 `deleteAccount` row (destructive) opens a non-dismissible dialog: warning, consequences box, `typeDisplayNameToConfirm(name)`, text field; the confirm button enables only when the typed text equals the display name exactly (after trim); `thisActionCannotBeUndone`.
 - M[x] W[x] SET-08 Deletion: blocking progress dialog (`deletingAccount`, `deletionMayTakeTime`), `DELETE /api/user/me`, then sign-out cleanup (AUTH-13) and green `accountDeleted`. Failure closes the progress dialog and shows a 5 s snackbar `errorDeletingAccount: <error>` with a `retry` action (web: the dialog stays open and an error toast shows `errorDeletingAccount`, or the CACHE-06 message for a 5xx, timeout or no connection).
 - M[x] W[x] SET-09 About: `appVersion` (from `APP_VERSION`), `privacyPolicy` row opening a scrollable dialog with the localized `privacyPolicyContent`.
-- M[x] W[x] SET-10 Sign out is only in the avatar menu, not on this screen.
+- M[x] W[x] SET-10 Sign out. **Superseded:** the Profile screen has the Sign out row (with the AUTH-12 confirmation); there is no avatar menu.
 
 ## 16. Connectivity and offline
 
@@ -328,7 +330,7 @@ Source: `utils/notification_helper.dart`, `docs/client/features/notification-sys
 - M[x] W[x] FEED-01 Success toast: green, check icon, 2 s, floating. Web: `notify.success` (`src/lib/toast.ts`), `--success` fill from the `Toaster` of `@alacarte/ui`, sonner check icon, 2 s.
 - M[x] W[x] FEED-02 Error toast: orange, 3 s, `Dismiss` action. Web: `notify.error` (`--destructive` fill, crimson) and `notify.warning` (`--warning` fill, amber), 3 s, `Dismiss` action (`dismiss`).
 - M[x] W[x] FEED-03 Loading toast: blue with spinner, stays until replaced or cleared (30 s cap). Web: `notify.loading` returns an id, `--info` fill and sonner spinner, dismissed after 40 s (longer than the 30 s request timeout, so an abort at 30 s still finds the toast to replace) unless a result with that id replaces it (`toast.dom.test.ts`).
-- M[x] W[x] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image). Web: `AlertDialog` for each (`user-menu.tsx`, `item-detail.tsx`, `settings.tsx`, `privacy.tsx`, `item-image-field.tsx`); tests `privacy.dom.test.tsx`, `item-image-field.dom.test.tsx`.
+- M[x] W[x] FEED-04 Destructive confirmations use modal dialogs with `cancel` + action (sign-out, delete rating, delete account, make all private, remove person, remove image). Web: `AlertDialog` for each (`item-detail.tsx`, `settings.tsx` (sign-out and delete), `privacy.tsx`, `item-image-field.tsx`); tests `privacy.dom.test.tsx`, `item-image-field.dom.test.tsx`.
 - M[x] W[x] FEED-05 Every failing network action shows a user-readable message; none fail silently except where noted (Google sign-out, community stats, avatar images, image delete, item-detail share/delete (D-24), token validation errors at startup that sign the user out, D-15). Each action has its own localized message (timeout, network and server messages through `failureKey` of `@alacarte/domain`, CACHE-06); load errors have retry panels, including a failed next page.
 
 ## 20. Design tokens and presentation
