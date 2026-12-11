@@ -9,7 +9,7 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-// Seeded by the root layout from the saved preference (`readTheme()`, SET-02); the settings screen saves changes.
+// Seeded by the root layout from the saved preference (`readTheme()`, SET-02); the Profile tab saves changes.
 // Uniwind owns the resolved light/dark state (`system` follows the device); the colours are its CSS variables.
 export function ThemeProvider({
   initial = 'system',

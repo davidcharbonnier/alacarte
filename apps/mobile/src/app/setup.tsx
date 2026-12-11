@@ -69,7 +69,7 @@ export default function Setup() {
         setError(t(response.status === 409 ? 'displayNameTaken' : 'couldNotCompleteProfile'));
         return;
       }
-      // Refresh the user for the avatar menu; a failure here must not undo the completed profile.
+      // Refresh the user (Profile card, greeting); a failure here must not undo the completed profile.
       const me = await client.GET('/api/user/me').catch(() => null);
       if (me?.data)
         queryClient.setQueryData($api.queryOptions('get', '/api/user/me').queryKey, me.data);
