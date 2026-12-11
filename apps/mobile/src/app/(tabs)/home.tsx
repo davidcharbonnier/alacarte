@@ -5,7 +5,7 @@ import { ItemCard } from '@alacarte/ui-native/components/item-card';
 import { RatingBadge } from '@alacarte/ui-native/components/rating-badge';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
-import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
+import { TypeIcon, typeColor } from '@alacarte/ui-native/components/type-icon';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
@@ -15,10 +15,11 @@ import Star from 'lucide-react-native/icons/star';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { useUniwind } from 'uniwind';
 import { Card } from '../../components/card';
 import { Screen } from '../../components/screen';
 import { $api } from '../../lib/api';
-import { STATS_KEY, VIEWER_RATINGS_KEY } from '../../lib/items';
+import { rememberTab, STATS_KEY, VIEWER_RATINGS_KEY } from '../../lib/items';
 import { formatGrade, useViewerRatings } from '../../lib/ratings';
 import { cause } from '../../lib/request-error';
 import { activeSchemas, type SchemaSummary } from '../../lib/schemas';
@@ -27,34 +28,51 @@ const MINUTE = 60 * 1000;
 const RECENT = 10;
 // Type counts are refetched on every hub visit and after mutations (HOME-03, D-27).
 
-// Missing stats (loading or failed) show 0 (HOME-03).
+// Missing stats (loading or failed) show 0 (HOME-03). Opens My list, or All when nothing is rated yet.
 function TypeTile({ schema }: { schema: SchemaSummary }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const { theme } = useUniwind();
   const { data } = $api.useQuery('get', '/api/stats/type/{type}', {
     params: { path: { type: schema.name } },
   });
+  const rated = data?.user_rated_count ?? 0;
+  const total = data?.total_items ?? 0;
+  const color = typeColor(schema.color, theme === 'dark' ? 'dark' : 'light');
   return (
     <Card
-      onPress={() =>
-        router.replace({ pathname: '/items/[itemType]', params: { itemType: schema.name } })
-      }
+      onPress={() => {
+        rememberTab(schema.name, rated > 0 ? 'mine' : 'all');
+        router.replace({ pathname: '/items/[itemType]', params: { itemType: schema.name } });
+      }}
     >
-      <View className="flex-row items-center gap-4">
-        <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
-        <View className="flex-1">
-          <Text variant="large">{typeName(schema.name, schema.display_name, t)}</Text>
-          <Text className="text-muted-foreground text-sm">
-            {t('itemsAvailable', { count: data?.total_items ?? 0 })}
+      <View className="gap-3">
+        <View className="flex-row items-center gap-4">
+          <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
+          <Text variant="large" className="flex-1">
+            {typeName(schema.name, schema.display_name, t)}
           </Text>
-          <Text className="text-primary text-sm font-medium">
-            {t('ratedOfTotal', {
-              rated: data?.user_rated_count ?? 0,
-              total: data?.total_items ?? 0,
-            })}
-          </Text>
+          <Icon as={ChevronRight} className="text-muted-foreground" />
         </View>
-        <Icon as={ChevronRight} className="text-muted-foreground" />
+        <View>
+          <Text className="mb-2 text-sm font-medium" style={{ color }}>
+            {t('ratedOfTotal', { rated, total })}
+          </Text>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="bg-muted h-1.5 overflow-hidden rounded-full"
+            style={color ? { backgroundColor: `${color}26` } : undefined}
+          >
+            <View
+              className="bg-primary h-full rounded-full"
+              style={{
+                width: `${total ? Math.min(100, (rated / total) * 100) : 0}%`,
+                backgroundColor: color,
+              }}
+            />
+          </View>
+        </View>
       </View>
     </Card>
   );
@@ -128,39 +146,34 @@ function RecentActivity({ schemas }: { schemas: SchemaSummary[] }) {
   );
 }
 
-/** Privacy summary and the "rate something new" shortcut: the right rail of the desktop layout, stacked on phones. */
-function Rail() {
+/** Privacy summary, last on the page. */
+function PrivacyCard() {
   const { t } = useTranslation();
   const router = useRouter();
   const { ratings, userId } = useViewerRatings();
   const summary = privacySummary(ratings, userId);
   return (
-    <View className="gap-3">
-      <Card onPress={() => router.push('/privacy')}>
-        <View className="flex-row items-center gap-4">
-          <Icon as={ShieldCheck} className="text-primary" />
-          <View className="flex-1">
-            <Text className="font-semibold">{t('yourSharingActivity')}</Text>
-            <Text className="text-muted-foreground text-sm">
-              {t('sharedRatingsCount', { count: summary.sharedRatings })}
-            </Text>
-            <Text className="text-muted-foreground text-sm">
-              {t('recipientsCount', { count: summary.recipients })}
-            </Text>
-          </View>
-          <Icon as={ChevronRight} className="text-muted-foreground" />
+    <Card onPress={() => router.push('/privacy')}>
+      <View className="flex-row items-center gap-4">
+        <Icon as={ShieldCheck} className="text-primary" />
+        <View className="flex-1">
+          <Text className="font-semibold">{t('yourSharingActivity')}</Text>
+          <Text className="text-muted-foreground text-sm">
+            {t('sharedRatingsCount', { count: summary.sharedRatings })}
+          </Text>
+          <Text className="text-muted-foreground text-sm">
+            {t('recipientsCount', { count: summary.recipients })}
+          </Text>
         </View>
-      </Card>
-      <Button variant="secondary" onPress={() => router.navigate('/browse')}>
-        <Icon as={Star} className="text-secondary-foreground size-4" />
-        <Text>{t('rateSomethingNew')}</Text>
-      </Button>
-    </View>
+        <Icon as={ChevronRight} className="text-muted-foreground" />
+      </View>
+    </Card>
   );
 }
 
 export default function Home() {
   const { t } = useTranslation();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const { data, error, isError, refetch } = $api.useQuery(
@@ -197,6 +210,12 @@ export default function Home() {
           <Text variant="h3" role="heading" className="text-3xl">
             {t('greetingName', { name })}
           </Text>
+        ) : null}
+        {schemas && schemas.length > 0 ? (
+          <Button onPress={() => router.navigate('/browse')}>
+            <Icon as={Star} className="text-primary-foreground size-4" />
+            <Text>{t('rateSomethingNew')}</Text>
+          </Button>
         ) : null}
         <View className="gap-3">
           <Text variant="h4" role="heading" className="text-primary">
@@ -236,7 +255,7 @@ export default function Home() {
           )}
         </View>
         {schemas && schemas.length > 0 ? <RecentActivity schemas={schemas} /> : null}
-        {schemas ? <Rail /> : null}
+        {schemas ? <PrivacyCard /> : null}
       </ScrollView>
     </Screen>
   );

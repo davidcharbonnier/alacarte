@@ -11,7 +11,7 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Card } from '../../components/card';
 import { Screen } from '../../components/screen';
 import { $api } from '../../lib/api';
-import { STALE_TIME } from '../../lib/items';
+import { rememberTab, STALE_TIME } from '../../lib/items';
 import { cause } from '../../lib/request-error';
 import { activeSchemas } from '../../lib/schemas';
 
@@ -36,9 +36,10 @@ export default function Browse() {
         {schemas?.map((s) => (
           <Card
             key={s.name}
-            onPress={() =>
-              router.replace({ pathname: '/items/[itemType]', params: { itemType: s.name } })
-            }
+            onPress={() => {
+              rememberTab(s.name, 'all');
+              router.replace({ pathname: '/items/[itemType]', params: { itemType: s.name } });
+            }}
           >
             <View className="flex-row items-center gap-4">
               <TypeIcon icon={s.icon} color={s.color} size={24} tile />
