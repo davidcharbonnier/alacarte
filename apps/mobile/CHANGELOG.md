@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.1.2](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.1.1...mobile-v3.1.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **mobile:** hide vertical scroll bars on lists and screens ([8341660](https://github.com/davidcharbonnier/alacarte/commit/8341660fc6b4c89fa2de679c11ef133bc00df900))
+* **mobile:** merge settings into the profile tab with sign out ([4584d76](https://github.com/davidcharbonnier/alacarte/commit/4584d766c84e8e4ceb72a51d5084b1b2b6cc00c9))
+* **mobile:** open my list from home tiles and add progress bars and a rate button ([e9c68d0](https://github.com/davidcharbonnier/alacarte/commit/e9c68d02ca219dea345ce81c4ce365b43a0721f0))
+
 ## [3.1.1](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.1.0...mobile-v3.1.1) (2026-12-11)
 
 
