@@ -208,7 +208,7 @@ export default function Settings() {
   const detected = t(deviceLanguage === 'fr' ? 'french' : 'english');
   return (
     <Screen>
-      <ScrollView contentContainerClassName="gap-6 pb-8">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-6 pb-8">
         <PageHeader
           title={t('settings')}
           onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}

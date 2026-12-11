@@ -144,7 +144,11 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
 
   return (
     <View className="flex-1">
-      <ScrollView contentContainerClassName="gap-4 pb-4" keyboardShouldPersistTaps="handled">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="gap-4 pb-4"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="flex-row items-center gap-4">
           <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
           <View className="flex-1">

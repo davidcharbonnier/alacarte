@@ -138,6 +138,7 @@ export function ItemFeed({
   return (
     <View className="flex-1">
       <FlatList
+        showsVerticalScrollIndicator={false}
         testID="items-list"
         data={items}
         keyExtractor={(i) => String(i.id)}

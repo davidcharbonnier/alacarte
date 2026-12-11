@@ -188,6 +188,7 @@ export default function Home() {
   return (
     <Screen edges={['top', 'left', 'right']}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID="home-scroll"
         contentContainerClassName="grow gap-6 pb-6"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}

@@ -49,7 +49,7 @@ export function SelectField({
           <SheetHeader>
             <SheetTitle role="heading">{label}</SheetTitle>
           </SheetHeader>
-          <ScrollView style={{ maxHeight: 320 }}>
+          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 320 }}>
             <RadioGroup
               options={choices}
               value={value}
