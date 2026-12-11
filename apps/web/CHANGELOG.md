@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/davidcharbonnier/alacarte/compare/web-v1.1.0...web-v1.1.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **web:** merge settings into the profile page and drop the avatar menu ([7b65fb4](https://github.com/davidcharbonnier/alacarte/commit/7b65fb460339b28a4eb594ccca382a4b225017f9))
+* **web:** open my list from home tiles and add a rate button ([dbfd566](https://github.com/davidcharbonnier/alacarte/commit/dbfd566c8fef49293e2016c2e178a98b9a8b6e45))
+
 ## [1.1.0](https://github.com/davidcharbonnier/alacarte/compare/web-v1.0.1...web-v1.1.0) (2026-12-10)
 
 
