@@ -220,7 +220,7 @@ pr-{pr_number}.{increment}
 | App | Artifact | Where |
 |---|---|---|
 | API | Docker image `ghcr.io/{owner}/{repo}-api:pr-{n}.{i}` + convenience tag `:pr-{n}-latest` | ghcr.io |
-| Mobile | APK artifact `alacarte-mobile-pr-{n}.{i}` (30-day retention) | Workflow artifacts |
+| Mobile | APK artifact `alacarte-mobile-pr-{n}.{i}.apk` (30-day retention) | Workflow artifacts |
 | Admin | Cloudflare Pages preview `pr-{n}.{project}.pages.dev`, deployed by `admin-preview.yml` | Cloudflare Pages |
 | Web | Cloudflare Pages preview `pr-{n}.{web-project}.pages.dev`, deployed by `web-preview.yml` | Cloudflare Pages |
 

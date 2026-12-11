@@ -142,12 +142,15 @@ jobs:
         ANDROID_KEY_PASSWORD: ${{ steps.keystore.outputs.path && secrets.CLIENT_KEY_PASSWORD || '' }}
       # arm64-v8a only: PR snapshots install on a phone; building 4 ABIs quadruples the native compile
       run: ./gradlew assembleRelease --build-cache -PreactNativeArchitectures=arm64-v8a
+    # archive: false uploads the raw file; its name becomes the artifact name, so version it here
+    - name: Name APK
+      run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/alacarte-mobile-${{ needs.changes.outputs.version }}.apk"
     - name: Upload APK artifact
       id: apk
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
-        name: alacarte-mobile-${{ needs.changes.outputs.version }}
-        path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+        path: ${{ runner.temp }}/alacarte-mobile-${{ needs.changes.outputs.version }}.apk
+        archive: false
         retention-days: 30
 
   comment:
