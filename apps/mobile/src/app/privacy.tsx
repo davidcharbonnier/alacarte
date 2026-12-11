@@ -134,7 +134,7 @@ export default function Privacy() {
 
   return (
     <Screen>
-      <ScrollView contentContainerClassName="gap-6 pb-8">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-6 pb-8">
         {header}
 
         <Section title={t('privacyOverview')}>
@@ -272,7 +272,7 @@ export default function Privacy() {
         {recipients.length === 0 ? (
           <StatePanel icon={Users} title={t('noRecipientsToRemove')} />
         ) : (
-          <ScrollView className="max-h-80">
+          <ScrollView showsVerticalScrollIndicator={false} className="max-h-80">
             {recipients.map((p) => {
               const name = p.name || t('anonymousUser');
               return (

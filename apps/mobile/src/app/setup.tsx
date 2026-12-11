@@ -83,7 +83,11 @@ export default function Setup() {
 
   return (
     <Screen>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 py-6">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-6 py-6"
+      >
         <View className="gap-2">
           <Text variant="h3">{t('completeYourProfile')}</Text>
           <Text>{t('welcomeToAlacarte')}</Text>

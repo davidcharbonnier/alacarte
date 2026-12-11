@@ -104,7 +104,7 @@ export function ShareDialog({
               </Button>
             </View>
           )}
-          <ScrollView className="max-h-80">
+          <ScrollView showsVerticalScrollIndicator={false} className="max-h-80">
             {list.map((u) => {
               const name = u.display_name || u.full_name || t('anonymousUser');
               const checked = selected.includes(u.ID);

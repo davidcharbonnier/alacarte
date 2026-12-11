@@ -28,7 +28,7 @@ export default function Browse() {
   const schemas = data ? activeSchemas(data.schemas) : undefined;
   return (
     <Screen edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerClassName="grow gap-3 pb-6">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="grow gap-3 pb-6">
         <Text variant="h3" role="heading" className="text-3xl">
           {t('browse')}
         </Text>

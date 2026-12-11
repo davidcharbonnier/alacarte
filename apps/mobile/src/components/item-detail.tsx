@@ -149,6 +149,7 @@ export function ItemDetail({
 
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
       contentContainerClassName="gap-4 p-4"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >

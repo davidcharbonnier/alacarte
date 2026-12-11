@@ -82,7 +82,7 @@ export function ItemFilterBar({
             <SheetTitle role="heading">{t('filterBy', { category: dialog?.label })}</SheetTitle>
           </SheetHeader>
           {dialog && (
-            <ScrollView style={{ maxHeight: 320 }}>
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 320 }}>
               <RadioGroup
                 value={filters.categories[dialog.key] ?? ''}
                 options={[

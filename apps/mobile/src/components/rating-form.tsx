@@ -43,7 +43,11 @@ export function RatingForm({
   const errors = ratingErrors(grade, note);
   return (
     <Screen>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 pb-6">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-4 pb-6"
+      >
         <Text variant="h3">{title}</Text>
         <Card>{context}</Card>
         <View className="gap-2">
