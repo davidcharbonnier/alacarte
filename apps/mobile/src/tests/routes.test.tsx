@@ -76,7 +76,7 @@ describe('route guards (NAV-02)', () => {
 
   it('sends a signed-out user to sign-in, even from a protected deep link', async () => {
     setAuth({ token: null });
-    await mount('/settings');
+    await mount('/profile');
     expect(await screen.findByText(t('continueWithGoogle'))).toBeTruthy();
   });
 
@@ -102,8 +102,8 @@ describe('route guards (NAV-02)', () => {
 
   it('re-routes when the session changes under a screen', async () => {
     setAuth({ token: 't' });
-    await mount('/settings');
-    expect(await screen.findByText(t('settings'))).toBeTruthy();
+    await mount('/profile');
+    expect(await screen.findByText(t('appPreferences'))).toBeTruthy();
     await act(async () => setAuth({ token: null }));
     expect(await screen.findByText(t('continueWithGoogle'))).toBeTruthy();
   });

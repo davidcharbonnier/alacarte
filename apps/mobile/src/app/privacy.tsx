@@ -57,7 +57,7 @@ export default function Privacy() {
   const [type, setType] = useState<number | null>(null);
 
   const busy = makeAllPrivate.isPending || unshareUser.isPending;
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
   const header = <PageHeader title={t('privacySettings')} onBack={back} backLabel={t('back')} />;
 
   if (isError) {

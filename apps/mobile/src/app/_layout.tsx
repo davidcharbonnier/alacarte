@@ -50,7 +50,6 @@ function Routes() {
         <Stack.Screen name="items/[itemType]/[itemId]" />
         <Stack.Screen name="rating/create/[itemType]/[itemId]" />
         <Stack.Screen name="rating/edit/[ratingId]" />
-        <Stack.Screen name="settings" />
         <Stack.Screen name="privacy" />
       </Stack.Protected>
     </Stack>
