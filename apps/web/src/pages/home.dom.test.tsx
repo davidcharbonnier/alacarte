@@ -13,6 +13,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberedTab, rememberTab } from '../lib/items';
 import { HomePage } from './home';
 
 // openapi-fetch captures `fetch` when ./api loads, so the mock goes first (same as privacy.dom.test.tsx).
@@ -79,6 +80,27 @@ describe('home hub refresh (HOME-07)', () => {
         '/api/stats/type/cheese',
       ]),
     );
+  });
+});
+
+describe('type tile', () => {
+  it('opens My list when something is rated, All otherwise', async () => {
+    await renderHome();
+    await userEvent.setup().click(await screen.findByRole('link', { name: /Cheese/ }));
+    expect(rememberedTab('cheese')).toBe('mine'); // 1 rated of 4
+  });
+
+  it('opens All when nothing is rated', async () => {
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (req: Request) =>
+      new URL(req.url).pathname === '/api/stats/type/cheese'
+        ? json({ total_items: 4, user_rated_count: 0 })
+        : base?.(req),
+    );
+    rememberTab('cheese', 'mine');
+    await renderHome();
+    await userEvent.setup().click(await screen.findByRole('link', { name: /Cheese/ }));
+    expect(rememberedTab('cheese')).toBe('all');
   });
 });
 
