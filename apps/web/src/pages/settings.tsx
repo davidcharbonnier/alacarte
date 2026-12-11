@@ -31,6 +31,7 @@ import {
   Info,
   Loader2,
   Lock,
+  LogOut,
   Pencil,
   ShieldCheck,
   Trash2,
@@ -293,7 +294,7 @@ function DeleteAccountDialog({
     }
     flagAccountDeleted();
     googleSignOut();
-    signOut(); // AUTH-13: same cleanup as the avatar menu
+    signOut(); // AUTH-13: same cleanup as `SignOutDialog`
   }
 
   return (
@@ -343,7 +344,40 @@ function DeleteAccountDialog({
   );
 }
 
-/** SET-01..09. No avatar menu (BAR-04); sign out stays in the menu (SET-10). */
+/** AUTH-12: sign-out confirmation. */
+function SignOutDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('signOut')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('signOutConfirmation')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({ variant: 'destructive' })}
+            onClick={() => {
+              googleSignOut();
+              signOut();
+            }}
+          >
+            {t('signOut')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** SET-01..10: the Profile page, the one account screen (sidebar footer, bottom tab). Identity, privacy, preferences, about, then sign out and delete. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -351,11 +385,22 @@ export function SettingsPage() {
   const [theme, setThemePref] = useState(readTheme);
   const [language, setLanguagePref] = useState(readLanguage);
   const [policy, setPolicy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <Screen title={t('settings')} back={{ to: '/home' }}>
+    <Screen title={t('profile')}>
       <div className="flex flex-col gap-6">
+        <Section title={t('profileAndAccount')}>
+          {user && <Profile user={user} />}
+          <Row
+            icon={<Lock className="size-5" />}
+            label={t('privacySettings')}
+            detail={t('learnAboutPrivacy')}
+            onClick={() => navigate({ to: '/privacy' })}
+          />
+        </Section>
+
         <Section title={t('appPreferences')}>
           <Preference title={t('theme')} description={t('themeDescription')}>
             <RadioGroup
@@ -391,23 +436,6 @@ export function SettingsPage() {
           </Preference>
         </Section>
 
-        <Section title={t('profileAndAccount')}>
-          {user && <Profile user={user} />}
-          <Row
-            icon={<Lock className="size-5" />}
-            label={t('privacySettings')}
-            detail={t('learnAboutPrivacy')}
-            onClick={() => navigate({ to: '/privacy' })}
-          />
-          <Row
-            destructive
-            icon={<Trash2 className="size-5" />}
-            label={t('deleteAccount')}
-            detail={t('deleteAccountDescription')}
-            onClick={() => setDeleting(true)}
-          />
-        </Section>
-
         <Section title={t('about')}>
           <Row icon={<Info className="size-5" />} label={t('appVersion')} detail={version} />
           <Row
@@ -416,6 +444,21 @@ export function SettingsPage() {
             onClick={() => setPolicy(true)}
           />
         </Section>
+
+        <div className="flex flex-col gap-2">
+          <Row
+            icon={<LogOut className="size-5" />}
+            label={t('signOut')}
+            onClick={() => setSigningOut(true)}
+          />
+          <Row
+            destructive
+            icon={<Trash2 className="size-5" />}
+            label={t('deleteAccount')}
+            detail={t('deleteAccountDescription')}
+            onClick={() => setDeleting(true)}
+          />
+        </div>
       </div>
 
       <AlertDialog open={policy} onOpenChange={setPolicy}>
@@ -429,6 +472,7 @@ export function SettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <SignOutDialog open={signingOut} onOpenChange={setSigningOut} />
       <DeleteAccountDialog
         open={deleting}
         onOpenChange={setDeleting}
