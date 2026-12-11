@@ -106,7 +106,8 @@ export function FilterBar({
         <Button
           variant="ghost"
           size="sm"
-          className="self-start"
+          // -ml-3 cancels the button's px-3 so the icon lines up with the search box edge (the hit area stays).
+          className="-ml-3 self-start"
           onPress={onClear}
           accessibilityLabel={clearLabel}
         >
