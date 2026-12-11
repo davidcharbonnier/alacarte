@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.1](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.1.0...mobile-v3.1.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **mobile:** wrap safe area and gesture root views with uniwind ([51ec631](https://github.com/davidcharbonnier/alacarte/commit/51ec63143543517c6af11be4fb64501381c10452))
+
 ## [3.1.0](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.0.1...mobile-v3.1.0) (2026-12-10)
 
 
