@@ -7,13 +7,14 @@ import { TYPE_COLOR_CLASS, TypeIcon, typeColorVars } from '@alacarte/ui/componen
 import { cn } from '@alacarte/ui/lib/utils';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Lock, RefreshCw } from 'lucide-react';
+import { Lock, RefreshCw, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { HomeRail } from '../components/home-rail';
 import { RouterLink } from '../components/router-link';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
+import { rememberTab } from '../lib/items';
 import { formatGrade, recentRatings, useViewerRatings } from '../lib/ratings';
 import { typeName, useSchemas } from '../lib/schemas';
 
@@ -26,7 +27,7 @@ export interface HubType {
   rated: number;
 }
 
-/** HOME-02 tile: schema icon and colour, type name (D-20), how many of the type the user rated (a bar in the type colour); opens the type list. */
+/** HOME-02 tile: schema icon and colour, type name (D-20), how many of the type the user rated (a bar in the type colour); opens the type's My list, or All while nothing is rated. */
 export function TypeCard({ type }: { type: HubType }) {
   const { t } = useTranslation();
   const vars = typeColorVars(type.color);
@@ -35,6 +36,7 @@ export function TypeCard({ type }: { type: HubType }) {
       to="/items/$itemType"
       params={{ itemType: type.name }}
       replace
+      onClick={() => rememberTab(type.name, type.rated > 0 ? 'mine' : 'all')}
       className="block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <Card className="flex h-full flex-col gap-3 p-4 transition-colors hover:bg-secondary">
@@ -175,6 +177,14 @@ export function HomePage() {
     >
       {schemas.data ? (
         <>
+          {types.length > 0 && (
+            <Button asChild className="w-full sm:w-auto sm:self-start">
+              <Link to="/browse">
+                <Star aria-hidden />
+                {t('rateSomethingNew')}
+              </Link>
+            </Button>
+          )}
           <section aria-labelledby="types" className="flex flex-col gap-3">
             <h2 id="types" className="text-xl font-semibold">
               {t('yourPreferenceLists')}

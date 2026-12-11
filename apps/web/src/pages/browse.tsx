@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
+import { rememberTab } from '../lib/items';
 import { typeName, useSchemas } from '../lib/schemas';
 
 /** Browse: the active item types; a type opens its list (All and My list). The bottom tab of phones, a page on desktop. */
@@ -35,6 +36,7 @@ export function BrowsePage() {
               <Link
                 to="/items/$itemType"
                 params={{ itemType: s.name }}
+                onClick={() => rememberTab(s.name, 'all')}
                 className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Card className="flex items-center gap-4 p-4 transition-colors hover:bg-secondary">
