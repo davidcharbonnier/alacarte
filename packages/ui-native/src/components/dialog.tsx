@@ -54,7 +54,9 @@ function DialogOverlay({
           exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
           as="Pressable"
         >
+          {/* Full width: a shrink-wrapped wrapper grows to its longest unwrapped text line and spills off the screen. */}
           <NativeOnlyAnimatedView
+            style={{ width: '100%' }}
             entering={FadeIn.delay(50).reduceMotion(ReduceMotion.System)}
             exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
           >
