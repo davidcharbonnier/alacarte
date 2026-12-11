@@ -54,7 +54,10 @@ export function FilterBar({
       {leading}
       <View className="flex-row items-center gap-2">
         <View className="flex-1 justify-center">
-          <Icon as={Search} className="text-muted-foreground absolute left-3 z-10 size-5" />
+          {/* Icon only reads size and color classes: position it through a wrapper. */}
+          <View pointerEvents="none" className="absolute inset-y-0 left-3 z-10 justify-center">
+            <Icon as={Search} className="text-muted-foreground size-5" />
+          </View>
           <Input
             accessibilityLabel={placeholder}
             placeholder={placeholder}
