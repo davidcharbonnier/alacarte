@@ -7,6 +7,10 @@ import { Modal } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { withUniwind } from 'uniwind';
+
+// Uniwind ignores `className` on non-core components: wrap it or the black background is lost.
+const Root = withUniwind(GestureHandlerRootView);
 
 // DET-06 zoom range.
 const MIN_SCALE = 0.5;
@@ -49,7 +53,7 @@ export function ImageViewer({ uri, onClose }: { uri: string; onClose: () => void
 
   return (
     <Modal animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <GestureHandlerRootView className="flex-1 bg-black">
+      <Root className="flex-1 bg-black">
         <GestureDetector gesture={Gesture.Simultaneous(pinch, pan)}>
           <Animated.View style={style}>
             <Image
@@ -72,7 +76,7 @@ export function ImageViewer({ uri, onClose }: { uri: string; onClose: () => void
         >
           <Icon as={X} className="text-white" />
         </Button>
-      </GestureHandlerRootView>
+      </Root>
     </Modal>
   );
 }
