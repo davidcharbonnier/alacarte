@@ -78,6 +78,17 @@ const failures = [
   ['a client error', () => json({ error: 'pq: boom' }, 422), 'own'], // a 4xx keeps the action's own message
 ] as const;
 
+describe('sign out', () => {
+  it('asks before leaving', async () => {
+    const u = await mount();
+    await u.click(await screen.findByRole('button', { name: /Sign Out/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(t('signOutConfirmation'))).toBeInTheDocument();
+    await u.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+});
+
 describe('settings failures (CACHE-06)', () => {
   it.each(failures)('display name: %s shows its message', async (_n, fail, key) => {
     write = fail;

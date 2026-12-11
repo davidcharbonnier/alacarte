@@ -19,7 +19,7 @@ function BackHeader({
 
 /**
  * Page title (`PageHeader`) and content column inside the app shell's `main` (APP-03: 600 px,
- * `wide` for catalogues). `back` is the NAV-06 parent; the user menu belongs to the shell.
+ * `wide` for catalogues). `back` is the NAV-06 parent.
  */
 export function Screen({
   title,

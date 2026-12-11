@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import { typeName, useSchemas } from '../lib/schemas';
 import { HomeRail } from './home-rail';
 import { RouterLink } from './router-link';
-import { UserMenu } from './user-menu';
 
 const SlotContext = createContext<HTMLElement | null>(null);
 
@@ -85,7 +84,7 @@ function TypeSearch() {
 }
 
 /**
- * `AppShell` wired to the app: nav items, the active item types, the router link, the user menu and
+ * `AppShell` wired to the app: nav items, the active item types, the router link and
  * the top bar search. Wraps every signed-in route (`routes/_app.tsx`).
  */
 export function WebShell({ children }: { children: ReactNode }) {
@@ -146,7 +145,6 @@ export function WebShell({ children }: { children: ReactNode }) {
             {!onList && <TypeSearch />}
           </div>
         }
-        actions={<UserMenu />}
         aside={is(pathname, '/home') ? <HomeRail /> : undefined}
       >
         {children}
