@@ -1,5 +1,17 @@
 # Changelog
 
+## [8.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v7.0.0...api-v8.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** the schema API shape changes. display_name, plural_name and field labels are {fr, en} objects, field group is a group key, options are {value, label} objects and items store the option slug. Migration 0005 is one-way: back up the database before deploying.
+
+### Features
+
+* **admin:** rename option slugs, same-save groups, schema import ([2ff3b46](https://github.com/davidcharbonnier/alacarte/commit/2ff3b4624b4f8e654618d6c95b0087cc29c5f690))
+* **api:** localize dynamic schemas ([49c490b](https://github.com/davidcharbonnier/alacarte/commit/49c490b65617e378a7d2c1ed0440e30d55435c94))
+
 ## [7.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v6.0.1...api-v7.0.0) (2026-12-10)
 
 
