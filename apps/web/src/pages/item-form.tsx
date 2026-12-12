@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { type FormField, failureKey, formFields } from '@alacarte/domain';
+import { type FormField, failureKey, formFields, localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Checkbox } from '@alacarte/ui/components/checkbox';
 import { Input } from '@alacarte/ui/components/input';
@@ -32,7 +32,7 @@ import {
 import type { ImageChange } from '../lib/item-image';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 import { notify } from '../lib/toast';
 
 type Schema = components['schemas']['SchemaSummary'];
@@ -152,11 +152,11 @@ export function ItemForm({
   /** After a save, and for Cancel. */
   onDone: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const mode = item ? 'update' : 'create';
-  const fields = formFields(schema);
-  const label = typeName(schema.name, schema.display_name, t);
+  const fields = formFields(schema, i18n.language);
+  const label = localized(schema.display_name, i18n.language);
   const [values, setValues] = useState(() => startValues(schema, item));
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -189,7 +189,7 @@ export function ItemForm({
     },
   });
 
-  const invalid = fieldErrors(schema, mode, values, t);
+  const invalid = fieldErrors(schema, mode, values, t, i18n.language);
   const shown = (key: string) =>
     apiErrors[key] ?? (submitted || touched.has(key) ? invalid[key] : undefined);
   const blocked = fields.some((f) => shown(f.key));
@@ -264,7 +264,7 @@ export function ItemForm({
  * A missing or inactive schema, a missing item or one the viewer does not own (D-09) is not-found.
  */
 export function ItemFormPage({ itemType, itemId }: { itemType: string; itemId?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const editing = itemId !== undefined;
   const id = Number(itemId ?? 0);
   // NAV-06: create comes from the list, edit from the detail.
@@ -323,7 +323,7 @@ export function ItemFormPage({ itemType, itemId }: { itemType: string; itemId?: 
     body = <ItemForm schema={schema} item={item.data} onDone={goBack} />;
   }
   const title = schema
-    ? typeName(schema.name, schema.display_name, t)
+    ? localized(schema.display_name, i18n.language)
     : schemas.data
       ? ''
       : t('loading');

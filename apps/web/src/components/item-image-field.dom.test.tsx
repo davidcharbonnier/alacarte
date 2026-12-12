@@ -29,8 +29,9 @@ type Item = components['schemas']['ItemOut'];
 const schema = {
   id: 1,
   name: 'wine',
-  display_name: 'Wine',
-  plural_name: 'Wines',
+  display_name: { fr: 'Wine', en: 'Wine' },
+  groups: [],
+  plural_name: { fr: 'Wines', en: 'Wines' },
   icon: 'wine',
   color: 'claret',
   is_active: true,
@@ -38,7 +39,7 @@ const schema = {
   fields: [
     {
       key: 'name',
-      label: 'NAME',
+      label: { fr: 'NAME', en: 'NAME' },
       field_type: 'text',
       required: true,
       order: 1,

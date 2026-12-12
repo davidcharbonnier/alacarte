@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { ratingBadges } from '@alacarte/domain';
+import { localized, ratingBadges } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import {
   DropdownMenu,
@@ -32,15 +32,15 @@ import {
   useNearEnd,
 } from '../lib/items';
 import { useViewerRatings } from '../lib/ratings';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 import { useMediaQuery } from '../lib/use-media-query';
 
 type Schema = components['schemas']['SchemaSummary'];
 type ItemPage = components['schemas']['ItemPage'];
 
 function useTypeName() {
-  const { t } = useTranslation();
-  return (s: Schema) => typeName(s.name, s.display_name, t);
+  const { i18n } = useTranslation();
+  return (s: Schema) => localized(s.display_name, i18n.language);
 }
 
 /** LIST-01/02 (D-04): the app bar title is a dropdown of the active schemas; picking one replaces the route. */
@@ -242,7 +242,7 @@ function ItemFeed({
 
 /** LIST-01/13, NAV-08: All / My list tabs (the choice is remembered per type) and the refresh button. */
 function ListTabs({ schema }: { schema: Schema }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const schemas = useSchemas();
   const ratings = useViewerRatings();
@@ -250,7 +250,7 @@ function ListTabs({ schema }: { schema: Schema }) {
   const [refreshing, setRefreshing] = useState(false);
   const f = useItemFilters(schema.name);
   const searchLabel = t('searchItemsByName', {
-    itemType: typeName(schema.name, schema.display_name, t).toLowerCase(),
+    itemType: localized(schema.display_name, i18n.language).toLowerCase(),
   });
   const choose = (value: string) => {
     const next = value === 'mine' ? 'mine' : 'all';

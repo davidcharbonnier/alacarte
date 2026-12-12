@@ -19,7 +19,7 @@ const fetchMock = vi.hoisted(() => {
 type Schema = components['schemas']['SchemaSummary'];
 const field = (key: string, order: number, field_type: string, extra: object = {}) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: key.toUpperCase(), en: key.toUpperCase() },
   field_type,
   required: false,
   order,
@@ -31,8 +31,9 @@ const field = (key: string, order: number, field_type: string, extra: object = {
 const schema = {
   id: 1,
   name: 'wine',
-  display_name: 'Wine',
-  plural_name: 'Wines',
+  display_name: { fr: 'Wine', en: 'Wine' },
+  groups: [],
+  plural_name: { fr: 'Wines', en: 'Wines' },
   icon: 'wine',
   color: 'claret',
   is_active: true,
@@ -42,8 +43,8 @@ const schema = {
     field('age', 2, 'number', { validation: { min: 1, max: 60 } }),
     field('kind', 3, 'select', {
       options: [
-        { value: 'red', label: 'Red' },
-        { value: 'white', label: 'White' },
+        { value: 'red', label: { fr: 'Red', en: 'Red' } },
+        { value: 'white', label: { fr: 'White', en: 'White' } },
       ],
     }),
   ],

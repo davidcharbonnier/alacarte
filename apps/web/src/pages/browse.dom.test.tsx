@@ -20,7 +20,13 @@ vi.mock('../lib/schemas', async (orig) => ({
   useSchemas: () => ({
     data: {
       schemas: [
-        { name: 'wine', display_name: 'Wine', icon: 'wine', color: 'claret', is_active: true },
+        {
+          name: 'wine',
+          display_name: { fr: 'Vin', en: 'Wine' },
+          icon: 'wine',
+          color: 'claret',
+          is_active: true,
+        },
       ],
     },
   }),

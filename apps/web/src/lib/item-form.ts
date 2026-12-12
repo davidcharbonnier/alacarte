@@ -20,7 +20,7 @@ type Values = Record<string, unknown>;
 
 /** Form state of an item (edit) or a blank one (create). A select value outside its options shows empty (FORM-03). */
 export function startValues(schema: ItemSchema, item?: Item): Values {
-  const fields = formFields(schema);
+  const fields = formFields(schema, 'en'); // only keys and option slugs are read
   const values = initialValues(fields, item);
   for (const f of fields) {
     const v = values[f.key];
@@ -30,11 +30,12 @@ export function startValues(schema: ItemSchema, item?: Item): Values {
 }
 
 /** Localized message of a validation error, from the client engine or the API (FORM-05). */
-export function errorMessage(e: ValidationError, t: TFunction): string {
+export function errorMessage(e: ValidationError, t: TFunction, fields: FormField[]): string {
   const d = e.details ?? {};
+  const field = fields.find((f) => f.key === e.field);
   switch (e.code) {
     case 'required':
-      return e.label ? t('validationRequired', { label: e.label }) : e.message;
+      return field ? t('validationRequired', { label: field.label }) : e.message;
     case 'min_length':
       return t('validationMinLength', { count: Number(d.min) });
     case 'max_length':
@@ -48,7 +49,7 @@ export function errorMessage(e: ValidationError, t: TFunction): string {
     case 'type_mismatch':
       return d.expected === 'number' ? t('validationNumber') : e.message;
     case 'invalid_option':
-      return t('validationOptions', { options: (d.allowed as string[] | undefined)?.join(', ') });
+      return t('validationOptions', { options: field?.options.map((o) => o.label).join(', ') });
     default:
       return e.message;
   }
@@ -60,12 +61,14 @@ export function fieldErrors(
   mode: Mode,
   values: Values,
   t: TFunction,
+  lng: string,
 ): Record<string, string> {
-  const payload = toPayload(formFields(schema), values);
+  const fields = formFields(schema, lng);
+  const payload = toPayload(fields, values);
   const errors: Record<string, string> = {};
   for (const f of schema.fields) {
     const [e] = validateField(f, payload[f.key], mode);
-    if (e) errors[f.key] = errorMessage(e, t);
+    if (e) errors[f.key] = errorMessage(e, t, fields);
   }
   return errors;
 }
@@ -95,8 +98,8 @@ export function saveFailure(
   const shown: Record<string, string> = {};
   const loose: string[] = [];
   for (const x of errors) {
-    if (!fields.some((f) => f.key === x.field)) loose.push(errorMessage(x, t));
-    else shown[x.field] ??= errorMessage(x, t);
+    if (!fields.some((f) => f.key === x.field)) loose.push(errorMessage(x, t, fields));
+    else shown[x.field] ??= errorMessage(x, t, fields);
   }
   const banner =
     loose.length > 0
@@ -111,7 +114,7 @@ export function saveFailure(
 
 /** Create (`id` undefined, POST) or update (PUT) an item from the form values. */
 export async function saveItem(schema: ItemSchema, values: Values, id?: number): Promise<Item> {
-  const body = toPayload(formFields(schema), values);
+  const body = toPayload(formFields(schema, 'en'), values);
   const path = { type: schema.name };
   const { data, error, response } = id
     ? await client.PUT('/api/items/{type}/{id}', { params: { path: { ...path, id } }, body })

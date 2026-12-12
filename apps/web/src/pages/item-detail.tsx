@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { type DisplayValue, failureKey, initials, itemDisplay } from '@alacarte/domain';
+import { type DisplayValue, failureKey, initials, itemDisplay, localized } from '@alacarte/domain';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +46,7 @@ import {
   useRatingMutations,
   useViewerRatings,
 } from '../lib/ratings';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 import { notify } from '../lib/toast';
 
 type Item = components['schemas']['ItemOut'];
@@ -202,7 +202,7 @@ function MyRatingCard({
   onDelete: (rating: Rating) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
-  const typeLabel = typeName(type.name, type.display_name, t);
+  const typeLabel = localized(type.display_name, i18n.language);
   return (
     <Section title={t('myRating')}>
       {rating ? (
@@ -306,8 +306,8 @@ export function ItemDetail({
   ratings: { mine?: Rating; others: Rating[] };
   onDeleteRating: (rating: Rating) => Promise<void>;
 }) {
-  const { t } = useTranslation();
-  const { badge, rows } = itemDisplay(schema, item);
+  const { t, i18n } = useTranslation();
+  const { badge, rows } = itemDisplay(schema, item, i18n.language);
   const description = typeof item.description === 'string' ? item.description.trim() : '';
   const fieldType = (key: string) => schema.fields.find((f) => f.key === key)?.field_type ?? 'text';
   return (
@@ -390,7 +390,7 @@ export function ItemDetail({
 
 /** DET-01/02/11: loads the item, community stats and viewer ratings; the refresh button refetches all three (no cache). */
 export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = Number(itemId);
   const parent = { to: '/items/$itemType', params: { itemType } } as const;
   const goBack = useBack(parent);
@@ -457,7 +457,7 @@ export function ItemDetailPage({ itemType, itemId }: { itemType: string; itemId:
     );
   }
   const title = schema
-    ? typeName(schema.name, schema.display_name, t)
+    ? localized(schema.display_name, i18n.language)
     : schemas.data
       ? ''
       : t('loading');

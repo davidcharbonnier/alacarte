@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { CATEGORY_LABEL_KEYS, filterChips } from '@alacarte/domain';
+import { filterChips, localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@alacarte/ui/components/dialog';
 import { FilterBar } from '@alacarte/ui/components/filter-bar';
@@ -8,7 +8,6 @@ import { Check } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { filterCount, filtersActive, type ItemFilters } from '../lib/item-filters';
-import { typeName } from '../lib/schemas';
 
 type Schema = components['schemas']['SchemaSummary'];
 
@@ -38,22 +37,18 @@ export function ItemFilterBar({
   leading?: ReactNode;
   trailing?: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const count = filterCount(filters);
   // FIL-02: starts expanded when a filter is active.
   const [expanded, setExpanded] = useState(count > 0);
   const [open, setOpen] = useState<string>();
   const chips = useMemo(
-    () =>
-      filterChips(
-        schema.fields,
-        Object.fromEntries(Object.entries(CATEGORY_LABEL_KEYS).map(([k, key]) => [k, t(key)])),
-      ),
-    [schema.fields, t],
+    () => filterChips(schema.fields, i18n.language),
+    [schema.fields, i18n.language],
   );
   const dialog = chips.find((c) => c.key === open);
   const hint = t('searchItemsByName', {
-    itemType: typeName(schema.name, schema.display_name, t).toLowerCase(),
+    itemType: localized(schema.display_name, i18n.language).toLowerCase(),
   });
   const toggle = `${expanded ? t('hideFilters') : t('showFilters')}${count ? ` (${count})` : ''}`;
   return (

@@ -39,7 +39,7 @@ async function html(ratings?: object[]) {
       ratings,
     );
     set($api.queryOptions('get', '/api/schemas', {}).queryKey, {
-      schemas: [{ id: 10, name: 'cheese', display_name: 'Cheese' }],
+      schemas: [{ id: 10, name: 'cheese', display_name: { fr: 'Fromage', en: 'Cheese' } }],
     });
   }
   const root = createRootRoute({ component: PrivacyPage });

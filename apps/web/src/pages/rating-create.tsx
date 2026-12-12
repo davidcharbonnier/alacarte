@@ -1,4 +1,4 @@
-import { failureKey } from '@alacarte/domain';
+import { failureKey, localized } from '@alacarte/domain';
 import { useTranslation } from 'react-i18next';
 import { RatingContext, RatingForm } from '../components/rating-form';
 import { Screen } from '../components/screen';
@@ -6,12 +6,12 @@ import { LoadError, NotFoundPanel, Spinner } from '../components/status';
 import { type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import { RatingError, useRatingMutations } from '../lib/ratings';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 import { notify } from '../lib/toast';
 
 /** RATE-03..06: create a rating for an item of `itemType`. */
 export function RatingCreatePage({ itemType, itemId }: { itemType: string; itemId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = Number(itemId);
   const parent = { to: '/items/$itemType/$itemId', params: { itemType, itemId } } as const;
   const goBack = useBack(parent);
@@ -43,7 +43,7 @@ export function RatingCreatePage({ itemType, itemId }: { itemType: string; itemI
         <RatingContext
           schema={schema}
           name={item.data.name}
-          subtitle={typeName(schema.name, schema.display_name, t)}
+          subtitle={localized(schema.display_name, i18n.language)}
         />
         <RatingForm
           initial={{ grade: 0, note: '' }}

@@ -29,7 +29,7 @@ async function html(ui: ReactElement, lng: 'en' | 'fr' = 'en') {
 
 const field = (key: string, order: number, display: object, field_type = 'text') => ({
   key,
-  label: key,
+  label: { fr: key, en: key },
   field_type,
   required: false,
   order,
@@ -40,8 +40,9 @@ const field = (key: string, order: number, display: object, field_type = 'text')
 const schema = {
   id: 1,
   name: 'wine',
-  display_name: 'Wine',
-  plural_name: 'Wines',
+  display_name: { fr: 'Wine', en: 'Wine' },
+  groups: [],
+  plural_name: { fr: 'Wines', en: 'Wines' },
   icon: 'wine',
   color: 'claret',
   is_active: true,

@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Card } from '@alacarte/ui/components/card';
 import { ItemCard } from '@alacarte/ui/components/item-card';
@@ -16,7 +17,7 @@ import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { rememberTab } from '../lib/items';
 import { formatGrade, recentRatings, useViewerRatings } from '../lib/ratings';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 
 export interface HubType {
   name: string;
@@ -129,7 +130,7 @@ function RecentActivity({ schemas }: { schemas: Schema[] }) {
 }
 
 export function HomePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // CACHE-01: 5-minute schema cache; the refresh button bypasses it.
   const schemas = useSchemas();
   const active = (schemas.data?.schemas ?? []).filter((s) => s.is_active);
@@ -147,7 +148,7 @@ export function HomePage() {
     Promise.all([schemas.refetch(), ...stats.map((q) => q.refetch()), viewer.refetch()]);
   const types: HubType[] = active.map((s, i) => ({
     name: s.name,
-    displayName: typeName(s.name, s.display_name, t),
+    displayName: localized(s.display_name, i18n.language),
     icon: s.icon,
     color: s.color,
     total: stats[i]?.data?.total_items ?? 0,
