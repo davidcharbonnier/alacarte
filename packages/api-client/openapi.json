@@ -3058,9 +3058,13 @@
             "description": "Colour token name from `packages/tokens/type-colors.json`; required."
           },
           "display_name": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "fields": {
@@ -3070,6 +3074,15 @@
             ],
             "items": {
               "$ref": "#/components/schemas/FieldIn"
+            }
+          },
+          "groups": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GroupIn"
             }
           },
           "icon": {
@@ -3086,9 +3099,13 @@
             ]
           },
           "plural_name": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "unique_fields": {
@@ -3113,6 +3130,7 @@
           "name",
           "display_name",
           "plural_name",
+          "groups",
           "icon",
           "color",
           "is_active",
@@ -3142,7 +3160,13 @@
             "type": "string"
           },
           "display_name": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            }
           },
           "icon": {
             "type": "string"
@@ -3158,7 +3182,7 @@
             "type": "string"
           },
           "plural_name": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "unique_fields": {
             "type": "string"
@@ -3223,9 +3247,13 @@
             ]
           },
           "label": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "options": {
@@ -3234,7 +3262,7 @@
               "null"
             ],
             "items": {
-              "$ref": "#/components/schemas/OptionOut"
+              "$ref": "#/components/schemas/OptionIn"
             }
           },
           "order": {
@@ -3273,13 +3301,14 @@
             "type": "string"
           },
           "group": {
-            "type": "string"
+            "type": "string",
+            "description": "Key of one of the schema's `groups`."
           },
           "key": {
             "type": "string"
           },
           "label": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "options": {
             "type": "array",
@@ -3313,6 +3342,40 @@
           },
           "id_token": {
             "type": "string"
+          }
+        }
+      },
+      "GroupIn": {
+        "type": "object",
+        "description": "A group of a create or update body. Without `key` the API derives the slug from the English\nlabel; a field's `group` is one of the keys.",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          }
+        }
+      },
+      "GroupOut": {
+        "type": "object",
+        "description": "The group list of a schema as the API shows it: `[{key, label}]`.",
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
           }
         }
       },
@@ -3491,6 +3554,22 @@
           }
         }
       },
+      "LocalizedText": {
+        "type": "object",
+        "description": "A text in every locale (`@alacarte/i18n` `languages`); every locale is required.",
+        "required": [
+          "fr",
+          "en"
+        ],
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "fr": {
+            "type": "string"
+          }
+        }
+      },
       "MadePrivate": {
         "type": "object",
         "required": [
@@ -3518,6 +3597,24 @@
           }
         }
       },
+      "OptionIn": {
+        "type": "object",
+        "description": "An option of a create or update body. Without `value` the API derives the slug from the\nEnglish label; items store the slug.",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "OptionOut": {
         "type": "object",
         "required": [
@@ -3526,7 +3623,7 @@
         ],
         "properties": {
           "label": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "value": {
             "type": "string"
@@ -3616,6 +3713,7 @@
           "name",
           "display_name",
           "plural_name",
+          "groups",
           "icon",
           "color",
           "is_active",
@@ -3630,12 +3728,18 @@
             "type": "string"
           },
           "display_name": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "fields": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FieldOut"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
             }
           },
           "icon": {
@@ -3652,7 +3756,7 @@
             "type": "string"
           },
           "plural_name": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "unique_fields": {
             "type": [
@@ -3703,6 +3807,7 @@
           "name",
           "display_name",
           "plural_name",
+          "groups",
           "icon",
           "color",
           "is_active",
@@ -3714,12 +3819,18 @@
             "type": "string"
           },
           "display_name": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "fields": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FieldOut"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
             }
           },
           "icon": {
@@ -3741,7 +3852,7 @@
             "type": "string"
           },
           "plural_name": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "unique_fields": {
             "type": "array",
@@ -3900,7 +4011,7 @@
       },
       "UpdateBody": {
         "type": "object",
-        "description": "Body of `PUT /admin/schemas/{type}`. `fields: null` and absent mean \"unchanged\"; `[]`\nremoves every field.",
+        "description": "Body of `PUT /admin/schemas/{type}`. `fields: null` and absent mean \"unchanged\"; `[]`\nremoves every field. `groups`, `display_name` and `plural_name` absent or `null` mean\n\"unchanged\".",
         "properties": {
           "color": {
             "type": [
@@ -3909,10 +4020,25 @@
             ],
             "description": "Colour token name from `packages/tokens/type-colors.json`; empty or absent = unchanged."
           },
-          "display_name": {
+          "defaults": {
             "type": [
-              "string",
+              "object",
               "null"
+            ],
+            "description": "Field key to the value written to every item without one, for each field that becomes\nrequired on a schema with items.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "display_name": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "fields": {
@@ -3922,6 +4048,15 @@
             ],
             "items": {
               "$ref": "#/components/schemas/FieldIn"
+            }
+          },
+          "groups": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GroupIn"
             }
           },
           "icon": {
@@ -3938,10 +4073,36 @@
             ]
           },
           "plural_name": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
             ]
+          },
+          "replacements": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Field key, then removed option slug, to the slug its items move to (`null` clears the\nvalue). Required for every removed option an item still uses.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "propertyNames": {
+                "type": "string"
+              }
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "unique_fields": {
             "type": [
@@ -4137,6 +4298,9 @@
         "type": "object",
         "required": [
           "version",
+          "display_name",
+          "plural_name",
+          "groups",
           "is_active",
           "created_at"
         ],
@@ -4144,6 +4308,9 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "display_name": {
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "fields": {
             "type": [
@@ -4154,8 +4321,17 @@
               "$ref": "#/components/schemas/FieldIn"
             }
           },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            }
+          },
           "is_active": {
             "type": "boolean"
+          },
+          "plural_name": {
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "version": {
             "type": "integer",
@@ -4169,6 +4345,9 @@
           "id",
           "schema_id",
           "version",
+          "display_name",
+          "plural_name",
+          "groups",
           "is_active",
           "created_at",
           "updated_at"
@@ -4178,6 +4357,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "display_name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
           "fields": {
             "type": [
               "array",
@@ -4186,7 +4368,13 @@
             "items": {
               "$ref": "#/components/schemas/FieldIn"
             },
-            "description": "The field definitions as they were sent: an array, or `null` when none were."
+            "description": "The normalised field definitions: an array, or `null` when there were none."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            }
           },
           "id": {
             "type": "integer",
@@ -4194,6 +4382,9 @@
           },
           "is_active": {
             "type": "boolean"
+          },
+          "plural_name": {
+            "$ref": "#/components/schemas/LocalizedText"
           },
           "schema_id": {
             "type": "integer",

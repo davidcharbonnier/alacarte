@@ -33,7 +33,7 @@ async fn seed(pool: &PgPool) -> (i64, i64, String) {
     .unwrap();
     let schema: i64 = sqlx::query_scalar(
         "INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, \
-         icon, color, is_active) VALUES (now(), now(), 's', 'S', 'Ss', 'i', '#000000', true) \
+         icon, color, is_active) VALUES (now(), now(), 's', jsonb_build_object('fr', 'S', 'en', 'S'), jsonb_build_object('fr', 'Ss', 'en', 'Ss'), 'i', '#000000', true) \
          RETURNING id",
     )
     .fetch_one(pool)
@@ -42,7 +42,7 @@ async fn seed(pool: &PgPool) -> (i64, i64, String) {
     for key in ["name", "brand"] {
         sqlx::query(
             "INSERT INTO item_type_fields (created_at, updated_at, schema_id, key, label, \
-             field_type) VALUES (now(), now(), $1, $2, $2, 'text')",
+             field_type) VALUES (now(), now(), $1, $2, jsonb_build_object('fr', $2::text, 'en', $2::text), 'text')",
         )
         .bind(schema)
         .bind(key)
@@ -188,7 +188,7 @@ async fn schema_update_waits_for_a_running_item_write(pool: PgPool) {
         &token,
         "PUT",
         "/admin/schemas/s",
-        json!({"display_name": "New"}),
+        json!({"display_name": {"fr": "Nouveau", "en": "New"}}),
     );
     waits(&mut update).await;
     tx.commit().await.unwrap();

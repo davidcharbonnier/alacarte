@@ -66,6 +66,9 @@ export type ValidationFailure = {
   errors: { field: string; code: string; label?: string; message: string }[];
 };
 
+/** A schema text in both locales; the French side is marked so tests can tell them apart. */
+export const text = (en: string) => ({ fr: `${en} (fr)`, en });
+
 /**
  * Inserts an item straight into the DB: enough for rating, schema and image tests (`field_values` is `{}`). It gets its own
  * schema row unless `schemaName` names an existing one.
@@ -77,7 +80,7 @@ export async function insertItem(owner: TestUser, schemaName?: string) {
       ])
     : await db().query<{ id: string }>(
         `INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, icon, color)
-         VALUES (now(), now(), $1, 'Fixture', 'Fixtures', 'wine', 'slate') RETURNING id`,
+         VALUES (now(), now(), $1, '{"fr": "Fixture", "en": "Fixture"}', '{"fr": "Fixtures", "en": "Fixtures"}', 'wine', 'slate') RETURNING id`,
         [`fixture-${uid()}`],
       );
   const { rows } = await db().query<{ id: string }>(
@@ -108,22 +111,27 @@ export async function expectedItem(itemId: number) {
 export const itemFields = [
   {
     key: 'name',
-    label: 'Name',
+    label: text('Name'),
     field_type: 'text',
     required: true,
     validation: { minLength: 2, maxLength: 20 },
   },
-  { key: 'brand', label: 'Brand', field_type: 'text', group: 'info' },
-  { key: 'score', label: 'Score', field_type: 'number', validation: { min: 0, max: 10 } },
+  { key: 'brand', label: text('Brand'), field_type: 'text', group: 'info' },
+  { key: 'score', label: text('Score'), field_type: 'number', validation: { min: 0, max: 10 } },
   {
     key: 'kind',
-    label: 'Kind',
+    label: text('Kind'),
     field_type: 'select',
-    options: ['soft', { value: 'hard', label: 'Hard' }],
+    options: [
+      { value: 'soft', label: text('Soft') },
+      { value: 'hard', label: text('Hard') },
+    ],
   },
-  { key: 'organic', label: 'Organic', field_type: 'checkbox' },
-  { key: 'notes', label: 'Notes', field_type: 'textarea' },
+  { key: 'organic', label: text('Organic'), field_type: 'checkbox' },
+  { key: 'notes', label: text('Notes'), field_type: 'textarea' },
 ];
+
+export const itemGroups = [{ key: 'info', label: text('Info') }];
 
 /** Creates a schema through the admin API; unique names keep tests independent. */
 export async function createSchema(
@@ -136,11 +144,12 @@ export async function createSchema(
     token: admin.token,
     json: {
       name,
-      display_name: 'Cheese',
-      plural_name: 'Cheeses',
+      display_name: text('Cheese'),
+      plural_name: text('Cheeses'),
       icon: 'wine',
       color: 'butter',
       unique_fields: ['name'],
+      groups: itemGroups,
       fields,
       ...extra,
     },

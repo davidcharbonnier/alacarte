@@ -16,12 +16,14 @@ use super::{
 };
 
 // Dynamic SQL below only splices these constants into the statements.
-const SCHEMA_COLS: &str = "id, name, display_name, plural_name, icon, color, \
+const SCHEMA_COLS: &str = "id, name, display_name::text AS display_name, \
+    plural_name::text AS plural_name, groups::text AS groups, icon, color, \
     COALESCE(is_active, false) AS is_active, COALESCE(unique_fields::text, '') AS unique_fields";
-const FIELD_COLS: &str = "id, key, label, field_type, COALESCE(required, false) AS required, \
+const FIELD_COLS: &str = "id, key, label::text AS label, field_type, COALESCE(required, false) AS required, \
     \"order\", \"group\", validation::text AS validation, display::text AS display, \
     options::text AS options";
-const VERSION_COLS: &str = "id, schema_id, version, fields::text AS fields, \
+const VERSION_COLS: &str = "id, schema_id, version, display_name::text AS display_name, \
+    plural_name::text AS plural_name, groups::text AS groups, fields::text AS fields, \
     COALESCE(is_active, false) AS is_active, \
     COALESCE(created_at, TIMESTAMPTZ '0001-01-01 00:00:00+00') AS created_at, \
     COALESCE(updated_at, TIMESTAMPTZ '0001-01-01 00:00:00+00') AS updated_at";
@@ -32,6 +34,7 @@ struct SchemaRow {
     name: String,
     display_name: String,
     plural_name: String,
+    groups: String,
     icon: String,
     color: String,
     is_active: bool,
@@ -52,6 +55,7 @@ impl SchemaRow {
             name: self.name,
             display_name: self.display_name,
             plural_name: self.plural_name,
+            groups: self.groups,
             icon: self.icon,
             color: self.color,
             is_active: self.is_active,
@@ -187,13 +191,14 @@ pub async fn insert_schema(
 ) -> sqlx::Result<(i64, DateTime<Utc>, DateTime<Utc>)> {
     sqlx::query_as(
         "INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, \
-         icon, color, is_active, unique_fields) \
-         VALUES (now(), now(), $1, $2, $3, $4, $5, true, $6::jsonb) \
+         groups, icon, color, is_active, unique_fields) \
+         VALUES (now(), now(), $1, $2::jsonb, $3::jsonb, $4::jsonb, $5, $6, true, $7::jsonb) \
          RETURNING id, created_at, updated_at",
     )
     .bind(&s.name)
     .bind(&s.display_name)
     .bind(&s.plural_name)
+    .bind(&s.groups)
     .bind(&s.icon)
     .bind(&s.color)
     .bind(&s.unique_fields)
@@ -204,14 +209,16 @@ pub async fn insert_schema(
 /// Only the changed columns are written.
 pub async fn update_metadata(conn: &mut PgConnection, id: i64, c: &Changes) -> sqlx::Result<()> {
     sqlx::query(
-        "UPDATE item_type_schemas SET display_name = COALESCE($2, display_name), \
-         plural_name = COALESCE($3, plural_name), icon = COALESCE($4, icon), \
-         color = COALESCE($5, color), is_active = COALESCE($6, is_active), \
-         unique_fields = COALESCE($7::jsonb, unique_fields), updated_at = now() WHERE id = $1",
+        "UPDATE item_type_schemas SET display_name = COALESCE($2::jsonb, display_name), \
+         plural_name = COALESCE($3::jsonb, plural_name), groups = COALESCE($4::jsonb, groups), \
+         icon = COALESCE($5, icon), color = COALESCE($6, color), \
+         is_active = COALESCE($7, is_active), \
+         unique_fields = COALESCE($8::jsonb, unique_fields), updated_at = now() WHERE id = $1",
     )
     .bind(id)
     .bind(&c.display_name)
     .bind(&c.plural_name)
+    .bind(&c.groups)
     .bind(&c.icon)
     .bind(&c.color)
     .bind(c.is_active)
@@ -229,7 +236,7 @@ pub async fn insert_field(
     sqlx::query(
         "INSERT INTO item_type_fields (created_at, updated_at, schema_id, key, label, field_type, \
          required, \"order\", \"group\", validation, display, options) \
-         VALUES (now(), now(), $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb)",
+         VALUES (now(), now(), $1, $2, $3::jsonb, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb)",
     )
     .bind(schema_id)
     .bind(&f.key)
@@ -254,7 +261,7 @@ pub async fn upsert_field(
     f: &NewField,
 ) -> sqlx::Result<()> {
     let updated = sqlx::query(
-        "UPDATE item_type_fields SET label = $3, field_type = $4, required = $5, \"order\" = $6, \
+        "UPDATE item_type_fields SET label = $3::jsonb, field_type = $4, required = $5, \"order\" = $6, \
          \"group\" = $7, validation = $8::jsonb, display = $9::jsonb, options = $10::jsonb, \
          updated_at = now() \
          WHERE id = (SELECT id FROM item_type_fields \
@@ -341,6 +348,83 @@ pub async fn retype_values(
     Ok(())
 }
 
+/// Which of the `slugs` some item of the schema still stores for `key`.
+pub async fn used_options(
+    conn: &mut PgConnection,
+    schema_id: i64,
+    key: &str,
+    slugs: &[String],
+) -> sqlx::Result<Vec<String>> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT field_values->>$2 FROM items \
+         WHERE schema_id = $1 AND field_values->>$2 = ANY($3)",
+    )
+    .bind(schema_id)
+    .bind(key)
+    .bind(slugs)
+    .fetch_all(conn)
+    .await
+}
+
+/// Moves every item of the schema from option `from` to `to` (`None` clears the value).
+pub async fn replace_option(
+    conn: &mut PgConnection,
+    schema_id: i64,
+    key: &str,
+    from: &str,
+    to: Option<&str>,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE items SET field_values = CASE WHEN $4::text IS NULL THEN field_values - $2::text \
+         ELSE jsonb_set(field_values, ARRAY[$2], to_jsonb($4::text)) END \
+         WHERE schema_id = $1 AND field_values->>$2 = $3",
+    )
+    .bind(schema_id)
+    .bind(key)
+    .bind(from)
+    .bind(to)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// How many live items of the schema have no value for `key` (absent, null or a blank string).
+pub async fn missing_count(
+    conn: &mut PgConnection,
+    schema_id: i64,
+    key: &str,
+) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM items WHERE schema_id = $1 AND deleted_at IS NULL \
+         AND (COALESCE(field_values->$2, 'null'::jsonb) = 'null'::jsonb \
+         OR (jsonb_typeof(field_values->$2) = 'string' AND btrim(field_values->>$2) = ''))",
+    )
+    .bind(schema_id)
+    .bind(key)
+    .fetch_one(conn)
+    .await
+}
+
+/// Writes `value` (JSON) to every item of the schema that has none for `key` (same test as `missing_count`).
+pub async fn fill_default(
+    conn: &mut PgConnection,
+    schema_id: i64,
+    key: &str,
+    value: &str,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE items SET field_values = jsonb_set(field_values, ARRAY[$2], $3::jsonb) \
+         WHERE schema_id = $1 AND (COALESCE(field_values->$2, 'null'::jsonb) = 'null'::jsonb \
+         OR (jsonb_typeof(field_values->$2) = 'string' AND btrim(field_values->>$2) = ''))",
+    )
+    .bind(schema_id)
+    .bind(key)
+    .bind(value)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Number of the next version, and the active one becomes inactive.
 pub async fn next_version(conn: &mut PgConnection, schema_id: i64) -> sqlx::Result<i64> {
     let current: i64 = sqlx::query_scalar(
@@ -360,19 +444,31 @@ pub async fn next_version(conn: &mut PgConnection, schema_id: i64) -> sqlx::Resu
     Ok(current + 1)
 }
 
+/// A version's snapshot: the localized texts and groups (jsonb text) with the fields.
+pub struct Snapshot<'a> {
+    pub display_name: &'a str,
+    pub plural_name: &'a str,
+    pub groups: &'a str,
+    pub fields: &'a str,
+}
+
 pub async fn insert_version(
     conn: &mut PgConnection,
     schema_id: i64,
     version: i64,
-    fields: &str,
+    s: &Snapshot<'_>,
 ) -> sqlx::Result<()> {
     sqlx::query(
-        "INSERT INTO schema_versions (created_at, updated_at, schema_id, version, fields, is_active) \
-         VALUES (now(), now(), $1, $2, $3::jsonb, true)",
+        "INSERT INTO schema_versions (created_at, updated_at, schema_id, version, display_name, \
+         plural_name, groups, fields, is_active) \
+         VALUES (now(), now(), $1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb, true)",
     )
     .bind(schema_id)
     .bind(version)
-    .bind(fields)
+    .bind(s.display_name)
+    .bind(s.plural_name)
+    .bind(s.groups)
+    .bind(s.fields)
     .execute(conn)
     .await?;
     Ok(())

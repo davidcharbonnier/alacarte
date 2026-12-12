@@ -16,7 +16,7 @@ async fn seed(pool: &PgPool) -> (i64, i64) {
     .unwrap();
     let schema: i64 = sqlx::query_scalar(
         "INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, \
-         icon, color) VALUES (now(), now(), 's', 'S', 'Ss', 'i', '#000000') RETURNING id",
+         icon, color) VALUES (now(), now(), 's', jsonb_build_object('fr', 'S', 'en', 'S'), jsonb_build_object('fr', 'Ss', 'en', 'Ss'), 'i', '#000000') RETURNING id",
     )
     .fetch_one(pool)
     .await
@@ -27,7 +27,7 @@ async fn seed(pool: &PgPool) -> (i64, i64) {
 async fn field(pool: &PgPool, schema: i64, key: &str, field_type: &str, live: bool) -> i64 {
     sqlx::query_scalar(
         "INSERT INTO item_type_fields (created_at, updated_at, schema_id, key, label, field_type, \
-         deleted_at) VALUES (now(), now(), $1, $2, $2, $3, CASE WHEN $4 THEN NULL ELSE now() END) \
+         deleted_at) VALUES (now(), now(), $1, $2, jsonb_build_object('fr', $2::text, 'en', $2::text), $3, CASE WHEN $4 THEN NULL ELSE now() END) \
          RETURNING id",
     )
     .bind(schema)
@@ -278,6 +278,7 @@ fn schema_with(id: i64, unique: &str, fields: &[(&str, &str)]) -> api::schemas::
         name: "s".into(),
         display_name: String::new(),
         plural_name: String::new(),
+        groups: "[]".into(),
         icon: String::new(),
         color: String::new(),
         is_active: true,
@@ -288,7 +289,7 @@ fn schema_with(id: i64, unique: &str, fields: &[(&str, &str)]) -> api::schemas::
             .map(|((key, field_type), id)| Field {
                 id,
                 key: (*key).into(),
-                label: (*key).into(),
+                label: format!(r#"{{"fr": "{key}", "en": "{key}"}}"#),
                 field_type: (*field_type).into(),
                 required: false,
                 order: id,

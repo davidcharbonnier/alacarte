@@ -11,7 +11,7 @@
 //!   (unanchored; an invalid pattern never matches), all on `value_text`: the text that is stored,
 //!   so a JSON number is its plain form (`1000000`), not Go's `%v` (`1e+06`).
 //! - `number`: value (as Go's `%v` text) must parse like `strconv.ParseFloat`, then `min`, `max`.
-//! - `select`/`enum`: `value_text` (the stored text) must be one of the field's `options`.
+//! - `select`/`enum`: `value_text` (the stored text) must be the slug (`value`) of one of the field's `options`; `details.allowed` lists the slugs, the message the English labels. Messages use the English label of the field (server messages stay English).
 //! - `checkbox`: a boolean, or the strings `true`, `false`, `1`, `0`.
 //! - Create: keys not in the schema are `unknown_field`. A missing or inactive schema is
 //!   `unknown_schema`.
@@ -28,7 +28,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use utoipa::ToSchema;
 
-use super::registry::{Field, Schema};
+use super::registry::{Choice, Field, Schema, en};
 
 #[derive(Debug, PartialEq, Serialize, ToSchema)]
 pub struct ValidationError {
@@ -69,7 +69,7 @@ fn error(f: &Field, code: &'static str, message: String, details: Value) -> Vali
     };
     ValidationError {
         field: f.key.clone(),
-        label: f.label.clone(),
+        label: f.label_en(),
         code,
         message,
         details,
@@ -77,7 +77,12 @@ fn error(f: &Field, code: &'static str, message: String, details: Value) -> Vali
 }
 
 fn required(f: &Field) -> ValidationError {
-    error(f, "required", format!("{} is required", f.label), json!({}))
+    error(
+        f,
+        "required",
+        format!("{} is required", f.label_en()),
+        json!({}),
+    )
 }
 
 fn is_text(f: &Field) -> bool {
@@ -181,7 +186,7 @@ fn check_string(
     if let Some(min) = rule_num(rules, "minLength").map(|n| n as i64)
         && min > len
     {
-        let msg = format!("{} must be at least {min} characters", f.label);
+        let msg = format!("{} must be at least {min} characters", f.label_en());
         errors.push(error(
             f,
             "min_length",
@@ -192,7 +197,7 @@ fn check_string(
     if let Some(max) = rule_num(rules, "maxLength").map(|n| n as i64)
         && max < len
     {
-        let msg = format!("{} must be at most {max} characters", f.label);
+        let msg = format!("{} must be at most {max} characters", f.label_en());
         errors.push(error(
             f,
             "max_length",
@@ -203,7 +208,7 @@ fn check_string(
     if let Some(pattern) = rules.get("pattern").and_then(Value::as_str)
         && !Regex::new(pattern).is_ok_and(|re| re.is_match(text))
     {
-        let msg = format!("{} must match pattern {pattern}", f.label);
+        let msg = format!("{} must match pattern {pattern}", f.label_en());
         errors.push(error(f, "pattern", msg, json!({"pattern": pattern})));
     }
 }
@@ -220,7 +225,7 @@ fn check_number(
         errors.push(error(
             f,
             "type_mismatch",
-            format!("{} must be a number", f.label),
+            format!("{} must be a number", f.label_en()),
             details,
         ));
         return;
@@ -228,7 +233,7 @@ fn check_number(
     if let Some(min) = rule_num(rules, "min")
         && n < min
     {
-        let msg = format!("{} must be at least {}", f.label, go_float(min));
+        let msg = format!("{} must be at least {}", f.label_en(), go_float(min));
         errors.push(error(
             f,
             "min_value",
@@ -239,7 +244,7 @@ fn check_number(
     if let Some(max) = rule_num(rules, "max")
         && n > max
     {
-        let msg = format!("{} must be at most {}", f.label, go_float(max));
+        let msg = format!("{} must be at most {}", f.label_en(), go_float(max));
         errors.push(error(
             f,
             "max_value",
@@ -252,23 +257,25 @@ fn check_number(
 fn check_options(f: &Field, text: &str) -> Option<ValidationError> {
     let options = match f.options.as_deref().filter(|s| !s.is_empty()) {
         None => Vec::new(),
-        Some(s) => match serde_json::from_str::<Option<Vec<String>>>(s) {
+        Some(s) => match serde_json::from_str::<Option<Vec<Choice>>>(s) {
             Ok(o) => o.unwrap_or_default(),
             Err(_) => {
-                let msg = format!("Invalid options configuration for {}", f.label);
+                let msg = format!("Invalid options configuration for {}", f.label_en());
                 return Some(error(f, "invalid_option", msg, json!({})));
             }
         },
     };
-    if options.iter().any(|o| o == text) {
+    if options.iter().any(|o| o.value == text) {
         return None;
     }
-    let msg = format!("{} must be one of: {}", f.label, options.join(", "));
+    let labels: Vec<_> = options.iter().map(|o| en(&o.label)).collect();
+    let allowed: Vec<_> = options.iter().map(|o| &o.value).collect();
+    let msg = format!("{} must be one of: {}", f.label_en(), labels.join(", "));
     Some(error(
         f,
         "invalid_option",
         msg,
-        json!({"allowed": options, "actual": text}),
+        json!({"allowed": allowed, "actual": text}),
     ))
 }
 
@@ -282,7 +289,7 @@ fn check_checkbox(f: &Field, value: &Value) -> Option<ValidationError> {
     Some(error(
         f,
         "type_mismatch",
-        format!("{} must be a boolean", f.label),
+        format!("{} must be a boolean", f.label_en()),
         details,
     ))
 }

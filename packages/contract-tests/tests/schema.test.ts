@@ -1,23 +1,33 @@
 import { describe, expect, test } from 'vitest';
 import { createAdmin } from '../src/auth';
-import { createItem, createSchema, type Item, insertItem, itemFields } from '../src/fixtures';
+import {
+  createItem,
+  createSchema,
+  type Item,
+  insertItem,
+  itemFields,
+  itemGroups,
+  text,
+} from '../src/fixtures';
 import { call, expectError } from '../src/http';
 
+type Text = { fr: string; en: string };
 type SchemaField = {
   key: string;
-  label: string;
+  label: Text;
   field_type: string;
   required: boolean;
   order: number;
   group?: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: Text }[];
   validation: unknown;
   display: unknown;
 };
 type SchemaDetail = {
   name: string;
-  display_name: string;
-  plural_name: string;
+  display_name: Text;
+  plural_name: Text;
+  groups: { key: string; label: Text }[];
   icon: string;
   color: string;
   is_active: boolean;
@@ -26,7 +36,15 @@ type SchemaDetail = {
   version_hash: string;
   item_count: number;
   fields: SchemaField[];
-  versions: { version: number; is_active: boolean; fields: unknown[]; schema_id: number }[];
+  versions: {
+    version: number;
+    is_active: boolean;
+    fields: unknown[];
+    schema_id: number;
+    display_name: Text;
+    plural_name: Text;
+    groups: { key: string; label: Text }[];
+  }[];
 };
 type SchemaSummary = Omit<SchemaDetail, 'version' | 'version_hash' | 'versions' | 'item_count'> & {
   id: number;
@@ -53,15 +71,20 @@ describe('schema', () => {
     expectError(
       await post({
         name: unknownSchema(),
-        display_name: 'X',
-        plural_name: 'Xs',
-        fields: [{ key: 'x', label: 'X', field_type: 'enum2' }],
+        display_name: text('X'),
+        plural_name: text('Xs'),
+        fields: [{ key: 'x', label: text('X'), field_type: 'enum2' }],
       }),
       400,
       "Invalid field type 'enum2' for field 'x'",
     );
     expectError(
-      await post({ name: unknownSchema(), display_name: 'X', plural_name: 'Xs', fields: [null] }),
+      await post({
+        name: unknownSchema(),
+        display_name: text('X'),
+        plural_name: text('Xs'),
+        fields: [null],
+      }),
       400,
       "Invalid field type '' for field ''",
     );
@@ -70,7 +93,7 @@ describe('schema', () => {
   test('POST and PUT /admin/schemas reject icon and colour names outside the token lists', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
-    const base = { display_name: 'X', plural_name: 'Xs' };
+    const base = { display_name: text('X'), plural_name: text('Xs') };
     const post = (json: object) =>
       call('POST', '/admin/schemas', {
         token: admin.token,
@@ -88,7 +111,7 @@ describe('schema', () => {
     expectError(await put({ icon: 'cheese' }), 400, "Invalid icon 'cheese'");
     expectError(await put({ color: '#000000' }), 400, "Invalid color '#000000'");
     // An empty value on update means "unchanged".
-    expect((await put({ icon: '', display_name: 'Fromage' })).status).toBe(200);
+    expect((await put({ icon: '', display_name: text('Fromage') })).status).toBe(200);
     expect((await detail(name)).body).toMatchObject({ icon: 'wine', color: 'butter' });
   });
 
@@ -105,12 +128,18 @@ describe('schema', () => {
     const name = await createSchema(admin);
     const dup = await call('POST', '/admin/schemas', {
       token: admin.token,
-      json: { name, display_name: 'Again', plural_name: 'Agains', icon: 'wine', color: 'slate' },
+      json: {
+        name,
+        display_name: text('Again'),
+        plural_name: text('Agains'),
+        icon: 'wine',
+        color: 'slate',
+      },
     });
     expectError(dup, 400, 'Schema with this name already exists');
     expect(await detail(name)).toMatchObject({
       status: 200,
-      body: { name, display_name: 'Cheese', plural_name: 'Cheeses', version: 1 },
+      body: { name, display_name: text('Cheese'), plural_name: text('Cheeses'), version: 1 },
     });
   });
 
@@ -120,7 +149,13 @@ describe('schema', () => {
     await call('DELETE', `/admin/schemas/${name}`, { token: admin.token });
     const again = await call('POST', '/admin/schemas', {
       token: admin.token,
-      json: { name, display_name: 'Again', plural_name: 'Agains', icon: 'wine', color: 'slate' },
+      json: {
+        name,
+        display_name: text('Again'),
+        plural_name: text('Agains'),
+        icon: 'wine',
+        color: 'slate',
+      },
     });
     expectError(again, 409, 'A schema with this name already exists');
   });
@@ -130,7 +165,13 @@ describe('schema', () => {
     const name = unknownSchema();
     const res = await call('POST', '/admin/schemas', {
       token: admin.token,
-      json: { name, display_name: 'Bare', plural_name: 'Bares', icon: 'wine', color: 'slate' },
+      json: {
+        name,
+        display_name: text('Bare'),
+        plural_name: text('Bares'),
+        icon: 'wine',
+        color: 'slate',
+      },
     });
     expect(res.status).toBe(200);
     const bare = await detail(name);
@@ -197,27 +238,31 @@ describe('schema', () => {
       token: admin.token,
       json: {
         fields: [
-          { key: 'score', label: 'Rating', field_type: 'text', group: '' },
-          { key: 'name', label: 'Name', field_type: 'text' },
-          { key: 'fresh', label: 'Fresh', field_type: 'enum', options: ['a'] },
+          { key: 'score', label: text('Rating'), field_type: 'text', group: '' },
+          { key: 'name', label: text('Name'), field_type: 'text' },
+          {
+            key: 'fresh',
+            label: text('Fresh'),
+            field_type: 'enum',
+            options: [{ label: text('A b') }],
+          },
         ],
       },
     });
     expect(res.body.schema.fields).toEqual([
       {
         key: 'score',
-        label: 'Rating',
+        label: text('Rating'),
         field_type: 'text',
         required: false,
         order: 0,
-        group: '',
         options: [],
         validation: [],
         display: {},
       },
       {
         key: 'name',
-        label: 'Name',
+        label: text('Name'),
         field_type: 'text',
         required: false,
         order: 1,
@@ -227,11 +272,11 @@ describe('schema', () => {
       },
       {
         key: 'fresh',
-        label: 'Fresh',
+        label: text('Fresh'),
         field_type: 'enum',
         required: false,
         order: 2,
-        options: [{ value: 'a', label: 'a' }],
+        options: [{ value: 'a_b', label: text('A b') }],
         validation: [],
         display: {},
       },
@@ -245,8 +290,8 @@ describe('schema', () => {
       token: admin.token,
       json: {
         name,
-        display_name: 'Gin',
-        plural_name: 'Gins',
+        display_name: text('Gin'),
+        plural_name: text('Gins'),
         icon: 'martini',
         color: 'ocean',
         unique_fields: ['name'],
@@ -255,8 +300,8 @@ describe('schema', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       name,
-      display_name: 'Gin',
-      plural_name: 'Gins',
+      display_name: text('Gin'),
+      plural_name: text('Gins'),
       icon: 'martini',
       color: 'ocean',
       is_active: true,
@@ -273,8 +318,8 @@ describe('schema', () => {
     const mine = res.body.schemas.find((s) => s.name === name);
     expect(mine).toMatchObject({
       name,
-      display_name: 'Cheese',
-      plural_name: 'Cheeses',
+      display_name: text('Cheese'),
+      plural_name: text('Cheeses'),
       icon: 'wine',
       color: 'butter',
       is_active: true,
@@ -290,7 +335,7 @@ describe('schema', () => {
     const name = await createSchema(admin, {}, [
       {
         key: 'name',
-        label: 'Name',
+        label: text('Name'),
         field_type: 'text',
         required: true,
         validation: { minLength: 2 },
@@ -298,9 +343,9 @@ describe('schema', () => {
       },
       {
         key: 'kind',
-        label: 'Kind',
+        label: text('Kind'),
         field_type: 'select',
-        options: ['soft', { value: 'hard', label: 'Hard' }],
+        options: [{ label: text('Soft') }, { value: 'hard', label: text('Hard') }],
         group: 'info',
       },
     ]);
@@ -309,7 +354,7 @@ describe('schema', () => {
     expect(fields).toEqual([
       {
         key: 'name',
-        label: 'Name',
+        label: text('Name'),
         field_type: 'text',
         required: true,
         order: 0,
@@ -319,14 +364,14 @@ describe('schema', () => {
       },
       {
         key: 'kind',
-        label: 'Kind',
+        label: text('Kind'),
         field_type: 'select',
         required: false,
         order: 1,
         group: 'info',
         options: [
-          { value: 'soft', label: 'soft' },
-          { value: 'hard', label: 'hard' },
+          { value: 'soft', label: text('Soft') },
+          { value: 'hard', label: text('Hard') },
         ],
         validation: [],
         display: {},
@@ -410,7 +455,7 @@ describe('schema', () => {
     expect((await detail(name)).body.version).toBe(1);
   });
 
-  test('PUT /admin/schemas/:type updates metadata without a new version', async () => {
+  test('PUT /admin/schemas/:type updates icon, colour and unique fields without a new version', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
     const res = await call<{ message: string; updated: boolean; schema: SchemaDetail }>(
@@ -419,8 +464,6 @@ describe('schema', () => {
       {
         token: admin.token,
         json: {
-          display_name: 'Fromage',
-          plural_name: 'Fromages',
           icon: 'beer',
           color: 'slate',
           unique_fields: ['name', 'brand'],
@@ -431,8 +474,7 @@ describe('schema', () => {
     expect(res.body).toMatchObject({ message: 'Settings updated', updated: true });
     expect(res.body.schema).toMatchObject({
       name,
-      display_name: 'Fromage',
-      plural_name: 'Fromages',
+      display_name: text('Cheese'),
       icon: 'beer',
       color: 'slate',
       unique_fields: ['name', 'brand'],
@@ -444,7 +486,7 @@ describe('schema', () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
     const before = (await detail(name)).body.version_hash;
-    const fields = [itemFields[0], { key: 'extra', label: 'Extra', field_type: 'text' }];
+    const fields = [itemFields[0], { key: 'extra', label: text('Extra'), field_type: 'text' }];
     const res = await call<{ message: string; updated: boolean; schema: SchemaDetail }>(
       'PUT',
       `/admin/schemas/${name}`,
@@ -479,7 +521,7 @@ describe('schema', () => {
       (await call<Item>('GET', `/api/items/${name}/${item.id}`, { token: admin.token })).body;
 
     // brand retired, score number -> text
-    const asText = { key: 'score', label: 'Score', field_type: 'text' };
+    const asText = { key: 'score', label: text('Score'), field_type: 'text' };
     expect((await put([nameField, asText])).status).toBe(200);
     const retyped = await read();
     expect(retyped.field_values).toEqual({ name: 'Brie', score: '7.5' });
@@ -496,8 +538,8 @@ describe('schema', () => {
 
   test('a JSON number in a unique text field gives the same text as a number field re-typed to text', async () => {
     const admin = await createAdmin();
-    const nameField = { key: 'name', label: 'Name', field_type: 'text', required: true };
-    const code = (field_type: string) => ({ key: 'code', label: 'Code', field_type });
+    const nameField = { key: 'name', label: text('Name'), field_type: 'text', required: true };
+    const code = (field_type: string) => ({ key: 'code', label: text('Code'), field_type });
     const name = await createSchema(admin, { unique_fields: ['code'] }, [
       nameField,
       code('number'),
@@ -523,7 +565,7 @@ describe('schema', () => {
     expectError(
       await call('PUT', `/admin/schemas/${name}`, {
         token: admin.token,
-        json: { fields: [{ key: 'x', label: 'X', field_type: 'bogus' }] },
+        json: { fields: [{ key: 'x', label: text('X'), field_type: 'bogus' }] },
       }),
       400,
       "Invalid field type 'bogus' for field 'x'",
@@ -586,5 +628,337 @@ describe('schema', () => {
       404,
       'Schema not found',
     );
+  });
+  test('PUT /admin/schemas/:type: a translation edit creates a version and busts the ETag', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const before = await detail(name);
+    const groups = [{ key: 'info', label: { fr: 'Infos', en: 'Info' } }];
+    const edits = [
+      { display_name: text('Cheeze') },
+      { plural_name: text('Cheezes') },
+      { groups },
+      // same texts: nothing to write
+      { display_name: text('Cheeze'), groups },
+    ];
+    let previous = before.body.version_hash;
+    for (const [i, edit] of edits.entries()) {
+      const res = await call<{ message: string; schema: SchemaDetail }>(
+        'PUT',
+        `/admin/schemas/${name}`,
+        { token: admin.token, json: edit },
+      );
+      expect(res.status).toBe(200);
+      if (i === edits.length - 1) {
+        expect(res.body.message).toBe('No changes to save');
+        expect(res.body.schema.version_hash).toBe(previous);
+      } else {
+        expect(res.body.message).toBe('Settings updated');
+        expect(res.body.schema.version).toBe(i + 2);
+        expect(res.body.schema.version_hash).not.toBe(previous);
+      }
+      previous = res.body.schema.version_hash;
+    }
+    const after = (await detail(name)).body;
+    expect(after).toMatchObject({
+      display_name: text('Cheeze'),
+      plural_name: text('Cheezes'),
+      groups,
+    });
+    // each version snapshots the texts of its time, and the fields
+    expect(
+      after.versions.map((v) => [v.display_name.en, v.plural_name.en, v.groups.length]),
+    ).toEqual([
+      ['Cheese', 'Cheeses', 1],
+      ['Cheeze', 'Cheeses', 1],
+      ['Cheeze', 'Cheezes', 1],
+      ['Cheeze', 'Cheezes', 1],
+    ]);
+    expect(after.versions.every((v) => v.fields.length === itemFields.length)).toBe(true);
+  });
+
+  test('POST and PUT /admin/schemas answer 400 for a text missing a locale or in the former plain shape', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const locales = 'must be an object with a non-blank text for each of: fr, en';
+    const post = (json: object) =>
+      call('POST', '/admin/schemas', {
+        token: admin.token,
+        json: { name: unknownSchema(), icon: 'wine', color: 'slate', ...json },
+      });
+    const put = (json: object) =>
+      call('PUT', `/admin/schemas/${name}`, { token: admin.token, json });
+    const ok = { display_name: text('X'), plural_name: text('Xs') };
+    expectError(await post({ ...ok, display_name: 'X' }), 400, `display_name ${locales}`);
+    expectError(await post({ ...ok, plural_name: { en: 'Xs' } }), 400, `plural_name ${locales}`);
+    expectError(
+      await post({ ...ok, display_name: { fr: ' ', en: 'X' } }),
+      400,
+      `display_name ${locales}`,
+    );
+    expectError(
+      await post({ ...ok, display_name: { ...text('X'), de: 'X' } }),
+      400,
+      `display_name ${locales}`,
+    );
+    expectError(await put({ display_name: 'Fromage' }), 400, `display_name ${locales}`);
+    expectError(await put({ plural_name: { fr: 'Fromages' } }), 400, `plural_name ${locales}`);
+    const field = (extra: object) => ({
+      key: 'x',
+      label: text('X'),
+      field_type: 'select',
+      ...extra,
+    });
+    for (const send of [post, put]) {
+      const body = (fields: unknown[]) => ({ ...ok, fields });
+      expectError(await send(body([field({ label: 'X' })])), 400, `label of field 'x' ${locales}`);
+      expectError(
+        await send(body([field({ options: ['a'] })])),
+        400,
+        "Invalid option in field 'x'",
+      );
+      expectError(
+        await send(body([field({ options: [{ label: { en: 'A' } }] })])),
+        400,
+        `option label of field 'x' ${locales}`,
+      );
+      expectError(
+        await send(body([field({ group: 'nope' })])),
+        400,
+        "Unknown group 'nope' for field 'x'",
+      );
+    }
+    // nothing was written
+    expect((await detail(name)).body.version).toBe(1);
+  });
+
+  test('POST /admin/schemas derives option and group slugs from the English labels', async () => {
+    const admin = await createAdmin();
+    const kind = {
+      key: 'kind',
+      label: text('Kind'),
+      field_type: 'select',
+      group: 'details',
+      options: [
+        { label: { fr: 'Crème', en: 'Crème fraîche!' } },
+        { label: text('creme fraiche') },
+        { value: 'hard', label: text('Hard') },
+        { label: text('Hard') },
+      ],
+    };
+    const groups = [{ label: { fr: 'Détails', en: 'Détails!' } }, { label: text('Détails') }];
+    const name = await createSchema(admin, { groups }, [kind]);
+    const { body } = await detail(name);
+    expect(body.groups.map((g) => g.key)).toEqual(['details', 'details_2']);
+    expect(body.fields[0].options.map((o) => o.value)).toEqual([
+      'creme_fraiche',
+      'creme_fraiche_2',
+      'hard',
+      'hard_2',
+    ]);
+    // sending the slugs back changes nothing
+    const again = await call<{ message: string }>('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      json: { groups: body.groups, fields: [{ ...kind, options: body.fields[0].options }] },
+    });
+    expect(again.body.message).toBe('No changes to save');
+    // a sent slug must be a slug, and unique in its field
+    const post = (options: unknown[]) =>
+      call('POST', '/admin/schemas', {
+        token: admin.token,
+        json: {
+          name: unknownSchema(),
+          display_name: text('X'),
+          plural_name: text('Xs'),
+          icon: 'wine',
+          color: 'slate',
+          fields: [{ key: 'k', label: text('K'), field_type: 'enum', options }],
+        },
+      });
+    expectError(
+      await post([{ value: 'A b', label: text('A') }]),
+      400,
+      "Invalid key 'A b' in options of field 'k'",
+    );
+    expectError(
+      await post([
+        { value: 'a', label: text('A') },
+        { value: 'a', label: text('B') },
+      ]),
+      400,
+      "Duplicate key 'a' in options of field 'k'",
+    );
+  });
+
+  test('items store the option slug: validation compares slugs and lists them in details', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const item = await createItem(admin, name, { name: 'Brie', kind: 'soft' });
+    expect(item.field_values).toMatchObject({ kind: 'soft' });
+    // a label is not a value
+    const bad = await call<{ errors: { code: string; details: unknown; message: string }[] }>(
+      'POST',
+      `/api/items/${name}`,
+      { token: admin.token, json: { name: 'Comte', kind: 'Soft' } },
+    );
+    expect(bad.status).toBe(400);
+    expect(bad.body.errors[0]).toMatchObject({
+      code: 'invalid_option',
+      message: 'Kind must be one of: Soft, Hard',
+      details: { allowed: ['soft', 'hard'], actual: 'Soft' },
+    });
+    const filtered = await call<{ items: { id: number }[] }>(
+      'GET',
+      `/api/items/${name}?filter[kind]=soft`,
+      { token: admin.token },
+    );
+    expect(filtered.body.items.map((i) => i.id)).toEqual([item.id]);
+  });
+
+  test('PUT /admin/schemas/:type: removing a used option needs a replacement and rewrites the items', async () => {
+    const admin = await createAdmin();
+    const nameField = itemFields[0];
+    const kind = (required: boolean, values: string[]) => ({
+      key: 'kind',
+      label: text('Kind'),
+      field_type: 'select',
+      required,
+      options: values.map((v) => ({ value: v, label: text(v) })),
+    });
+    const name = await createSchema(admin, {}, [nameField, kind(false, ['a', 'b', 'c'])]);
+    const [one, two, three] = await Promise.all(
+      ['a', 'b', 'c'].map((k) => createItem(admin, name, { name: `Item ${k}`, kind: k })),
+    );
+    const put = (json: object) =>
+      call<{ schema: SchemaDetail }>('PUT', `/admin/schemas/${name}`, { token: admin.token, json });
+    const read = async (id: number) =>
+      (await call<Item>('GET', `/api/items/${name}/${id}`, { token: admin.token })).body
+        .field_values;
+
+    const fields = [nameField, kind(false, ['c'])];
+    expectError(
+      await put({ fields }),
+      400,
+      "Option 'a' of field 'kind' is used by items: send a replacement option or null",
+    );
+    expectError(
+      await put({ fields, replacements: { kind: { a: 'zzz', b: null } } }),
+      400,
+      "Replacement 'zzz' is not an option of field 'kind'",
+    );
+    // all or nothing
+    expect((await detail(name)).body.version).toBe(1);
+    expect(await read(one.id)).toMatchObject({ kind: 'a' });
+
+    const res = await put({ fields, replacements: { kind: { a: 'c', b: null } } });
+    expect(res.status).toBe(200);
+    expect(res.body.schema.version).toBe(2);
+    expect(await read(one.id)).toMatchObject({ kind: 'c' });
+    expect(await read(two.id)).toEqual({ name: 'Item b' });
+    expect(await read(three.id)).toMatchObject({ kind: 'c' });
+
+    // a required field cannot be cleared; an option no item uses needs nothing
+    const requiredName = await createSchema(admin, {}, [nameField, kind(true, ['a', 'b'])]);
+    await createItem(admin, requiredName, { name: 'Item a', kind: 'a' });
+    const putRequired = (json: object) =>
+      call('PUT', `/admin/schemas/${requiredName}`, { token: admin.token, json });
+    const requiredFields = [nameField, kind(true, ['b'])];
+    expectError(
+      await putRequired({ fields: requiredFields, replacements: { kind: { a: null } } }),
+      400,
+      "Option 'a' of field 'kind' is used by items: send a replacement option",
+    );
+    expect(
+      (await putRequired({ fields: requiredFields, replacements: { kind: { a: 'b' } } })).status,
+    ).toBe(200);
+    expect((await putRequired({ fields: [nameField, kind(true, ['b', 'c'])] })).status).toBe(200);
+    expect((await putRequired({ fields: requiredFields })).status).toBe(200);
+  });
+
+  test('PUT /admin/schemas/:type: a field that becomes required needs a default for the items without a value', async () => {
+    const admin = await createAdmin();
+    const [nameField, , score] = itemFields;
+    const name = await createSchema(admin, {}, [nameField, score]);
+    const put = (json: object) =>
+      call('PUT', `/admin/schemas/${name}`, { token: admin.token, json });
+    const read = async (id: number) =>
+      (await call<Item>('GET', `/api/items/${name}/${id}`, { token: admin.token })).body
+        .field_values;
+    // no item yet: nothing to fill
+    const withNotes = { key: 'notes', label: text('Notes'), field_type: 'text', required: true };
+    expect((await put({ fields: [nameField, score, withNotes] })).status).toBe(200);
+    const [a, b] = await Promise.all([
+      createItem(admin, name, { name: 'Aa', notes: 'x', score: 3 }),
+      createItem(admin, name, { name: 'Bb', notes: 'y' }),
+    ]);
+
+    const requiredScore = { ...score, required: true };
+    const fields = [nameField, requiredScore, withNotes];
+    expectError(
+      await put({ fields }),
+      400,
+      "Field 'score' becomes required: send a default value for the items without one",
+    );
+    expectError(
+      await put({ fields, defaults: { score: 11 } }),
+      400,
+      "Invalid default for field 'score': Score must be at most 10",
+    );
+    expect(await read(b.id)).toEqual({ name: 'Bb', notes: 'y' });
+
+    const ok = await put({ fields, defaults: { score: '4' } });
+    expect(ok.status).toBe(200);
+    expect(await read(a.id)).toEqual({ name: 'Aa', notes: 'x', score: 3 });
+    expect(await read(b.id)).toEqual({ name: 'Bb', notes: 'y', score: 4 });
+
+    // a brand new required field on a populated schema needs one too
+    const extra = { key: 'extra', label: text('Extra'), field_type: 'text', required: true };
+    expectError(
+      await put({ fields: [...fields, extra] }),
+      400,
+      "Field 'extra' becomes required: send a default value for the items without one",
+    );
+    expect((await put({ fields: [...fields, extra], defaults: { extra: 'n/a' } })).status).toBe(
+      200,
+    );
+    expect(await read(a.id)).toMatchObject({ extra: 'n/a' });
+
+    // a blank string counts as no value
+    const tag = { key: 'tag', label: text('Tag'), field_type: 'text', required: false };
+    const optional = [...fields, extra, tag];
+    expect((await put({ fields: optional })).status).toBe(200);
+    const blank = await createItem(admin, name, {
+      name: 'Cc',
+      notes: 'z',
+      extra: 'e',
+      score: 5,
+      tag: '  ',
+    });
+    const requiredTag = [...fields, extra, { ...tag, required: true }];
+    expectError(
+      await put({ fields: requiredTag }),
+      400,
+      "Field 'tag' becomes required: send a default value for the items without one",
+    );
+    expect((await put({ fields: requiredTag, defaults: { tag: 'none' } })).status).toBe(200);
+    expect((await read(blank.id)).tag).toBe('none');
+  });
+
+  test('PUT /admin/schemas/:type: a group in use cannot be dropped', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    expectError(
+      await call('PUT', `/admin/schemas/${name}`, { token: admin.token, json: { groups: [] } }),
+      400,
+      "Group 'info' is still used by field 'brand'",
+    );
+    const relabel = [{ key: 'info', label: { fr: 'Détails', en: 'Details' } }];
+    const res = await call<{ schema: SchemaDetail }>('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      json: { groups: relabel },
+    });
+    expect(res.body.schema.groups).toEqual(relabel);
+    expect(res.body.schema.fields.find((f) => f.key === 'brand')?.group).toBe('info');
+    expect(itemGroups[0].key).toBe('info');
   });
 });
