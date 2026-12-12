@@ -68,7 +68,8 @@ export default function RootLayout() {
         <ThemeProvider initial={initialTheme}>
           <PersistQueryClientProvider
             client={queryClient}
-            persistOptions={{ persister, maxAge: DAY }}
+            // buster: bump on a breaking cache shape (v2: localized schema texts).
+            persistOptions={{ persister, maxAge: DAY, buster: 'schemas-v2' }}
           >
             <AuthProvider>
               <ToastProvider>

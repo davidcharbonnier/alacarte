@@ -32,7 +32,7 @@ const t = (key: string, vars?: Record<string, unknown>) => i18n.t(key, vars ?? {
 const schema = {
   id: 3,
   name: 'cheese',
-  display_name: 'Cheese',
+  display_name: { fr: 'Cheese', en: 'Cheese' },
   icon: 'utensils',
   color: 'pepper',
 };

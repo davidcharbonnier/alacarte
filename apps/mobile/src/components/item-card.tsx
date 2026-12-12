@@ -78,8 +78,8 @@ export function ItemCard({
   aside: ReactNode;
   onPress: () => void;
 }) {
-  const { t } = useTranslation();
-  const { badge, subtitle } = itemDisplay(schema, item);
+  const { t, i18n } = useTranslation();
+  const { badge, subtitle } = itemDisplay(schema, item, i18n.language);
   const text = (v: string | boolean) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   return (
     <ItemRow

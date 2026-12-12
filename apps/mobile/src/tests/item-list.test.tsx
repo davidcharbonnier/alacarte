@@ -51,14 +51,14 @@ jest.mock('../lib/api', () => ({
 const t = (key: string, vars?: Record<string, string>) => i18n.t(key, vars ?? {});
 const schema = (name: string, extra: object = {}) => ({
   name,
-  display_name: name.toUpperCase(),
+  display_name: { fr: name.toUpperCase(), en: name.toUpperCase() },
   icon: 'pizza',
   color: 'butter',
   is_active: true,
   fields: [
     {
       key: 'name',
-      label: 'Name',
+      label: { fr: 'Name', en: 'Name' },
       field_type: 'text',
       order: 1,
       options: [],
@@ -66,7 +66,7 @@ const schema = (name: string, extra: object = {}) => ({
     },
     {
       key: 'type',
-      label: 'Type',
+      label: { fr: 'Type', en: 'Type' },
       field_type: 'text',
       order: 2,
       options: [],
@@ -74,7 +74,7 @@ const schema = (name: string, extra: object = {}) => ({
     },
     {
       key: 'origin',
-      label: 'Origin',
+      label: { fr: 'Origin', en: 'Origin' },
       field_type: 'text',
       order: 3,
       options: [],
@@ -244,7 +244,7 @@ describe('item list', () => {
     await mount();
     expect(screen.getByTestId('items-list').props.contentContainerStyle.paddingBottom).toBe(96);
     await fireEvent.press(
-      screen.getByRole('button', { name: t('addItem', { itemType: t('cheese') }) }),
+      screen.getByRole('button', { name: t('addItem', { itemType: 'CHEESE' }) }),
     );
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/items/[itemType]/create',
@@ -255,10 +255,10 @@ describe('item list', () => {
   it('shows the empty state with a create button (LIST-11)', async () => {
     withItems([page([])]);
     await mount();
-    expect(screen.getByText(t('noItemsAvailable', { itemType: t('cheese') }))).toBeTruthy();
-    expect(screen.getByText(t('addFirstItem', { itemType: t('cheese') }))).toBeTruthy();
+    expect(screen.getByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('addFirstItem', { itemType: 'CHEESE' }))).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: t('addFirstItemButton', { itemType: t('cheese') }) }),
+      screen.getByRole('button', { name: t('addFirstItemButton', { itemType: 'CHEESE' }) }),
     );
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/items/[itemType]/create',
@@ -368,9 +368,7 @@ describe('my list tab', () => {
     expect(screen.getAllByText('2')).toHaveLength(1);
     expect(screen.queryByText('0')).toBeNull();
     expect(mockStats).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('button', { name: t('addItem', { itemType: t('cheese') }) }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: t('addItem', { itemType: 'CHEESE' }) })).toBeNull();
   });
 
   it('lists the rated items before the shared-only ones (LIST-07)', async () => {
@@ -385,12 +383,12 @@ describe('my list tab', () => {
   it('shows the empty My list and Explore goes back to All (LIST-12)', async () => {
     withItems([page([])]);
     await openMine();
-    expect(screen.getByText(t('yourListEmpty', { itemType: t('cheese') }))).toBeTruthy();
-    expect(screen.getByText(t('rateItemsToBuild', { itemType: t('cheese') }))).toBeTruthy();
+    expect(screen.getByText(t('yourListEmpty', { itemType: 'CHEESE' }))).toBeTruthy();
+    expect(screen.getByText(t('rateItemsToBuild', { itemType: 'CHEESE' }))).toBeTruthy();
     await fireEvent.press(
-      screen.getByRole('button', { name: t('exploreItems', { itemType: t('cheese') }) }),
+      screen.getByRole('button', { name: t('exploreItems', { itemType: 'CHEESE' }) }),
     );
-    expect(screen.getByText(t('noItemsAvailable', { itemType: t('cheese') }))).toBeTruthy();
+    expect(screen.getByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeTruthy();
   });
 
   it('refreshes schemas and ratings, not the community stats (LIST-13)', async () => {
@@ -428,14 +426,14 @@ describe('my list tab', () => {
 
 const selectField = {
   key: 'type',
-  label: 'Type',
+  label: { fr: 'Type', en: 'Type' },
   field_type: 'select',
   order: 2,
   options: [
-    { value: 'soft', label: 'Soft' },
-    { value: 'blue', label: 'blue' },
-    { value: 'Ébène', label: 'Ébène' },
-    { value: 'hard', label: 'Hard' },
+    { value: 'soft', label: { fr: 'Soft', en: 'Soft' } },
+    { value: 'blue', label: { fr: 'blue', en: 'blue' } },
+    { value: 'Ébène', label: { fr: 'Ébène', en: 'Ébène' } },
+    { value: 'hard', label: { fr: 'Hard', en: 'Hard' } },
   ],
   display: { badge: true },
 };
@@ -515,10 +513,10 @@ describe('search and filters', () => {
     await fireEvent.press(screen.getByRole('button', { name: t('withPictureFilter') }));
     expect(screen.getByText(t('noResultsFound'))).toBeTruthy();
     expect(screen.getByText(t('adjustSearchFilters'))).toBeTruthy();
-    expect(screen.queryByText(t('noItemsAvailable', { itemType: t('cheese') }))).toBeNull();
+    expect(screen.queryByText(t('noItemsAvailable', { itemType: 'CHEESE' }))).toBeNull();
     await fireEvent.press(screen.getByRole('tab', { name: t('myItemsTab') }));
     expect(screen.getByText(t('noResultsFound'))).toBeTruthy();
-    expect(screen.queryByText(t('yourListEmpty', { itemType: t('cheese') }))).toBeNull();
+    expect(screen.queryByText(t('yourListEmpty', { itemType: 'CHEESE' }))).toBeNull();
     const clear = screen.getAllByRole('button', { name: t('clearAllFilters') });
     await fireEvent.press(clear[clear.length - 1]);
     expect(lastQuery()).toEqual({ per_page: 20, rated: true });
@@ -573,17 +571,17 @@ describe('item list screen', () => {
       .spyOn(require('react-native').View.prototype, 'measureInWindow' as never)
       .mockImplementation(((cb: (...n: number[]) => void) => cb(60, 20, 120, 40)) as never);
     await mount();
-    await fireEvent.press(screen.getByRole('button', { name: t('cheese') }));
-    expect(screen.getByRole('menuitem', { name: t('gin') })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'CHEESE' }));
+    expect(screen.getByRole('menuitem', { name: 'GIN' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'BETA' })).toBeNull();
-    await fireEvent.press(screen.getByRole('menuitem', { name: t('gin') }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'GIN' }));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/items/[itemType]',
       params: { itemType: 'gin' },
     });
     mockReplace.mockClear();
-    await fireEvent.press(screen.getByRole('button', { name: t('cheese') }));
-    await fireEvent.press(screen.getByRole('menuitem', { name: t('cheese') }));
+    await fireEvent.press(screen.getByRole('button', { name: 'CHEESE' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'CHEESE' }));
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

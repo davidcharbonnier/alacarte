@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL_KEYS, filterChips, typeName } from '@alacarte/domain';
+import { filterChips, localized } from '@alacarte/domain';
 import { Chip } from '@alacarte/ui-native/components/chip';
 import { FilterBar } from '@alacarte/ui-native/components/filter-bar';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@alacarte/ui-native/components/sheet';
@@ -31,22 +31,18 @@ export function ItemFilterBar({
   onPicture: () => void;
   onClear: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const count = filterCount(filters);
   // FIL-02: starts expanded when a filter is active.
   const [expanded, setExpanded] = useState(count > 0);
   const [open, setOpen] = useState<string>();
   const chips = useMemo(
-    () =>
-      filterChips(
-        schema.fields,
-        Object.fromEntries(Object.entries(CATEGORY_LABEL_KEYS).map(([k, key]) => [k, t(key)])),
-      ),
-    [schema.fields, t],
+    () => filterChips(schema.fields, i18n.language),
+    [schema.fields, i18n.language],
   );
   const dialog = chips.find((c) => c.key === open);
   const hint = t('searchItemsByName', {
-    itemType: typeName(schema.name, schema.display_name, t).toLowerCase(),
+    itemType: localized(schema.display_name, i18n.language).toLowerCase(),
   });
   return (
     <FilterBar

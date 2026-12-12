@@ -1,4 +1,4 @@
-import { typeName } from '@alacarte/domain';
+import { localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
@@ -16,7 +16,7 @@ import { cause, failureMessage } from '../../../../lib/request-error';
 import { useItem } from '../../../../lib/use-item';
 
 function CreateForm({ type, id }: { type: string; id: number }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const { create } = useRatingMutations();
@@ -89,7 +89,7 @@ function CreateForm({ type, id }: { type: string; id: number }) {
         <RatingContext
           schema={schema}
           name={name}
-          subtitle={typeName(schema.name, schema.display_name, t)}
+          subtitle={localized(schema.display_name, i18n.language)}
         />
       }
       initial={{ grade: 0, note: '' }}

@@ -17,7 +17,7 @@ jest.mock('../lib/api', () => ({
               schemas: [
                 {
                   name: 'cheese',
-                  display_name: 'Cheese',
+                  display_name: { fr: 'Cheese', en: 'Cheese' },
                   icon: 'cheese',
                   color: 'type-3',
                   is_active: true,
@@ -29,7 +29,6 @@ jest.mock('../lib/api', () => ({
   },
 }));
 
-const t = (key: string) => i18n.t(key);
 const mount = (ui: React.ReactElement) =>
   render(<I18nextProvider i18n={i18n}>{ui}</I18nextProvider>);
 
@@ -41,7 +40,7 @@ describe('Browse tab', () => {
   it('lists the active types and opens one on All, whatever was remembered', async () => {
     rememberTab('cheese', 'mine');
     await mount(<Browse />);
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(t('cheese')) }));
+    await fireEvent.press(screen.getByRole('button', { name: /Cheese/ }));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/items/[itemType]',
       params: { itemType: 'cheese' },

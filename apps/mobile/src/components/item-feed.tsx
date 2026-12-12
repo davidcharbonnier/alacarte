@@ -1,4 +1,4 @@
-import { typeName } from '@alacarte/domain';
+import { localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
@@ -52,7 +52,7 @@ export function ItemFeed({
   onClear: () => void;
   onExplore?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -85,7 +85,7 @@ export function ItemFeed({
       new Set(ratings.filter((r) => r.user_id === userId).map((r) => r.item_id)),
     );
   }, [query.data, rated, ratings, userId]);
-  const itemLabel = typeName(schema.name, schema.display_name, t);
+  const itemLabel = localized(schema.display_name, i18n.language);
   // FIL-11: loaded rows of the matching `total` (the API count for this tab and filters).
   const total = query.data?.pages.at(-1)?.total ?? items.length;
   const showSummary = filtered && items.length > 0;

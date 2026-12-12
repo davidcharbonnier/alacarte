@@ -1,4 +1,4 @@
-import { privacySummary, typeName } from '@alacarte/domain';
+import { localized, privacySummary } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { ItemCard } from '@alacarte/ui-native/components/item-card';
@@ -30,7 +30,7 @@ const RECENT = 10;
 
 // Missing stats (loading or failed) show 0 (HOME-03). Opens My list, or All when nothing is rated yet.
 function TypeTile({ schema }: { schema: SchemaSummary }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { theme } = useUniwind();
   const { data } = $api.useQuery('get', '/api/stats/type/{type}', {
@@ -50,7 +50,7 @@ function TypeTile({ schema }: { schema: SchemaSummary }) {
         <View className="flex-row items-center gap-4">
           <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
           <Text variant="large" className="flex-1">
-            {typeName(schema.name, schema.display_name, t)}
+            {localized(schema.display_name, i18n.language)}
           </Text>
           <Icon as={ChevronRight} className="text-muted-foreground" />
         </View>
