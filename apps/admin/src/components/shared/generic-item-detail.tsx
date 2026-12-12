@@ -13,7 +13,9 @@ import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, CircleCheck, CircleX, Maximize2, Package, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSchema } from '../../lib/context/schema-context';
+import { i18n } from '../../lib/i18n';
 
 type ItemOut = components['schemas']['ItemOut'];
 
@@ -22,16 +24,19 @@ function getFieldValue(item: ItemOut, fieldKey: string) {
 }
 
 function formatFieldValue(field: SchemaField, value: unknown) {
-  if (field.field_type === 'checkbox') return value ? 'Yes' : 'No';
-  return displayValue(field, value) || 'Not specified';
+  if (field.field_type === 'checkbox') return i18n.t(value ? 'yes' : 'no');
+  return displayValue(field, value) || i18n.t('notSpecified');
 }
 
 export function GenericItemDetail({ itemType, item }: { itemType: string; item: ItemOut }) {
+  const { t } = useTranslation();
   const { schema, fields } = useSchema(itemType);
   const [zoomOpen, setZoomOpen] = useState(false);
 
   if (!schema)
-    return <p className="text-muted-foreground">Schema not found for type: {itemType}</p>;
+    return (
+      <p className="text-muted-foreground">{t('admin.schemaTypeNotFound', { type: itemType })}</p>
+    );
 
   const sortedFields = [...fields].sort((a, b) => a.order - b.order);
   const mainFields = sortedFields.filter(
@@ -39,7 +44,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
   );
   const descriptionField = sortedFields.find((f) => f.field_type === 'textarea');
   const checkboxFields = sortedFields.filter((f) => f.field_type === 'checkbox');
-  const itemName = String(getFieldValue(item, 'name') || `Item #${item.id}`);
+  const itemName = String(getFieldValue(item, 'name') || t('admin.itemNumber', { id: item.id }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,21 +53,23 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
           <Button variant="ghost" className="mb-3 -ml-2" asChild>
             <Link to="/items/$itemType" params={{ itemType }}>
               <ArrowLeft />
-              Back
+              {t('back')}
             </Link>
           </Button>
           <div className="flex items-center gap-3">
             <TypeIcon icon={schema.icon} color={schema.color} size={28} tile />
             <div>
               <h1 className="text-2xl">{itemName}</h1>
-              <p className="text-sm text-muted-foreground">{schema.display_name} detail</p>
+              <p className="text-sm text-muted-foreground">
+                {t('admin.detailOf', { name: schema.display_name })}
+              </p>
             </div>
           </div>
         </div>
         <Button variant="outline" className="text-destructive" asChild>
           <Link to="/items/$itemType/$id/delete" params={{ itemType, id: String(item.id) }}>
             <Trash2 />
-            Delete
+            {t('delete')}
           </Link>
         </Button>
       </div>
@@ -70,7 +77,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card>
           <CardContent className="p-6">
-            <h2 className="mb-4 text-base font-medium">Basic information</h2>
+            <h2 className="mb-4 text-base font-medium">{t('admin.basicInfo')}</h2>
             <div className="flex flex-col gap-5">
               {[...mainFields, ...checkboxFields].map((field) => {
                 const v = getFieldValue(item, field.key);
@@ -84,7 +91,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
                         ) : (
                           <CircleX className="size-3.5" />
                         )}
-                        {v ? 'Yes' : 'No'}
+                        {t(v ? 'yes' : 'no')}
                       </Badge>
                     </div>
                   );
@@ -106,7 +113,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
               <h2 className="mb-4 text-base font-medium">{descriptionField.label}</h2>
               <p className="text-sm">
                 {String(getFieldValue(item, descriptionField.key) ?? '') || (
-                  <span className="text-muted-foreground italic">No description available</span>
+                  <span className="text-muted-foreground italic">{t('admin.noDescription')}</span>
                 )}
               </p>
             </CardContent>
@@ -115,11 +122,11 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
 
         <Card className="md:col-span-2">
           <CardContent className="p-6">
-            <h2 className="mb-4 text-base font-medium">Image</h2>
+            <h2 className="mb-4 text-base font-medium">{t('imageLabel')}</h2>
             {item.image_url ? (
               <button
                 type="button"
-                aria-label="Zoom image"
+                aria-label={t('zoomIn')}
                 onClick={() => setZoomOpen(true)}
                 className="group relative block max-w-[480px] overflow-hidden rounded-xl bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -131,7 +138,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
             ) : (
               <div className="flex h-[200px] flex-col items-center justify-center rounded-xl bg-muted text-muted-foreground">
                 <Package className="size-12" />
-                <p className="mt-2 text-xs">No image</p>
+                <p className="mt-2 text-xs">{t('noImage')}</p>
               </div>
             )}
           </CardContent>
@@ -139,20 +146,29 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
 
         <Card className="md:col-span-2">
           <CardContent className="p-6">
-            <h2 className="mb-4 text-base font-medium">Metadata</h2>
+            <h2 className="mb-4 text-base font-medium">{t('admin.metadata')}</h2>
             <div className="flex flex-col gap-3">
               <MetadataRow label="ID" value={String(item.id)} />
-              <MetadataRow label="Created" value={new Date(item.created_at).toLocaleString()} />
-              <MetadataRow label="Updated" value={new Date(item.updated_at).toLocaleString()} />
+              <MetadataRow
+                label={t('admin.created')}
+                value={new Date(item.created_at).toLocaleString(i18n.language)}
+              />
+              <MetadataRow
+                label={t('admin.updated')}
+                value={new Date(item.updated_at).toLocaleString(i18n.language)}
+              />
             </div>
           </CardContent>
         </Card>
       </div>
 
       <Dialog open={zoomOpen} onOpenChange={setZoomOpen}>
-        <DialogContent className="max-w-5xl overflow-hidden border-0 bg-black p-0 sm:max-w-5xl [&>button]:text-white">
+        <DialogContent
+          closeLabel={t('close')}
+          className="max-w-5xl overflow-hidden border-0 bg-black p-0 sm:max-w-5xl [&>button]:text-white"
+        >
           <DialogTitle className="sr-only">{itemName}</DialogTitle>
-          <DialogDescription className="sr-only">Enlarged image</DialogDescription>
+          <DialogDescription className="sr-only">{t('admin.enlargedImage')}</DialogDescription>
           <img src={item.image_url ?? undefined} alt={itemName} className="block w-full" />
         </DialogContent>
       </Dialog>

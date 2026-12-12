@@ -1,5 +1,6 @@
 import { createApiClient } from '@alacarte/api-client';
 import type { AnyRouter } from '@tanstack/react-router';
+import { i18n } from '../i18n';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
@@ -63,6 +64,6 @@ export function errorMessage(err: unknown): string {
       ? err.message
       : typeof err === 'string'
         ? err
-        : (err as { error?: string } | null)?.error) || 'Request failed'
+        : (err as { error?: string } | null)?.error) || i18n.t('unknownError')
   );
 }

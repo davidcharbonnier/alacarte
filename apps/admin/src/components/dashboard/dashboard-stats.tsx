@@ -3,6 +3,7 @@ import { Card } from '@alacarte/ui/components/card';
 import { Skeleton } from '@alacarte/ui/components/skeleton';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { $api } from '../../lib/api/client';
 import { useSchemaContext } from '../../lib/context/schema-context';
 import { ItemTypeCard } from './item-type-card';
@@ -40,6 +41,7 @@ function ItemTypeStatCard({ schema }: { schema: components['schemas']['SchemaSum
 }
 
 function UserStatCard() {
+  const { t } = useTranslation();
   const { data: users, isLoading } = $api.useQuery('get', '/admin/users/all');
 
   return (
@@ -49,15 +51,15 @@ function UserStatCard() {
           <Users className="size-7" />
         </div>
         <div className="flex-1">
-          <h2 className="mb-1 text-base font-medium">Users</h2>
+          <h2 className="mb-1 text-base font-medium">{t('admin.users')}</h2>
           {isLoading ? (
             <Skeleton className="h-4 w-30" />
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {users?.length || 0} {users?.length === 1 ? 'user' : 'users'} in database
+                {t('admin.userCount', { count: users?.length || 0 })}
               </p>
-              <p className="mt-1 text-sm font-medium text-primary">View all users</p>
+              <p className="mt-1 text-sm font-medium text-primary">{t('admin.viewAllUsers')}</p>
             </>
           )}
         </div>

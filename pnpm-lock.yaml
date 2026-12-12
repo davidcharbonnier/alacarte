@@ -209,6 +209,9 @@ importers:
       '@alacarte/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@alacarte/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@alacarte/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -227,6 +230,9 @@ importers:
       date-fns:
         specifier: ^4.1.0
         version: 4.4.0
+      i18next:
+        specifier: ^27.2.10
+        version: 27.2.10(typescript@5.9.3)
       jwt-decode:
         specifier: ^4.0.0
         version: 4.0.0
@@ -242,6 +248,9 @@ importers:
       react-hook-form:
         specifier: ^7.63.0
         version: 7.92.0(@types/react@19.3.3)(react@19.3.1)
+      react-i18next:
+        specifier: ^18.0.3
+        version: 18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)
       zod:
         specifier: ^4.1.11
         version: 4.6.7

@@ -4,24 +4,28 @@ import { Card, CardContent } from '@alacarte/ui/components/card';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { GenericItemTable } from '../components/shared/generic-item-table';
 import { errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemListPage({ itemType }: { itemType: string }) {
+  const { t } = useTranslation();
   const { schema, isLoading, error } = useSchema(itemType);
 
-  if (isLoading) return <p className="text-muted-foreground">Loading schema…</p>;
+  if (isLoading) return <p className="text-muted-foreground">{t('admin.loadingSchema')}</p>;
   if (error)
     return (
       <Alert variant="destructive">
-        <AlertDescription>Failed to load schema: {errorMessage(error)}</AlertDescription>
+        <AlertDescription>
+          {t('admin.loadSchemaFailed', { message: errorMessage(error) })}
+        </AlertDescription>
       </Alert>
     );
   if (!schema)
     return (
       <Alert variant="warning">
-        <AlertDescription>Schema not found for type: {itemType}</AlertDescription>
+        <AlertDescription>{t('admin.schemaTypeNotFound', { type: itemType })}</AlertDescription>
       </Alert>
     );
 
@@ -32,7 +36,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
         <div>
           <h1 className="text-2xl">{schema.plural_name}</h1>
           <p className="text-sm text-muted-foreground">
-            Manage {schema.plural_name.toLowerCase()} items and bulk import data
+            {t('admin.manageItems', { name: schema.plural_name.toLowerCase() })}
           </p>
         </div>
       </div>
@@ -41,7 +45,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
         <Button variant="outline" asChild>
           <Link to="/items/$itemType/seed" params={{ itemType }}>
             <Plus />
-            Seed data
+            {t('admin.seedData')}
           </Link>
         </Button>
       </div>
@@ -53,7 +57,7 @@ export function ItemListPage({ itemType }: { itemType: string }) {
       </Card>
 
       <Button asChild size="icon" className="fixed right-6 bottom-6 size-14 rounded-2xl">
-        <Link to="/items/$itemType/seed" params={{ itemType }} aria-label="Add item">
+        <Link to="/items/$itemType/seed" params={{ itemType }} aria-label={t('admin.addItem')}>
           <Plus className="size-6" />
         </Link>
       </Button>

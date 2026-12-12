@@ -8,10 +8,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, MessageSquare, Share2, Trash2, TriangleAlert, User, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { PageSpinner, Spinner } from '../components/shared/spinner';
 import { $api, errorMessage } from '../lib/api/client';
 
 export function UserDeletePage({ id }: { id: string }) {
+  const { t } = useTranslation();
   const userId = parseInt(id, 10);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -31,7 +33,7 @@ export function UserDeletePage({ id }: { id: string }) {
 
   if (isLoading) return <PageSpinner />;
   if (!impact || !user) {
-    return <p className="text-destructive">Failed to load delete impact data</p>;
+    return <p className="text-destructive">{t('admin.deleteImpactFailed')}</p>;
   }
 
   const canDelete = confirmText === user.display_name;
@@ -42,22 +44,20 @@ export function UserDeletePage({ id }: { id: string }) {
         <Button variant="ghost" asChild>
           <Link to="/users/$id" params={{ id: String(id) }}>
             <ArrowLeft />
-            Back to User
+            {t('admin.backToUser')}
           </Link>
         </Button>
       </div>
 
       <Alert variant="destructive">
         <TriangleAlert />
-        <AlertTitle>Delete User Account</AlertTitle>
-        <AlertDescription>
-          This action will permanently delete all user data and cannot be undone
-        </AlertDescription>
+        <AlertTitle>{t('admin.deleteUserAccount')}</AlertTitle>
+        <AlertDescription>{t('admin.deleteUserWarning')}</AlertDescription>
       </Alert>
 
       <Card>
         <CardContent className="p-6">
-          <h2 className="mb-4 text-lg font-medium">User to be deleted</h2>
+          <h2 className="mb-4 text-lg font-medium">{t('admin.userToDelete')}</h2>
           <div className="flex items-center gap-4">
             <Avatar className="size-12">
               <AvatarImage src={user.avatar} alt="" />
@@ -68,7 +68,7 @@ export function UserDeletePage({ id }: { id: string }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-medium">{user.display_name}</span>
-                {user.is_admin && <Badge>Admin</Badge>}
+                {user.is_admin && <Badge>{t('admin.admin')}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground">{user.email}</p>
             </div>
@@ -79,7 +79,7 @@ export function UserDeletePage({ id }: { id: string }) {
       {impact.warnings.length > 0 && (
         <Card className="border-warning">
           <CardContent className="p-6">
-            <h2 className="mb-2 text-lg font-medium">Warnings</h2>
+            <h2 className="mb-2 text-lg font-medium">{t('admin.warnings')}</h2>
             <div className="flex flex-col gap-2">
               {impact.warnings.map((w) => (
                 <Alert key={w} variant="warning">
@@ -94,24 +94,22 @@ export function UserDeletePage({ id }: { id: string }) {
 
       <Card>
         <CardContent className="p-6">
-          <h2 className="mb-1 text-lg font-medium">Deletion Impact</h2>
-          <p className="mb-4 text-sm text-muted-foreground">
-            Overview of what will be permanently deleted
-          </p>
+          <h2 className="mb-1 text-lg font-medium">{t('admin.deletionImpact')}</h2>
+          <p className="mb-4 text-sm text-muted-foreground">{t('admin.deletionImpactText')}</p>
           <div className="grid grid-cols-3 gap-4">
             <ImpactCard
               icon={<MessageSquare />}
-              label="Ratings"
+              label={t('admin.ratings')}
               value={impact.impact.ratings_count}
             />
             <ImpactCard
               icon={<Users />}
-              label="Users Affected"
+              label={t('admin.usersAffected')}
               value={impact.impact.users_affected}
             />
             <ImpactCard
               icon={<Share2 />}
-              label="Sharing Links"
+              label={t('admin.sharingLinks')}
               value={impact.impact.sharings_count}
             />
           </div>
@@ -121,7 +119,7 @@ export function UserDeletePage({ id }: { id: string }) {
       {impact.impact.affected_users && impact.impact.affected_users.length > 0 && (
         <Card>
           <CardContent className="p-6">
-            <h2 className="mb-2 text-lg font-medium">Users Who Will Lose Shared Ratings</h2>
+            <h2 className="mb-2 text-lg font-medium">{t('admin.usersLoseRatings')}</h2>
             <div className="flex flex-col gap-2">
               {impact.impact.affected_users.map((au) => (
                 <div
@@ -130,7 +128,7 @@ export function UserDeletePage({ id }: { id: string }) {
                 >
                   <span>{au.display_name}</span>
                   <Badge variant="secondary">
-                    {au.ratings_count} rating{au.ratings_count !== 1 ? 's' : ''}
+                    {t('ratingsCount', { count: au.ratings_count })}
                   </Badge>
                 </div>
               ))}
@@ -141,15 +139,21 @@ export function UserDeletePage({ id }: { id: string }) {
 
       <Card className="border-destructive">
         <CardContent className="p-6">
-          <h2 className="mb-2 text-lg font-medium text-destructive">Confirm Deletion</h2>
+          <h2 className="mb-2 text-lg font-medium text-destructive">
+            {t('admin.confirmDeletion')}
+          </h2>
           <p className="mb-4 text-sm">
-            Type the user&apos;s display name <strong>{user.display_name}</strong> to confirm
+            <Trans
+              i18nKey="admin.typeUserNameToConfirm"
+              values={{ name: user.display_name }}
+              components={{ strong: <strong /> }}
+            />
           </p>
           <Input
             className="mb-4"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
-            placeholder={`Type "${user.display_name}" to confirm`}
+            placeholder={t('admin.typeToConfirmPlaceholder', { name: user.display_name })}
             disabled={deleteMutation.isPending}
           />
           {deleteMutation.isError && (
@@ -166,7 +170,7 @@ export function UserDeletePage({ id }: { id: string }) {
                 tabIndex={deleteMutation.isPending ? -1 : undefined}
                 className={deleteMutation.isPending ? 'pointer-events-none opacity-50' : undefined}
               >
-                Cancel
+                {t('cancel')}
               </Link>
             </Button>
             <Button
@@ -176,7 +180,7 @@ export function UserDeletePage({ id }: { id: string }) {
               onClick={() => deleteMutation.mutate(path)}
             >
               {deleteMutation.isPending ? <Spinner /> : <Trash2 />}
-              Delete User Permanently
+              {t('admin.deleteUserPermanently')}
             </Button>
           </div>
         </CardContent>

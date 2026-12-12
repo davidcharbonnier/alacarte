@@ -18,20 +18,23 @@ import {
 } from '@alacarte/ui/components/tooltip';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { Home, LogOut, Menu, Moon, ShieldCheck, Sun, Users } from 'lucide-react';
+import { Check, Home, LogOut, Menu, Moon, ShieldCheck, Sun, Users } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useSchemaContext } from '../../lib/context/schema-context';
+import { browserLanguage, readLanguage, setLanguage } from '../../lib/i18n';
 import { useThemeMode } from '../../theme-context';
 
 // Icon rail below xl, labelled sidebar from xl up (plan: docs/architecture/design-system-plan.md).
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const { user, signOut } = useAuth();
   const { mode, toggle } = useThemeMode();
   const { schemas } = useSchemaContext();
   const navigate = useNavigate();
-  const nextMode = mode === 'light' ? 'dark' : 'light';
   const [drawer, setDrawer] = useState(false);
+  const [language, setLanguagePref] = useState(readLanguage);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setDrawer(false), [pathname]);
 
@@ -40,18 +43,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="mb-3 flex items-center gap-3 px-1 xl:px-2">
         <LogoMark size={40} />
         <span data-label className="hidden font-serif text-lg leading-tight xl:block">
-          À la carte
-          <span className="block font-sans text-xs text-muted-foreground">Admin</span>
+          {t('appTitle')}
+          <span className="block font-sans text-xs text-muted-foreground">{t('admin.admin')}</span>
         </span>
       </div>
 
-      <NavItem href="/" label="Dashboard" icon={<Home className="size-5" />} exact />
+      <NavItem href="/" label={t('admin.dashboard')} icon={<Home className="size-5" />} exact />
 
       <span
         data-label
         className="hidden px-4 pt-5 pb-1 text-xs font-medium text-muted-foreground xl:block"
       >
-        Item types
+        {t('itemTypes')}
       </span>
       <hr className="my-2 xl:hidden" />
       {schemas.map((schema) => (
@@ -66,13 +69,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex-1" />
 
       <hr className="my-2 xl:hidden" />
-      <NavItem href="/users" label="Users" icon={<Users className="size-5" />} />
-      <NavItem href="/schemas" label="Schemas" icon={<ShieldCheck className="size-5" />} />
+      <NavItem href="/users" label={t('admin.users')} icon={<Users className="size-5" />} />
+      <NavItem
+        href="/schemas"
+        label={t('admin.schemas')}
+        icon={<ShieldCheck className="size-5" />}
+      />
 
       <div className="mt-2 flex flex-col gap-1 border-t pt-3 xl:flex-row xl:items-center xl:justify-between">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Account" title={user?.email}>
+            <Button variant="ghost" size="icon" aria-label={t('admin.account')} title={user?.email}>
               <Avatar className="size-8">
                 <AvatarImage src={user?.avatar || undefined} alt="" />
                 <AvatarFallback>
@@ -83,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="right">
             <DropdownMenuLabel className="flex flex-col">
-              <span>{user?.display_name || user?.email || 'Admin'}</span>
+              <span>{user?.display_name || user?.email || t('admin.admin')}</span>
               {user?.email && (
                 <span className="text-xs font-normal text-muted-foreground">{user.email}</span>
               )}
@@ -93,12 +100,33 @@ export function AppShell({ children }: { children: ReactNode }) {
               <DropdownMenuItem
                 onSelect={() => navigate({ to: '/users/$id', params: { id: String(user.id) } })}
               >
-                My Account
+                {t('admin.myAccount')}
               </DropdownMenuItem>
             )}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+              {t('displayLanguage')}
+            </DropdownMenuLabel>
+            {(['auto', 'fr', 'en'] as const).map((pref) => (
+              <DropdownMenuItem
+                key={pref}
+                onSelect={() => {
+                  setLanguagePref(pref);
+                  setLanguage(pref);
+                }}
+              >
+                {pref === 'auto'
+                  ? t('automaticLanguage', {
+                      detectedLanguage: t(browserLanguage === 'fr' ? 'french' : 'english'),
+                    })
+                  : t(pref === 'fr' ? 'french' : 'english')}
+                {language === pref && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => signOut()}>
               <LogOut />
-              Sign out
+              {t('signOut')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -106,8 +134,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           variant="ghost"
           size="icon"
           onClick={toggle}
-          aria-label={`Switch to ${nextMode} mode`}
-          title={`Switch to ${nextMode} mode`}
+          aria-label={t('toggleTheme')}
+          title={t('toggleTheme')}
         >
           {mode === 'light' ? <Moon /> : <Sun />}
         </Button>
@@ -121,29 +149,34 @@ export function AppShell({ children }: { children: ReactNode }) {
         href="#main"
         className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
-        Skip to content
+        {t('skipToContent')}
       </a>
       <div className="flex min-h-screen">
         <nav
-          aria-label="Main"
+          aria-label={t('mainNavigation')}
           className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col gap-1 overflow-y-auto border-r bg-card px-2 py-3 md:flex xl:w-60 xl:px-3"
         >
           {navContent}
         </nav>
 
         <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-2 md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Menu" onClick={() => setDrawer(true)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('admin.menu')}
+            onClick={() => setDrawer(true)}
+          >
             <Menu />
           </Button>
-          <span className="font-serif text-lg">À la carte</span>
+          <span className="font-serif text-lg">{t('appTitle')}</span>
         </div>
         <Sheet open={drawer} onOpenChange={setDrawer}>
-          <SheetContent side="left" className="gap-1 px-3 py-3">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <SheetDescription className="sr-only">Main navigation</SheetDescription>
+          <SheetContent side="left" closeLabel={t('close')} className="gap-1 px-3 py-3">
+            <SheetTitle className="sr-only">{t('admin.menu')}</SheetTitle>
+            <SheetDescription className="sr-only">{t('mainNavigation')}</SheetDescription>
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: bubbles the click of a link, Enter on a link is a click */}
             <nav
-              aria-label="Main"
+              aria-label={t('mainNavigation')}
               onClick={(e) => (e.target as Element).closest('a') && setDrawer(false)}
               className="flex flex-1 flex-col gap-1 [&_[data-label]]:block [&_a]:justify-start [&_a]:px-4 [&_hr]:hidden"
             >

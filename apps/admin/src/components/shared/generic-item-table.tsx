@@ -33,8 +33,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { $api } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
+import { i18n } from '../../lib/i18n';
 import { Spinner } from './spinner';
 
 const PAGE_SIZES = [10, 20, 50];
@@ -50,11 +52,12 @@ function getFieldValue(item: ItemOut, fieldKey: string) {
 
 function formatCellValue(field: SchemaField, value: unknown) {
   if (value === null || value === undefined || value === '') return '—';
-  if (field.field_type === 'checkbox') return value ? 'Yes' : 'No';
+  if (field.field_type === 'checkbox') return i18n.t(value ? 'yes' : 'no');
   return displayValue(field, value) || '—';
 }
 
 export function GenericItemTable({ itemType }: { itemType: string }) {
+  const { t } = useTranslation();
   const { schema, fields, isLoading: schemaLoading } = useSchema(itemType);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -145,16 +148,18 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            aria-label="Search"
-            placeholder={`Search ${schema?.plural_name?.toLowerCase() || 'items'}`}
+            aria-label={t('search')}
+            placeholder={t('admin.searchItems', {
+              name: schema?.plural_name?.toLowerCase() || t('admin.items'),
+            })}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         {(
           [
-            [true, 'Has image', Image],
-            [false, 'No image', Package],
+            [true, t('admin.hasImage'), Image],
+            [false, t('noImage'), Package],
           ] as const
         ).map(([value, label, FilterIcon]) => (
           <button
@@ -179,10 +184,10 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
         <Table>
           <TableHeader className="bg-card">
             <TableRow>
-              {sortableHead('name', 'Name')}
+              {sortableHead('name', t('name'))}
               {tableColumns.map((f) => sortableHead(f.key, f.label))}
               <TableHead className="w-24">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('admin.actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -193,12 +198,14 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
                   colSpan={tableColumns.length + 2}
                   className="py-10 text-center text-muted-foreground"
                 >
-                  No items found
+                  {t('admin.noItems')}
                 </TableCell>
               </TableRow>
             )}
             {items.map((item) => {
-              const itemName = String(getFieldValue(item, 'name') || `Item #${item.id}`);
+              const itemName = String(
+                getFieldValue(item, 'name') || t('admin.itemNumber', { id: item.id }),
+              );
               return (
                 <TableRow key={item.id}>
                   <TableCell className="min-w-[220px]">
@@ -226,8 +233,8 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
                         <Link
                           to="/items/$itemType/$id"
                           params={{ itemType, id: String(item.id) }}
-                          aria-label={`View ${itemName}`}
-                          title="View"
+                          aria-label={t('admin.viewNamed', { name: itemName })}
+                          title={t('admin.view')}
                         >
                           <Eye />
                         </Link>
@@ -241,8 +248,8 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
                         <Link
                           to="/items/$itemType/$id/delete"
                           params={{ itemType, id: String(item.id) }}
-                          aria-label={`Delete ${itemName}`}
-                          title="Delete"
+                          aria-label={t('admin.deleteNamed', { name: itemName })}
+                          title={t('delete')}
                         >
                           <Trash2 />
                         </Link>
@@ -259,10 +266,14 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          Showing {items.length} of {total} {schema?.plural_name?.toLowerCase()}
+          {t('admin.showing', {
+            shown: items.length,
+            total,
+            name: schema?.plural_name?.toLowerCase(),
+          })}
         </p>
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-muted-foreground">Rows per page</span>
+          <span className="text-muted-foreground">{t('admin.rowsPerPage')}</span>
           <Select
             value={String(pageSize)}
             onValueChange={(v) => {
@@ -270,7 +281,7 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-9 w-20" aria-label="Rows per page">
+            <SelectTrigger className="h-9 w-20" aria-label={t('admin.rowsPerPage')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -282,13 +293,13 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
             </SelectContent>
           </Select>
           <span className="text-muted-foreground">
-            Page {page} of {pageCount}
+            {t('admin.pageOf', { page, pages: pageCount })}
           </span>
           <Button
             variant="outline"
             size="icon"
             className="size-9"
-            aria-label="Previous page"
+            aria-label={t('admin.previousPage')}
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
           >
@@ -298,7 +309,7 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
             variant="outline"
             size="icon"
             className="size-9"
-            aria-label="Next page"
+            aria-label={t('admin.nextPage')}
             disabled={page >= pageCount}
             onClick={() => setPage((p) => p + 1)}
           >

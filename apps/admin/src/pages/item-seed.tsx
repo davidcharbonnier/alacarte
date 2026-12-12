@@ -1,9 +1,11 @@
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
+import { useTranslation } from 'react-i18next';
 import { GenericSeedForm } from '../components/shared/generic-seed-form';
 import { PageSpinner } from '../components/shared/spinner';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemSeedPage({ itemType }: { itemType: string }) {
+  const { t } = useTranslation();
   const { schema, isLoading } = useSchema(itemType);
 
   if (isLoading) {
@@ -12,7 +14,7 @@ export function ItemSeedPage({ itemType }: { itemType: string }) {
   if (!schema)
     return (
       <Alert variant="warning">
-        <AlertDescription>Schema not found for type: {itemType}</AlertDescription>
+        <AlertDescription>{t('admin.schemaTypeNotFound', { type: itemType })}</AlertDescription>
       </Alert>
     );
 
