@@ -13,7 +13,7 @@ import {
 const field = (
   over: Partial<SchemaField> & Pick<SchemaField, 'key' | 'field_type'>,
 ): SchemaField => ({
-  label: over.key,
+  label: { fr: `${over.key}-fr`, en: over.key },
   required: false,
   order: 0,
   options: [],
@@ -38,7 +38,7 @@ const schema: ItemSchema = {
       key: 'color',
       field_type: 'enum',
       order: 2,
-      options: [{ value: 'red', label: 'Red' }],
+      options: [{ value: 'red', label: { fr: 'Rouge', en: 'Red' } }],
       display: { badge: true },
     }),
     field({ key: 'producer', field_type: 'text', order: 4, display: { secondary: true } }),
@@ -72,7 +72,7 @@ describe('zod schemas', () => {
 });
 
 describe('form helpers', () => {
-  const fields = formFields(schema);
+  const fields = formFields(schema, 'en');
 
   it('orders fields, maps types and keeps constraints', () => {
     expect(fields.map((f) => [f.key, f.input])).toEqual([
@@ -100,7 +100,7 @@ describe('form helpers', () => {
 describe('itemDisplay', () => {
   it('picks badge, subtitle and rows like the Flutter client', () => {
     expect(
-      itemDisplay(schema, { name: 'Chinon', color: 'red', year: 1999, organic: false }),
+      itemDisplay(schema, { name: 'Chinon', color: 'red', year: 1999, organic: false }, 'en'),
     ).toEqual({
       badge: 'Red',
       subtitle: '',
@@ -109,7 +109,9 @@ describe('itemDisplay', () => {
         { key: 'organic', label: 'organic', value: false },
       ],
     });
-    expect(itemDisplay(schema, { name: 'Chinon', producer: 'Joguet' }).subtitle).toBe('Joguet');
+    expect(itemDisplay(schema, { name: 'Chinon', producer: 'Joguet' }, 'en').subtitle).toBe(
+      'Joguet',
+    );
   });
 });
 
@@ -119,13 +121,13 @@ describe('edge cases', () => {
 
   it('reads own keys only', () => {
     expect(itemSchema(s).safeParse({}).success).toBe(false);
-    expect(initialValues(formFields(s))).toEqual({ constructor: '' });
+    expect(initialValues(formFields(s, 'en'))).toEqual({ constructor: '' });
   });
 
   it('toPayload leaves inf/nan as text and reads "1" as checked', () => {
-    const n = formFields({ fields: [field({ key: 'n', field_type: 'number' })] });
+    const n = formFields({ fields: [field({ key: 'n', field_type: 'number' })] }, 'en');
     expect(toPayload(n, { n: 'inf' })).toEqual({ n: 'inf' });
-    const c = formFields({ fields: [field({ key: 'c', field_type: 'checkbox' })] });
+    const c = formFields({ fields: [field({ key: 'c', field_type: 'checkbox' })] }, 'en');
     expect(toPayload(c, { c: '1' })).toEqual({ c: true });
   });
 });

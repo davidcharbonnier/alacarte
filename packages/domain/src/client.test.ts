@@ -7,6 +7,7 @@ import {
   filterOptions,
   initials,
   itemDisplay,
+  localized,
   mergeShareableUsers,
   otherViewerCount,
   privacySummary,
@@ -16,14 +17,13 @@ import {
   sharedRecipients,
   shareToast,
   suggestedDisplayName,
-  typeName,
   withViewers,
 } from './index';
 
 const field = (
   over: Partial<SchemaField> & Pick<SchemaField, 'key' | 'field_type'>,
 ): SchemaField => ({
-  label: over.key,
+  label: { fr: `${over.key}-fr`, en: over.key },
   required: false,
   order: 0,
   options: [],
@@ -31,7 +31,10 @@ const field = (
   display: {},
   ...over,
 });
-const opt = (label: string) => ({ value: label.toLowerCase(), label });
+const opt = (label: string) => ({
+  value: label.toLowerCase(),
+  label: { fr: `${label}-fr`, en: label },
+});
 
 describe('PROF-03 suggestedDisplayName', () => {
   it.each([
@@ -58,20 +61,26 @@ describe('BAR-01 initials', () => {
 
 describe('FIL-04 filter options and chips', () => {
   it('sorts options ignoring case and diacritics, keeps ties stable', () => {
-    const labels = filterOptions({
-      options: ['zèbre', 'Éclair', 'eclair', 'apple', 'Zoo'].map(opt),
-    }).map((o) => o.label);
+    const labels = filterOptions(
+      {
+        options: ['zèbre', 'Éclair', 'eclair', 'apple', 'Zoo'].map(opt),
+      },
+      'en',
+    ).map((o) => o.label);
     expect(labels).toEqual(['apple', 'Éclair', 'eclair', 'zèbre', 'Zoo']);
   });
 
   it('folds ligatures NFD leaves whole', () => {
-    const labels = filterOptions({
-      options: ['Zurich', 'Cuvée', 'Cœur', 'Øresund', 'Strasse', 'Straße'].map(opt),
-    }).map((o) => o.label);
+    const labels = filterOptions(
+      {
+        options: ['Zurich', 'Cuvée', 'Cœur', 'Øresund', 'Strasse', 'Straße'].map(opt),
+      },
+      'en',
+    ).map((o) => o.label);
     expect(labels).toEqual(['Cœur', 'Cuvée', 'Øresund', 'Strasse', 'Straße', 'Zurich']);
   });
 
-  it('builds a chip per select/enum field with options, label map then label then key', () => {
+  it('builds a chip per select/enum field with options, texts in the language', () => {
     const fields = [
       field({ key: 'text', field_type: 'text', order: 1 }),
       field({ key: 'empty', field_type: 'select', order: 2 }),
@@ -79,25 +88,18 @@ describe('FIL-04 filter options and chips', () => {
         key: 'region',
         field_type: 'select',
         order: 4,
-        label: 'Region',
+        label: { fr: 'Région', en: 'Region' },
         options: [opt('b'), opt('A')],
       }),
-      field({ key: 'color', field_type: 'enum', order: 3, label: '', options: [opt('x')] }),
-      field({
-        key: 'constructor',
-        field_type: 'enum',
-        order: 5,
-        label: 'Own',
-        options: [opt('x')],
-      }),
+      field({ key: 'color', field_type: 'enum', order: 3, options: [opt('x')] }),
     ];
-    expect(filterChips(fields, { color: 'Couleur' }).map((c) => [c.key, c.label])).toEqual([
-      ['color', 'Couleur'],
+    expect(filterChips(fields, 'en').map((c) => [c.key, c.label])).toEqual([
+      ['color', 'color'],
       ['region', 'Region'],
-      ['constructor', 'Own'],
     ]);
-    expect(filterChips(fields)[0].label).toBe('color');
-    expect(filterChips(fields)[1].options.map((o) => o.label)).toEqual(['A', 'b']);
+    expect(filterChips(fields, 'fr')[1].label).toBe('Région');
+    expect(filterChips(fields, 'en')[1].options.map((o) => o.label)).toEqual(['A', 'b']);
+    expect(filterChips(fields, 'fr')[1].options.map((o) => o.label)).toEqual(['A-fr', 'b-fr']);
   });
 });
 
@@ -183,10 +185,10 @@ describe('PRIV-02 privacySummary', () => {
 describe('D-25 typed checkbox value', () => {
   const organic = field({ key: 'organic', field_type: 'checkbox' });
   it('keeps booleans, never the strings true/false', () => {
-    expect(displayValue(organic, true)).toBe(true);
-    expect(displayValue(organic, false)).toBe(false);
-    expect(displayValue(organic, null)).toBe('');
-    expect(displayValue(field({ key: 'n', field_type: 'number' }), 3)).toBe('3');
+    expect(displayValue(organic, true, 'en')).toBe(true);
+    expect(displayValue(organic, false, 'en')).toBe(false);
+    expect(displayValue(organic, null, 'en')).toBe('');
+    expect(displayValue(field({ key: 'n', field_type: 'number' }), 3, 'en')).toBe('3');
   });
   it('itemDisplay keeps unchecked rows and boolean subtitle', () => {
     const schema = {
@@ -195,7 +197,7 @@ describe('D-25 typed checkbox value', () => {
         field({ key: 'x', field_type: 'checkbox', order: 1, display: { secondary: true } }),
       ],
     };
-    expect(itemDisplay(schema, { organic: false, x: true })).toEqual({
+    expect(itemDisplay(schema, { organic: false, x: true }, 'en')).toEqual({
       subtitle: true,
       rows: [
         { key: 'organic', label: 'organic', value: false },
@@ -290,14 +292,16 @@ describe('PRIV-08 otherViewerCount', () => {
   });
 });
 
-describe('I18N-05, D-20 typeName', () => {
-  const t = (key: string) => `t:${key}`;
-  it('localizes the five known types', () => {
-    expect(typeName('cheese', 'Cheese', t)).toBe('t:cheese');
-    expect(typeName('chili-sauce', 'Chili Sauce', t)).toBe('t:chiliSauce');
+describe('localized', () => {
+  const t = { fr: 'Fromage', en: 'Cheese' };
+  it('picks the language, falls back to English', () => {
+    expect(localized(t, 'fr')).toBe('Fromage');
+    expect(localized(t, 'de')).toBe('Cheese');
+    expect(localized(t, 'constructor')).toBe('Cheese');
   });
-  it('keeps the display name of any other schema', () => {
-    expect(typeName('beer', 'Bière', t)).toBe('Bière');
-    expect(typeName('constructor', 'Constructor', t)).toBe('Constructor');
+  it('shows the option label of a stored slug in the language', () => {
+    const f = field({ key: 'kind', field_type: 'select', options: [opt('Soft')] });
+    expect(displayValue(f, 'soft', 'fr')).toBe('Soft-fr');
+    expect(displayValue(f, 'gone', 'fr')).toBe('gone');
   });
 });
