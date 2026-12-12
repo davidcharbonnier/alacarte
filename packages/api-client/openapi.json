@@ -3360,6 +3360,13 @@
           },
           "label": {
             "$ref": "#/components/schemas/LocalizedText"
+          },
+          "temp_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name a field's `group` may use for a group created in this request (it has no key yet);\nthe API swaps it for the derived key. Never stored."
           }
         }
       },
@@ -4081,6 +4088,25 @@
                 "type": "null"
               }
             ]
+          },
+          "renames": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Field key, then old option slug, to its new slug: the option keeps its place in the sent\n`options` under the new slug and the items that store the old one are rewritten.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "propertyNames": {
+                "type": "string"
+              }
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "replacements": {
             "type": [

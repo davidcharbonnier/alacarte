@@ -671,6 +671,11 @@ export interface components {
         GroupIn: {
             key?: string | null;
             label: components["schemas"]["LocalizedText"];
+            /**
+             * @description Name a field's `group` may use for a group created in this request (it has no key yet);
+             *     the API swaps it for the derived key. Never stored.
+             */
+            temp_key?: string | null;
         };
         /** @description The group list of a schema as the API shows it: `[{key, label}]`. */
         GroupOut: {
@@ -916,6 +921,15 @@ export interface components {
             icon?: string | null;
             is_active?: boolean | null;
             plural_name?: components["schemas"]["LocalizedText"] | null;
+            /**
+             * @description Field key, then old option slug, to its new slug: the option keeps its place in the sent
+             *     `options` under the new slug and the items that store the old one are rewritten.
+             */
+            renames?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
             /**
              * @description Field key, then removed option slug, to the slug its items move to (`null` clears the
              *     value). Required for every removed option an item still uses.

@@ -50,7 +50,7 @@ Once a schema is created, the API and client apps automatically support the new 
 
 ### Step 1: Create the Schema
 
-Click **"Create schema"** on the schema list page. A small dialog asks for the settings below; submitting it creates an **empty schema** (no fields) that is already active and visible in the API. Fields are added in the next steps.
+Click **"Create schema"** on the schema list page (or **"Import schema"** to paste or load a schema as JSON in the `POST /admin/schemas` shape: `{fr, en}` texts, option and group keys optional; success opens the new schema, a 400 shows the API message). A small dialog asks for the settings below; submitting it creates an **empty schema** (no fields) that is already active and visible in the API. Fields are added in the next steps.
 
 ### Step 2: Schema Settings (in the create dialog)
 
@@ -75,12 +75,12 @@ Open the schema (click its row on the list page), go to the **Fields** tab and c
 | **Field Type** | One of: text, textarea, number, select, checkbox, enum |
 | **Required** | Whether the field is mandatory |
 | **Group** | Optional group, picked from the schema's groups (see Groups below) |
-| **Options** | select/enum only: one FR/EN pair per option; the key (slug) of a saved option is shown and cannot be edited |
+| **Options** | select/enum only: one FR/EN pair per option; the key (slug) of a saved option is an input: changing it renames the option and rewrites the items that store it on save |
 | **Order** | Display order in forms and detail views (up/down arrows) |
 
-**Groups.** The **Groups** card above the fields lists the schema's groups (key and FR/EN label). Add groups and save with the fields (**Save fields**) before assigning them to fields, since a new group only gets its key on save; a group a field still uses cannot be deleted.
+**Groups.** The **Groups** card above the fields lists the schema's groups (key and FR/EN label). A new group can be assigned to a field right away and both are saved by **Save fields** (the group gets its key then); deleting a new group clears it from the fields; a saved group a field still uses cannot be deleted.
 
-**Options.** A new option gets its key from its English label when you save (lowercase, accents stripped, `_` between words, `_2` on a clash) and keeps it forever: items store the key, so editing a label rewrites nothing. Removing an option or making a field required on a type that has items opens a **Confirm changes** dialog on save: pick the option the affected items take instead (or "Empty" when the field is not required), or a default value for the items that have none (leave empty when every item has one). The API applies the rewrite in the same transaction as the save.
+**Options.** A new option gets its key from its English label when you save (lowercase, accents stripped, `_` between words, `_2` on a clash); items store the key, so editing a label rewrites nothing. To rename a key, edit the key input of a saved option (lowercase letters, digits and `_`, not used by another option of the field): the API rewrites the items in the same transaction. Removing an option or making a field required on a type that has items opens a **Confirm changes** dialog on save: pick the option the affected items take instead (or "Empty" when the field is not required), or a default value for the items that have none (leave empty when every item has one). The API applies the rewrite in the same transaction as the save.
 
 ### Step 4: Validation, Options and Display Hints (API-level)
 

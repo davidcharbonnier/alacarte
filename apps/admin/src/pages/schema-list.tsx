@@ -24,10 +24,11 @@ import {
   TableHeader,
   TableRow,
 } from '@alacarte/ui/components/table';
+import { Textarea } from '@alacarte/ui/components/textarea';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Eye, EyeOff, FileUp, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blankText, LocalizedInput } from '../components/shared/localized-input';
@@ -36,7 +37,9 @@ import { $api, errorMessage } from '../lib/api/client';
 export function SchemaListPage() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<components['schemas']['SchemaSummary'] | null>(
     null,
   );
@@ -55,6 +58,13 @@ export function SchemaListPage() {
     onSuccess: () => {
       invalidateLists();
       setIsCreateOpen(false);
+    },
+  });
+
+  const importMutation = $api.useMutation('post', '/admin/schemas', {
+    onSuccess: ({ name }) => {
+      invalidateLists();
+      navigate({ to: '/schemas/$type', params: { type: name } });
     },
   });
 
@@ -78,10 +88,16 @@ export function SchemaListPage() {
             {t('admin.schemaCount', { count: schemas.length })}
           </p>
         </div>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus />
-          {t('admin.createSchema')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+            <FileUp />
+            {t('admin.importSchema')}
+          </Button>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus />
+            {t('admin.createSchema')}
+          </Button>
+        </div>
       </div>
 
       <Card className="overflow-hidden">
@@ -209,6 +225,20 @@ export function SchemaListPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+        <DialogContent closeLabel={t('close')}>
+          <DialogHeader>
+            <DialogTitle>{t('admin.importSchema')}</DialogTitle>
+            <DialogDescription>{t('admin.importSchemaText')}</DialogDescription>
+          </DialogHeader>
+          <ImportSchemaForm
+            onSubmit={(body) => importMutation.mutate({ body })}
+            isLoading={importMutation.isPending}
+            error={importMutation.error && errorMessage(importMutation.error)}
+          />
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent closeLabel={t('close')}>
           <DialogHeader>
@@ -237,6 +267,93 @@ export function SchemaListPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** The shape `POST /admin/schemas` takes: texts are `{fr, en}` maps, option and group keys optional. */
+const EXAMPLE = {
+  name: 'cheese',
+  display_name: { fr: 'Fromage', en: 'Cheese' },
+  plural_name: { fr: 'Fromages', en: 'Cheeses' },
+  icon: 'wine',
+  color: 'butter',
+  groups: [{ key: 'info', label: { fr: 'Infos', en: 'Info' } }],
+  fields: [
+    {
+      key: 'milk',
+      label: { fr: 'Lait', en: 'Milk' },
+      field_type: 'select',
+      group: 'info',
+      options: [{ label: { fr: 'Vache', en: 'Cow' } }],
+    },
+  ],
+};
+
+function ImportSchemaForm({
+  onSubmit,
+  isLoading,
+  error,
+}: {
+  onSubmit: (body: components['schemas']['CreateBody']) => void;
+  isLoading: boolean;
+  error?: string | null;
+}) {
+  const { t } = useTranslation();
+  const [json, setJson] = useState('');
+  const [parseError, setParseError] = useState(false);
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        try {
+          onSubmit(JSON.parse(json));
+          setParseError(false);
+        } catch {
+          setParseError(true);
+        }
+      }}
+    >
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="schema-json">{t('admin.schemaJson')}</Label>
+        <Textarea
+          id="schema-json"
+          required
+          className="min-h-48 font-mono text-xs"
+          value={json}
+          onChange={(e) => setJson(e.target.value)}
+          aria-invalid={parseError}
+        />
+        <Button variant="outline" className="self-start has-focus-visible:ring-2" asChild>
+          <label>
+            {t('admin.chooseJson')}
+            <input
+              type="file"
+              accept=".json"
+              className="sr-only"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file) setJson(await file.text());
+              }}
+            />
+          </label>
+        </Button>
+      </div>
+      <pre className="max-h-40 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs">
+        {JSON.stringify(EXAMPLE, null, 2)}
+      </pre>
+      {(parseError || error) && (
+        <Alert variant="destructive">
+          <AlertDescription>{parseError ? t('admin.invalidJson') : error}</AlertDescription>
+        </Alert>
+      )}
+      <DialogFooter>
+        <Button type="submit" disabled={isLoading}>
+          {t('admin.importSchema')}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
 

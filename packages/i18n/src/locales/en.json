@@ -803,5 +803,9 @@
   "admin.viewAllUsers": "View all users",
   "admin.viewNamed": "View {{name}}",
   "admin.warnings": "Warnings",
-  "admin.welcomeBack": "Welcome back, {{name}}"
+  "admin.welcomeBack": "Welcome back, {{name}}",
+  "admin.importSchema": "Import schema",
+  "admin.importSchemaText": "Paste a schema as JSON or load a file. Texts are {fr, en} maps; options and groups may omit their key.",
+  "admin.schemaJson": "Schema JSON",
+  "admin.optionSlug": "Option key (items store it; renaming rewrites them)"
 }
