@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { localized } from '@alacarte/domain';
 import { Card } from '@alacarte/ui/components/card';
 import { Skeleton } from '@alacarte/ui/components/skeleton';
 import { Link } from '@tanstack/react-router';
@@ -24,6 +25,7 @@ export function DashboardStats() {
 }
 
 function ItemTypeStatCard({ schema }: { schema: components['schemas']['SchemaSummary'] }) {
+  const { i18n } = useTranslation();
   const { data, isLoading } = $api.useQuery('get', '/api/items/{type}', {
     params: { path: { type: schema.name } },
   });
@@ -31,7 +33,7 @@ function ItemTypeStatCard({ schema }: { schema: components['schemas']['SchemaSum
   return (
     <ItemTypeCard
       itemType={schema.name}
-      displayName={schema.plural_name}
+      displayName={localized(schema.plural_name, i18n.language)}
       icon={schema.icon}
       color={schema.color}
       totalItems={data?.total || 0}

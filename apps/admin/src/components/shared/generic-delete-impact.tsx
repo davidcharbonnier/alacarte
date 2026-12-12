@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { localized } from '@alacarte/domain';
 import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
@@ -22,14 +23,14 @@ export function GenericDeleteImpact({
   item: components['schemas']['ItemOut'];
   impact: components['schemas']['DeleteImpact'];
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { schema } = useSchema(itemType);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirmText, setConfirmText] = useState('');
   const [showError, setShowError] = useState(false);
 
-  const displayName = schema?.display_name || itemType;
+  const displayName = schema ? localized(schema.display_name, i18n.language) : itemType;
   const itemName = String(
     item.field_values.name || item.title || t('admin.itemNumber', { id: item.id }),
   );

@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { type LocalizedText, localized } from '@alacarte/domain';
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
@@ -29,10 +30,11 @@ import { Link } from '@tanstack/react-router';
 import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { blankText, LocalizedInput } from '../components/shared/localized-input';
 import { $api, errorMessage } from '../lib/api/client';
 
 export function SchemaListPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<components['schemas']['SchemaSummary'] | null>(
@@ -128,7 +130,7 @@ export function SchemaListPage() {
                     </TableCell>
                     <TableCell className="py-3">
                       <span className="block truncate text-muted-foreground">
-                        {schema.display_name}
+                        {localized(schema.display_name, i18n.language)}
                       </span>
                     </TableCell>
                     <TableCell className="py-3">
@@ -212,7 +214,9 @@ export function SchemaListPage() {
           <DialogHeader>
             <DialogTitle>{t('admin.deleteSchemaTitle')}</DialogTitle>
             <DialogDescription>
-              {t('admin.deleteSchemaText', { name: deleteTarget?.display_name })}
+              {t('admin.deleteSchemaText', {
+                name: deleteTarget && localized(deleteTarget.display_name, i18n.language),
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -242,8 +246,8 @@ function CreateSchemaForm({
 }: {
   onSubmit: (data: {
     name: string;
-    display_name: string;
-    plural_name: string;
+    display_name: LocalizedText;
+    plural_name: LocalizedText;
     icon: string;
     color: string;
   }) => void;
@@ -251,8 +255,8 @@ function CreateSchemaForm({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [pluralName, setPluralName] = useState('');
+  const [displayName, setDisplayName] = useState(blankText);
+  const [pluralName, setPluralName] = useState(blankText);
   const [icon, setIcon] = useState('utensils');
   const [color, setColor] = useState('slate');
 
@@ -281,26 +285,18 @@ function CreateSchemaForm({
           <IconPicker id="schema-icon" value={icon} onValueChange={setIcon} color={color} />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="schema-display-name">{t('displayName')}</Label>
-          <Input
-            id="schema-display-name"
-            required
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="schema-plural-name">{t('admin.pluralName')}</Label>
-          <Input
-            id="schema-plural-name"
-            required
-            value={pluralName}
-            onChange={(e) => setPluralName(e.target.value)}
-          />
-        </div>
-      </div>
+      <LocalizedInput
+        required
+        label={t('displayName')}
+        value={displayName}
+        onChange={setDisplayName}
+      />
+      <LocalizedInput
+        required
+        label={t('admin.pluralName')}
+        value={pluralName}
+        onChange={setPluralName}
+      />
       <div className="flex flex-col gap-2">
         <Label id="schema-color">{t('admin.colour')}</Label>
         <ColorPicker

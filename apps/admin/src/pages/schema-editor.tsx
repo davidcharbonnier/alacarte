@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import type { SchemaField } from '@alacarte/domain';
+import { type LocalizedText, localized, type SchemaField } from '@alacarte/domain';
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
@@ -38,19 +38,29 @@ import {
 } from 'lucide-react';
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { $api } from '../lib/api/client';
+import { blankText, LocalizedInput } from '../components/shared/localized-input';
+import {
+  type ItemChanges,
+  type RemovedOption,
+  SchemaChangesDialog,
+} from '../components/shared/schema-changes-dialog';
+import { $api, errorMessage } from '../lib/api/client';
 import { i18n } from '../lib/i18n';
 
 type SchemaDetail = components['schemas']['SchemaDetail'];
 type UpdateBody = components['schemas']['UpdateBody'];
 type FieldIn = components['schemas']['FieldIn'];
+type GroupOut = components['schemas']['GroupOut'];
 
 const FIELD_TYPES = ['text', 'textarea', 'number', 'select', 'checkbox', 'enum'];
 
-type EditableField = SchemaField;
+/** A new option has no `value` yet: the API derives its slug from the English label. */
+type EditableOption = { value?: string; label: LocalizedText };
+type EditableField = Omit<SchemaField, 'options'> & { options: EditableOption[] };
+type EditableGroup = { key?: string; label: LocalizedText };
 
 export function SchemaEditorPage({ type }: { type: string }) {
-  const { t } = useTranslation();
+  const { t, i18n: lang } = useTranslation();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('fields');
   const [saveCount, setSaveCount] = useState(0);
@@ -81,6 +91,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
         setSaveCount((c) => c + 1);
       }
     },
+    onError: (e) => setToast({ open: true, message: errorMessage(e) }),
   });
 
   const save = (body: UpdateBody) => updateMutation.mutate({ ...path, body });
@@ -108,9 +119,9 @@ export function SchemaEditorPage({ type }: { type: string }) {
           <div className="flex items-center gap-3">
             <TypeIcon icon={schema.icon} color={schema.color} tile />
             <div>
-              <h1 className="text-2xl">{schema.display_name}</h1>
+              <h1 className="text-2xl">{localized(schema.display_name, lang.language)}</h1>
               <p className="text-sm text-muted-foreground">
-                {t('admin.schemaEditorFor', { name: schema.plural_name })}
+                {t('admin.schemaEditorFor', { name: localized(schema.plural_name, lang.language) })}
               </p>
             </div>
           </div>
@@ -134,12 +145,15 @@ export function SchemaEditorPage({ type }: { type: string }) {
       </Tabs>
 
       {tab === 'fields' && (
-        <SchemaBuilder
-          key={`builder-${saveCount}`}
-          fields={fields}
-          onSave={(fieldsData) => save({ fields: fieldsData })}
-          isSaving={updateMutation.isPending}
-        />
+        <div className="flex flex-col gap-6">
+          <SchemaBuilder
+            key={`builder-${saveCount}`}
+            fields={fields}
+            groups={schema.groups}
+            onSave={(body) => save(body)}
+            isSaving={updateMutation.isPending}
+          />
+        </div>
       )}
       {tab === 'settings' && (
         <SchemaSettings
@@ -197,28 +211,98 @@ function TypeSelect({
   );
 }
 
+const NO_GROUP = '__none__';
+const hasOptions = (f: EditableField) => f.field_type === 'select' || f.field_type === 'enum';
+type OptionOut = SchemaField['options'][number];
+/** The field as the changes dialog needs it: saved options only (a new one has no slug yet). */
+const saved = (f: EditableField): SchemaField => ({
+  ...f,
+  options: f.options.filter((o): o is OptionOut => !!o.value),
+});
+
+function SchemaGroups({
+  list,
+  onChange,
+}: {
+  list: EditableGroup[];
+  onChange: (list: EditableGroup[]) => void;
+}) {
+  const { t } = useTranslation();
+  const update = (i: number, label: LocalizedText) =>
+    onChange(list.map((g, idx) => (idx === i ? { ...g, label } : g)));
+
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-medium">{t('admin.groups')}</h2>
+            <p className="text-sm text-muted-foreground">{t('admin.groupsText')}</p>
+          </div>
+          <Button variant="outline" onClick={() => onChange([...list, { label: blankText() }])}>
+            <Plus />
+            {t('admin.addGroup')}
+          </Button>
+        </div>
+        <div className="flex flex-col gap-3">
+          {list.map((g, i) => (
+            <div key={g.key ?? `new-${i}`} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <LocalizedInput
+                  required
+                  label={g.key ?? t('admin.group')}
+                  value={g.label}
+                  onChange={(label) => update(i, label)}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 text-destructive"
+                onClick={() => onChange(list.filter((_, idx) => idx !== i))}
+                aria-label={t('admin.deleteGroup')}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function SchemaBuilder({
   fields,
+  groups,
   onSave,
   isSaving,
 }: {
   fields: SchemaField[];
-  onSave: (fields: EditableField[]) => void;
+  groups: GroupOut[];
+  onSave: (body: UpdateBody) => void;
   isSaving: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n: lang } = useTranslation();
   const [list, setList] = useState<EditableField[]>(() => fields.map(toEditable));
+  const [groupList, setGroupList] = useState<EditableGroup[]>(groups);
+  const [pending, setPending] = useState<{
+    removed: RemovedOption[];
+    required: SchemaField[];
+    unsaved: boolean;
+  }>();
 
   useEffect(() => {
     setList(fields.map(toEditable));
-  }, [fields]);
+    setGroupList(groups);
+  }, [fields, groups]);
 
   const add = () =>
     setList((l) => [
       ...l,
       {
         key: '',
-        label: '',
+        label: blankText(),
         field_type: 'text',
         required: false,
         order: l.length,
@@ -240,131 +324,222 @@ function SchemaBuilder({
   const update = (i: number, patch: Partial<EditableField>) =>
     setList((l) => l.map((f, idx) => (idx === i ? { ...f, ...patch } : f)));
 
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-medium">{t('admin.schemaFields')}</h2>
-            <p className="text-sm text-muted-foreground">{t('admin.schemaFieldsText')}</p>
-          </div>
-          <Button onClick={add}>
-            <Plus />
-            {t('admin.addField')}
-          </Button>
-        </div>
+  const body = (changes?: ItemChanges): UpdateBody => ({
+    fields: list.map((f, idx) => ({ ...f, order: idx })),
+    groups: groupList,
+    ...changes,
+  });
+  // Removed options and fields made required rewrite items: the dialog asks how, then saves.
+  const submit = () => {
+    const removed = fields.flatMap((orig) => {
+      const cur = list.find((f) => f.key === orig.key);
+      const kept = new Set(cur?.options.map((o) => o.value));
+      return cur
+        ? orig.options
+            .filter((o) => !kept.has(o.value))
+            .map((o) => ({ field: saved(cur), slug: o.value, label: o.label }))
+        : [];
+    });
+    const required = list
+      .filter((f) => f.required && !fields.find((o) => o.key === f.key)?.required)
+      .map(saved);
+    if (removed.length + required.length === 0) return onSave(body());
+    // New options have no slug yet, so the dialog cannot offer them: say so.
+    const touched = new Set([...removed.map((r) => r.field.key), ...required.map((f) => f.key)]);
+    const unsaved = list.some((f) => touched.has(f.key) && f.options.some((o) => !o.value));
+    setPending({ removed, required, unsaved });
+  };
 
-        {list.length === 0 ? (
-          <div className="rounded-lg border-2 border-dashed py-12 text-center">
-            <p className="mb-2 text-muted-foreground">{t('admin.noFields')}</p>
-            <Button variant="outline" onClick={add}>
+  return (
+    <div className="flex flex-col gap-6">
+      <SchemaGroups list={groupList} onChange={setGroupList} />
+      <Card>
+        <CardContent className="p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-medium">{t('admin.schemaFields')}</h2>
+              <p className="text-sm text-muted-foreground">{t('admin.schemaFieldsText')}</p>
+            </div>
+            <Button onClick={add}>
               <Plus />
-              {t('admin.addFirstField')}
+              {t('admin.addField')}
             </Button>
           </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {list.map((field, i) => (
-              <Card key={i}>
-                <CardContent className="p-4">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                      {field.label || t('admin.untitledField')}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      disabled={i === 0}
-                      onClick={() => move(i, -1)}
-                      aria-label={t('admin.moveUp')}
-                    >
-                      <ChevronUp />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      disabled={i === list.length - 1}
-                      onClick={() => move(i, 1)}
-                      aria-label={t('admin.moveDown')}
-                    >
-                      <ChevronDown />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8 text-destructive"
-                      onClick={() => remove(i)}
-                      aria-label={t('admin.deleteField')}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                  <div className="flex flex-col gap-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field label={t('admin.fieldKey')}>
-                        <Input
+
+          {list.length === 0 ? (
+            <div className="rounded-lg border-2 border-dashed py-12 text-center">
+              <p className="mb-2 text-muted-foreground">{t('admin.noFields')}</p>
+              <Button variant="outline" onClick={add}>
+                <Plus />
+                {t('admin.addFirstField')}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {list.map((field, i) => (
+                <Card key={i}>
+                  <CardContent className="p-4">
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                        {localized(field.label, lang.language) || t('admin.untitledField')}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        disabled={i === 0}
+                        onClick={() => move(i, -1)}
+                        aria-label={t('admin.moveUp')}
+                      >
+                        <ChevronUp />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        disabled={i === list.length - 1}
+                        onClick={() => move(i, 1)}
+                        aria-label={t('admin.moveDown')}
+                      >
+                        <ChevronDown />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-destructive"
+                        onClick={() => remove(i)}
+                        aria-label={t('admin.deleteField')}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      <div className="grid gap-3 md:grid-cols-[1fr_2fr]">
+                        <Field label={t('admin.fieldKey')}>
+                          <Input
+                            required
+                            placeholder={t('admin.fieldKeyExample')}
+                            value={field.key}
+                            onChange={(e) => update(i, { key: e.target.value })}
+                          />
+                        </Field>
+                        <LocalizedInput
                           required
-                          placeholder={t('admin.fieldKeyExample')}
-                          value={field.key}
-                          onChange={(e) => update(i, { key: e.target.value })}
-                        />
-                      </Field>
-                      <Field label={t('admin.displayLabel')}>
-                        <Input
-                          required
+                          label={t('admin.displayLabel')}
                           value={field.label}
-                          onChange={(e) => update(i, { label: e.target.value })}
+                          onChange={(label) => update(i, { label })}
                         />
-                      </Field>
-                    </div>
-                    <div className="flex items-end gap-3">
-                      <Field label={t('type')}>
-                        <TypeSelect
-                          className="min-w-[140px]"
-                          value={field.field_type}
-                          onValueChange={(v) =>
-                            update(i, { field_type: v as EditableField['field_type'] })
-                          }
-                        >
-                          {FIELD_TYPES.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {t(`admin.fieldType.${type}`)}
-                            </SelectItem>
+                      </div>
+                      <div className="flex items-end gap-3">
+                        <Field label={t('type')}>
+                          <TypeSelect
+                            className="min-w-[140px]"
+                            value={field.field_type}
+                            onValueChange={(v) =>
+                              update(i, { field_type: v as EditableField['field_type'] })
+                            }
+                          >
+                            {FIELD_TYPES.map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {t(`admin.fieldType.${type}`)}
+                              </SelectItem>
+                            ))}
+                          </TypeSelect>
+                        </Field>
+                        <Field label={t('admin.group')}>
+                          <TypeSelect
+                            className="min-w-[140px]"
+                            value={field.group || NO_GROUP}
+                            onValueChange={(v) => update(i, { group: v === NO_GROUP ? '' : v })}
+                          >
+                            <SelectItem value={NO_GROUP}>{t('admin.noGroup')}</SelectItem>
+                            {groupList
+                              .filter((g): g is GroupOut => !!g.key)
+                              .map((g) => (
+                                <SelectItem key={g.key} value={g.key}>
+                                  {localized(g.label, lang.language)}
+                                </SelectItem>
+                              ))}
+                          </TypeSelect>
+                        </Field>
+                        <Label className="flex h-10 items-center gap-2">
+                          <Checkbox
+                            checked={field.required}
+                            onCheckedChange={(c) => update(i, { required: c === true })}
+                          />
+                          {t('admin.required')}
+                        </Label>
+                      </div>
+                      {hasOptions(field) && (
+                        <div className="flex flex-col gap-3">
+                          <h3 className="text-sm font-medium">{t('admin.options')}</h3>
+                          {field.options.map((o, j) => (
+                            <div key={o.value ?? `new-${j}`} className="flex items-end gap-2">
+                              <div className="min-w-0 flex-1">
+                                <LocalizedInput
+                                  required
+                                  label={o.value ?? t('admin.options')}
+                                  value={o.label}
+                                  onChange={(label) =>
+                                    update(i, {
+                                      options: field.options.map((x, k) =>
+                                        k === j ? { ...x, label } : x,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 text-destructive"
+                                onClick={() =>
+                                  update(i, { options: field.options.filter((_, k) => k !== j) })
+                                }
+                                aria-label={t('admin.deleteOption')}
+                              >
+                                <Trash2 />
+                              </Button>
+                            </div>
                           ))}
-                        </TypeSelect>
-                      </Field>
-                      <Field label={t('admin.group')}>
-                        <Input
-                          value={field.group ?? ''}
-                          onChange={(e) => update(i, { group: e.target.value })}
-                        />
-                      </Field>
-                      <Label className="flex h-10 items-center gap-2">
-                        <Checkbox
-                          checked={field.required}
-                          onCheckedChange={(c) => update(i, { required: c === true })}
-                        />
-                        {t('admin.required')}
-                      </Label>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="self-start"
+                            onClick={() =>
+                              update(i, { options: [...field.options, { label: blankText() }] })
+                            }
+                          >
+                            <Plus />
+                            {t('admin.addOption')}
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            <Button
-              className="self-end"
-              onClick={() => onSave(list.map((f, idx) => ({ ...f, order: idx })))}
-              disabled={isSaving}
-            >
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 flex justify-end">
+            <Button onClick={submit} disabled={isSaving}>
               <Save />
               {t('admin.saveFields')}
             </Button>
           </div>
+        </CardContent>
+        {pending && (
+          <SchemaChangesDialog
+            {...pending}
+            onCancel={() => setPending(undefined)}
+            onConfirm={(changes) => {
+              setPending(undefined);
+              onSave(body(changes));
+            }}
+          />
         )}
-      </CardContent>
-    </Card>
+      </Card>
+    </div>
   );
 }
 
@@ -379,9 +554,9 @@ function SchemaSettings({
   onSave: (s: UpdateBody) => void;
   isSaving: boolean;
 }) {
-  const { t } = useTranslation();
-  const [displayName, setDisplayName] = useState(schema.display_name);
-  const [pluralName, setPluralName] = useState(schema.plural_name);
+  const { t, i18n: lang } = useTranslation();
+  const [displayName, setDisplayName] = useState<LocalizedText>(schema.display_name);
+  const [pluralName, setPluralName] = useState<LocalizedText>(schema.plural_name);
   const [icon, setIcon] = useState(schema.icon);
   const [color, setColor] = useState(schema.color);
   const [uniqueFields, setUniqueFields] = useState<string[]>(schema.unique_fields || []);
@@ -415,12 +590,18 @@ function SchemaSettings({
           }}
         >
           <div className="grid grid-cols-2 gap-4">
-            <Field label={t('displayName')}>
-              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-            </Field>
-            <Field label={t('admin.pluralName')}>
-              <Input value={pluralName} onChange={(e) => setPluralName(e.target.value)} />
-            </Field>
+            <LocalizedInput
+              required
+              label={t('displayName')}
+              value={displayName}
+              onChange={setDisplayName}
+            />
+            <LocalizedInput
+              required
+              label={t('admin.pluralName')}
+              value={pluralName}
+              onChange={setPluralName}
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label={t('admin.icon')}>
@@ -444,7 +625,7 @@ function SchemaSettings({
                 const active = uniqueFields.includes(f.key);
                 return (
                   <Chip key={f.key} pressed={active} onClick={() => toggleUnique(f.key)}>
-                    {f.label}
+                    {localized(f.label, lang.language)}
                     <span className="text-xs opacity-70">({f.key})</span>
                   </Chip>
                 );
@@ -553,6 +734,7 @@ function DiffRow({
   fields: FieldIn[];
   className?: string;
 }) {
+  const { language } = useTranslation().i18n;
   return (
     <div>
       <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -562,7 +744,7 @@ function DiffRow({
       <div className="flex flex-wrap gap-1.5">
         {fields.map((f) => (
           <Badge key={f.key} variant="outline" className={className}>
-            {f.label || f.key}
+            {f.label ? localized(f.label, language) : f.key}
           </Badge>
         ))}
       </div>
@@ -582,7 +764,13 @@ function computeDiff(prev: FieldIn[], cur: FieldIn[]) {
     if (!prevMap.has(k)) added.push(c);
     else {
       const p = prevMap.get(k)!;
-      if (p.field_type !== c.field_type || p.required !== c.required || p.label !== c.label) {
+      if (
+        p.field_type !== c.field_type ||
+        p.required !== c.required ||
+        p.group !== c.group ||
+        JSON.stringify(p.label) !== JSON.stringify(c.label) ||
+        JSON.stringify(p.options) !== JSON.stringify(c.options)
+      ) {
         modified.push(c);
       }
     }

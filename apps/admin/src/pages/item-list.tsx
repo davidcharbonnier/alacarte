@@ -1,3 +1,4 @@
+import { localized } from '@alacarte/domain';
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
@@ -10,7 +11,7 @@ import { errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemListPage({ itemType }: { itemType: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { schema, isLoading, error } = useSchema(itemType);
 
   if (isLoading) return <p className="text-muted-foreground">{t('admin.loadingSchema')}</p>;
@@ -29,14 +30,15 @@ export function ItemListPage({ itemType }: { itemType: string }) {
       </Alert>
     );
 
+  const plural = localized(schema.plural_name, i18n.language);
   return (
     <div className="flex flex-col gap-8 pb-24">
       <div className="flex items-center gap-4">
         <TypeIcon icon={schema.icon} color={schema.color} size={24} tile />
         <div>
-          <h1 className="text-2xl">{schema.plural_name}</h1>
+          <h1 className="text-2xl">{plural}</h1>
           <p className="text-sm text-muted-foreground">
-            {t('admin.manageItems', { name: schema.plural_name.toLowerCase() })}
+            {t('admin.manageItems', { name: plural.toLowerCase() })}
           </p>
         </div>
       </div>
