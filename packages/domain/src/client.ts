@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import type { SchemaField } from './engine';
+import { localized, type SchemaField } from './engine';
 
 type Schemas = components['schemas'];
 
@@ -42,39 +42,21 @@ export function initials({ display_name, full_name }: Names): string {
 }
 
 /** FIL-04: options sorted by label, ignoring case and diacritics. */
-export function filterOptions(field: Pick<SchemaField, 'options'>) {
-  return [...field.options].sort(byKey((o) => fold(o.label)));
+export function filterOptions(field: Pick<SchemaField, 'options'>, lng: string) {
+  return field.options
+    .map((o) => ({ value: o.value, label: localized(o.label, lng) }))
+    .sort(byKey((o) => fold(o.label)));
 }
 
-/**
- * FIL-04, I18N-06 (D-11): `@alacarte/i18n` key of the ten known category fields (DSN-04); any other
- * field shows its schema label. The app translates the keys and passes the result to `filterChips`.
- */
-export const CATEGORY_LABEL_KEYS: Record<string, string> = {
-  type: 'type',
-  origin: 'origin',
-  producer: 'producer',
-  profile: 'profileLabel',
-  color: 'colorLabel',
-  country: 'country',
-  region: 'region',
-  roaster: 'roasterLabel',
-  processing_method: 'processingMethodLabel',
-  roast_level: 'roastLevelLabel',
-};
-
-/**
- * FIL-04: one chip per `select`/`enum` field with options. Label: `labels[key]` (the app's category
- * map, DSN-04), then the schema label, then the key (D-11).
- */
-export function filterChips(fields: SchemaField[], labels: Record<string, string> = {}) {
+/** FIL-04: one chip per `select`/`enum` field with options, texts in `lng`. */
+export function filterChips(fields: SchemaField[], lng: string) {
   return fields
     .filter((f) => (f.field_type === 'select' || f.field_type === 'enum') && f.options.length > 0)
     .sort((a, b) => a.order - b.order)
     .map((f) => ({
       key: f.key,
-      label: (Object.hasOwn(labels, f.key) && labels[f.key]) || f.label || f.key,
-      options: filterOptions(f),
+      label: localized(f.label, lng),
+      options: filterOptions(f, lng),
     }));
 }
 
@@ -210,19 +192,4 @@ export function privacySummary(ratings: Pick<RatingLike, 'user_id' | 'viewers'>[
     sharedRatings: sharedRatings(ratings, userId).length,
     recipients: sharedRecipients(ratings, userId).length,
   };
-}
-
-// D-20: the five known types use the i18n names everywhere; any other schema shows its `display_name`.
-const TYPE_NAME_KEY: Record<string, string> = {
-  cheese: 'cheese',
-  gin: 'gin',
-  wine: 'wine',
-  coffee: 'coffee',
-  'chili-sauce': 'chiliSauce',
-};
-
-/** I18N-05: localized name of an item type (`t` is the app's translate function). */
-export function typeName(name: string, displayName: string, t: (key: string) => string) {
-  const key = Object.hasOwn(TYPE_NAME_KEY, name) ? TYPE_NAME_KEY[name] : undefined;
-  return key ? t(key) : displayName;
 }

@@ -14,7 +14,7 @@ import {
 
 // The fixture is the DB form of a schema (`validation`/`options` as stored, `*_raw` as raw column
 // text); the engine reads what `GET /schemas` serves, so convert it the way `rules::json_out` and
-// `rules::options_out` do.
+// `rules::options_out` do; the fixture's plain labels become `{fr, en}` maps (the engine reads English).
 type FixtureField = {
   key: string;
   label: string;
@@ -22,9 +22,10 @@ type FixtureField = {
   required?: boolean;
   validation?: unknown;
   validation_raw?: string;
-  options?: string[];
+  options?: { value: string; label: string }[];
   options_raw?: string;
 };
+type FixtureOption = { value: string; label: string };
 type FixtureSchema = { is_active?: boolean; fields: FixtureField[] };
 type Case = {
   name: string;
@@ -33,6 +34,8 @@ type Case = {
   input: Record<string, unknown>;
   errors: ValidationError[];
 };
+
+const text = (en: string) => ({ fr: `${en} (fr)`, en });
 
 const parse = (raw: string): unknown => {
   try {
@@ -47,13 +50,13 @@ function apiField(f: FixtureField, order: number): SchemaField {
   const validation = f.validation_raw === undefined ? f.validation : parse(f.validation_raw);
   return {
     key: f.key,
-    label: f.label,
+    label: text(f.label),
     field_type: f.field_type,
     required: f.required ?? false,
     order,
-    options: (Array.isArray(options) ? (options as string[]) : []).map((v) => ({
-      value: v,
-      label: v,
+    options: (Array.isArray(options) ? (options as FixtureOption[]) : []).map((o) => ({
+      value: o.value,
+      label: text(o.label),
     })),
     validation: validation ?? [],
     display: {},
@@ -161,7 +164,7 @@ describe('Go text conversions', () => {
   it('pattern falls back to a flagless RegExp for escapes the u flag rejects', () => {
     const f: SchemaField = {
       key: 'p',
-      label: 'P',
+      label: { fr: 'P', en: 'P' },
       field_type: 'text',
       required: false,
       order: 0,

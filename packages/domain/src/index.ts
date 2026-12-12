@@ -1,6 +1,5 @@
 export {
   applyShare,
-  CATEGORY_LABEL_KEYS,
   filterChips,
   filterOptions,
   initials,
@@ -15,7 +14,6 @@ export {
   sharedRecipients,
   shareToast,
   suggestedDisplayName,
-  typeName,
   withViewers,
 } from './client';
 export {
@@ -27,6 +25,8 @@ export {
 } from './display';
 export {
   type ItemSchema,
+  type LocalizedText,
+  localized,
   type Mode,
   type SchemaField,
   type ValidationError,

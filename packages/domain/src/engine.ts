@@ -13,11 +13,19 @@ import type { components } from '@alacarte/api-client';
  * - Inline flags such as `(?i)` are not JS syntax: that pattern never matches here.
  * - `GET /schemas` turns an unreadable `options` column into `[]`, so the server's
  *   "Invalid options configuration" message degrades to "must be one of: " (same code).
+ * - Options are compared by slug (`value`); messages use the English texts (server messages stay
+ *   English, clients render the active language from `code` + `details`).
  * - A number in a text, select or enum field is read as `String(n)`, the server's plain text only from 1e-4 to 9e15 in magnitude (from 9e15 the server adds `.0`).
  * - Rules beyond 2^53 or an object key order that differs between UTF-16 and UTF-8 are not mirrored.
  */
 
 export type SchemaField = components['schemas']['FieldOut'];
+export type LocalizedText = components['schemas']['LocalizedText'];
+
+/** A localized text in `lng`, else its English text (the pivot language). */
+export const localized = (text: LocalizedText, lng: string): string =>
+  (Object.hasOwn(text, lng) ? (text as Record<string, string>)[lng] : '') || text.en;
+
 export type ItemSchema = Pick<components['schemas']['SchemaSummary'], 'name' | 'is_active'> & {
   fields: SchemaField[];
 };
@@ -58,13 +66,13 @@ const err = (
   details: Record<string, unknown> = {},
 ): ValidationError => ({
   field: f.key,
-  ...(f.label && { label: f.label }),
+  ...(f.label.en && { label: f.label.en }),
   code,
   message,
   ...(Object.keys(details).length > 0 && { details }),
 });
 
-const required = (f: SchemaField) => err(f, 'required', `${f.label} is required`);
+const required = (f: SchemaField) => err(f, 'required', `${f.label.en} is required`);
 
 const isText = (f: SchemaField) => f.field_type === 'text' || f.field_type === 'textarea';
 
@@ -166,19 +174,25 @@ function checkString(f: SchemaField, text: string, rules: Rules): ValidationErro
   if (min !== undefined && Math.trunc(min) > len) {
     const n = Math.trunc(min);
     errors.push(
-      err(f, 'min_length', `${f.label} must be at least ${n} characters`, { min: n, actual: len }),
+      err(f, 'min_length', `${f.label.en} must be at least ${n} characters`, {
+        min: n,
+        actual: len,
+      }),
     );
   }
   const max = ruleNum(rules, 'maxLength');
   if (max !== undefined && Math.trunc(max) < len) {
     const n = Math.trunc(max);
     errors.push(
-      err(f, 'max_length', `${f.label} must be at most ${n} characters`, { max: n, actual: len }),
+      err(f, 'max_length', `${f.label.en} must be at most ${n} characters`, {
+        max: n,
+        actual: len,
+      }),
     );
   }
   const pattern = rules.pattern;
   if (typeof pattern === 'string' && !matches(pattern, text)) {
-    errors.push(err(f, 'pattern', `${f.label} must match pattern ${pattern}`, { pattern }));
+    errors.push(err(f, 'pattern', `${f.label.en} must match pattern ${pattern}`, { pattern }));
   }
   return errors;
 }
@@ -192,7 +206,7 @@ function checkNumber(
   const n = parseGoFloat(text);
   if (n === undefined) {
     return [
-      err(f, 'type_mismatch', `${f.label} must be a number`, {
+      err(f, 'type_mismatch', `${f.label.en} must be a number`, {
         expected: 'number',
         actual: goType(value),
       }),
@@ -202,7 +216,7 @@ function checkNumber(
   const min = ruleNum(rules, 'min');
   if (min !== undefined && n < min) {
     errors.push(
-      err(f, 'min_value', `${f.label} must be at least ${goFloat(min)}`, {
+      err(f, 'min_value', `${f.label.en} must be at least ${goFloat(min)}`, {
         min: finite(min),
         actual: finite(n),
       }),
@@ -211,7 +225,7 @@ function checkNumber(
   const max = ruleNum(rules, 'max');
   if (max !== undefined && n > max) {
     errors.push(
-      err(f, 'max_value', `${f.label} must be at most ${goFloat(max)}`, {
+      err(f, 'max_value', `${f.label.en} must be at most ${goFloat(max)}`, {
         max: finite(max),
         actual: finite(n),
       }),
@@ -223,8 +237,9 @@ function checkNumber(
 function checkOptions(f: SchemaField, text: string): ValidationError[] {
   const allowed = f.options.map((o) => o.value);
   if (allowed.includes(text)) return [];
+  const labels = f.options.map((o) => o.label.en);
   return [
-    err(f, 'invalid_option', `${f.label} must be one of: ${allowed.join(', ')}`, {
+    err(f, 'invalid_option', `${f.label.en} must be one of: ${labels.join(', ')}`, {
       allowed,
       actual: text,
     }),
@@ -235,7 +250,7 @@ function checkCheckbox(f: SchemaField, value: unknown): ValidationError[] {
   if (typeof value === 'boolean') return [];
   if (typeof value === 'string' && ['true', 'false', '1', '0'].includes(value)) return [];
   return [
-    err(f, 'type_mismatch', `${f.label} must be a boolean`, {
+    err(f, 'type_mismatch', `${f.label.en} must be a boolean`, {
       expected: 'boolean',
       actual: goType(value),
     }),

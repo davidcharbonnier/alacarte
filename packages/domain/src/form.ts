@@ -1,4 +1,4 @@
-import { own, parseGoFloat, type SchemaField } from './engine';
+import { localized, own, parseGoFloat, type SchemaField } from './engine';
 
 export type InputType = 'text' | 'textarea' | 'number' | 'select' | 'checkbox';
 
@@ -30,8 +30,8 @@ const INPUTS: Record<string, InputType> = {
   checkbox: 'checkbox',
 };
 
-/** Fields in `order`; an unknown `field_type` falls back to a text input. */
-export function formFields(schema: { fields: SchemaField[] }): FormField[] {
+/** Fields in `order`, texts in `lng`; an unknown `field_type` falls back to a text input. */
+export function formFields(schema: { fields: SchemaField[] }, lng: string): FormField[] {
   return [...schema.fields]
     .sort((a, b) => a.order - b.order)
     .map((f) => {
@@ -48,11 +48,11 @@ export function formFields(schema: { fields: SchemaField[] }): FormField[] {
       };
       return {
         key: f.key,
-        label: f.label,
+        label: localized(f.label, lng),
         input: (own(INPUTS, f.field_type) as InputType | undefined) ?? 'text',
         required: f.required,
         ...(f.group && { group: f.group }),
-        options: f.options,
+        options: f.options.map((o) => ({ value: o.value, label: localized(o.label, lng) })),
         constraints,
       };
     });
