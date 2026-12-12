@@ -1,4 +1,4 @@
-import { typeName } from '@alacarte/domain';
+import { localized } from '@alacarte/domain';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@alacarte/ui-native/components/sheet';
 import { Text } from '@alacarte/ui-native/components/text';
@@ -24,7 +24,7 @@ export function TypeSwitcher({
   schemas: SchemaSummary[];
   onSelect: (name: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -48,7 +48,7 @@ export function TypeSwitcher({
           <View>
             {schemas.map((s) => {
               const current = s.name === schema?.name;
-              const label = typeName(s.name, s.display_name, t);
+              const label = localized(s.display_name, i18n.language);
               return (
                 <Pressable
                   key={s.name}

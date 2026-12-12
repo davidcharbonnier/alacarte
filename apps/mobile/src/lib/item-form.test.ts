@@ -22,7 +22,7 @@ jest.mock('./api', () => ({
 const t = i18n.t.bind(i18n) as TFunction;
 const field = (key: string, field_type: string, extra: object = {}) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: `${key.toUpperCase()}-fr`, en: key.toUpperCase() },
   field_type,
   order: 1,
   required: false,
@@ -38,7 +38,7 @@ const schema = {
     field('name', 'text', { required: true, validation: { minLength: 2 } }),
     field('age', 'number', { validation: { min: 1, max: 60 } }),
     field('raw', 'checkbox'),
-    field('type', 'select', { options: [{ value: 'hard', label: 'Hard' }] }),
+    field('type', 'select', { options: [{ value: 'hard', label: { fr: 'Dur', en: 'Hard' } }] }),
   ],
 };
 
@@ -57,36 +57,57 @@ describe('fieldErrors (D-26)', () => {
   const ok = { name: 'Brie', age: '12', raw: false, type: 'hard' };
 
   it('has none for a valid form', () => {
-    expect(fieldErrors(schema, 'create', ok, t)).toEqual({});
+    expect(fieldErrors(schema, 'create', ok, t, 'en')).toEqual({});
   });
 
   it('reports required, min length, bad number and min/max, localized', () => {
-    expect(fieldErrors(schema, 'create', { ...ok, name: ' ' }, t).name).toBe('NAME is required');
-    expect(fieldErrors(schema, 'create', { ...ok, name: 'A' }, t).name).toBe(
+    expect(fieldErrors(schema, 'create', { ...ok, name: ' ' }, t, 'en').name).toBe(
+      'NAME is required',
+    );
+    expect(fieldErrors(schema, 'create', { ...ok, name: 'A' }, t, 'en').name).toBe(
       'Minimum length is 2 characters',
     );
-    expect(fieldErrors(schema, 'create', { ...ok, age: 'x' }, t).age).toBe(
+    expect(fieldErrors(schema, 'create', { ...ok, age: 'x' }, t, 'en').age).toBe(
       'Please enter a valid number',
     );
-    expect(fieldErrors(schema, 'create', { ...ok, age: '0' }, t).age).toBe('Minimum value is 1');
-    expect(fieldErrors(schema, 'create', { ...ok, age: '61' }, t).age).toBe('Maximum value is 60');
+    expect(fieldErrors(schema, 'create', { ...ok, age: '0' }, t, 'en').age).toBe(
+      'Minimum value is 1',
+    );
+    expect(fieldErrors(schema, 'create', { ...ok, age: '61' }, t, 'en').age).toBe(
+      'Maximum value is 60',
+    );
   });
 
   it('treats a blank optional value as fine on update too', () => {
-    expect(fieldErrors(schema, 'update', { ...ok, age: '', type: '' }, t)).toEqual({});
+    expect(fieldErrors(schema, 'update', { ...ok, age: '', type: '' }, t, 'en')).toEqual({});
   });
 });
 
 describe('errorMessage', () => {
+  const fields = formFields(
+    {
+      fields: [field('a', 'select', { options: [{ value: 'x', label: { fr: 'Ixe', en: 'Ex' } }] })],
+    },
+    'fr',
+  );
   it('maps API codes and falls back to the API text', () => {
-    expect(errorMessage({ field: 'a', code: 'pattern', message: 'x' }, t)).toBe('Invalid format');
+    const e = (code: string, extra = {}) => ({ field: 'a', code, message: 'raw text', ...extra });
+    expect(errorMessage(e('pattern') as never, t, fields)).toBe('Invalid format');
+    expect(errorMessage(e('unknown_field') as never, t, fields)).toBe('raw text');
+  });
+
+  it('shows the field label and option labels in the form language', () => {
+    expect(errorMessage({ field: 'a', code: 'required', message: 'x' }, t, fields)).toBe(
+      'A-fr is required',
+    );
     expect(
       errorMessage(
-        { field: 'a', code: 'invalid_option', message: 'x', details: { allowed: ['a', 'b'] } },
+        { field: 'a', code: 'invalid_option', message: 'x', details: { allowed: ['x'] } },
         t,
+        fields,
       ),
-    ).toBe('Value must be one of: a, b');
-    expect(errorMessage({ field: 'a', code: 'unknown_field', message: 'raw text' }, t)).toBe(
+    ).toBe('Value must be one of: Ixe');
+    expect(errorMessage({ field: 'gone', code: 'required', message: 'raw text' }, t, fields)).toBe(
       'raw text',
     );
   });
@@ -123,7 +144,7 @@ describe('saveItem', () => {
 });
 
 describe('saveFailure', () => {
-  const fields = formFields(schema);
+  const fields = formFields(schema, 'en');
   const e = (field: string, message: string) => ({
     field,
     code: 'unknown_field' as const,

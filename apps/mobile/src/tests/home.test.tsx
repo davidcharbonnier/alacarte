@@ -19,7 +19,7 @@ jest.mock('../lib/api', () => ({ $api: { useQuery: (...args: unknown[]) => mockQ
 const t = (key: string, count?: number) => i18n.t(key, { count });
 const schema = (name: string, extra: object = {}) => ({
   name,
-  display_name: name.toUpperCase(),
+  display_name: { fr: `${name.toUpperCase()}-fr`, en: name.toUpperCase() },
   icon: 'pizza',
   color: 'butter',
   is_active: true,
@@ -67,14 +67,14 @@ describe('home hub', () => {
     });
     await mount();
     expect(screen.getByText(t('yourPreferenceLists'))).toBeTruthy();
-    expect(screen.getByText(t('cheese'))).toBeTruthy();
-    expect(screen.getByText(t('gin'))).toBeTruthy();
+    expect(screen.getByText('CHEESE')).toBeTruthy();
+    expect(screen.getByText('GIN')).toBeTruthy();
     expect(screen.queryByText('HIDDEN')).toBeNull();
     expect(screen.getAllByText(i18n.t('ratedOfTotal', { rated: 3, total: 12 }))).toHaveLength(2);
     expect(mockQuery).toHaveBeenCalledWith('get', '/api/stats/type/{type}', {
       params: { path: { type: 'gin' } },
     });
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(t('gin')) }));
+    await fireEvent.press(screen.getByRole('button', { name: /GIN/ }));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/items/[itemType]',
       params: { itemType: 'gin' },
@@ -151,7 +151,7 @@ describe('home hub', () => {
   it('keeps the cards when a refetch fails', async () => {
     mockApi({ data: { schemas: [schema('cheese')] }, isError: true });
     await mount();
-    expect(screen.getByText(t('cheese'))).toBeTruthy();
+    expect(screen.getByText('CHEESE')).toBeTruthy();
     expect(screen.queryByText(t('failedToLoadItemTypes'))).toBeNull();
   });
 
@@ -171,10 +171,10 @@ describe('home hub', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/rating/viewer/{id}'] });
   });
 
-  it('shows the localized name of a known type and display_name for any other (I18N-05, D-20)', async () => {
+  it('shows the schema name in the active language (I18N-05)', async () => {
     mockApi({ data: { schemas: [schema('chili-sauce'), schema('beer')] } });
     await mount();
-    expect(screen.getByText(t('chiliSauce'))).toBeTruthy();
+    expect(screen.getByText('CHILI-SAUCE')).toBeTruthy();
     expect(screen.getByText('BEER')).toBeTruthy();
   });
 

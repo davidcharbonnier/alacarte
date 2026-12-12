@@ -1,4 +1,4 @@
-import { typeName } from '@alacarte/domain';
+import { localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { PageHeader } from '@alacarte/ui-native/components/page-header';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
@@ -16,7 +16,7 @@ import { cause } from '../../../lib/request-error';
 import { useItem } from '../../../lib/use-item';
 
 function Detail({ type, id }: { type: string; id: number }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const schemas = $api.useQuery('get', '/api/schemas', {}, { staleTime: STALE_TIME });
   const item = useItem(type, id);
@@ -90,7 +90,7 @@ function Detail({ type, id }: { type: string; id: number }) {
         onBack={goBack}
         backLabel={t('back')}
         title={
-          schema ? typeName(schema.name, schema.display_name, t) : schemas.data ? '' : t('loading')
+          schema ? localized(schema.display_name, i18n.language) : schemas.data ? '' : t('loading')
         }
       />
       {body}

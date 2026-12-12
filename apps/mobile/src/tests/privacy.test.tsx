@@ -65,8 +65,8 @@ beforeEach(async () => {
     '/api/schemas': {
       data: {
         schemas: [
-          { id: 10, display_name: 'Cheese' },
-          { id: 20, display_name: 'Gin' },
+          { id: 10, display_name: { fr: 'Cheese', en: 'Cheese' } },
+          { id: 20, display_name: { fr: 'Gin', en: 'Gin' } },
         ],
       },
     },

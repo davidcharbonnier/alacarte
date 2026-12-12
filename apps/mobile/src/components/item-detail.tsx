@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { itemDisplay, ratingBadges, typeName } from '@alacarte/domain';
+import { itemDisplay, localized, ratingBadges } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { Separator } from '@alacarte/ui-native/components/separator';
@@ -110,7 +110,7 @@ export function ItemDetail({
     { staleTime: STALE_TIME },
   );
   const { community } = ratingBadges([], item.id, myId, stats.data);
-  const { badge, rows } = itemDisplay(schema, item);
+  const { badge, rows } = itemDisplay(schema, item, i18n.language);
   const text = (v: string | boolean) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   const decimal = (n: number) => formatGrade(n, i18n.language);
   const description = typeof item.description === 'string' ? item.description.trim() : '';
@@ -284,7 +284,7 @@ export function ItemDetail({
               }
             >
               <Text>
-                {t('rateThisItem', { itemType: typeName(schema.name, schema.display_name, t) })}
+                {t('rateThisItem', { itemType: localized(schema.display_name, i18n.language) })}
               </Text>
             </Button>
           </>

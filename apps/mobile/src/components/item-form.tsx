@@ -1,5 +1,5 @@
 import type { FormField } from '@alacarte/domain';
-import { failureKey, formFields, typeName } from '@alacarte/domain';
+import { failureKey, formFields, localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { Text } from '@alacarte/ui-native/components/text';
@@ -33,13 +33,13 @@ import { useToast } from './toast';
  * failed save (D-21) and submit is blocked while an error shows (D-26).
  */
 export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
   const mode = item ? 'update' : 'create';
-  const itemType = typeName(schema.name, schema.display_name, t);
-  const fields = formFields(schema);
+  const itemType = localized(schema.display_name, i18n.language);
+  const fields = formFields(schema, i18n.language);
   const [values, setValues] = useState(() => startValues(schema, item));
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -74,7 +74,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
     },
   });
 
-  const invalid = fieldErrors(schema, mode, values, t);
+  const invalid = fieldErrors(schema, mode, values, t, i18n.language);
   const shown = (key: string) =>
     apiErrors[key] ?? (submitted || touched.has(key) ? invalid[key] : undefined);
   const blocked = fields.some((f) => shown(f.key));

@@ -1,4 +1,4 @@
-import { typeName } from '@alacarte/domain';
+import { localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
@@ -17,7 +17,7 @@ import { activeSchemas } from '../../lib/schemas';
 
 /** Browse tab: the active item types; a type opens its list (All and My list). */
 export default function Browse() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { data, error, isError, refetch } = $api.useQuery(
     'get',
@@ -44,7 +44,7 @@ export default function Browse() {
             <View className="flex-row items-center gap-4">
               <TypeIcon icon={s.icon} color={s.color} size={24} tile />
               <Text variant="large" className="flex-1">
-                {typeName(s.name, s.display_name, t)}
+                {localized(s.display_name, i18n.language)}
               </Text>
               <Icon as={ChevronRight} className="text-muted-foreground" />
             </View>

@@ -46,7 +46,7 @@ jest.mock('../lib/use-item', () => ({
 const t = (key: string, vars?: Record<string, unknown>) => i18n.t(key, vars ?? {});
 const field = (key: string, order: number, field_type: string, display: object | null = null) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: key.toUpperCase(), en: key.toUpperCase() },
   field_type,
   order,
   options: [],
@@ -54,7 +54,7 @@ const field = (key: string, order: number, field_type: string, display: object |
 });
 const schema = (extra: object = {}) => ({
   name: 'cheese',
-  display_name: 'Cheese',
+  display_name: { fr: 'Cheese', en: 'Cheese' },
   is_active: true,
   fields: [
     field('name', 1, 'text', { primary: true }),

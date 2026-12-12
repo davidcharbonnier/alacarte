@@ -1,9 +1,9 @@
 import {
+  localized,
   otherViewerCount,
   privacySummary,
   sharedRatings,
   sharedRecipients,
-  typeName,
 } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Chip } from '@alacarte/ui-native/components/chip';
@@ -92,7 +92,7 @@ export default function Privacy() {
   const recipients = sharedRecipients(ratings, userId);
   const nameOf = (id: number) => {
     const s = schemas.data?.schemas?.find((x) => x.id === id);
-    return s && typeName(s.name, s.display_name, t);
+    return s && localized(s.display_name, i18n.language);
   };
   // PRIV-07: one chip per item type, only when there is a choice to make.
   const types = [...new Set(shared.map((r) => r.item.schema_id))].filter((id) => nameOf(id));

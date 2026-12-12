@@ -1,4 +1,4 @@
-import { typeName } from '@alacarte/domain';
+import { localized } from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { PageHeader } from '@alacarte/ui-native/components/page-header';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
@@ -16,7 +16,7 @@ import { activeSchemas } from '../../../lib/schemas';
 
 /** Item list of a type (section 8): header with back arrow and type switcher, then the All / My list tabs. */
 export default function ItemList() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { itemType } = useLocalSearchParams<{ itemType: string }>();
   const { data, error, isError, refetch } = $api.useQuery(
@@ -29,7 +29,7 @@ export default function ItemList() {
   // Unknown or inactive type: no schema here (LIST-03).
   const schema = active?.find((s) => s.name === itemType);
   const known = data?.schemas?.find((s) => s.name === itemType);
-  const label = known ? typeName(known.name, known.display_name, t) : itemType;
+  const label = known ? localized(known.display_name, i18n.language) : itemType;
 
   let body: React.ReactNode;
   if (!active) {

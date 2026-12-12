@@ -51,7 +51,7 @@ jest.mock('../lib/use-item', () => ({ itemKey: () => ['item'], useItem: () => mo
 const t = (key: string, vars?: Record<string, unknown>) => i18n.t(key, vars ?? {});
 const field = (key: string, order: number, field_type: string, extra: object = {}) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: key.toUpperCase(), en: key.toUpperCase() },
   field_type,
   order,
   required: false,
@@ -62,14 +62,14 @@ const field = (key: string, order: number, field_type: string, extra: object = {
 });
 const schema = (extra: object = {}) => ({
   name: 'cheese',
-  display_name: 'Cheese',
+  display_name: { fr: 'Cheese', en: 'Cheese' },
   icon: 'utensils',
   color: 'pepper',
   is_active: true,
   fields: [
     field('name', 1, 'text', { required: true }),
     field('age', 2, 'number', { validation: { min: 1 } }),
-    field('type', 3, 'select', { options: [{ value: 'hard', label: 'Hard' }] }),
+    field('type', 3, 'select', { options: [{ value: 'hard', label: { fr: 'Hard', en: 'Hard' } }] }),
     field('raw', 4, 'checkbox'),
   ],
   ...extra,
@@ -164,7 +164,7 @@ describe('create', () => {
     await renderScreen(<CreateItem />);
     await fireEvent.changeText(screen.getByLabelText('NAME'), 'Brie');
     await fireEvent.press(screen.getByText(t('create')));
-    await screen.findByText(t('couldNotCreateItem', { itemType: t('cheese') }));
+    await screen.findByText(t('couldNotCreateItem', { itemType: 'Cheese' }));
   });
 
   it('shows serverError for a 5xx, never its text (CACHE-06, D-19)', async () => {
