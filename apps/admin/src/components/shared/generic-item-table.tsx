@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { displayValue, type SchemaField } from '@alacarte/domain';
+import { displayValue, localized, type SchemaField } from '@alacarte/domain';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Input } from '@alacarte/ui/components/input';
@@ -53,7 +53,7 @@ function getFieldValue(item: ItemOut, fieldKey: string) {
 function formatCellValue(field: SchemaField, value: unknown) {
   if (value === null || value === undefined || value === '') return '—';
   if (field.field_type === 'checkbox') return i18n.t(value ? 'yes' : 'no');
-  return displayValue(field, value) || '—';
+  return displayValue(field, value, i18n.language) || '—';
 }
 
 export function GenericItemTable({ itemType }: { itemType: string }) {
@@ -150,7 +150,9 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
             className="pl-9"
             aria-label={t('search')}
             placeholder={t('admin.searchItems', {
-              name: schema?.plural_name?.toLowerCase() || t('admin.items'),
+              name: schema
+                ? localized(schema.plural_name, i18n.language).toLowerCase()
+                : t('admin.items'),
             })}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -185,7 +187,7 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
           <TableHeader className="bg-card">
             <TableRow>
               {sortableHead('name', t('name'))}
-              {tableColumns.map((f) => sortableHead(f.key, f.label))}
+              {tableColumns.map((f) => sortableHead(f.key, localized(f.label, i18n.language)))}
               <TableHead className="w-24">
                 <span className="sr-only">{t('admin.actions')}</span>
               </TableHead>
@@ -269,7 +271,7 @@ export function GenericItemTable({ itemType }: { itemType: string }) {
           {t('admin.showing', {
             shown: items.length,
             total,
-            name: schema?.plural_name?.toLowerCase(),
+            name: schema && localized(schema.plural_name, i18n.language).toLowerCase(),
           })}
         </p>
         <div className="flex items-center gap-3 text-sm">

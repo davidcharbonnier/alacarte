@@ -1,5 +1,5 @@
 import type { components } from '@alacarte/api-client';
-import { displayValue, type SchemaField } from '@alacarte/domain';
+import { displayValue, localized, type SchemaField } from '@alacarte/domain';
 import { Badge } from '@alacarte/ui/components/badge';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
@@ -25,7 +25,7 @@ function getFieldValue(item: ItemOut, fieldKey: string) {
 
 function formatFieldValue(field: SchemaField, value: unknown) {
   if (field.field_type === 'checkbox') return i18n.t(value ? 'yes' : 'no');
-  return displayValue(field, value) || i18n.t('notSpecified');
+  return displayValue(field, value, i18n.language) || i18n.t('notSpecified');
 }
 
 export function GenericItemDetail({ itemType, item }: { itemType: string; item: ItemOut }) {
@@ -61,7 +61,7 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
             <div>
               <h1 className="text-2xl">{itemName}</h1>
               <p className="text-sm text-muted-foreground">
-                {t('admin.detailOf', { name: schema.display_name })}
+                {t('admin.detailOf', { name: localized(schema.display_name, i18n.language) })}
               </p>
             </div>
           </div>
@@ -84,7 +84,9 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
                 if (field.field_type === 'checkbox') {
                   return (
                     <div key={field.key} className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">{field.label}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {localized(field.label, i18n.language)}
+                      </span>
                       <Badge variant={v ? 'default' : 'outline'} className="gap-1">
                         {v ? (
                           <CircleCheck className="size-3.5" />
@@ -98,7 +100,9 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
                 }
                 return (
                   <div key={field.key}>
-                    <p className="mb-1 text-xs text-muted-foreground">{field.label}</p>
+                    <p className="mb-1 text-xs text-muted-foreground">
+                      {localized(field.label, i18n.language)}
+                    </p>
                     <p>{formatFieldValue(field, v)}</p>
                   </div>
                 );
@@ -110,7 +114,9 @@ export function GenericItemDetail({ itemType, item }: { itemType: string; item: 
         {descriptionField && (
           <Card>
             <CardContent className="p-6">
-              <h2 className="mb-4 text-base font-medium">{descriptionField.label}</h2>
+              <h2 className="mb-4 text-base font-medium">
+                {localized(descriptionField.label, i18n.language)}
+              </h2>
               <p className="text-sm">
                 {String(getFieldValue(item, descriptionField.key) ?? '') || (
                   <span className="text-muted-foreground italic">{t('admin.noDescription')}</span>

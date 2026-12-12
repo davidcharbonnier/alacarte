@@ -1,4 +1,5 @@
 import type { components } from '@alacarte/api-client';
+import { localized } from '@alacarte/domain';
 import { Alert, AlertDescription, AlertTitle } from '@alacarte/ui/components/alert';
 import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
@@ -27,7 +28,7 @@ type Source = 'file' | 'url';
 type SeedData = components['schemas']['SeedBody']['data'];
 
 export function GenericSeedForm({ itemType }: { itemType: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { schema, fields } = useSchema(itemType);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -56,13 +57,16 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
 
   if (!schema) return <p className="text-muted-foreground">{t('admin.schemaNotFound')}</p>;
 
+  const plural = localized(schema.plural_name, i18n.language);
   const requiredFields = fields.filter((f) => f.required);
   const exampleJson = {
     items: [
       Object.fromEntries(
         requiredFields.map((f) => [
           f.key,
-          t('admin.exampleValue', { label: f.label.toLowerCase() }),
+          // A select takes the slug of one of its options, not free text.
+          f.options[0]?.value ??
+            t('admin.exampleValue', { label: localized(f.label, i18n.language).toLowerCase() }),
         ]),
       ),
     ],
@@ -140,12 +144,12 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
         <Button variant="ghost" asChild>
           <Link to="/items/$itemType" params={{ itemType }}>
             <ArrowLeft />
-            {t('admin.backTo', { name: schema.plural_name })}
+            {t('admin.backTo', { name: plural })}
           </Link>
         </Button>
       </div>
       <div>
-        <h1 className="mb-1 text-2xl">{t('admin.seedTitle', { name: schema.plural_name })}</h1>
+        <h1 className="mb-1 text-2xl">{t('admin.seedTitle', { name: plural })}</h1>
         <p className="text-sm text-muted-foreground">{t('admin.seedSubtitle')}</p>
       </div>
 
@@ -196,7 +200,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                   <Label htmlFor="seed-url">{t('admin.jsonUrl')}</Label>
                   <Input
                     id="seed-url"
-                    placeholder={`https://example.com/${schema.plural_name.toLowerCase()}.json`}
+                    placeholder={`https://example.com/${plural.toLowerCase()}.json`}
                     value={url}
                     onChange={(e) => {
                       setUrl(e.target.value);
@@ -259,7 +263,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     className="mt-2 -ml-3"
                     onClick={() => navigate({ to: '/items/$itemType', params: { itemType } })}
                   >
-                    {t('admin.viewNamed', { name: schema.plural_name })}
+                    {t('admin.viewNamed', { name: plural })}
                   </Button>
                 </AlertDescription>
               </Alert>

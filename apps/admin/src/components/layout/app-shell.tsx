@@ -1,3 +1,4 @@
+import { localized } from '@alacarte/domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { Button } from '@alacarte/ui/components/button';
 import {
@@ -28,7 +29,7 @@ import { useThemeMode } from '../../theme-context';
 
 // Icon rail below xl, labelled sidebar from xl up (plan: docs/architecture/design-system-plan.md).
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, signOut } = useAuth();
   const { mode, toggle } = useThemeMode();
   const { schemas } = useSchemaContext();
@@ -61,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavItem
           key={schema.name}
           href={`/items/${schema.name}`}
-          label={schema.plural_name}
+          label={localized(schema.plural_name, i18n.language)}
           icon={<TypeIcon icon={schema.icon} color={schema.color} />}
         />
       ))}
