@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/davidcharbonnier/alacarte/compare/web-v1.1.1...web-v2.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **web:** the web app needs the API with migration 0005.
+
+### Features
+
+* **web:** show localized schema texts ([2ad9aaf](https://github.com/davidcharbonnier/alacarte/commit/2ad9aaf62653265f65d99db62a69228b76787d35))
+
 ## [1.1.1](https://github.com/davidcharbonnier/alacarte/compare/web-v1.1.0...web-v1.1.1) (2026-12-11)
 
 
