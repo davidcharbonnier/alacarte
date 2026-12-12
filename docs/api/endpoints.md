@@ -339,6 +339,8 @@ Returns the total item count for a schema and how many of them the current user 
 
 Dynamic schema discovery and management endpoints. Schemas define the structure of item types (fields, validation, display hints).
 
+**Localized texts.** `display_name`, `plural_name`, a field's `label`, a group's `label` and an option's `label` are `{ "fr": "...", "en": "..." }` maps on every read and write. A write must carry every language with a non-blank text (400 `... must be an object with a non-blank text for each of: fr, en`); the old plain-string shape is a 400. Options are `{ "value": "slug", "label": {...} }`: `value` is a slug (`[a-z0-9_]+`, unique in the field) derived from the English label when a write omits it. Items store the slug. Groups are a schema-level list `groups: [{ "key": "slug", "label": {...} }]`; a field's `group` is one of the keys.
+
 ### List All Schemas
 
 ```http
@@ -358,8 +360,9 @@ GET /api/schemas?include_counts=true&include_inactive=false
     {
       "id": 1,
       "name": "cheese",
-      "display_name": "Cheese",
-      "plural_name": "Cheeses",
+      "display_name": { "fr": "Fromage", "en": "Cheese" },
+      "plural_name": { "fr": "Fromages", "en": "Cheeses" },
+      "groups": [{ "key": "origin_info", "label": { "fr": "Origine", "en": "Origin" } }],
       "icon": "pizza",
       "color": "butter",
       "is_active": true,
@@ -368,7 +371,7 @@ GET /api/schemas?include_counts=true&include_inactive=false
       "fields": [
         {
           "key": "name",
-          "label": "Name",
+          "label": { "fr": "Nom", "en": "Name" },
           "field_type": "text",
           "required": true,
           "order": 0,
@@ -394,8 +397,9 @@ Returns detailed schema information with ETag caching headers (`Cache-Control: p
 ```json
 {
   "name": "cheese",
-  "display_name": "Cheese",
-  "plural_name": "Cheeses",
+  "display_name": { "fr": "Fromage", "en": "Cheese" },
+  "plural_name": { "fr": "Fromages", "en": "Cheeses" },
+  "groups": [],
   "icon": "pizza",
   "color": "butter",
   "is_active": true,
@@ -565,15 +569,16 @@ Content-Type: application/json
 
 {
   "name": "beer",
-  "display_name": "Beer",
-  "plural_name": "Beers",
+  "display_name": { "fr": "Bière", "en": "Beer" },
+  "plural_name": { "fr": "Bières", "en": "Beers" },
+  "groups": [{ "label": { "fr": "Brasserie", "en": "Brewery" } }],
   "icon": "beer",
   "color": "malt",
   "unique_fields": ["name", "brewery"],
   "fields": [
     {
       "key": "name",
-      "label": "Name",
+      "label": { "fr": "Nom", "en": "Name" },
       "field_type": "text",
       "required": true,
       "validation": { "minLength": 1, "maxLength": 100 },
@@ -581,28 +586,33 @@ Content-Type: application/json
     },
     {
       "key": "brewery",
-      "label": "Brewery",
+      "label": { "fr": "Brasserie", "en": "Brewery" },
       "field_type": "text",
-      "required": true
+      "required": true,
+      "group": "brewery"
     },
     {
       "key": "style",
-      "label": "Style",
+      "label": { "fr": "Style", "en": "Style" },
       "field_type": "select",
       "required": true,
-      "options": ["IPA", "Stout", "Pilsner", "Wheat"],
+      "options": [
+        { "label": { "fr": "IPA", "en": "IPA" } },
+        { "label": { "fr": "Stout", "en": "Stout" } },
+        { "value": "wheat", "label": { "fr": "Blanche", "en": "Wheat" } }
+      ],
       "display": { "primary": true }
     },
     {
       "key": "abv",
-      "label": "ABV (%)",
+      "label": { "fr": "ABV (%)", "en": "ABV (%)" },
       "field_type": "number",
       "required": false,
       "validation": { "min": 0, "max": 20 }
     },
     {
       "key": "organic",
-      "label": "Organic",
+      "label": { "fr": "Bio", "en": "Organic" },
       "field_type": "checkbox",
       "required": false,
       "display": { "secondary": true }
@@ -614,7 +624,10 @@ Content-Type: application/json
 **Field Types:** `text`, `textarea`, `number`, `select`, `checkbox`, `enum`
 
 **Field Properties:**
-- `group`: optional string (max 50 chars) — groups fields in forms and detail views
+- `group`: optional key of one of the schema's `groups` — groups fields in forms and detail views; an unknown key is a 400 `Unknown group 'g' for field 'k'`
+- `options` (`select`/`enum`): objects `{ "value"?: slug, "label": {fr, en} }`; without `value` the API derives the slug from the English label (`creme_fraiche`, `creme_fraiche_2` on a clash). A sent `value` must match `[a-z0-9_]+` and be unique in the field. Plain-string options are a 400 `Invalid option in field 'k'`
+
+**Groups:** `groups: [{ "key"?: slug, "label": {fr, en} }]`; keys are derived like option slugs; a group a field still uses cannot be removed (400 `Group 'g' is still used by field 'k'`)
 
 **Validation Rules:**
 - `required`: boolean
@@ -640,14 +653,18 @@ Authorization: Bearer ADMIN_JWT
 Content-Type: application/json
 
 {
-  "display_name": "Craft Beer",
+  "display_name": { "fr": "Bière artisanale", "en": "Craft Beer" },
   "is_active": true,
-  "fields": [ ... ]
+  "fields": [ ... ],
+  "replacements": { "style": { "wheat": "ipa" } },
+  "defaults": { "country": "France" }
 }
 ```
 
 **Notes:**
-- Updates create a new schema version automatically
+- Updates create a new schema version automatically; any change of `display_name`, `plural_name`, `groups`, the fields, `icon` or `color` counts, so a translation edit moves the `ETag`
+- `replacements: {fieldKey: {removedSlug: newSlug | null}}`: required when the update removes an option that items use. The new slug must be an option the field keeps; `null` clears the value and is refused when the field is required (400 `Option 'x' of field 'k' is used by items: send a replacement option[ or null]`). The affected items' `field_values` are rewritten in the same transaction
+- `defaults: {fieldKey: value}`: required when a field becomes required (added as required or switched) and some items have no value (400 `Field 'k' becomes required: send a default value for the items without one`). The default must pass the field's own rules (400 `Invalid default for field 'k': ...`) and is written to those items in the same transaction
 - Items are always validated against the latest active schema; their creation version is stored for reference only
 - Setting `is_active: false` hides the type from clients
 
@@ -673,7 +690,10 @@ Authorization: Bearer ADMIN_JWT
 ```json
 {
   "version": 1,
-  "fields": [{ "key": "name", "label": "Name", "field_type": "text" }],
+  "display_name": { "fr": "Fromage", "en": "Cheese" },
+  "plural_name": { "fr": "Fromages", "en": "Cheeses" },
+  "groups": [],
+  "fields": [{ "key": "name", "label": { "fr": "Nom", "en": "Name" }, "field_type": "text" }],
   "is_active": true,
   "created_at": "2025-01-15T10:00:00Z"
 }

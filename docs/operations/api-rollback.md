@@ -19,6 +19,7 @@ The Go source was deleted from `master` in plan PR 4.2 ([#76](https://github.com
 | `0002_ratings_unique_live.sql` | Runs at the first Rust start. Replaces `idx_ratings_user_item` (unique on `user_id, item_id`) by a partial unique index `WHERE deleted_at IS NULL`, same name | Safe. Go's AutoMigrate finds the index by name and skips it |
 | `0003_field_values_only.sql` | Rebuilds `items.field_values` from the value rows, drops `item_field_values`, `json` to `jsonb` | **Not safe.** Go and Rust 4.0.x read `item_field_values`: only a Neon restore rolls back (see [Before deploying the json release](#before-deploying-the-json-release-migration-0003)) |
 | `0004_token_names.sql` | Rewrites every schema's `icon` and `color` to design-system token names (lossy) | **Not safe.** No column changes, but the previous image fails to start while `_sqlx_migrations` lists version 4 (`VersionMissing`). Only a Neon restore rolls back (see [Before deploying the token-names release](#before-deploying-the-token-names-release-migration-0004)) |
+| `0005_localized_schemas.sql` | Turns schema and field texts into `{fr, en}` maps, adds `groups`, rewrites options and the select values of `items.field_values` to slugs, extends `schema_versions` (lossy) | **Not safe.** The previous image reads plain-text columns and fails on the maps, and it fails to start while `_sqlx_migrations` lists version 5. Only a Neon restore rolls back (see [Before deploying the localized schemas release](#before-deploying-the-localized-schemas-release-migration-0005)) |
 
 Rollback to Go after `0002` (before `0003`) is safe. No column or table changes, and the data Rust writes is read by Go (`item_field_values` rows, `rating_viewers`, `deleted_at`, image keys and URLs: pinned by the contract suite, which ran against both images until the Go target was removed in PR 4.2). What differs after a rollback:
 
@@ -81,6 +82,26 @@ Rollback to Go after `0002` (before `0003`) is safe. No column or table changes,
 3. **Create a Neon branch from the production branch right before the prod deploy** (for example `pre-token-names`) and keep it until the release is verified. Staging first: the API migrates on start, so the staging deploy runs it.
 4. After the deploy: `SELECT icon, color, count(*) FROM item_type_schemas GROUP BY 1, 2` shows only token names, and `GET /api/schemas` answers them.
 5. Rollback to the previous image: the database is the rollback, as for `0003`. The previous image does not know migration 4 and exits at startup while `_sqlx_migrations` lists it, so sending traffic back to the previous revision alone gives crashing cold starts. First send all traffic to the previous revision (a new-image instance that starts after the restore would run `0004` again), then restore the production branch from `pre-token-names` in Neon, then check that `SELECT version FROM _sqlx_migrations` does not list 4. Everything written after the branch is lost: prefer fixing forward. To fix a few schemas on the new image, use `UPDATE item_type_schemas SET icon = ..., color = ... WHERE id = ...` from the list saved in step 1. Never delete the version 4 row by hand to let the old image start: `0004` keeps token names it already wrote, but it cannot restore the old values.
+
+## Before deploying the localized schemas release (migration `0005`)
+
+`0005_localized_schemas.sql` runs at the first start of the release that carries it (i18n plan, PR B, issue #230). It converts `item_type_schemas.display_name`, `plural_name` and `item_type_fields.label` to `{fr, en}` jsonb maps (French and English catalog text for the five built-in types and the ten category fields; the current text copied into both languages for anything else), adds `item_type_schemas.groups` (built from the distinct field groups), rewrites `item_type_fields.options` to `[{value, label}]` with slugs, rewrites the select and enum values of `items.field_values` to those slugs, and adds `display_name`, `plural_name` and `groups` to `schema_versions` (the stored `fields` snapshots are converted too). It cannot be undone from the database itself: the maps and slugs have no inverse once an admin edits them, and an option value that matched no option of its field is left as it is. The wire format breaks with it, so web, mobile and admin ship together with the API; an old mobile build cannot read the new `GET /api/schemas`.
+
+1. **Preview the result on a Neon branch of prod** (nothing is kept: the transaction rolls back):
+
+   ```sql
+   BEGIN;
+   -- paste the contents of apps/api/migrations/0005_localized_schemas.sql here
+   SELECT name, display_name, plural_name, groups FROM item_type_schemas ORDER BY id;
+   SELECT s.name, f.key, f.label, f.options FROM item_type_fields f JOIN item_type_schemas s ON s.id = f.schema_id WHERE f.deleted_at IS NULL ORDER BY s.id, f."order";
+   ROLLBACK;
+   ```
+
+   Check that option slugs read well and that no select field lost its options.
+2. **Count item values that match no option** (read-only, before the deploy): they are left unchanged by the migration and fail validation on the next edit of the item. Compare the select and enum values of `items.field_values` with the `options` of their field and fix the text first if the count is not zero.
+3. **Create a Neon branch from the production branch right before the prod deploy** (for example `pre-localized-schemas`) and keep it until the release is verified. Staging first: the API migrates on start.
+4. After the deploy: `GET /api/schemas` answers `{fr, en}` maps, the built-in types show their French names with the language set to French, and one item of each type opens, edits and filters. Custom texts exist in both languages with the same text: fix the wrong side in admin.
+5. Rollback to the previous image: the database is the rollback, as for `0003` and `0004`. The previous image exits at startup while `_sqlx_migrations` lists version 5. First send all traffic to the previous revision (a new-image instance that starts after the restore would run `0005` again), then restore the production branch from `pre-localized-schemas` in Neon, then check that `SELECT version FROM _sqlx_migrations` does not list 5. Everything written after the branch is lost: prefer fixing forward. Never delete the version 5 row by hand to let the old image start.
 
 ## Before the first Rust start (staging, then prod)
 
