@@ -57,8 +57,8 @@ Click **"Create schema"** on the schema list page. A small dialog asks for the s
 | Field | Description | Example |
 |-------|-------------|---------|
 | **Name** | Unique kebab-case identifier (cannot change later) | `craft-beer` |
-| **Display Name** | Human-readable singular name | `Craft Beer` |
-| **Plural Name** | Human-readable plural name | `Craft Beers` |
+| **Display Name** | Singular name, one input per language (FR and EN side by side, both required) | `Bière artisanale` / `Craft Beer` |
+| **Plural Name** | Plural name, one input per language (both required) | `Bières artisanales` / `Craft Beers` |
 | **Icon** | Icon from the admin icon picker (stored as a lucide name from the allowlist) | `beer` |
 | **Color** | Pick one of the ten colour swatches; the preview shows it on a light and a dark surface (stored as a colour token name) | `juniper` |
 
@@ -71,18 +71,23 @@ Open the schema (click its row on the list page), go to the **Fields** tab and c
 | Property | Description |
 |----------|-------------|
 | **Key** | Machine-readable identifier (snake_case) |
-| **Label** | Human-readable label shown in forms |
+| **Label** | Label shown in forms, one input per language (both required) |
 | **Field Type** | One of: text, textarea, number, select, checkbox, enum |
 | **Required** | Whether the field is mandatory |
-| **Group** | Optional group name (max 50 chars) to group fields in forms/views |
+| **Group** | Optional group, picked from the schema's groups (see Groups below) |
+| **Options** | select/enum only: one FR/EN pair per option; the key (slug) of a saved option is shown and cannot be edited |
 | **Order** | Display order in forms and detail views (up/down arrows) |
+
+**Groups.** The **Groups** card above the fields lists the schema's groups (key and FR/EN label). Add groups and save with the fields (**Save fields**) before assigning them to fields, since a new group only gets its key on save; a group a field still uses cannot be deleted.
+
+**Options.** A new option gets its key from its English label when you save (lowercase, accents stripped, `_` between words, `_2` on a clash) and keeps it forever: items store the key, so editing a label rewrites nothing. Removing an option or making a field required on a type that has items opens a **Confirm changes** dialog on save: pick the option the affected items take instead (or "Empty" when the field is not required), or a default value for the items that have none (leave empty when every item has one). The API applies the rewrite in the same transaction as the save.
 
 ### Step 4: Validation, Options and Display Hints (API-level)
 
-The schema editor UI does not expose editing for validation rules, select/enum options, or display hints — new fields get empty defaults. To set them, include them in the field objects of the schema API payload (`PUT /admin/schemas/:type` — see the field structure in [API endpoints](/docs/api/endpoints.md)):
+The schema editor UI does not expose editing for validation rules or display hints — new fields get empty defaults (existing ones are kept as they are). To set them, include them in the field objects of the schema API payload (`PUT /admin/schemas/:type` — see the field structure in [API endpoints](/docs/api/endpoints.md)):
 
 - **Validation** — `minLength`/`maxLength` (text/textarea), `min`/`max` (number), `pattern` (regex, text)
-- **Options** — predefined values for select/enum fields
+- **Options** — predefined values for select/enum fields, `[{"value": slug, "label": {"fr", "en"}}]` (edited in the Fields tab)
 - **Display hints** — `badge` (colored pill on item cards), `primary`/`secondary` (subtitle fields)
 
 **Note:** Only one field should have `badge: true`. The badge field is excluded from detail rows.
@@ -151,8 +156,8 @@ Numeric input (integers or decimals).
 Dropdown with predefined options.
 
 **Best for:** Categories with a small fixed set of options
-**Configuration:** Options are not editable in the admin UI; set them in the schema API payload (see Step 4)
-**Example:** Style = ["IPA", "Stout", "Pilsner", "Wheat"]
+**Configuration:** Options are edited in the Fields tab, one FR/EN pair each; items store the option's key
+**Example:** Style = IPA, Stout, Pilsner, Wheat (keys `ipa`, `stout`, `pilsner`, `wheat`)
 
 ### Checkbox
 
@@ -279,14 +284,15 @@ When bulk-importing items via the seed endpoint, unique fields are used to skip 
 
 1. Go to the schema list page
 2. Click on a schema name to open the editor
-3. Make changes to fields or settings (validation, options and display hints are API-only, see Step 4 above)
+3. Make changes to fields, groups or settings (validation and display hints are API-only, see Step 4 above)
 4. Click **"Save fields"** (Fields tab) or **"Save Settings"** (Settings tab)
 
 **Important:** Editing a schema creates a new version automatically. The creation version is stored on items for reference, but items are always validated against the latest active schema.
 
 ### What Can Be Changed
 
-- Display name, plural name, icon, color
+- Display name, plural name (each language), icon, color
+- Option and group labels in either language (a translation edit creates a version)
 - Add/remove/reorder fields
 - Change field types
 - Activate/deactivate the schema

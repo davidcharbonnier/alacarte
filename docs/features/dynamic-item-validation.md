@@ -9,7 +9,7 @@
 - `required`: missing or `null`; text fields also when blank. On update, any blank value (checkbox excepted) counts as `null` and only fails when required
 - `text`/`textarea`: `minLength`, `maxLength` (UTF-8 bytes, not characters), `pattern` (unanchored, an invalid pattern never matches), all on the text the field stores: a JSON number is its plain text (`1000000`), not Go's `%v` (`1e+06`)
 - `number`: the value's text (Go `%v`) must parse like `strconv.ParseFloat`, then `min`, `max`
-- `select`/`enum`: the text the field stores must be one of the options (a JSON number is its plain text, `1000000`, not `1e+06`)
+- `select`/`enum`: the text the field stores must be the `value` (slug) of one of the options (a JSON number is its plain text, `1000000`, not `1e+06`); the message lists the English option labels, `details.allowed` the slugs
 - `checkbox`: a boolean or the strings `true`, `false`, `1`, `0`
 - Create: keys not in the schema are `unknown_field`; a missing or inactive schema is `unknown_schema`
 
@@ -18,7 +18,7 @@ For forms, `itemSchema(schema, 'create' | 'update')` (the whole `fields` object)
 ```ts
 import { formFields, initialValues, itemSchema, toPayload } from '@alacarte/domain';
 
-const fields = formFields(schema); // plain data, in `order`
+const fields = formFields(schema, 'fr'); // plain data in `order`, texts in French
 const values = initialValues(fields); // form state
 const result = itemSchema(schema).safeParse(toPayload(fields, values));
 ```
@@ -37,11 +37,12 @@ Known differences from the API (the API stays authoritative and re-validates):
 
 Framework-neutral data (behavior inherited from the former Flutter client):
 
-- `formFields(schema)`: fields in `order`, `{ key, label, input, required, group?, options, constraints }`; `enum` is a select, an unknown `field_type` is a text input. `constraints` are hints for the input (keyboard, maxLength); the engine judges
+- `formFields(schema, lng)`: fields in `order`, `{ key, label, input, required, group?, options, constraints }` with `label` and option labels resolved in `lng` (`group` is the group key); `enum` is a select, an unknown `field_type` is a text input. `constraints` are hints for the input (keyboard, maxLength); the engine judges
 - `initialValues(fields, item?)` and `toPayload(fields, values)`: blank inputs become `null`, number inputs become numbers when they parse, checkboxes are booleans
-- `displayValue(field, value)`: text (select values show their option label), `''` when blank, and a real `boolean` for a checkbox (D-25). Never the strings `true`/`false`: the app renders localized Yes/No with a check or empty-circle icon
-- `itemDisplay(schema, fields)`: `badge` (field with `display.badge`), `subtitle` (`display.secondary`, else `display.primary` unless it is `name`) and detail `rows` (schema order, no blank values, no `name`, `description` or badge field). `description` is not a row: the app renders `fields.description` itself, last, as Flutter does. `value`, `badge` and `subtitle` may be a `boolean` (checkbox): test `typeof value === 'boolean'` before rendering, because JSX draws nothing for `true`/`false`
-- Labels shown by the UI (errors) are the API's English text; translate in the app if needed. Checkbox rows carry a boolean, the app localizes Yes/No
+- `displayValue(field, value, lng)`: text (a select value shows the label of its option in `lng`, the stored slug when the option is gone), `''` when blank, and a real `boolean` for a checkbox (D-25). Never the strings `true`/`false`: the app renders localized Yes/No with a check or empty-circle icon
+- `itemDisplay(schema, fields, lng)`: `badge` (field with `display.badge`), `subtitle` (`display.secondary`, else `display.primary` unless it is `name`) and detail `rows` (schema order, no blank values, no `name`, `description` or badge field). `description` is not a row: the app renders `fields.description` itself, last, as Flutter does. `value`, `badge` and `subtitle` may be a `boolean` (checkbox): test `typeof value === 'boolean'` before rendering, because JSX draws nothing for `true`/`false`
+- Error `label` and `message` are the API's English text; the app builds its own message from `code`, `details` and the field's label in the active language (see `apps/web/src/lib/item-form.ts`). Checkbox rows carry a boolean, the app localizes Yes/No
+- `localized(text, lng)`: the `{fr, en}` text in `lng`, else its English text; the one place that resolves a schema text
 
 ## Client view helpers
 
@@ -49,7 +50,7 @@ Pure helpers shared by web and mobile (`src/client.ts`), behaviour from the feat
 
 - `suggestedDisplayName(fullName)` (PROF-03): `First L.` for two or more words, else the single word, `''` when blank
 - `initials({display_name, full_name})` (BAR-01): first letters of the first and last word of the display name, full name when it is blank
-- `filterOptions(field)` and `filterChips(fields, labels?)` (FIL-04): options sorted by label ignoring case and diacritics; one chip per `select`/`enum` field with options, labelled by `labels[key]`, then the schema label, then the key (D-11)
+- `filterOptions(field, lng)` and `filterChips(fields, lng)` (FIL-04): options (`{value, label}`) sorted by their label in `lng` ignoring case and diacritics; one chip per `select`/`enum` field with options, labelled by the field label in `lng`
 - `ratingBadges(ratings, itemId, userId, stats?)` (LIST-09/10): `personal` (own `grade`; apps format it with `formatGrade`), `recommendation` (ratings by others that list the user as a viewer) and `community` (`avg (count)`, or `0` with `count: 0`)
 - `mergeShareableUsers({previous_connections, discoverable})` (SHARE-03): previous connections first, then discoverable, sorted by display name (full name fallback) ignoring case
 - `shareDiff(original, selected)` (SHARE-08): `{share, hide}` user ids; `applyShare(diff, share, hide)` runs share first, then hide, and the first failure aborts the rest and is thrown (D-23); `shareToast(diff)` (SHARE-09) returns the toast key (and `count` for a hide-only change) for the app to localize; `withViewers(users, viewers, myId)` adds current viewers (minus the author) missing from the shareable users to the merged list (#133/#148)

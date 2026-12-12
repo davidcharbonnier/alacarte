@@ -51,6 +51,8 @@ The [Postgres JSON plan](postgres-json-plan.md) (epic [#216](https://github.com/
 
 ### PR B: localized dynamic schemas
 
+*Status: implemented in PR B (issue #230).* The admin has no schema JSON import screen, so the import rule applies to the API bodies (`POST` and `PUT /admin/schemas`) and to item seed (`/admin/items/:type/seed`) only.
+
 One atomic PR (breaking wire change), reviewable commit by commit:
 
 - Migration: text columns to `{fr, en}` maps (catalog values for built-ins, current text in both locales otherwise); `groups` column built from the distinct field groups, fields reference group keys; options to `[{value, label}]` with slugs; `items.field_values` rewritten to slugs
