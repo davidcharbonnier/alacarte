@@ -1,3 +1,4 @@
+import { localized } from '@alacarte/domain';
 import { AppShell, type ShellItem } from '@alacarte/ui/components/app-shell';
 import {
   DropdownMenu,
@@ -12,7 +13,7 @@ import { Compass, House, Search, User } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 import { HomeRail } from './home-rail';
 import { RouterLink } from './router-link';
 
@@ -56,7 +57,7 @@ const is = (pathname: string, base: string) => pathname === base || pathname.sta
 
 /** Top bar search where the page has none (Home, a detail page): it asks for a type first. */
 function TypeSearch() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const schemas = (useSchemas().data?.schemas ?? []).filter((s) => s.is_active);
   return (
@@ -75,7 +76,7 @@ function TypeSearch() {
             onSelect={() => navigate({ to: '/items/$itemType', params: { itemType: s.name } })}
           >
             <TypeIcon icon={s.icon} color={s.color} />
-            {typeName(s.name, s.display_name, t)}
+            {localized(s.display_name, i18n.language)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -88,7 +89,7 @@ function TypeSearch() {
  * the top bar search. Wraps every signed-in route (`routes/_app.tsx`).
  */
 export function WebShell({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const current = useParams({ strict: false }).itemType;
   const schemas = (useSchemas().data?.schemas ?? []).filter((s) => s.is_active);
@@ -121,7 +122,7 @@ export function WebShell({ children }: { children: ReactNode }) {
   };
   const types = schemas.map<ShellItem>((s) => ({
     id: s.name,
-    label: typeName(s.name, s.display_name, t),
+    label: localized(s.display_name, i18n.language),
     href: `/items/${s.name}`,
     icon: <TypeIcon icon={s.icon} color={s.color} />,
     active: is(pathname, `/items/${s.name}`),

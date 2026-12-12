@@ -1,6 +1,7 @@
 import {
   failureKey,
   initials,
+  localized,
   otherViewerCount,
   privacySummary,
   sharedRatings,
@@ -39,7 +40,7 @@ import { LoadError, Spinner } from '../components/status';
 import { $api } from '../lib/api';
 import { typeChips, usePrivacyActions } from '../lib/privacy';
 import { formatGrade, useViewerRatings } from '../lib/ratings';
-import { typeName, useSchemas } from '../lib/schemas';
+import { useSchemas } from '../lib/schemas';
 import { notify } from '../lib/toast';
 
 type Recipient = ReturnType<typeof sharedRecipients>[number];
@@ -124,7 +125,7 @@ export function PrivacyPage() {
   const recipients = sharedRecipients(ratings, userId);
   const nameOf = (id: number) => {
     const s = schemas.data?.schemas?.find((x) => x.id === id);
-    return s && typeName(s.name, s.display_name, t);
+    return s && localized(s.display_name, i18n.language);
   };
   // PRIV-07: one chip per item type, only when there is a choice to make.
   const chips = typeChips(shared, nameOf);

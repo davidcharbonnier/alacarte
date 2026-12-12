@@ -10,7 +10,6 @@ import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
-import { typeName } from '../lib/schemas';
 import { ComingSoonCard, type HubType, TypeCard } from './home';
 
 async function html(ui: ReactElement) {
@@ -35,17 +34,6 @@ const wine: HubType = {
   total: 12,
   rated: 3,
 };
-
-describe('typeName (D-20)', () => {
-  const t = createI18n('fr').t.bind(createI18n('fr'));
-  it('localizes the five known types', () => {
-    expect(typeName('chili-sauce', 'Chili Sauce', t)).toBe(t('chiliSauce'));
-    expect(typeName('wine', 'Wine', t)).toBe(t('wine'));
-  });
-  it('keeps display_name for other schemas', () => {
-    expect(typeName('beer', 'Beer', t)).toBe('Beer');
-  });
-});
 
 describe('home hub cards', () => {
   it('renders name, both counts, schema colour and the list link', async () => {

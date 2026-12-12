@@ -35,7 +35,15 @@ beforeEach(() => {
     if (pathname === '/api/user/me') return json({ ID: 1, display_name: 'Me', email: 'me@x' });
     if (pathname === '/api/schemas') {
       return json({
-        schemas: [{ id: 10, name: 'cheese', display_name: 'Cheese', is_active: true, fields: [] }],
+        schemas: [
+          {
+            id: 10,
+            name: 'cheese',
+            display_name: { fr: 'Fromage', en: 'Cheese' },
+            is_active: true,
+            fields: [],
+          },
+        ],
       });
     }
     if (pathname === '/api/stats/type/cheese') return json({ total_items: 4, user_rated_count: 1 });

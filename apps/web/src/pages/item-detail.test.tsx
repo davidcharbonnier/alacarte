@@ -60,7 +60,7 @@ async function html(ui: ReactElement, lng: 'en' | 'fr' = 'en') {
 type Schema = components['schemas']['SchemaSummary'];
 const field = (key: string, order: number, field_type: string, display: object = {}) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: key.toUpperCase(), en: key.toUpperCase() },
   field_type,
   required: false,
   order,
@@ -71,8 +71,9 @@ const field = (key: string, order: number, field_type: string, display: object =
 const schema = {
   id: 1,
   name: 'wine',
-  display_name: 'Wine',
-  plural_name: 'Wines',
+  display_name: { fr: 'Wine', en: 'Wine' },
+  groups: [],
+  plural_name: { fr: 'Wines', en: 'Wines' },
   icon: 'wine',
   color: 'claret',
   is_active: true,
@@ -256,7 +257,10 @@ describe('ItemDetailPage states (DET-01, DET-11)', () => {
       item: { ...ok, data: item, error: null },
       stats: { ...ok, data: undefined },
       viewer: { ...ok, data: [] },
-      me: { ...ok, data: { ID: 1, display_name: 'Me', full_name: '', avatar: '' } },
+      me: {
+        ...ok,
+        data: { ID: 1, display_name: { fr: 'Me', en: 'Me' }, full_name: '', avatar: '' },
+      },
       ...over,
     });
     return html(

@@ -9,7 +9,7 @@ import { ItemForm } from './item-form';
 type Schema = components['schemas']['SchemaSummary'];
 const field = (key: string, order: number, field_type: string, extra: object = {}) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: key.toUpperCase(), en: key.toUpperCase() },
   field_type,
   required: false,
   order,
@@ -21,8 +21,9 @@ const field = (key: string, order: number, field_type: string, extra: object = {
 const schema = {
   id: 1,
   name: 'wine',
-  display_name: 'Wine',
-  plural_name: 'Wines',
+  display_name: { fr: 'Wine', en: 'Wine' },
+  groups: [],
+  plural_name: { fr: 'Wines', en: 'Wines' },
   icon: 'wine',
   color: 'claret',
   is_active: true,
@@ -31,7 +32,7 @@ const schema = {
     field('vintage', 3, 'number'),
     field('name', 1, 'text', { required: true }),
     field('notes', 2, 'textarea'),
-    field('kind', 4, 'select', { options: [{ value: 'red', label: 'Red' }] }),
+    field('kind', 4, 'select', { options: [{ value: 'red', label: { fr: 'Red', en: 'Red' } }] }),
     field('organic', 5, 'checkbox'),
   ],
 } as Schema;

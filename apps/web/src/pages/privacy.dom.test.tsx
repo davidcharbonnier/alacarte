@@ -80,7 +80,7 @@ beforeEach(() => {
       const s = (id: number, name: string, display_name: string) => ({
         id,
         name,
-        display_name,
+        display_name: { fr: display_name, en: display_name },
         is_active: true,
         fields: [],
       });

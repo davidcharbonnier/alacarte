@@ -9,19 +9,20 @@ import { ItemFilterBar } from './item-filter-bar';
 
 const field = (key: string, order: number, field_type: string, options: string[] = []) => ({
   key,
-  label: key.toUpperCase(),
+  label: { fr: `${key}-fr`, en: key[0].toUpperCase() + key.slice(1) },
   field_type,
   required: false,
   order,
-  options: options.map((o) => ({ value: o, label: o })),
+  options: options.map((o) => ({ value: o, label: { fr: `${o}-fr`, en: o } })),
   validation: [],
   display: {},
 });
 const schema = {
   id: 1,
   name: 'cheese',
-  display_name: 'Cheese',
-  plural_name: 'Cheeses',
+  display_name: { fr: 'Fromage', en: 'Cheese' },
+  plural_name: { fr: 'Fromages', en: 'Cheeses' },
+  groups: [],
   icon: 'wine',
   color: 'claret',
   is_active: true,
@@ -65,8 +66,13 @@ describe('ItemFilterBar (LIST-04, section 9)', () => {
     expect(out).toContain('Hide Filters (1)');
     expect(out).toContain('>Origin<');
     expect(out).toContain('>Type<');
-    expect(out).not.toContain('NOTES');
+    expect(out).not.toContain('Notes');
     expect(out).toContain('With Picture');
+  });
+  it('shows the schema texts in the active language', () => {
+    const out = html({ ...NO_FILTERS, categories: { origin: 'Brie' } }, '', 'fr');
+    expect(out).toContain('origin-fr: Brie-fr');
+    expect(out).toContain('fromages');
   });
   it('labels a chosen category with its option and marks it selected (FIL-05)', () => {
     const out = html({ ...NO_FILTERS, categories: { origin: 'Brie' } });

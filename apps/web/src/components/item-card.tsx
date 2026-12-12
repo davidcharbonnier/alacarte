@@ -80,8 +80,8 @@ export function ItemCard({
   aside?: ReactNode;
   variant?: 'list' | 'grid';
 }) {
-  const { t } = useTranslation();
-  const { badge, subtitle } = itemDisplay(schema, item.field_values);
+  const { t, i18n } = useTranslation();
+  const { badge, subtitle } = itemDisplay(schema, item.field_values, i18n.language);
   const show = (v: DisplayValue) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   return (
     <UiItemCard
