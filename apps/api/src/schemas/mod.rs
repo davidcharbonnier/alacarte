@@ -399,7 +399,8 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
     };
     rules::check_tokens(&new.icon, &new.color, false).map_err(bad)?;
     let sent = body.fields.as_deref().unwrap_or_default();
-    let normalized = rules::normalize_fields(sent, &groups).map_err(bad)?;
+    let sent = rules::use_group_keys(sent, body.groups.as_deref().unwrap_or_default(), &groups);
+    let normalized = rules::normalize_fields(&sent, &groups).map_err(bad)?;
     let taken = db::name_taken(&s.pool, &new.name)
         .await
         .map_err(ApiError::internal("Failed to create schema"))?;
@@ -513,7 +514,9 @@ pub async fn update(
     // The kept fields, checked against the groups the schema has after this update.
     let normalized = match sent {
         Some(sent) if !sent.is_empty() => {
-            Some(rules::normalize_fields(sent, &groups).map_err(bad)?)
+            let raw_groups = body.groups.as_deref().unwrap_or_default();
+            let sent = rules::use_group_keys(sent, raw_groups, &groups);
+            Some(rules::normalize_fields(&sent, &groups).map_err(bad)?)
         }
         _ => None,
     };
@@ -621,8 +624,9 @@ pub async fn update(
     }))
 }
 
-/// Rewrites the items that store an option the update removes: each used slug needs a
-/// replacement (another option of the field, or `null` to clear a field that is not required).
+/// Rewrites the items of renamed options, then those that store an option the update removes:
+/// each used slug needs a replacement (another option of the field, or `null` to clear a field that is not
+/// required).
 async fn replace_removed_options(
     tx: &mut sqlx::PgConnection,
     current: &Schema,
@@ -630,6 +634,16 @@ async fn replace_removed_options(
     body: &UpdateBody,
 ) -> Result<(), Fail> {
     let fail_db = || ApiError::internal("Failed to replace removed options");
+    // Renames first: an item of a renamed option is no longer on a removed one.
+    let none = Default::default();
+    let renames = body.renames.as_ref().unwrap_or(&none);
+    for (key, from, to) in
+        rules::check_renames(current, new, renames).map_err(|m| Fail::new(BAD_REQUEST, m))?
+    {
+        db::replace_option(tx, current.id, &key, &from, Some(&to))
+            .await
+            .map_err(fail_db())?;
+    }
     for (key, gone) in rules::removed_options(current, new) {
         let field = new.iter().find(|f| f.key == key).expect("kept field");
         let kept = rules::option_values(field.options.as_deref());

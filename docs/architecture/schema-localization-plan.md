@@ -28,7 +28,7 @@ The [Postgres JSON plan](postgres-json-plan.md) (epic [#216](https://github.com/
 | Wire shape | Breaking: each text becomes the map in place (`display_name: {fr, en}`, `label: {fr, en}`, ...), no `_i18n` duplicates; `GET /schemas` returns every locale | Two users, API and all clients ship together; language switch needs no refetch, mobile cache stays valid, ETag does not vary by language, admin needs every locale to edit |
 | Groups | Schema-level `groups: [{key, label: {fr, en}}]`; a field references `group: key` | One translation per group instead of one per field; the editor gets a group picker |
 | Options | `[{value: slug, label: {fr, en}}]`; items store only the slug | Labels change, stored values must not |
-| Slug | Derived once from the EN label at creation (lowercase, accents stripped, non-alphanumerics to `_`, unique within the field), shown read-only, never edited | Stable key without asking admin for one |
+| Slug | Derived once from the EN label at creation (lowercase, accents stripped, non-alphanumerics to `_`, unique within the field), editable only as an explicit rename (`renames`, items rewritten in the update transaction) | Stable key without asking admin for one |
 | Option labels | Editable anytime; adding options is free | Labels live only in the schema, items are untouched |
 | Removing a used option | Admin must pick a replacement slug (or "clear" when the field is not required); the API rewrites `field_values` of the affected items in the schema-update transaction | Items stay valid, also for required fields; reuses json.1's rewrite step |
 | Field becomes required | When a field is added as required, or switched to required, on a schema with items, admin supplies a default value written to every item lacking one, same transaction | Same hole as option removal, same mechanism |
@@ -39,7 +39,7 @@ The [Postgres JSON plan](postgres-json-plan.md) (epic [#216](https://github.com/
 | Client resolver | `localized(map, lng)` = `map[lng] ?? map.en` in `packages/domain`; `formFields`, `itemDisplay`, `filterChips` take `lng` and return resolved strings | Pure lookup, no `Intl`; apps pass `i18n.language` |
 | Filters and search | Filter chips send slugs, show labels; select values are not searched (json.2) | Nothing locale-aware in SQL |
 | Imports | Schema JSON import requires the map shape (old shape → 400); item seed / bulk import use option slugs, no label matching | Labels drift, slugs do not |
-| Admin editor | FR and EN inputs side by side (stacked on narrow screens) for each text; group picker; read-only slugs; replacement / default dialogs | Missing translations visible at a glance |
+| Admin editor | FR and EN inputs side by side (stacked on narrow screens) for each text; group picker (a group created in the same save is assignable through a `temp_key`); editable slugs sent as `renames`; replacement / default dialogs; a schema JSON import dialog on the schema list | Missing translations visible at a glance |
 
 ## PR roadmap
 
@@ -51,7 +51,7 @@ The [Postgres JSON plan](postgres-json-plan.md) (epic [#216](https://github.com/
 
 ### PR B: localized dynamic schemas
 
-*Status: implemented in PR B (issue #230).* The admin has no schema JSON import screen, so the import rule applies to the API bodies (`POST` and `PUT /admin/schemas`) and to item seed (`/admin/items/:type/seed`) only.
+*Status: implemented in PR B (issue #230); the import dialog, slug renames and same-save groups came with #308.* The import rule applies to the API bodies (`POST` and `PUT /admin/schemas`, which the admin import dialog posts) and to item seed (`/admin/items/:type/seed`).
 
 One atomic PR (breaking wire change), reviewable commit by commit:
 
@@ -67,6 +67,5 @@ Depends on PR A.
 ## Out of scope (follow-ups)
 
 - More locales
-- Locale-aware search on labels
-- Renaming an option slug in place
+- Locale-aware search on labels: not needed, search is value-only (#216, select values and labels are never searched)
 - Machine translation of user content

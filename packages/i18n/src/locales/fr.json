@@ -803,5 +803,9 @@
   "admin.viewAllUsers": "Voir tous les utilisateurs",
   "admin.viewNamed": "Voir {{name}}",
   "admin.warnings": "Avertissements",
-  "admin.welcomeBack": "Bienvenue, {{name}}"
+  "admin.welcomeBack": "Bienvenue, {{name}}",
+  "admin.importSchema": "Importer un schéma",
+  "admin.importSchemaText": "Collez un schéma en JSON ou chargez un fichier. Les textes sont des objets {fr, en} ; les options et groupes peuvent omettre leur clé.",
+  "admin.schemaJson": "JSON du schéma",
+  "admin.optionSlug": "Clé de l'option (les éléments la stockent ; la renommer les réécrit)"
 }

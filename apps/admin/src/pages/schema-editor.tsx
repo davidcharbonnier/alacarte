@@ -54,10 +54,15 @@ type GroupOut = components['schemas']['GroupOut'];
 
 const FIELD_TYPES = ['text', 'textarea', 'number', 'select', 'checkbox', 'enum'];
 
-/** A new option has no `value` yet: the API derives its slug from the English label. */
-type EditableOption = { value?: string; label: LocalizedText };
+/**
+ * A new option has no `value` yet: the API derives its slug from the English label. `was` is the
+ * saved slug of an option whose slug the admin edited: the update renames it and rewrites items.
+ */
+type EditableOption = { value?: string; was?: string; label: LocalizedText };
 type EditableField = Omit<SchemaField, 'options'> & { options: EditableOption[] };
-type EditableGroup = { key?: string; label: LocalizedText };
+/** A new group has no `key` yet; fields point at it by `temp`, which the API swaps for its key. */
+type EditableGroup = { key?: string; temp?: string; label: LocalizedText };
+const groupRef = (g: EditableGroup) => g.key ?? g.temp ?? '';
 
 export function SchemaEditorPage({ type }: { type: string }) {
   const { t, i18n: lang } = useTranslation();
@@ -239,14 +244,17 @@ function SchemaGroups({
             <h2 className="text-lg font-medium">{t('admin.groups')}</h2>
             <p className="text-sm text-muted-foreground">{t('admin.groupsText')}</p>
           </div>
-          <Button variant="outline" onClick={() => onChange([...list, { label: blankText() }])}>
+          <Button
+            variant="outline"
+            onClick={() => onChange([...list, { temp: crypto.randomUUID(), label: blankText() }])}
+          >
             <Plus />
             {t('admin.addGroup')}
           </Button>
         </div>
         <div className="flex flex-col gap-3">
           {list.map((g, i) => (
-            <div key={g.key ?? `new-${i}`} className="flex items-end gap-2">
+            <div key={groupRef(g)} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <LocalizedInput
                   required
@@ -297,6 +305,16 @@ function SchemaBuilder({
     setGroupList(groups);
   }, [fields, groups]);
 
+  // A deleted new group cannot stay on a field: the API only knows it by its temp key.
+  const setGroups = (next: EditableGroup[]) => {
+    const gone = groupList.filter((g) => g.temp && !next.some((n) => n.temp === g.temp));
+    setGroupList(next);
+    if (gone.length)
+      setList((l) =>
+        l.map((f) => (gone.some((g) => g.temp === f.group) ? { ...f, group: '' } : f)),
+      );
+  };
+
   const add = () =>
     setList((l) => [
       ...l,
@@ -325,15 +343,25 @@ function SchemaBuilder({
     setList((l) => l.map((f, idx) => (idx === i ? { ...f, ...patch } : f)));
 
   const body = (changes?: ItemChanges): UpdateBody => ({
-    fields: list.map((f, idx) => ({ ...f, order: idx })),
-    groups: groupList,
+    fields: list.map((f, idx) => ({
+      ...f,
+      order: idx,
+      options: f.options.map(({ value, label }) => ({ value, label })),
+    })),
+    groups: groupList.map((g) => ({ key: g.key, temp_key: g.temp, label: g.label })),
+    renames: Object.fromEntries(
+      list
+        .map((f) => [f.key, f.options.filter((o) => o.was && o.value !== o.was)] as const)
+        .filter(([, moved]) => moved.length)
+        .map(([key, moved]) => [key, Object.fromEntries(moved.map((o) => [o.was, o.value]))]),
+    ),
     ...changes,
   });
   // Removed options and fields made required rewrite items: the dialog asks how, then saves.
   const submit = () => {
     const removed = fields.flatMap((orig) => {
       const cur = list.find((f) => f.key === orig.key);
-      const kept = new Set(cur?.options.map((o) => o.value));
+      const kept = new Set(cur?.options.map((o) => o.was ?? o.value));
       return cur
         ? orig.options
             .filter((o) => !kept.has(o.value))
@@ -352,7 +380,7 @@ function SchemaBuilder({
 
   return (
     <div className="flex flex-col gap-6">
-      <SchemaGroups list={groupList} onChange={setGroupList} />
+      <SchemaGroups list={groupList} onChange={setGroups} />
       <Card>
         <CardContent className="p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -453,13 +481,11 @@ function SchemaBuilder({
                             onValueChange={(v) => update(i, { group: v === NO_GROUP ? '' : v })}
                           >
                             <SelectItem value={NO_GROUP}>{t('admin.noGroup')}</SelectItem>
-                            {groupList
-                              .filter((g): g is GroupOut => !!g.key)
-                              .map((g) => (
-                                <SelectItem key={g.key} value={g.key}>
-                                  {localized(g.label, lang.language)}
-                                </SelectItem>
-                              ))}
+                            {groupList.map((g) => (
+                              <SelectItem key={groupRef(g)} value={groupRef(g)}>
+                                {localized(g.label, lang.language) || t('admin.group')}
+                              </SelectItem>
+                            ))}
                           </TypeSelect>
                         </Field>
                         <Label className="flex h-10 items-center gap-2">
@@ -474,11 +500,14 @@ function SchemaBuilder({
                         <div className="flex flex-col gap-3">
                           <h3 className="text-sm font-medium">{t('admin.options')}</h3>
                           {field.options.map((o, j) => (
-                            <div key={o.value ?? `new-${j}`} className="flex items-end gap-2">
+                            <div
+                              key={o.was ?? o.value ?? `new-${j}`}
+                              className="flex items-end gap-2"
+                            >
                               <div className="min-w-0 flex-1">
                                 <LocalizedInput
                                   required
-                                  label={o.value ?? t('admin.options')}
+                                  label={o.was ?? o.value ?? t('admin.options')}
                                   value={o.label}
                                   onChange={(label) =>
                                     update(i, {
@@ -489,6 +518,22 @@ function SchemaBuilder({
                                   }
                                 />
                               </div>
+                              {o.value !== undefined && (
+                                <Input
+                                  className="w-36 font-mono text-xs"
+                                  aria-label={t('admin.optionSlug')}
+                                  value={o.value}
+                                  onChange={(e) =>
+                                    update(i, {
+                                      options: field.options.map((x, k) =>
+                                        k === j
+                                          ? { ...x, value: e.target.value, was: x.was ?? x.value }
+                                          : x,
+                                      ),
+                                    })
+                                  }
+                                />
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon"

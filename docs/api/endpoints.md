@@ -627,7 +627,7 @@ Content-Type: application/json
 - `group`: optional key of one of the schema's `groups` — groups fields in forms and detail views; an unknown key is a 400 `Unknown group 'g' for field 'k'`
 - `options` (`select`/`enum`): objects `{ "value"?: slug, "label": {fr, en} }`; without `value` the API derives the slug from the English label (`creme_fraiche`, `creme_fraiche_2` on a clash). A sent `value` must match `[a-z0-9_]+` and be unique in the field. Plain-string options are a 400 `Invalid option in field 'k'`
 
-**Groups:** `groups: [{ "key"?: slug, "label": {fr, en} }]`; keys are derived like option slugs; a group a field still uses cannot be removed (400 `Group 'g' is still used by field 'k'`)
+**Groups:** `groups: [{ "key"?: slug, "temp_key"?: string, "label": {fr, en} }]`; keys are derived like option slugs; a field's `group` may name the `temp_key` of a group of the same request, which the API swaps for the derived key (`temp_key` is never stored); a group a field still uses cannot be removed (400 `Group 'g' is still used by field 'k'`)
 
 **Validation Rules:**
 - `required`: boolean
@@ -664,6 +664,7 @@ Content-Type: application/json
 **Notes:**
 - Updates create a new schema version automatically; any change of `display_name`, `plural_name`, `groups`, the fields, `icon` or `color` counts, so a translation edit moves the `ETag`
 - `replacements: {fieldKey: {removedSlug: newSlug | null}}`: required when the update removes an option that items use. The new slug must be an option the field keeps; `null` clears the value and is refused when the field is required (400 `Option 'x' of field 'k' is used by items: send a replacement option[ or null]`). The affected items' `field_values` are rewritten in the same transaction
+- `renames: {fieldKey: {oldSlug: newSlug}}`: renames options in place. The sent `options` carry the option under `newSlug`; `oldSlug` must be a saved option of the field and absent from the sent options, `newSlug` must be new to the field, and no two renames may share a target (400 `Invalid rename 'a' to 'b' for field 'k'`). The items of the field are rewritten in the same transaction, before `replacements` apply. Renames only apply together with `fields` (without a field change they are ignored)
 - `defaults: {fieldKey: value}`: required when a field becomes required (added as required or switched) and some items have no value (400 `Field 'k' becomes required: send a default value for the items without one`). The default must pass the field's own rules (400 `Invalid default for field 'k': ...`) and is written to those items in the same transaction
 - Items are always validated against the latest active schema; their creation version is stored for reference only
 - Setting `is_active: false` hides the type from clients

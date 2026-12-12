@@ -875,6 +875,68 @@ describe('schema', () => {
     expect((await putRequired({ fields: requiredFields })).status).toBe(200);
   });
 
+  test('PUT /admin/schemas/:type: renaming an option slug rewrites the items in the same save', async () => {
+    const admin = await createAdmin();
+    const nameField = itemFields[0];
+    const kind = (values: string[]) => ({
+      key: 'kind',
+      label: text('Kind'),
+      field_type: 'select',
+      required: true,
+      options: values.map((v) => ({ value: v, label: text(v) })),
+    });
+    const name = await createSchema(admin, {}, [nameField, kind(['a', 'b'])]);
+    const item = await createItem(admin, name, { name: 'Item a', kind: 'a' });
+    const put = (json: object) =>
+      call<{ schema: SchemaDetail }>('PUT', `/admin/schemas/${name}`, { token: admin.token, json });
+    const fields = [nameField, kind(['z', 'b'])];
+
+    // without the rename the old slug counts as removed
+    expectError(
+      await put({ fields }),
+      400,
+      "Option 'a' of field 'kind' is used by items: send a replacement option",
+    );
+    // the old slug must be a saved option, the new one must be new and sent
+    for (const renames of [{ kind: { q: 'z' } }, { kind: { a: 'b' } }, { kind: { a: 'y' } }]) {
+      expect((await put({ fields, renames })).status).toBe(400);
+    }
+    expect((await detail(name)).body.version).toBe(1);
+
+    const res = await put({ fields, renames: { kind: { a: 'z' } } });
+    expect(res.status).toBe(200);
+    expect(
+      res.body.schema.fields.find((f) => f.key === 'kind')?.options?.map((o) => o.value),
+    ).toEqual(['z', 'b']);
+    const got = await call<Item>('GET', `/api/items/${name}/${item.id}`, { token: admin.token });
+    expect(got.body.field_values).toMatchObject({ kind: 'z' });
+  });
+
+  test('PUT /admin/schemas/:type: a field can use a group created in the same request', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const brand = itemFields.find((f) => f.key === 'brand');
+    const res = await call<{ schema: SchemaDetail }>('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      json: {
+        groups: [...itemGroups, { temp_key: 'tmp', label: { fr: 'Détails', en: 'Details' } }],
+        fields: itemFields.map((f) => (f === brand ? { ...f, group: 'tmp' } : f)),
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.schema.groups.map((g) => g.key)).toEqual(['info', 'details']);
+    expect(res.body.schema.fields.find((f) => f.key === 'brand')?.group).toBe('details');
+    // a temp key outside the request's groups is still an unknown group
+    expectError(
+      await call('PUT', `/admin/schemas/${name}`, {
+        token: admin.token,
+        json: { fields: itemFields.map((f) => (f === brand ? { ...f, group: 'tmp' } : f)) },
+      }),
+      400,
+      "Unknown group 'tmp' for field 'brand'",
+    );
+  });
+
   test('PUT /admin/schemas/:type: a field that becomes required needs a default for the items without a value', async () => {
     const admin = await createAdmin();
     const [nameField, , score] = itemFields;

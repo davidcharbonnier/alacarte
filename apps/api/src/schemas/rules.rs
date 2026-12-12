@@ -37,6 +37,9 @@ pub struct OptionIn {
 #[derive(Deserialize, ToSchema)]
 pub struct GroupIn {
     pub key: Option<String>,
+    /// Name a field's `group` may use for a group created in this request (it has no key yet);
+    /// the API swaps it for the derived key. Never stored.
+    pub temp_key: Option<String>,
     #[schema(value_type = LocalizedText)]
     pub label: Option<Value>,
 }
@@ -98,6 +101,9 @@ pub struct UpdateBody {
     /// Field key, then removed option slug, to the slug its items move to (`null` clears the
     /// value). Required for every removed option an item still uses.
     pub replacements: Option<BTreeMap<String, BTreeMap<String, Option<String>>>>,
+    /// Field key, then old option slug, to its new slug: the option keeps its place in the sent
+    /// `options` under the new slug and the items that store the old one are rewritten.
+    pub renames: Option<BTreeMap<String, BTreeMap<String, String>>>,
     /// Field key to the value written to every item without one, for each field that becomes
     /// required on a schema with items.
     #[schema(value_type = Option<std::collections::HashMap<String, Value>>)]
@@ -258,6 +264,29 @@ pub fn new_groups(raw: &[GroupIn]) -> Result<Vec<Value>, String> {
         .into_iter()
         .map(|(key, label)| json!({"key": key, "label": label}))
         .collect())
+}
+
+/// The fields with a `group` that names a `temp_key` of `raw` swapped for the key the group got
+/// in `groups` (`new_groups` of `raw`, same order).
+pub fn use_group_keys(fields: &[RawField], raw: &[GroupIn], groups: &[Value]) -> Vec<RawField> {
+    let keys: BTreeMap<&str, &Value> = raw
+        .iter()
+        .zip(groups)
+        .filter_map(|(r, g)| Some((r.temp_key.as_deref()?, &g["key"])))
+        // a real key wins over a temp key of the same name
+        .filter(|(t, _)| !groups.iter().any(|g| g["key"] == *t))
+        .collect();
+    let mut fields = fields.to_vec();
+    for f in fields.iter_mut().flatten() {
+        let real = f
+            .get("group")
+            .and_then(Value::as_str)
+            .and_then(|g| keys.get(g));
+        if let Some(real) = real {
+            f.insert("group".into(), (*real).clone());
+        }
+    }
+    fields
 }
 
 /// A field row to write: the client's definition, normalised as Go stores it.
@@ -478,6 +507,45 @@ pub fn removed_options(current: &Schema, new: &[NewField]) -> Vec<(String, Vec<S
             (!gone.is_empty()).then(|| (n.key.clone(), gone))
         })
         .collect()
+}
+
+/// The update's renames as `(field, from, to)`, or the 400 message for one that is not a saved
+/// option of a kept `select`/`enum` field moving to a slug the field did not have and now has
+/// (two options cannot merge into one slug).
+pub fn check_renames(
+    current: &Schema,
+    new: &[NewField],
+    renames: &BTreeMap<String, BTreeMap<String, String>>,
+) -> Result<Vec<(String, String, String)>, String> {
+    let slugs = |options: Option<&String>| options.map(|o| option_values(Some(o)));
+    let mut out = vec![];
+    for (key, moves) in renames {
+        let old = current
+            .fields
+            .iter()
+            .find(|f| f.key == *key && is_choice(&f.field_type))
+            .and_then(|f| slugs(f.options.as_ref()));
+        let kept = new
+            .iter()
+            .find(|n| n.key == *key && is_choice(&n.field_type))
+            .and_then(|n| slugs(n.options.as_ref()));
+        for (from, to) in moves {
+            let ok = old.as_ref().zip(kept.as_ref()).is_some_and(|(old, kept)| {
+                old.contains(from)
+                    && !old.contains(to)
+                    && !kept.contains(from)
+                    && kept.contains(to)
+                    && moves.values().filter(|t| *t == to).count() == 1
+            });
+            if !ok {
+                return Err(format!(
+                    "Invalid rename '{from}' to '{to}' for field '{key}'"
+                ));
+            }
+            out.push((key.clone(), from.clone(), to.clone()));
+        }
+    }
+    Ok(out)
 }
 
 /// Keys of the fields that are required after the update and were not before (new fields too).
@@ -727,6 +795,7 @@ mod tests {
     fn new_groups_derive_unique_keys() {
         let group = |key: Option<&str>, en: &str| GroupIn {
             key: key.map(Into::into),
+            temp_key: None,
             label: Some(texts(en)),
         };
         let out = new_groups(&[
@@ -741,6 +810,7 @@ mod tests {
         assert!(
             new_groups(&[GroupIn {
                 key: None,
+                temp_key: None,
                 label: None
             }])
             .is_err()
@@ -800,6 +870,86 @@ mod tests {
         // a field that stops being a select has nothing to replace
         let text = [new("a", "text", false, None)];
         assert!(removed_options(&current, &text).is_empty());
+    }
+
+    #[test]
+    fn renames_move_a_saved_option_to_a_new_slug() {
+        let opts = |v: &[&str]| {
+            let list: Vec<_> = v
+                .iter()
+                .map(|v| json!({"value": v, "label": texts(v)}))
+                .collect();
+            Value::Array(list).to_string()
+        };
+        let field = |ty: &str, options: String| super::super::registry::Field {
+            id: 1,
+            key: "a".into(),
+            label: texts("a").to_string(),
+            field_type: ty.into(),
+            required: false,
+            order: 0,
+            group: None,
+            validation: None,
+            display: None,
+            options: Some(options),
+        };
+        let mut current = schema();
+        current.fields = vec![field("select", opts(&["x", "y"]))];
+        let new = |ty: &str, v: &[&str]| NewField {
+            key: "a".into(),
+            label: String::new(),
+            field_type: ty.into(),
+            required: false,
+            order: 0,
+            group: None,
+            validation: None,
+            display: None,
+            options: Some(opts(v)),
+        };
+        let rename = |pairs: &[(&str, &str)]| {
+            let moves = pairs.iter().map(|(f, t)| (f.to_string(), t.to_string()));
+            BTreeMap::from([("a".to_string(), moves.collect())])
+        };
+        let ok = check_renames(
+            &current,
+            &[new("select", &["z", "y"])],
+            &rename(&[("x", "z")]),
+        );
+        assert_eq!(ok, Ok(vec![("a".into(), "x".into(), "z".into())]));
+        let bad = |next: &[NewField], pairs: &[(&str, &str)]| {
+            check_renames(&current, next, &rename(pairs)).is_err()
+        };
+        // the old slug is still an option, the new slug is missing, taken, or the field changed type
+        assert!(bad(&[new("select", &["x", "z"])], &[("x", "z")]));
+        assert!(bad(&[new("select", &["y"])], &[("x", "z")]));
+        assert!(bad(&[new("select", &["y", "w"])], &[("x", "y")]));
+        assert!(bad(&[new("text", &["z", "y"])], &[("x", "z")]));
+        assert!(bad(&[new("select", &["w"])], &[("x", "w"), ("y", "w")]));
+        assert!(bad(&[new("select", &["w"])], &[("q", "w")]));
+    }
+
+    #[test]
+    fn use_group_keys_swaps_temp_keys() {
+        let group = |key: Option<&str>, temp: Option<&str>, en: &str| GroupIn {
+            key: key.map(Into::into),
+            temp_key: temp.map(Into::into),
+            label: Some(texts(en)),
+        };
+        let sent = [
+            group(Some("old"), None, "Old"),
+            group(None, Some("t1"), "Brand new"),
+        ];
+        let groups = new_groups(&sent).unwrap();
+        let fields = raw(json!([
+            {"key": "a", "group": "t1"},
+            {"key": "b", "group": "old"},
+            {"key": "c"}
+        ]));
+        let out = use_group_keys(&fields, &sent, &groups);
+        let group_of = |i: usize| out[i].as_ref().unwrap().get("group").cloned();
+        assert_eq!(group_of(0), Some(json!("brand_new")));
+        assert_eq!(group_of(1), Some(json!("old")));
+        assert_eq!(group_of(2), None);
     }
 
     #[test]
