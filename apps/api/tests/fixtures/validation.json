@@ -31,13 +31,13 @@
           "key": "style",
           "label": "Style",
           "field_type": "select",
-          "options": ["Soft", "Hard"]
+          "options": [{ "value": "soft", "label": "Soft" }, { "value": "hard", "label": "Hard" }]
         },
         {
           "key": "color",
           "label": "Color",
           "field_type": "enum",
-          "options": ["1", "true"]
+          "options": [{ "value": "1", "label": "1" }, { "value": "true", "label": "true" }]
         },
         {
           "key": "organic",
@@ -91,7 +91,7 @@
           "label": "Kind",
           "field_type": "select",
           "required": true,
-          "options": ["a"]
+          "options": [{ "value": "a", "label": "a" }]
         },
         {
           "key": "label",
@@ -129,13 +129,13 @@
           "key": "plain",
           "label": "Plain",
           "field_type": "select",
-          "options": ["1000000"]
+          "options": [{ "value": "1000000", "label": "1000000" }]
         },
         {
           "key": "exp",
           "label": "Exp",
           "field_type": "enum",
-          "options": ["1e+06"]
+          "options": [{ "value": "1e+06", "label": "1e+06" }]
         }
       ]
     },
@@ -216,7 +216,7 @@
         "name": "Brie",
         "notes": "x",
         "age": 12.5,
-        "style": "Soft",
+        "style": "soft",
         "color": 1,
         "organic": "0"
       },
@@ -787,7 +787,7 @@
       "schema": "cheese",
       "input": {
         "name": "Brie",
-        "style": "Hard"
+        "style": "hard"
       },
       "errors": []
     },
@@ -806,19 +806,19 @@
           "message": "Style must be one of: Soft, Hard",
           "label": "Style",
           "details": {
-            "allowed": ["Soft", "Hard"],
+            "allowed": ["soft", "hard"],
             "actual": "Firm"
           }
         }
       ]
     },
     {
-      "name": "select option is case sensitive",
+      "name": "select option is the slug, not the label",
       "mode": "create",
       "schema": "cheese",
       "input": {
         "name": "Brie",
-        "style": "soft"
+        "style": "Soft"
       },
       "errors": [
         {
@@ -827,8 +827,8 @@
           "message": "Style must be one of: Soft, Hard",
           "label": "Style",
           "details": {
-            "allowed": ["Soft", "Hard"],
-            "actual": "soft"
+            "allowed": ["soft", "hard"],
+            "actual": "Soft"
           }
         }
       ]
@@ -1011,7 +1011,7 @@
           "message": "Style must be one of: Soft, Hard",
           "label": "Style",
           "details": {
-            "allowed": ["Soft", "Hard"],
+            "allowed": ["soft", "hard"],
             "actual": "x"
           }
         },
@@ -1406,7 +1406,7 @@
           "message": "Style must be one of: Soft, Hard",
           "label": "Style",
           "details": {
-            "allowed": ["Soft", "Hard"],
+            "allowed": ["soft", "hard"],
             "actual": "Firm"
           }
         },

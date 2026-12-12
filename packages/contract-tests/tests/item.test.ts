@@ -6,6 +6,7 @@ import {
   type Item,
   type ItemList,
   insertRating,
+  text,
   type ValidationFailure,
 } from '../src/fixtures';
 import { call, expectError } from '../src/http';
@@ -94,7 +95,7 @@ describe('item', () => {
         field: 'kind',
         label: 'Kind',
         code: 'invalid_option',
-        message: 'Kind must be one of: soft, hard',
+        message: 'Kind must be one of: Soft, Hard',
         details: { allowed: ['soft', 'hard'], actual: 'blue' },
       },
       {
@@ -312,8 +313,8 @@ describe('item', () => {
   test('GET /api/items/:type searches field values case-insensitively', async () => {
     const admin = await createAdmin();
     const type = await createSchema(admin, {}, [
-      { key: 'name', label: 'Name', field_type: 'text', required: true },
-      { key: 'brand', label: 'Brand', field_type: 'text' },
+      { key: 'name', label: text('Name'), field_type: 'text', required: true },
+      { key: 'brand', label: text('Brand'), field_type: 'text' },
     ]);
     await createItem(admin, type, { name: 'Brie', brand: 'Bel' });
     await createItem(admin, type, { name: 'Comte', brand: 'Jura' });
@@ -381,8 +382,8 @@ describe('item', () => {
   test('POST /api/items/:type stores 4.0 and 1e5 as numbers, so filters and the unique check match 4 and 100000', async () => {
     const admin = await createAdmin();
     const type = await createSchema(admin, { unique_fields: ['score'] }, [
-      { key: 'name', label: 'Name', field_type: 'text', required: true },
-      { key: 'score', label: 'Score', field_type: 'number' },
+      { key: 'name', label: text('Name'), field_type: 'text', required: true },
+      { key: 'score', label: text('Score'), field_type: 'number' },
     ]);
     const post = (body: string) =>
       call<Item>('POST', `/api/items/${type}`, {

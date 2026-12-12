@@ -442,7 +442,7 @@ mod tests {
         Field {
             id,
             key: key.into(),
-            label: key.into(),
+            label: format!(r#"{{"fr": "{key}", "en": "{key}"}}"#),
             field_type: field_type.into(),
             required: false,
             order: id,
@@ -459,6 +459,7 @@ mod tests {
             name: "cheese".into(),
             display_name: String::new(),
             plural_name: String::new(),
+            groups: "[]".into(),
             icon: String::new(),
             color: String::new(),
             is_active: true,

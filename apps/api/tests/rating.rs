@@ -40,7 +40,7 @@ fn now() -> i64 {
 async fn item(pool: &PgPool, owner: i64) -> i64 {
     let schema: i64 = sqlx::query_scalar(
         "INSERT INTO item_type_schemas (created_at, updated_at, name, display_name, plural_name, icon, color) \
-         VALUES (now(), now(), 's', 'S', 'Ss', 'i', '#000000') RETURNING id",
+         VALUES (now(), now(), 's', jsonb_build_object('fr', 'S', 'en', 'S'), jsonb_build_object('fr', 'Ss', 'en', 'Ss'), 'i', '#000000') RETURNING id",
     )
     .fetch_one(pool)
     .await

@@ -5,12 +5,29 @@ use api::schemas::{
     engine::{ValidationError, validate_create, validate_update},
     registry::{Field, Schema},
 };
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 fn text(v: Option<&Value>, raw: Option<&Value>) -> Option<String> {
     raw.and_then(Value::as_str)
         .map(Into::into)
         .or_else(|| v.map(Value::to_string))
+}
+
+/// The fixture is the DB form with plain texts: a label is its English text, which the harness
+/// stores in both locales, like the engine reads them.
+fn locale_map(text: &str) -> Value {
+    json!({"fr": text, "en": text})
+}
+
+fn options(f: &Value) -> Option<String> {
+    let Some(list) = f.get("options").and_then(Value::as_array) else {
+        return text(None, f.get("options_raw"));
+    };
+    let list: Vec<Value> = list
+        .iter()
+        .map(|o| json!({"value": o["value"], "label": locale_map(o["label"].as_str().unwrap())}))
+        .collect();
+    Some(Value::Array(list).to_string())
 }
 
 fn schema(name: &str, def: &Value) -> Schema {
@@ -22,20 +39,21 @@ fn schema(name: &str, def: &Value) -> Schema {
         .map(|(i, f)| Field {
             id: i as i64,
             key: f["key"].as_str().unwrap().into(),
-            label: f["label"].as_str().unwrap().into(),
+            label: locale_map(f["label"].as_str().unwrap()).to_string(),
             field_type: f["field_type"].as_str().unwrap().into(),
             required: f["required"].as_bool().unwrap_or(false),
             order: i as i64,
             group: None,
             validation: text(f.get("validation"), f.get("validation_raw")),
             display: None,
-            options: text(f.get("options"), f.get("options_raw")),
+            options: options(f),
         });
     Schema {
         id: 1,
         name: name.into(),
         display_name: name.into(),
         plural_name: name.into(),
+        groups: "[]".into(),
         icon: String::new(),
         color: String::new(),
         is_active: def["is_active"].as_bool().unwrap_or(true),

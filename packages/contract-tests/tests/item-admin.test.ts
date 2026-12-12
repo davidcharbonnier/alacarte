@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { createAdmin, createUser, uid } from '../src/auth';
-import { createItem, createSchema, type ItemList, insertRating } from '../src/fixtures';
+import { createItem, createSchema, type ItemList, insertRating, text } from '../src/fixtures';
 import { call, expectError } from '../src/http';
 
 const unknownType = () => `nope-${uid()}`;
 const unknownId = 2_000_000_000;
 const fields = [
-  { key: 'name', label: 'Name', field_type: 'text', required: true },
-  { key: 'brand', label: 'Brand', field_type: 'text' },
-  { key: 'abv', label: 'ABV', field_type: 'number', validation: { min: 0, max: 100 } },
+  { key: 'name', label: text('Name'), field_type: 'text', required: true },
+  { key: 'brand', label: text('Brand'), field_type: 'text' },
+  { key: 'abv', label: text('ABV'), field_type: 'number', validation: { min: 0, max: 100 } },
 ];
 const ginSchema = (admin: Parameters<typeof createSchema>[0]) =>
   createSchema(admin, { unique_fields: ['name', 'brand'] }, fields);

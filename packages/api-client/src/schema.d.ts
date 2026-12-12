@@ -586,12 +586,13 @@ export interface components {
         CreateBody: {
             /** @description Colour token name from `packages/tokens/type-colors.json`; required. */
             color?: string | null;
-            display_name?: string | null;
+            display_name?: components["schemas"]["LocalizedText"] | null;
             fields?: components["schemas"]["FieldIn"][] | null;
+            groups?: components["schemas"]["GroupIn"][] | null;
             /** @description Lucide icon name from `packages/tokens/icons.json`; required. */
             icon?: string | null;
             name?: string | null;
-            plural_name?: string | null;
+            plural_name?: components["schemas"]["LocalizedText"] | null;
             unique_fields?: string[] | null;
         };
         /**
@@ -609,13 +610,14 @@ export interface components {
             /** Format: date-time */
             UpdatedAt: string;
             color: string;
-            display_name: string;
+            display_name: components["schemas"]["LocalizedText"];
+            groups: components["schemas"]["GroupOut"][];
             icon: string;
             /** Format: int64 */
             id: number;
             is_active: boolean;
             name: string;
-            plural_name: string;
+            plural_name: components["schemas"]["LocalizedText"];
             unique_fields: string;
         };
         DeleteImpact: {
@@ -636,8 +638,8 @@ export interface components {
             field_type?: string | null;
             group?: string | null;
             key?: string | null;
-            label?: string | null;
-            options?: components["schemas"]["OptionOut"][] | null;
+            label?: components["schemas"]["LocalizedText"] | null;
+            options?: components["schemas"]["OptionIn"][] | null;
             /** Format: int64 */
             order?: number | null;
             required?: boolean | null;
@@ -647,9 +649,10 @@ export interface components {
             /** @description Display hints, `{}` when none. */
             display: unknown;
             field_type: string;
+            /** @description Key of one of the schema's `groups`. */
             group?: string;
             key: string;
-            label: string;
+            label: components["schemas"]["LocalizedText"];
             options: components["schemas"]["OptionOut"][];
             /** Format: int64 */
             order: number;
@@ -660,6 +663,19 @@ export interface components {
         GoogleLogin: {
             access_token?: string | null;
             id_token: string;
+        };
+        /**
+         * @description A group of a create or update body. Without `key` the API derives the slug from the English
+         *     label; a field's `group` is one of the keys.
+         */
+        GroupIn: {
+            key?: string | null;
+            label: components["schemas"]["LocalizedText"];
+        };
+        /** @description The group list of a schema as the API shows it: `[{key, label}]`. */
+        GroupOut: {
+            key: string;
+            label: components["schemas"]["LocalizedText"];
         };
         Impact: {
             /** @description By user id. */
@@ -731,6 +747,11 @@ export interface components {
             /** Format: int64 */
             user_id: number;
         };
+        /** @description A text in every locale (`@alacarte/i18n` `languages`); every locale is required. */
+        LocalizedText: {
+            en: string;
+            fr: string;
+        };
         MadePrivate: {
             message: string;
             /** Format: int64 */
@@ -739,8 +760,16 @@ export interface components {
         Message: {
             message: string;
         };
+        /**
+         * @description An option of a create or update body. Without `value` the API derives the slug from the
+         *     English label; items store the slug.
+         */
+        OptionIn: {
+            label: components["schemas"]["LocalizedText"];
+            value?: string | null;
+        };
         OptionOut: {
-            label: string;
+            label: components["schemas"]["LocalizedText"];
             value: string;
         };
         /** @description Allowed fields of `PATCH /api/user/me`; anything else in the body is ignored. */
@@ -775,14 +804,15 @@ export interface components {
         };
         SchemaDetail: {
             color: string;
-            display_name: string;
+            display_name: components["schemas"]["LocalizedText"];
             fields: components["schemas"]["FieldOut"][];
+            groups: components["schemas"]["GroupOut"][];
             icon: string;
             is_active: boolean;
             /** Format: int64 */
             item_count: number;
             name: string;
-            plural_name: string;
+            plural_name: components["schemas"]["LocalizedText"];
             /** @description `null` when the column is empty. */
             unique_fields?: string[] | null;
             /**
@@ -800,8 +830,9 @@ export interface components {
         };
         SchemaSummary: {
             color: string;
-            display_name: string;
+            display_name: components["schemas"]["LocalizedText"];
             fields: components["schemas"]["FieldOut"][];
+            groups: components["schemas"]["GroupOut"][];
             icon: string;
             /** Format: int64 */
             id: number;
@@ -812,7 +843,7 @@ export interface components {
              */
             item_count?: number;
             name: string;
-            plural_name: string;
+            plural_name: components["schemas"]["LocalizedText"];
             unique_fields: string[];
         };
         SchemaUpdated: {
@@ -865,17 +896,35 @@ export interface components {
         };
         /**
          * @description Body of `PUT /admin/schemas/{type}`. `fields: null` and absent mean "unchanged"; `[]`
-         *     removes every field.
+         *     removes every field. `groups`, `display_name` and `plural_name` absent or `null` mean
+         *     "unchanged".
          */
         UpdateBody: {
             /** @description Colour token name from `packages/tokens/type-colors.json`; empty or absent = unchanged. */
             color?: string | null;
-            display_name?: string | null;
+            /**
+             * @description Field key to the value written to every item without one, for each field that becomes
+             *     required on a schema with items.
+             */
+            defaults?: {
+                [key: string]: unknown;
+            } | null;
+            display_name?: components["schemas"]["LocalizedText"] | null;
             fields?: components["schemas"]["FieldIn"][] | null;
+            groups?: components["schemas"]["GroupIn"][] | null;
             /** @description Lucide icon name from `packages/tokens/icons.json`; empty or absent = unchanged. */
             icon?: string | null;
             is_active?: boolean | null;
-            plural_name?: string | null;
+            plural_name?: components["schemas"]["LocalizedText"] | null;
+            /**
+             * @description Field key, then removed option slug, to the slug its items move to (`null` clears the
+             *     value). Required for every removed option an item still uses.
+             */
+            replacements?: {
+                [key: string]: {
+                    [key: string]: string | null;
+                };
+            } | null;
             unique_fields?: string[] | null;
         };
         /** @description Multipart body of the upload (documentation only). */
@@ -936,19 +985,25 @@ export interface components {
         VersionDetail: {
             /** Format: date-time */
             created_at: string;
+            display_name: components["schemas"]["LocalizedText"];
             fields?: components["schemas"]["FieldIn"][] | null;
+            groups: components["schemas"]["GroupOut"][];
             is_active: boolean;
+            plural_name: components["schemas"]["LocalizedText"];
             /** Format: int64 */
             version: number;
         };
         VersionOut: {
             /** Format: date-time */
             created_at: string;
-            /** @description The field definitions as they were sent: an array, or `null` when none were. */
+            display_name: components["schemas"]["LocalizedText"];
+            /** @description The normalised field definitions: an array, or `null` when there were none. */
             fields?: components["schemas"]["FieldIn"][] | null;
+            groups: components["schemas"]["GroupOut"][];
             /** Format: int64 */
             id: number;
             is_active: boolean;
+            plural_name: components["schemas"]["LocalizedText"];
             /** Format: int64 */
             schema_id: number;
             /** Format: date-time */
