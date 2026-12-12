@@ -19,6 +19,7 @@ The admin calls the Rust API only through [`@alacarte/api-client`](/packages/api
 
 For a view of how the admin panel integrates with the rest of the platform, see the feature docs:
 - Authentication – [/docs/features/authentication.md](/docs/features/authentication.md)
+- Internationalization – [/docs/features/internationalization.md](/docs/features/internationalization.md)
 - Adding New Item Types – [/docs/guides/adding-new-item-types.md](/docs/guides/adding-new-item-types.md)
 
 ---

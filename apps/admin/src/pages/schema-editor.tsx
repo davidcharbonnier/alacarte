@@ -37,24 +37,20 @@ import {
   Trash2,
 } from 'lucide-react';
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { $api } from '../lib/api/client';
+import { i18n } from '../lib/i18n';
 
 type SchemaDetail = components['schemas']['SchemaDetail'];
 type UpdateBody = components['schemas']['UpdateBody'];
 type FieldIn = components['schemas']['FieldIn'];
 
-const FIELD_TYPES = [
-  { value: 'text', label: 'Text' },
-  { value: 'textarea', label: 'Textarea' },
-  { value: 'number', label: 'Number' },
-  { value: 'select', label: 'Select' },
-  { value: 'checkbox', label: 'Checkbox' },
-  { value: 'enum', label: 'Enum' },
-];
+const FIELD_TYPES = ['text', 'textarea', 'number', 'select', 'checkbox', 'enum'];
 
 type EditableField = SchemaField;
 
 export function SchemaEditorPage({ type }: { type: string }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('fields');
   const [saveCount, setSaveCount] = useState(0);
@@ -89,11 +85,11 @@ export function SchemaEditorPage({ type }: { type: string }) {
 
   const save = (body: UpdateBody) => updateMutation.mutate({ ...path, body });
 
-  if (isLoading) return <p className="text-muted-foreground">Loading schema…</p>;
+  if (isLoading) return <p className="text-muted-foreground">{t('admin.loadingSchema')}</p>;
   if (error || !schema)
     return (
       <Alert variant="destructive">
-        <AlertDescription>Schema not found</AlertDescription>
+        <AlertDescription>{t('admin.schemaNotFound')}</AlertDescription>
       </Alert>
     );
 
@@ -106,7 +102,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
           <Button variant="ghost" asChild>
             <Link to="/schemas">
               <ArrowLeft />
-              Back
+              {t('back')}
             </Link>
           </Button>
           <div className="flex items-center gap-3">
@@ -114,7 +110,7 @@ export function SchemaEditorPage({ type }: { type: string }) {
             <div>
               <h1 className="text-2xl">{schema.display_name}</h1>
               <p className="text-sm text-muted-foreground">
-                Schema editor for {schema.plural_name}
+                {t('admin.schemaEditorFor', { name: schema.plural_name })}
               </p>
             </div>
           </div>
@@ -125,15 +121,15 @@ export function SchemaEditorPage({ type }: { type: string }) {
           disabled={updateMutation.isPending}
         >
           {schema.is_active ? <EyeOff /> : <Eye />}
-          {schema.is_active ? 'Deactivate' : 'Activate'}
+          {t(schema.is_active ? 'admin.deactivate' : 'admin.activate')}
         </Button>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="fields">Fields</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="versions">Version History</TabsTrigger>
+          <TabsTrigger value="fields">{t('admin.fields')}</TabsTrigger>
+          <TabsTrigger value="settings">{t('settings')}</TabsTrigger>
+          <TabsTrigger value="versions">{t('admin.versionHistory')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -210,6 +206,7 @@ function SchemaBuilder({
   onSave: (fields: EditableField[]) => void;
   isSaving: boolean;
 }) {
+  const { t } = useTranslation();
   const [list, setList] = useState<EditableField[]>(() => fields.map(toEditable));
 
   useEffect(() => {
@@ -248,23 +245,21 @@ function SchemaBuilder({
       <CardContent className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-medium">Schema Fields</h2>
-            <p className="text-sm text-muted-foreground">
-              Define the fields that make up this item type
-            </p>
+            <h2 className="text-lg font-medium">{t('admin.schemaFields')}</h2>
+            <p className="text-sm text-muted-foreground">{t('admin.schemaFieldsText')}</p>
           </div>
           <Button onClick={add}>
             <Plus />
-            Add Field
+            {t('admin.addField')}
           </Button>
         </div>
 
         {list.length === 0 ? (
           <div className="rounded-lg border-2 border-dashed py-12 text-center">
-            <p className="mb-2 text-muted-foreground">No fields defined yet</p>
+            <p className="mb-2 text-muted-foreground">{t('admin.noFields')}</p>
             <Button variant="outline" onClick={add}>
               <Plus />
-              Add your first field
+              {t('admin.addFirstField')}
             </Button>
           </div>
         ) : (
@@ -274,7 +269,7 @@ function SchemaBuilder({
                 <CardContent className="p-4">
                   <div className="mb-2 flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                      {field.label || 'Untitled field'}
+                      {field.label || t('admin.untitledField')}
                     </span>
                     <Button
                       variant="ghost"
@@ -282,7 +277,7 @@ function SchemaBuilder({
                       className="size-8"
                       disabled={i === 0}
                       onClick={() => move(i, -1)}
-                      aria-label="Move up"
+                      aria-label={t('admin.moveUp')}
                     >
                       <ChevronUp />
                     </Button>
@@ -292,7 +287,7 @@ function SchemaBuilder({
                       className="size-8"
                       disabled={i === list.length - 1}
                       onClick={() => move(i, 1)}
-                      aria-label="Move down"
+                      aria-label={t('admin.moveDown')}
                     >
                       <ChevronDown />
                     </Button>
@@ -301,22 +296,22 @@ function SchemaBuilder({
                       size="icon"
                       className="size-8 text-destructive"
                       onClick={() => remove(i)}
-                      aria-label="Delete field"
+                      aria-label={t('admin.deleteField')}
                     >
                       <Trash2 />
                     </Button>
                   </div>
                   <div className="flex flex-col gap-3">
                     <div className="grid grid-cols-2 gap-3">
-                      <Field label="Field key">
+                      <Field label={t('admin.fieldKey')}>
                         <Input
                           required
-                          placeholder="e.g., name"
+                          placeholder={t('admin.fieldKeyExample')}
                           value={field.key}
                           onChange={(e) => update(i, { key: e.target.value })}
                         />
                       </Field>
-                      <Field label="Display label">
+                      <Field label={t('admin.displayLabel')}>
                         <Input
                           required
                           value={field.label}
@@ -325,7 +320,7 @@ function SchemaBuilder({
                       </Field>
                     </div>
                     <div className="flex items-end gap-3">
-                      <Field label="Type">
+                      <Field label={t('type')}>
                         <TypeSelect
                           className="min-w-[140px]"
                           value={field.field_type}
@@ -333,14 +328,14 @@ function SchemaBuilder({
                             update(i, { field_type: v as EditableField['field_type'] })
                           }
                         >
-                          {FIELD_TYPES.map((t) => (
-                            <SelectItem key={t.value} value={t.value}>
-                              {t.label}
+                          {FIELD_TYPES.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {t(`admin.fieldType.${type}`)}
                             </SelectItem>
                           ))}
                         </TypeSelect>
                       </Field>
-                      <Field label="Group">
+                      <Field label={t('admin.group')}>
                         <Input
                           value={field.group ?? ''}
                           onChange={(e) => update(i, { group: e.target.value })}
@@ -351,7 +346,7 @@ function SchemaBuilder({
                           checked={field.required}
                           onCheckedChange={(c) => update(i, { required: c === true })}
                         />
-                        Required
+                        {t('admin.required')}
                       </Label>
                     </div>
                   </div>
@@ -364,7 +359,7 @@ function SchemaBuilder({
               disabled={isSaving}
             >
               <Save />
-              Save fields
+              {t('admin.saveFields')}
             </Button>
           </div>
         )}
@@ -384,6 +379,7 @@ function SchemaSettings({
   onSave: (s: UpdateBody) => void;
   isSaving: boolean;
 }) {
+  const { t } = useTranslation();
   const [displayName, setDisplayName] = useState(schema.display_name);
   const [pluralName, setPluralName] = useState(schema.plural_name);
   const [icon, setIcon] = useState(schema.icon);
@@ -404,7 +400,7 @@ function SchemaSettings({
   return (
     <Card>
       <CardContent className="p-6">
-        <h2 className="mb-4 text-lg font-medium">Schema Settings</h2>
+        <h2 className="mb-4 text-lg font-medium">{t('admin.schemaSettings')}</h2>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -419,19 +415,19 @@ function SchemaSettings({
           }}
         >
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Display Name">
+            <Field label={t('displayName')}>
               <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
             </Field>
-            <Field label="Plural Name">
+            <Field label={t('admin.pluralName')}>
               <Input value={pluralName} onChange={(e) => setPluralName(e.target.value)} />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Icon">
+            <Field label={t('admin.icon')}>
               <IconPicker value={icon} onValueChange={setIcon} color={color} />
             </Field>
             <div className="flex flex-col gap-2">
-              <Label id="schema-color">Colour</Label>
+              <Label id="schema-color">{t('admin.colour')}</Label>
               <ColorPicker
                 aria-labelledby="schema-color"
                 value={color}
@@ -441,10 +437,8 @@ function SchemaSettings({
             </div>
           </div>
           <div>
-            <h3 className="text-base font-medium">Uniqueness Constraint</h3>
-            <p className="mb-2 text-sm text-muted-foreground">
-              Select fields that together define a unique item. Duplicates will be rejected.
-            </p>
+            <h3 className="text-base font-medium">{t('admin.uniqueness')}</h3>
+            <p className="mb-2 text-sm text-muted-foreground">{t('admin.uniquenessText')}</p>
             <div className="flex flex-wrap gap-2">
               {fields.map((f) => {
                 const active = uniqueFields.includes(f.key);
@@ -460,7 +454,7 @@ function SchemaSettings({
           <div>
             <Button type="submit" disabled={isSaving}>
               <Save />
-              Save Settings
+              {t('admin.saveSettings')}
             </Button>
           </div>
         </form>
@@ -470,11 +464,12 @@ function SchemaSettings({
 }
 
 function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
+  const { t } = useTranslation();
   const { data, isLoading } = $api.useQuery('get', '/api/schemas/{type}', {
     params: { path: { type: schemaType } },
   });
 
-  if (isLoading) return <p className="text-muted-foreground">Loading versions…</p>;
+  if (isLoading) return <p className="text-muted-foreground">{t('admin.loadingVersions')}</p>;
   const versions = data?.versions || [];
 
   return (
@@ -482,10 +477,10 @@ function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
       <CardContent className="p-6">
         <div className="mb-6 flex items-center gap-2">
           <History className="size-5 text-muted-foreground" />
-          <h2 className="text-base font-medium">Version history</h2>
+          <h2 className="text-base font-medium">{t('admin.versionHistory')}</h2>
         </div>
         {versions.length === 0 ? (
-          <p className="text-muted-foreground">No version history available</p>
+          <p className="text-muted-foreground">{t('admin.noVersions')}</p>
         ) : (
           <div className="flex flex-col gap-4">
             {versions.map((version, i) => {
@@ -496,33 +491,33 @@ function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
                   <CardContent className="p-5">
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="text-base font-medium">Version {version.version}</span>
-                        {version.is_active && <Badge>Active</Badge>}
+                        <span className="text-base font-medium">
+                          {t('admin.version', { version: version.version })}
+                        </span>
+                        {version.is_active && <Badge>{t('admin.active')}</Badge>}
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(version.created_at).toLocaleString()}
+                        {new Date(version.created_at).toLocaleString(i18n.language)}
                       </span>
                     </div>
 
                     {i === 0 ? (
-                      <p className="text-xs text-muted-foreground">Initial schema definition</p>
+                      <p className="text-xs text-muted-foreground">{t('admin.initialSchema')}</p>
                     ) : totalChanges === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        No field changes (metadata only)
-                      </p>
+                      <p className="text-xs text-muted-foreground">{t('admin.metadataOnly')}</p>
                     ) : (
                       <div className="mt-2 flex flex-col gap-3">
                         {diff.added.length > 0 && (
                           <DiffRow
                             icon={<CirclePlus className="size-[18px] text-primary" />}
-                            label="Added"
+                            label={t('admin.diffAdded')}
                             fields={diff.added}
                           />
                         )}
                         {diff.removed.length > 0 && (
                           <DiffRow
                             icon={<CircleMinus className="size-[18px] text-destructive" />}
-                            label="Removed"
+                            label={t('admin.diffRemoved')}
                             fields={diff.removed}
                             className="border-destructive/50 text-destructive"
                           />
@@ -530,7 +525,7 @@ function SchemaVersionHistory({ schemaType }: { schemaType: string }) {
                         {diff.modified.length > 0 && (
                           <DiffRow
                             icon={<Pencil className="size-[18px] text-muted-foreground" />}
-                            label="Modified"
+                            label={t('admin.diffModified')}
                             fields={diff.modified}
                           />
                         )}

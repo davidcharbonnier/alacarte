@@ -3,6 +3,7 @@ import { Skeleton } from '@alacarte/ui/components/skeleton';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   itemType: string;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function ItemTypeCard({ itemType, displayName, icon, color, totalItems, isLoading }: Props) {
+  const { t } = useTranslation();
   return (
     <Card className="transition-colors hover:bg-muted">
       <Link to="/items/$itemType" params={{ itemType }} className="flex items-center gap-5 p-6">
@@ -25,10 +27,10 @@ export function ItemTypeCard({ itemType, displayName, icon, color, totalItems, i
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {totalItems} {totalItems === 1 ? 'item' : 'items'} available
+                {t('admin.itemCount', { count: totalItems })}
               </p>
               <p className="mt-1 text-sm font-medium text-primary">
-                View all {displayName.toLowerCase()}
+                {t('admin.viewAll', { name: displayName.toLowerCase() })}
               </p>
             </>
           )}

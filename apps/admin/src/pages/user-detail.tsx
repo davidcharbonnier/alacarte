@@ -12,7 +12,6 @@ import {
 } from '@alacarte/ui/components/dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { formatDistanceToNow } from 'date-fns';
 import {
   ArrowLeft,
   CalendarDays,
@@ -25,10 +24,13 @@ import {
   User,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PageSpinner } from '../components/shared/spinner';
 import { $api } from '../lib/api/client';
+import { i18n, timeAgo } from '../lib/i18n';
 
 export function UserDetailPage({ id }: { id: string }) {
+  const { t } = useTranslation();
   const userId = parseInt(id, 10);
   const queryClient = useQueryClient();
   const [promoteOpen, setPromoteOpen] = useState(false);
@@ -55,7 +57,7 @@ export function UserDetailPage({ id }: { id: string }) {
   });
 
   if (isLoading) return <PageSpinner />;
-  if (!user) return <p className="text-destructive">User not found</p>;
+  if (!user) return <p className="text-destructive">{t('admin.userNotFound')}</p>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -63,7 +65,7 @@ export function UserDetailPage({ id }: { id: string }) {
         <Button variant="ghost" asChild>
           <Link to="/users">
             <ArrowLeft />
-            Back to Users
+            {t('admin.backToUsers')}
           </Link>
         </Button>
       </div>
@@ -72,11 +74,11 @@ export function UserDetailPage({ id }: { id: string }) {
         <Card className="flex-1">
           <CardContent className="p-6">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-lg font-medium">User Information</h2>
+              <h2 className="text-lg font-medium">{t('admin.userInformation')}</h2>
               {user.is_admin && (
                 <Badge className="gap-1">
                   <ShieldCheck className="size-3.5" />
-                  Admin
+                  {t('admin.admin')}
                 </Badge>
               )}
             </div>
@@ -93,20 +95,20 @@ export function UserDetailPage({ id }: { id: string }) {
               </div>
             </div>
             <div className="flex flex-col gap-3">
-              <InfoRow icon={<Mail />} label="Email:">
+              <InfoRow icon={<Mail />} label={t('admin.email')}>
                 {user.email}
               </InfoRow>
-              <InfoRow icon={<User />} label="Google ID:">
+              <InfoRow icon={<User />} label={t('admin.googleId')}>
                 <span className="font-mono">{user.google_id}</span>
               </InfoRow>
-              <InfoRow icon={<Eye />} label="Discoverable:">
-                {user.discoverable ? 'Yes' : 'No'}
+              <InfoRow icon={<Eye />} label={t('admin.discoverable')}>
+                {t(user.discoverable ? 'yes' : 'no')}
               </InfoRow>
-              <InfoRow icon={<CalendarDays />} label="Joined:">
-                {new Date(user.CreatedAt).toLocaleDateString()}
+              <InfoRow icon={<CalendarDays />} label={t('admin.joined')}>
+                {new Date(user.CreatedAt).toLocaleDateString(i18n.language)}
               </InfoRow>
-              <InfoRow icon={<CalendarDays />} label="Last login:">
-                {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
+              <InfoRow icon={<CalendarDays />} label={t('admin.lastLogin')}>
+                {timeAgo(user.last_login_at)}
               </InfoRow>
             </div>
           </CardContent>
@@ -114,31 +116,29 @@ export function UserDetailPage({ id }: { id: string }) {
 
         <Card className="flex-1">
           <CardContent className="p-6">
-            <h2 className="mb-1 text-lg font-medium">Admin Actions</h2>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Manage user permissions and account
-            </p>
+            <h2 className="mb-1 text-lg font-medium">{t('admin.adminActions')}</h2>
+            <p className="mb-4 text-sm text-muted-foreground">{t('admin.adminActionsText')}</p>
             <div className="flex flex-col gap-4">
               <div>
-                <h3 className="mb-2 text-sm font-medium">Admin Privileges</h3>
+                <h3 className="mb-2 text-sm font-medium">{t('admin.adminPrivileges')}</h3>
                 {user.is_admin ? (
                   <Button variant="outline" className="w-full" onClick={() => setDemoteOpen(true)}>
                     <Gavel />
-                    Revoke Admin Privileges
+                    {t('admin.revokeAdmin')}
                   </Button>
                 ) : (
                   <Button className="w-full" onClick={() => setPromoteOpen(true)}>
                     <ShieldCheck />
-                    Grant Admin Privileges
+                    {t('admin.grantAdmin')}
                   </Button>
                 )}
               </div>
               <div>
-                <h3 className="mb-2 text-sm font-medium">Danger Zone</h3>
+                <h3 className="mb-2 text-sm font-medium">{t('dangerZone')}</h3>
                 <Button variant="destructive" className="w-full" asChild>
                   <Link to="/users/$id/delete" params={{ id: String(user.ID) }}>
                     <Trash2 />
-                    Delete User Account
+                    {t('admin.deleteUserAccount')}
                   </Link>
                 </Button>
               </div>
@@ -150,21 +150,21 @@ export function UserDetailPage({ id }: { id: string }) {
       <ConfirmDialog
         open={promoteOpen}
         onClose={() => setPromoteOpen(false)}
-        title="Grant Admin Privileges"
-        message={`You are about to promote ${user.display_name} (${user.email}) to admin. Admins have full access to all data and operations. Only grant admin access to trusted individuals.`}
+        title={t('admin.grantAdmin')}
+        message={t('admin.promoteMessage', { name: user.display_name, email: user.email })}
         onConfirm={() => promoteMutation.mutate(path)}
         isLoading={promoteMutation.isPending}
-        confirmText="Confirm Promotion"
+        confirmText={t('admin.confirmPromotion')}
       />
       <ConfirmDialog
         open={demoteOpen}
         onClose={() => setDemoteOpen(false)}
-        title="Revoke Admin Privileges"
+        title={t('admin.revokeAdmin')}
         destructive
-        message={`You are about to demote ${user.display_name} (${user.email}). They will lose all admin capabilities but remain a regular user.`}
+        message={t('admin.demoteMessage', { name: user.display_name, email: user.email })}
         onConfirm={() => demoteMutation.mutate(path)}
         isLoading={demoteMutation.isPending}
-        confirmText="Confirm Demotion"
+        confirmText={t('admin.confirmDemotion')}
       />
     </div>
   );
@@ -207,9 +207,10 @@ function ConfirmDialog({
   destructive?: boolean;
   confirmText: string;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent closeLabel={t('close')} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -219,7 +220,7 @@ function ConfirmDialog({
         </Alert>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isLoading}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button
             variant={destructive ? 'destructive' : 'default'}

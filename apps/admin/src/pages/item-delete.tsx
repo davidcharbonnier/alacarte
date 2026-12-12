@@ -1,10 +1,12 @@
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
+import { useTranslation } from 'react-i18next';
 import { GenericDeleteImpact } from '../components/shared/generic-delete-impact';
 import { PageSpinner } from '../components/shared/spinner';
 import { $api, errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemDeletePage({ itemType, id }: { itemType: string; id: string }) {
+  const { t } = useTranslation();
   const itemId = parseInt(id, 10);
   const { schema, isLoading: schemaLoading } = useSchema(itemType);
 
@@ -32,7 +34,7 @@ export function ItemDeletePage({ itemType, id }: { itemType: string; id: string 
   if (!schema)
     return (
       <Alert variant="warning">
-        <AlertDescription>Schema not found for type: {itemType}</AlertDescription>
+        <AlertDescription>{t('admin.schemaTypeNotFound', { type: itemType })}</AlertDescription>
       </Alert>
     );
   if (error)
@@ -44,7 +46,7 @@ export function ItemDeletePage({ itemType, id }: { itemType: string; id: string 
   if (!impact || !item)
     return (
       <Alert variant="warning">
-        <AlertDescription>Unable to load delete impact</AlertDescription>
+        <AlertDescription>{t('admin.deleteImpactFailed')}</AlertDescription>
       </Alert>
     );
 

@@ -2,9 +2,11 @@ import { Button } from '@alacarte/ui/components/button';
 import { Card, CardContent } from '@alacarte/ui/components/card';
 import { useNavigate } from '@tanstack/react-router';
 import { Ban } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth/auth-context';
 
 export function AccessDeniedPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { signOut } = useAuth();
 
@@ -16,18 +18,15 @@ export function AccessDeniedPage() {
             <Ban className="size-9" />
           </div>
           <div>
-            <h1 className="mb-2 text-2xl">Access denied</h1>
-            <p className="text-sm text-muted-foreground">
-              Your account does not have administrator privileges. Contact an administrator if you
-              believe this is an error.
-            </p>
+            <h1 className="mb-2 text-2xl">{t('admin.accessDenied')}</h1>
+            <p className="text-sm text-muted-foreground">{t('admin.accessDeniedText')}</p>
           </div>
           <div className="flex w-full gap-3">
             <Button variant="outline" className="flex-1" onClick={() => signOut()}>
-              Sign out
+              {t('signOut')}
             </Button>
             <Button className="flex-1" onClick={() => navigate({ to: '/login' })}>
-              Back to sign in
+              {t('admin.backToSignIn')}
             </Button>
           </div>
         </CardContent>

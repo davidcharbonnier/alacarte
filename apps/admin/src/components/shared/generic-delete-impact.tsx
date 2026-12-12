@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, MessageSquare, Share2, Trash2, TriangleAlert, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { $api, errorMessage } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
 import { Spinner } from './spinner';
@@ -21,6 +22,7 @@ export function GenericDeleteImpact({
   item: components['schemas']['ItemOut'];
   impact: components['schemas']['DeleteImpact'];
 }) {
+  const { t } = useTranslation();
   const { schema } = useSchema(itemType);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -28,7 +30,9 @@ export function GenericDeleteImpact({
   const [showError, setShowError] = useState(false);
 
   const displayName = schema?.display_name || itemType;
-  const itemName = String(item.field_values.name || item.title || `Item #${item.id}`);
+  const itemName = String(
+    item.field_values.name || item.title || t('admin.itemNumber', { id: item.id }),
+  );
   const canDelete = confirmText === itemName;
 
   const deleteMutation = $api.useMutation('delete', '/api/items/{type}/{id}', {
@@ -45,44 +49,43 @@ export function GenericDeleteImpact({
         <Button variant="ghost" asChild>
           <Link to="/items/$itemType/$id" params={{ itemType, id: String(item.id) }}>
             <ArrowLeft />
-            Back to details
+            {t('admin.backToDetails')}
           </Link>
         </Button>
       </div>
 
       <div>
-        <h1 className="mb-1 text-2xl">Delete {displayName}</h1>
+        <h1 className="mb-1 text-2xl">{t('admin.deleteTitle', { name: displayName })}</h1>
         <p className="text-muted-foreground">{itemName}</p>
       </div>
 
       <Alert variant="destructive">
         <TriangleAlert />
-        <AlertTitle>This action is permanent</AlertTitle>
+        <AlertTitle>{t('admin.actionPermanent')}</AlertTitle>
         <AlertDescription>
-          Deleting this {displayName.toLowerCase()} will cascade and remove all associated data.
-          Cannot be undone.
+          {t('admin.deleteCascadeWarning', { name: displayName.toLowerCase() })}
         </AlertDescription>
       </Alert>
 
       <Card>
         <CardContent className="p-6">
-          <h2 className="mb-4 text-base font-medium">Impact assessment</h2>
+          <h2 className="mb-4 text-base font-medium">{t('admin.impactAssessment')}</h2>
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <ImpactBox
               tone="error"
-              label="Ratings"
+              label={t('admin.ratings')}
               value={impact.impact.ratings_count}
               icon={<MessageSquare />}
             />
             <ImpactBox
               tone="warning"
-              label="Users affected"
+              label={t('admin.usersAffected')}
               value={impact.impact.users_affected}
               icon={<Users />}
             />
             <ImpactBox
               tone="neutral"
-              label="Sharings"
+              label={t('admin.sharings')}
               value={impact.impact.sharings_count}
               icon={<Share2 />}
             />
@@ -90,7 +93,7 @@ export function GenericDeleteImpact({
 
           {impact.warnings.length > 0 && (
             <div className="mb-4">
-              <h3 className="mb-2 text-sm font-medium">Important warnings</h3>
+              <h3 className="mb-2 text-sm font-medium">{t('admin.importantWarnings')}</h3>
               <ul className="flex flex-col gap-1 text-sm">
                 {impact.warnings.map((w) => (
                   <li key={w}>• {w}</li>
@@ -101,7 +104,7 @@ export function GenericDeleteImpact({
 
           {impact.impact.affected_users.length > 0 && (
             <div>
-              <h3 className="mb-2 text-sm font-medium">Affected users</h3>
+              <h3 className="mb-2 text-sm font-medium">{t('admin.affectedUsers')}</h3>
               <div className="flex flex-col gap-2">
                 {impact.impact.affected_users.map((u) => (
                   <div
@@ -110,7 +113,7 @@ export function GenericDeleteImpact({
                   >
                     <span className="text-sm font-medium">{u.display_name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {u.ratings_count} rating{u.ratings_count !== 1 ? 's' : ''} lost
+                      {t('admin.ratingsLost', { count: u.ratings_count })}
                     </span>
                   </div>
                 ))}
@@ -122,15 +125,21 @@ export function GenericDeleteImpact({
 
       <Card className="border-destructive">
         <CardContent className="p-6">
-          <h2 className="mb-2 text-base font-medium text-destructive">Confirm deletion</h2>
+          <h2 className="mb-2 text-base font-medium text-destructive">
+            {t('admin.confirmDeletion')}
+          </h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            Type <strong>{itemName}</strong> to confirm
+            <Trans
+              i18nKey="admin.typeToConfirm"
+              values={{ name: itemName }}
+              components={{ strong: <strong /> }}
+            />
           </p>
           <Input
             className="mb-4"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
-            placeholder={`Type "${itemName}" to confirm`}
+            placeholder={t('admin.typeToConfirmPlaceholder', { name: itemName })}
             disabled={deleteMutation.isPending}
           />
           {showError && (
@@ -141,7 +150,7 @@ export function GenericDeleteImpact({
           <div className="flex justify-end gap-3">
             <Button variant="ghost" asChild>
               <Link to="/items/$itemType/$id" params={{ itemType, id: String(item.id) }}>
-                Cancel
+                {t('cancel')}
               </Link>
             </Button>
             <Button
@@ -152,7 +161,7 @@ export function GenericDeleteImpact({
               disabled={!canDelete || !impact.can_delete || deleteMutation.isPending}
             >
               {deleteMutation.isPending ? <Spinner /> : <Trash2 />}
-              Delete permanently
+              {t('admin.deletePermanently')}
             </Button>
           </div>
         </CardContent>

@@ -17,6 +17,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { $api, errorMessage } from '../../lib/api/client';
 import { useSchema } from '../../lib/context/schema-context';
 import { Spinner } from './spinner';
@@ -26,6 +27,7 @@ type Source = 'file' | 'url';
 type SeedData = components['schemas']['SeedBody']['data'];
 
 export function GenericSeedForm({ itemType }: { itemType: string }) {
+  const { t } = useTranslation();
   const { schema, fields } = useSchema(itemType);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -52,12 +54,17 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
     },
   });
 
-  if (!schema) return <p className="text-muted-foreground">Schema not found</p>;
+  if (!schema) return <p className="text-muted-foreground">{t('admin.schemaNotFound')}</p>;
 
   const requiredFields = fields.filter((f) => f.required);
   const exampleJson = {
     items: [
-      Object.fromEntries(requiredFields.map((f) => [f.key, `Example ${f.label.toLowerCase()}`])),
+      Object.fromEntries(
+        requiredFields.map((f) => [
+          f.key,
+          t('admin.exampleValue', { label: f.label.toLowerCase() }),
+        ]),
+      ),
     ],
   };
 
@@ -68,7 +75,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
     try {
       new URL(url);
     } catch {
-      setUrlError('Please enter a valid URL');
+      setUrlError(t('admin.invalidUrl'));
       return;
     }
     validateMutation.mutate({ ...path, body: { url } });
@@ -84,7 +91,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
       return;
     }
     if (!f.name.endsWith('.json')) {
-      setFileError('Please select a JSON file');
+      setFileError(t('admin.selectJson'));
       return;
     }
     setFile(f);
@@ -93,7 +100,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
       try {
         setFileData(JSON.parse(ev.target?.result as string));
       } catch {
-        setFileError('Invalid JSON file format');
+        setFileError(t('admin.invalidJson'));
         setFileData(null);
       }
     };
@@ -117,13 +124,13 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
       }
     >
       {validateMutation.isPending ? <Spinner /> : <FileSearch />}
-      Validate
+      {t('admin.validate')}
     </Button>
   );
   const importButton = (
     <Button type="button" size="lg" onClick={handleSeed} disabled={seedMutation.isPending}>
       {seedMutation.isPending ? <Spinner /> : <Upload />}
-      Import data
+      {t('admin.importData')}
     </Button>
   );
 
@@ -133,29 +140,29 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
         <Button variant="ghost" asChild>
           <Link to="/items/$itemType" params={{ itemType }}>
             <ArrowLeft />
-            Back to {schema.plural_name}
+            {t('admin.backTo', { name: schema.plural_name })}
           </Link>
         </Button>
       </div>
       <div>
-        <h1 className="mb-1 text-2xl">Seed {schema.plural_name} data</h1>
-        <p className="text-sm text-muted-foreground">Bulk import from a JSON file or remote URL</p>
+        <h1 className="mb-1 text-2xl">{t('admin.seedTitle', { name: schema.plural_name })}</h1>
+        <p className="text-sm text-muted-foreground">{t('admin.seedSubtitle')}</p>
       </div>
 
       <div className="max-w-[720px]">
         <Card>
           <CardContent className="p-6">
-            <h2 className="mb-4 text-base font-medium">Bulk import</h2>
+            <h2 className="mb-4 text-base font-medium">{t('admin.bulkImport')}</h2>
 
             <Tabs value={tab} onValueChange={(v) => setTab(v as Source)} className="mb-6">
               <TabsList>
                 <TabsTrigger value="file">
                   <FileUp />
-                  Upload file
+                  {t('admin.uploadFile')}
                 </TabsTrigger>
                 <TabsTrigger value="url">
                   <LinkIcon />
-                  From URL
+                  {t('admin.fromUrl')}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -170,7 +177,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     asChild
                   >
                     <label>
-                      {file ? `Selected: ${file.name}` : 'Choose JSON file'}
+                      {file ? t('admin.selectedFile', { name: file.name }) : t('admin.chooseJson')}
                       <input
                         type="file"
                         accept=".json"
@@ -186,7 +193,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
             ) : (
               <form className="flex flex-col gap-4" onSubmit={handleValidateUrl}>
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="seed-url">JSON file URL</Label>
+                  <Label htmlFor="seed-url">{t('admin.jsonUrl')}</Label>
                   <Input
                     id="seed-url"
                     placeholder={`https://example.com/${schema.plural_name.toLowerCase()}.json`}
@@ -206,7 +213,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
 
             <Alert className="mt-6">
               <TriangleAlert />
-              <AlertTitle>Expected JSON format</AlertTitle>
+              <AlertTitle>{t('admin.expectedFormat')}</AlertTitle>
               <AlertDescription>
                 <pre className="mt-2 w-full overflow-auto rounded-lg bg-muted p-3 font-mono text-xs text-foreground">
                   {JSON.stringify(exampleJson, null, 2)}
@@ -216,7 +223,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
 
             {validateMutation.isSuccess && !validateMutation.data?.valid && (
               <Alert variant="destructive" className="mt-4">
-                <AlertTitle>Validation failed</AlertTitle>
+                <AlertTitle>{t('admin.validationFailed')}</AlertTitle>
                 <AlertDescription>
                   <ul className="mt-2 list-disc pl-4">
                     {validateMutation.data.errors.map((e) => (
@@ -230,20 +237,20 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
             {validated && !seedMutation.isSuccess && (
               <Alert className="mt-4">
                 <CircleCheck />
-                <AlertDescription>Validation successful. Click Import to proceed.</AlertDescription>
+                <AlertDescription>{t('admin.validationSuccess')}</AlertDescription>
               </Alert>
             )}
 
             {seedMutation.isSuccess && seedMutation.data && (
               <Alert className="mt-4">
                 <CircleCheck />
-                <AlertTitle>Import successful</AlertTitle>
+                <AlertTitle>{t('admin.importSuccess')}</AlertTitle>
                 <AlertDescription>
                   <ul className="mt-2 list-disc pl-4">
-                    <li>Added: {seedMutation.data.added}</li>
-                    <li>Skipped: {seedMutation.data.skipped}</li>
+                    <li>{t('admin.seedAdded', { n: seedMutation.data.added })}</li>
+                    <li>{t('admin.seedSkipped', { n: seedMutation.data.skipped })}</li>
                     {seedMutation.data.errors.length > 0 && (
-                      <li>Errors: {seedMutation.data.errors.length}</li>
+                      <li>{t('admin.seedErrors', { n: seedMutation.data.errors.length })}</li>
                     )}
                   </ul>
                   <Button
@@ -252,7 +259,7 @@ export function GenericSeedForm({ itemType }: { itemType: string }) {
                     className="mt-2 -ml-3"
                     onClick={() => navigate({ to: '/items/$itemType', params: { itemType } })}
                   >
-                    View {schema.plural_name}
+                    {t('admin.viewNamed', { name: schema.plural_name })}
                   </Button>
                 </AlertDescription>
               </Alert>

@@ -2,17 +2,23 @@ import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/ava
 import { Badge } from '@alacarte/ui/components/badge';
 import { Card } from '@alacarte/ui/components/card';
 import { Link } from '@tanstack/react-router';
-import { formatDistanceToNow } from 'date-fns';
 import { ArrowRight, CalendarDays, Mail, ShieldCheck, User } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { PageSpinner } from '../components/shared/spinner';
 import { $api, errorMessage } from '../lib/api/client';
+import { timeAgo } from '../lib/i18n';
 
 export function UserListPage() {
+  const { t } = useTranslation();
   const { data: users, isLoading, error } = $api.useQuery('get', '/admin/users/all');
 
   if (isLoading) return <PageSpinner />;
   if (error) {
-    return <p className="text-destructive">Failed to load users: {errorMessage(error)}</p>;
+    return (
+      <p className="text-destructive">
+        {t('admin.loadUsersFailed', { message: errorMessage(error) })}
+      </p>
+    );
   }
 
   const adminCount = users?.filter((u) => u.is_admin).length || 0;
@@ -21,9 +27,13 @@ export function UserListPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="mb-1 text-2xl">Users</h1>
+        <h1 className="mb-1 text-2xl">{t('admin.users')}</h1>
         <p className="text-sm text-muted-foreground">
-          {users?.length || 0} total ({adminCount} admins · {regularCount} regular)
+          {t('admin.userBreakdown', {
+            total: users?.length || 0,
+            admins: adminCount,
+            regular: regularCount,
+          })}
         </p>
       </div>
 
@@ -49,7 +59,7 @@ export function UserListPage() {
                       {user.is_admin && (
                         <Badge className="gap-1">
                           <ShieldCheck className="size-3.5" />
-                          Admin
+                          {t('admin.admin')}
                         </Badge>
                       )}
                     </div>
@@ -60,8 +70,7 @@ export function UserListPage() {
                       </span>
                       <span className="flex items-center gap-1.5">
                         <CalendarDays className="size-3.5" />
-                        Last login{' '}
-                        {formatDistanceToNow(new Date(user.last_login_at), { addSuffix: true })}
+                        {t('admin.lastLoginAgo', { time: timeAgo(user.last_login_at) })}
                       </span>
                     </div>
                   </div>
@@ -73,7 +82,7 @@ export function UserListPage() {
         ) : (
           <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <User className="size-12" />
-            <p>No users found</p>
+            <p>{t('admin.noUsers')}</p>
           </div>
         )}
       </Card>

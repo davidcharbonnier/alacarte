@@ -21,6 +21,7 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 - Auth: `@react-oauth/google` → `POST /auth/google` → JWT in `sessionStorage` → `openapi-fetch` middleware (`Authorization` header, 401 clears the token and goes to `/login`). Admin check via `GET /api/auth/check-admin` post-login
 - Data fetching: `@alacarte/api-client` (`$api` = openapi-react-query on TanStack Query v5, `client` = openapi-fetch) typed from the committed `openapi.json`. No hand-written API calls or response types: use `$api.useQuery/useMutation('<method>', '<path>')` and `components['schemas'][...]`. A failed call throws the `{ error }` body (use `errorMessage`)
 - Dynamic item fields: `@alacarte/domain` (`SchemaField`, `displayValue`) renders values. Admin has no item create/edit form, so no client validation (the server validates seed/validate)
+- i18n: `@alacarte/i18n` through `react-i18next` (`I18nextProvider` in `src/main.tsx`, instance and `auto|fr|en` preference in `src/lib/i18n.ts`, picked in the account menu, `localStorage` `language`, `<html lang>`). No hard-coded user-facing string: `t('key')` with a key in both catalogs (admin-only copy is `admin.*`), `Trans` for markup, `timeAgo` and `toLocale*String(i18n.language)` for dates. API messages stay as sent
 - Forms: React Hook Form + Zod validation
 - Item-type icons and colours: stored as a lucide name and a colour token name (`packages/tokens`); rendered with `TypeIcon`, edited with `IconPicker` and `ColorPicker`, all from `@alacarte/ui/components/*`. No admin icon map. Other icons: `lucide-react` named imports
 - Density: tables and forms use `Button size="sm"` and `py-2` rows where a screen is table-heavy; buttons and chips are pills (`rounded-full`) at every size
@@ -32,6 +33,7 @@ SPA admin panel for the À la carte platform. Provides user management, item CRU
 ## Work Guidance
 
 - Adding an item-type icon or colour: `packages/tokens` JSON + `apps/api/src/schemas/rules.rs` (see `packages/tokens/AGENTS.md`), then `TYPE_ICONS` in `packages/ui/src/components/type-icon.tsx` (a test checks it against the JSON)
+- Adding a string: add the key to `packages/i18n` `en.json` and `fr.json` (see `packages/i18n/AGENTS.md`), never inline text in JSX, `aria-label`, `placeholder` or `title`
 - Adding a route: create `src/routes/_dashboard.<segment>.tsx` exporting `createFileRoute(...)` (a `delete`/action page beside a detail route needs the `$id_` escape, e.g. `_dashboard.users.$id_.delete.tsx`, because the detail route has no `<Outlet />`); create `src/pages/<name>.tsx` with props-only signature
 - API client: `src/lib/api/client.ts` only (`client`, `$api`, auth/401 middleware, `errorMessage`, router ref). Invalidate with the key prefix `['get', '<path>']`, e.g. `['get', '/api/items/{type}']`; set cache with `$api.queryOptions(...).queryKey`. A route missing or wrong in the spec is fixed in `apps/api` (utoipa) and regenerated (`pnpm turbo run generate`), never typed by hand
 - Schema context: `src/lib/context/schema-context.tsx` provides schema data to components

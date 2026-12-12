@@ -28,9 +28,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { $api, errorMessage } from '../lib/api/client';
 
 export function SchemaListPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<components['schemas']['SchemaSummary'] | null>(
@@ -69,19 +71,21 @@ export function SchemaListPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="mb-1 text-2xl">Schemas</h1>
+          <h1 className="mb-1 text-2xl">{t('admin.schemas')}</h1>
           <p className="text-sm text-muted-foreground">
-            {schemas.length} schema{schemas.length !== 1 ? 's' : ''} defined
+            {t('admin.schemaCount', { count: schemas.length })}
           </p>
         </div>
         <Button onClick={() => setIsCreateOpen(true)}>
           <Plus />
-          Create schema
+          {t('admin.createSchema')}
         </Button>
       </div>
 
       <Card className="overflow-hidden">
-        {isLoading && <p className="p-8 text-center text-muted-foreground">Loading schemas…</p>}
+        {isLoading && (
+          <p className="p-8 text-center text-muted-foreground">{t('admin.loadingSchemas')}</p>
+        )}
         {error && (
           <div className="p-6">
             <Alert variant="destructive">
@@ -92,7 +96,7 @@ export function SchemaListPage() {
         {schemas.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
             <ShieldCheck className="size-12" />
-            <p>No schemas found</p>
+            <p>{t('admin.noSchemas')}</p>
           </div>
         ) : (
           <Table className="table-fixed">
@@ -105,11 +109,11 @@ export function SchemaListPage() {
             </colgroup>
             <TableHeader className="bg-card">
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Display</TableHead>
-                <TableHead>Fields</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('name')}</TableHead>
+                <TableHead>{t('admin.display')}</TableHead>
+                <TableHead>{t('admin.fields')}</TableHead>
+                <TableHead>{t('admin.status')}</TableHead>
+                <TableHead className="text-right">{t('admin.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -133,7 +137,12 @@ export function SchemaListPage() {
                     <TableCell className="py-3">
                       <button
                         type="button"
-                        aria-label={`${schema.is_active ? 'Deactivate' : 'Activate'} ${schema.name}`}
+                        aria-label={t(
+                          schema.is_active ? 'admin.deactivateNamed' : 'admin.activateNamed',
+                          {
+                            name: schema.name,
+                          },
+                        )}
                         className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() =>
                           toggleMutation.mutate({
@@ -151,7 +160,7 @@ export function SchemaListPage() {
                           ) : (
                             <EyeOff className="size-4" />
                           )}
-                          {schema.is_active ? 'Active' : 'Inactive'}
+                          {t(schema.is_active ? 'admin.active' : 'admin.inactive')}
                         </Badge>
                       </button>
                     </TableCell>
@@ -161,7 +170,7 @@ export function SchemaListPage() {
                           <Link
                             to="/schemas/$type"
                             params={{ type: schema.name }}
-                            aria-label={`Edit ${schema.name}`}
+                            aria-label={t('admin.editNamed', { name: schema.name })}
                           >
                             <Pencil />
                           </Link>
@@ -171,7 +180,7 @@ export function SchemaListPage() {
                           size="icon"
                           className="size-8 text-destructive"
                           onClick={() => setDeleteTarget(schema)}
-                          aria-label={`Delete ${schema.name}`}
+                          aria-label={t('admin.deleteNamed', { name: schema.name })}
                         >
                           <Trash2 />
                         </Button>
@@ -186,10 +195,10 @@ export function SchemaListPage() {
       </Card>
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent>
+        <DialogContent closeLabel={t('close')}>
           <DialogHeader>
-            <DialogTitle>Create schema</DialogTitle>
-            <DialogDescription className="sr-only">Define a new item type</DialogDescription>
+            <DialogTitle>{t('admin.createSchema')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('admin.createSchemaText')}</DialogDescription>
           </DialogHeader>
           <CreateSchemaForm
             onSubmit={(data) => createMutation.mutate({ body: { ...data, fields: [] } })}
@@ -199,17 +208,16 @@ export function SchemaListPage() {
       </Dialog>
 
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <DialogContent>
+        <DialogContent closeLabel={t('close')}>
           <DialogHeader>
-            <DialogTitle>Delete schema?</DialogTitle>
+            <DialogTitle>{t('admin.deleteSchemaTitle')}</DialogTitle>
             <DialogDescription>
-              Delete &quot;{deleteTarget?.display_name}&quot; and all its items? This cannot be
-              undone.
+              {t('admin.deleteSchemaText', { name: deleteTarget?.display_name })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -219,7 +227,7 @@ export function SchemaListPage() {
                 deleteMutation.mutate({ params: { path: { type: deleteTarget.name } } })
               }
             >
-              Delete
+              {t('delete')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -241,6 +249,7 @@ function CreateSchemaForm({
   }) => void;
   isLoading: boolean;
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [pluralName, setPluralName] = useState('');
@@ -257,7 +266,7 @@ function CreateSchemaForm({
     >
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="schema-name">Name</Label>
+          <Label htmlFor="schema-name">{t('name')}</Label>
           <Input
             id="schema-name"
             required
@@ -265,16 +274,16 @@ function CreateSchemaForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">lowercase-kebab, unique</p>
+          <p className="text-xs text-muted-foreground">{t('admin.schemaNameHint')}</p>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="schema-icon">Icon</Label>
+          <Label htmlFor="schema-icon">{t('admin.icon')}</Label>
           <IconPicker id="schema-icon" value={icon} onValueChange={setIcon} color={color} />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="schema-display-name">Display name</Label>
+          <Label htmlFor="schema-display-name">{t('displayName')}</Label>
           <Input
             id="schema-display-name"
             required
@@ -283,7 +292,7 @@ function CreateSchemaForm({
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="schema-plural-name">Plural name</Label>
+          <Label htmlFor="schema-plural-name">{t('admin.pluralName')}</Label>
           <Input
             id="schema-plural-name"
             required
@@ -293,7 +302,7 @@ function CreateSchemaForm({
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <Label id="schema-color">Colour</Label>
+        <Label id="schema-color">{t('admin.colour')}</Label>
         <ColorPicker
           aria-labelledby="schema-color"
           value={color}
@@ -303,7 +312,7 @@ function CreateSchemaForm({
       </div>
       <DialogFooter>
         <Button type="submit" disabled={isLoading}>
-          Create
+          {t('create')}
         </Button>
       </DialogFooter>
     </form>

@@ -1,10 +1,12 @@
 import { Alert, AlertDescription } from '@alacarte/ui/components/alert';
+import { useTranslation } from 'react-i18next';
 import { GenericItemDetail } from '../components/shared/generic-item-detail';
 import { PageSpinner } from '../components/shared/spinner';
 import { $api, errorMessage } from '../lib/api/client';
 import { useSchema } from '../lib/context/schema-context';
 
 export function ItemDetailPage({ itemType, id }: { itemType: string; id: string }) {
+  const { t } = useTranslation();
   const itemId = parseInt(id, 10);
   const { schema, isLoading: schemaLoading } = useSchema(itemType);
 
@@ -25,7 +27,7 @@ export function ItemDetailPage({ itemType, id }: { itemType: string; id: string 
   if (!schema)
     return (
       <Alert variant="warning">
-        <AlertDescription>Schema not found for type: {itemType}</AlertDescription>
+        <AlertDescription>{t('admin.schemaTypeNotFound', { type: itemType })}</AlertDescription>
       </Alert>
     );
   if (error)
@@ -37,7 +39,7 @@ export function ItemDetailPage({ itemType, id }: { itemType: string; id: string 
   if (!item)
     return (
       <Alert variant="warning">
-        <AlertDescription>Item not found</AlertDescription>
+        <AlertDescription>{t('itemNotFound')}</AlertDescription>
       </Alert>
     );
 
