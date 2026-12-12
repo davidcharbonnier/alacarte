@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.1.2...mobile-v4.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mobile:** the mobile app needs the API with migration 0005.
+
+### Features
+
+* **mobile:** show localized schema texts ([abcdaaf](https://github.com/davidcharbonnier/alacarte/commit/abcdaaf4dfd4745b02295c11a964bed333ab1311))
+
 ## [3.1.2](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.1.1...mobile-v3.1.2) (2026-12-11)
 
 
