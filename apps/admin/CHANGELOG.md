@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.0.0](https://github.com/davidcharbonnier/alacarte/compare/admin-v3.1.0...admin-v4.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **admin:** the admin app needs the API with migration 0005.
+
+### Features
+
+* **admin:** edit localized schemas ([cfb0efd](https://github.com/davidcharbonnier/alacarte/commit/cfb0efd18d4783e93413e79b6f30ed79732d7579))
+* **admin:** localize admin codebase strings ([698b806](https://github.com/davidcharbonnier/alacarte/commit/698b8067c2234c7e604d8491217a5d283de6440a)), closes [#229](https://github.com/davidcharbonnier/alacarte/issues/229)
+* **admin:** rename option slugs, same-save groups, schema import ([2ff3b46](https://github.com/davidcharbonnier/alacarte/commit/2ff3b4624b4f8e654618d6c95b0087cc29c5f690))
+
 ## [3.1.0](https://github.com/davidcharbonnier/alacarte/compare/admin-v3.0.1...admin-v3.1.0) (2026-12-11)
 
 
