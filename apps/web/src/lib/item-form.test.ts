@@ -101,7 +101,13 @@ describe('errorMessage', () => {
   it('maps API codes and falls back to the API text', () => {
     const e = (code: string, extra = {}) => ({ field: 'a', code, message: 'raw text', ...extra });
     expect(errorMessage(e('pattern') as never, t, fields)).toBe('Invalid format');
-    expect(errorMessage(e('unknown_field') as never, t, fields)).toBe('raw text');
+    expect(errorMessage({ ...e('unknown_field'), field: 'zz' } as never, t, fields)).toBe(
+      'Unknown field: zz',
+    );
+    expect(
+      errorMessage(e('type_mismatch', { details: { expected: 'boolean' } }) as never, t, fields),
+    ).toBe('Must be yes or no');
+    expect(errorMessage(e('unknown_schema') as never, t, fields)).toBe('raw text');
   });
 
   it('shows the field label and option labels in the form language', () => {
@@ -164,7 +170,7 @@ describe('saveFailure', () => {
   const fields = formFields(schema, 'en');
   const e = (field: string, message: string) => ({
     field,
-    code: 'unknown_field' as const,
+    code: 'unknown_schema' as const,
     message,
   });
 

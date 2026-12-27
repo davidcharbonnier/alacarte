@@ -70,7 +70,7 @@ const setup = () => {
 };
 const reply = (status: number, body: unknown) =>
   fetchMock.mockImplementation(async () => Response.json(body, { status }));
-const apiError = (field: string, message: string) => ({ field, code: 'unknown_field', message });
+const apiError = (field: string, message: string) => ({ field, code: 'unknown_schema', message });
 
 beforeEach(() => {
   fetchMock.mockReset();
