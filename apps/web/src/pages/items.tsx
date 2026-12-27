@@ -13,7 +13,7 @@ import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Bookmark, Check, ChevronDown, List, Plus, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CommunityBadge, ItemCard, MyListBadges } from '../components/item-card';
 import { ItemFilterBar } from '../components/item-filter-bar';
@@ -131,6 +131,19 @@ function ItemFeed({
   const { t } = useTranslation();
   const name = useTypeName()(schema);
   const q = useItems(schema.name, mine, filters);
+  const qc = useQueryClient();
+  // #313: nothing refetches the schema while the list stays open, and an empty category result may
+  // mean a slug was renamed since: refetch it, so `useItemFilters` drops what it no longer offers.
+  // Keyed on the chosen categories, so a list that really is empty asks once.
+  const emptyFor =
+    q.data?.pages.at(-1)?.total === 0 &&
+    !q.isPlaceholderData &&
+    Object.keys(filters.categories).length > 0
+      ? JSON.stringify(filters.categories)
+      : '';
+  useEffect(() => {
+    if (emptyFor) qc.invalidateQueries({ queryKey: ['get', '/api/schemas'] });
+  }, [emptyFor, qc]);
   const { data: user } = $api.useQuery('get', '/api/user/me');
   const ratings = useViewerRatings().data ?? [];
   const sentinel = useNearEnd(
