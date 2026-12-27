@@ -17,10 +17,14 @@ use tower::ServiceExt;
 const SEED: &str = include_str!("../seeds/default_schemas.sql");
 const NAMES: [&str; 5] = ["chili-sauce", "cheese", "coffee", "gin", "wine"];
 
+fn seed_data() -> Vec<Value> {
+    let json = SEED.split("$seed$").nth(1).expect("$seed$ block");
+    serde_json::from_str(json).unwrap()
+}
+
 #[test]
 fn seed_data_passes_the_api_rules_unchanged() {
-    let json = SEED.split("$seed$").nth(1).expect("$seed$ block");
-    let schemas: Vec<Value> = serde_json::from_str(json).unwrap();
+    let schemas = seed_data();
     assert_eq!(schemas.len(), NAMES.len());
     for s in &schemas {
         let name = s["name"].as_str().unwrap();
@@ -92,6 +96,23 @@ async fn dump(pool: &PgPool) -> Vec<String> {
     .unwrap()
 }
 
+/// The stored rows rebuilt in the shape of the seed data: from the schema and field tables, then
+/// from the version snapshot.
+const FROM_TABLES: &str = "SELECT jsonb_build_object('name', s.name, \
+    'display_name', s.display_name, 'plural_name', s.plural_name, 'icon', s.icon, \
+    'color', s.color, 'unique_fields', s.unique_fields, 'groups', s.groups, \
+    'fields', (SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('key', f.key, \
+        'label', f.label, 'field_type', f.field_type, 'required', f.required, \
+        'order', f.\"order\", 'group', f.\"group\", 'options', f.options)) ORDER BY f.\"order\") \
+        FROM item_type_fields f WHERE f.schema_id = s.id))::text \
+    FROM item_type_schemas s WHERE s.is_active";
+const FROM_VERSIONS: &str = "SELECT jsonb_build_object('name', s.name, \
+    'display_name', v.display_name, 'plural_name', v.plural_name, 'icon', s.icon, \
+    'color', s.color, 'unique_fields', s.unique_fields, 'groups', v.groups, \
+    'fields', v.fields)::text \
+    FROM schema_versions v JOIN item_type_schemas s ON s.id = v.schema_id \
+    WHERE v.is_active AND v.version = 1";
+
 async fn get(pool: &PgPool, path: &str) -> Value {
     let app = api::router(AppState {
         pool: pool.clone(),
@@ -122,6 +143,19 @@ async fn fresh_database_serves_the_five_types_and_a_second_run_changes_nothing(p
     assert_eq!(first.len(), 54);
     run_seed(&pool).await;
     assert_eq!(dump(&pool).await, first);
+
+    // Every column the statement writes holds the seed data.
+    let mut expected = seed_data();
+    expected.sort_by_key(|s| s["name"].to_string());
+    for query in [FROM_TABLES, FROM_VERSIONS] {
+        let rows: Vec<String> = sqlx::query_scalar(query).fetch_all(&pool).await.unwrap();
+        let mut got: Vec<Value> = rows
+            .iter()
+            .map(|r| serde_json::from_str(r).unwrap())
+            .collect();
+        got.sort_by_key(|s| s["name"].to_string());
+        assert_eq!(got, expected);
+    }
 
     let list = get(&pool, "/api/schemas").await;
     let schemas = list["schemas"].as_array().unwrap();
