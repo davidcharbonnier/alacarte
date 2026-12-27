@@ -33,7 +33,7 @@ alacarte/
 ├── .release-please-manifest.json # current released version per package
 ├── commitlint.config.js          # Commit message validation rules
 ├── biome.json                    # Biome lint/format config (JS/TS/JSON/CSS)
-├── lefthook.yml                  # Git hooks: biome, cargo fmt, commitlint
+├── lefthook.yml                  # Git hooks: biome, cargo fmt, API token pin, commitlint
 ├── docker-compose.yml            # Local Postgres + MinIO, includes the admin compose
 ├── docs/                         # Centralized documentation (see docs/README.md)
 └── README.md                     # Monorepo overview
@@ -147,7 +147,7 @@ Current versions are in `.release-please-manifest.json` (and `git tag`).
 
 **Benefits:** per-app changelogs and versions; every release is a reviewed PR with CI; no tag pushed by hand; build and publish in one run.
 
-**Trade-offs:** one extra PR to merge per release; versions follow file paths, so a change shared between apps (a future `packages/*`) must be reflected in each consuming app's entry (`extra-files` / `paths`) to release it.
+**Trade-offs:** one extra PR to merge per release; versions follow file paths, and release-please cannot watch a path outside an app, so a change in `packages/*` releases nothing by itself. The API pins the token files it embeds in `apps/api/tokens.lock` ([CI/CD](../operations/ci-cd-setup.md#2-release-releaseyml)).
 
 ### **Rebuilding a Release**
 

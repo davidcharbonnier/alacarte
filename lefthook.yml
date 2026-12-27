@@ -3,6 +3,10 @@ pre-commit:
     - name: biome
       glob: "*.{js,jsx,ts,tsx,json,jsonc,css}"
       run: pnpm biome check --staged --no-errors-on-unmatched
+    # releases the API with a token change (apps/api/AGENTS.md)
+    - name: api-token-pin
+      glob: "packages/tokens/{icons,type-colors}.json"
+      run: git rev-parse :packages/tokens/icons.json :packages/tokens/type-colors.json > apps/api/tokens.lock && git add apps/api/tokens.lock
     - name: cargo-fmt
       glob: "*.rs"
       run: cargo fmt --check
