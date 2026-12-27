@@ -6,6 +6,8 @@ import {
   HttpError,
   initials,
 } from '@alacarte/domain';
+import type { LanguagePreference } from '@alacarte/i18n';
+import { readLanguage } from '@alacarte/i18n/browser';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,13 +47,7 @@ import { $api } from '../lib/api';
 import { googleSignOut } from '../lib/auth/google';
 import { signOut } from '../lib/auth/session';
 import { browserLanguage, setLanguage } from '../lib/i18n';
-import {
-  type LanguagePreference,
-  readLanguage,
-  readTheme,
-  setTheme,
-  type ThemePreference,
-} from '../lib/preferences';
+import { readTheme, setTheme, type ThemePreference } from '../lib/preferences';
 import { updateDisplayName } from '../lib/profile';
 import { notify } from '../lib/toast';
 import { useAvailability } from '../lib/use-availability';

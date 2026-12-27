@@ -16,7 +16,7 @@
         }
       } catch (e) {}
       // The pre-rendered landing (#prerender) is the signed-out `/` in English: any other visit hides it before first paint (main.css).
-      // Keys: src/lib/auth/session.ts (token), src/lib/preferences.ts (language).
+      // Keys: src/lib/auth/session.ts (token), packages/i18n/src/browser.ts (language).
       try {
         var lang = localStorage.getItem('language');
         var french = lang === 'fr' || (lang !== 'en' && navigator.language.slice(0, 2) === 'fr');

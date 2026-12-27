@@ -81,7 +81,7 @@ const failures = [
 describe('sign out', () => {
   it('asks before leaving', async () => {
     const u = await mount();
-    await u.click(await screen.findByRole('button', { name: /Sign Out/ }));
+    await u.click(await screen.findByRole('button', { name: /Sign out/ }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(t('signOutConfirmation'))).toBeInTheDocument();
     await u.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -94,7 +94,7 @@ describe('settings failures (CACHE-06)', () => {
     write = fail;
     const u = await mount();
     await u.click(await screen.findByRole('button', { name: 'Edit Display Name' }));
-    const input = screen.getByLabelText('Display Name');
+    const input = screen.getByLabelText('Display name');
     await u.clear(input);
     await u.type(input, 'Anna');
     await screen.findByText(t('displayNameAvailable'), {}, { timeout: 3000 });
@@ -111,7 +111,7 @@ describe('settings failures (CACHE-06)', () => {
     write = () => json({ error: 'bad' }, 400);
     const u = await mount();
     await u.click(await screen.findByRole('button', { name: 'Edit Display Name' }));
-    const input = screen.getByLabelText('Display Name');
+    const input = screen.getByLabelText('Display name');
     await u.clear(input);
     await u.type(input, 'Anna');
     await screen.findByText(t('displayNameAvailable'), {}, { timeout: 3000 });

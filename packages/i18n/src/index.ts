@@ -1,9 +1,15 @@
 import i18next, { type i18n } from 'i18next';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
+import { type Language, languages } from './preference';
 
-export const languages = ['en', 'fr'] as const;
-export type Language = (typeof languages)[number];
+export {
+  type Language,
+  type LanguagePreference,
+  languages,
+  parseLanguage,
+  resolveLanguage,
+} from './preference';
 
 export const resources = { en: { translation: en }, fr: { translation: fr } };
 

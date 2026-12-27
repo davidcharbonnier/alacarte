@@ -1,4 +1,5 @@
 import { localized } from '@alacarte/domain';
+import { readLanguage } from '@alacarte/i18n/browser';
 import { Avatar, AvatarFallback, AvatarImage } from '@alacarte/ui/components/avatar';
 import { Button } from '@alacarte/ui/components/button';
 import {
@@ -24,7 +25,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useSchemaContext } from '../../lib/context/schema-context';
-import { browserLanguage, readLanguage, setLanguage } from '../../lib/i18n';
+import { browserLanguage, setLanguage } from '../../lib/i18n';
 import { useThemeMode } from '../../theme-context';
 
 // Icon rail below xl, labelled sidebar from xl up (plan: docs/architecture/design-system-plan.md).
