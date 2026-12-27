@@ -181,6 +181,12 @@ describe('schema', () => {
       token: admin.token,
     });
     expect(version.body.fields).toBeNull();
+    // no fields to drop: an empty list is no change
+    const put = await call('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      json: { fields: [] },
+    });
+    expect(put.body).toMatchObject({ updated: false, schema: { version: 1 } });
   });
 
   test('GET /api/schemas lists schemas ordered by name', async () => {
@@ -214,21 +220,53 @@ describe('schema', () => {
     expect(res).toMatchObject({ status: 200, body: { message: 'No changes to save' } });
   });
 
-  test('PUT /admin/schemas/:type with an empty fields array removes the fields only', async () => {
+  test('PUT /admin/schemas/:type with an empty fields array removes the fields in a new version', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
-    const res = await call<{ message: string; updated: boolean; schema: SchemaDetail }>(
-      'PUT',
-      `/admin/schemas/${name}`,
-      { token: admin.token, json: { fields: [] } },
-    );
+    const before = (await detail(name)).body.version_hash;
+    const put = (json: object) =>
+      call<{ message: string; updated: boolean; schema: SchemaDetail }>(
+        'PUT',
+        `/admin/schemas/${name}`,
+        { token: admin.token, json },
+      );
+    const res = await put({ fields: [] });
     expect(res).toMatchObject({
       status: 200,
       body: { message: 'Schema updated successfully', updated: true },
     });
-    expect(res.body.schema).toMatchObject({ fields: [], version: 1 });
-    expect(res.body.schema.versions).toHaveLength(1);
+    expect(res.body.schema).toMatchObject({ fields: [], version: 2 });
+    expect(res.body.schema.version_hash).not.toBe(before);
+    expect(res.body.schema.versions.map((v) => [v.version, v.is_active])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
     expect(res.body.schema.versions[0].fields).toHaveLength(itemFields.length);
+    expect(res.body.schema.versions[1].fields).toEqual([]);
+
+    const again = await put({ fields: [] });
+    expect(again.body).toMatchObject({ message: 'No changes to save', updated: false });
+    expect(again.body.schema.versions).toHaveLength(2);
+
+    // the dropped fields differ from the active version again, so they can be restored
+    const restored = await put({ fields: itemFields });
+    expect(restored.body).toMatchObject({ updated: true, schema: { version: 3 } });
+    expect(restored.body.schema.fields).toHaveLength(itemFields.length);
+  });
+
+  test('PUT /admin/schemas/:type with a text edit and empty fields snapshots no fields', async () => {
+    const admin = await createAdmin();
+    const name = await createSchema(admin);
+    const res = await call<{ schema: SchemaDetail }>('PUT', `/admin/schemas/${name}`, {
+      token: admin.token,
+      json: { display_name: text('Renamed'), fields: [] },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.schema).toMatchObject({ fields: [], version: 2 });
+    expect(res.body.schema.versions[1]).toMatchObject({
+      display_name: text('Renamed'),
+      fields: [],
+    });
   });
 
   test('PUT /admin/schemas/:type rewrites known fields, adds new ones and drops the rest', async () => {

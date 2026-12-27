@@ -287,7 +287,7 @@ When bulk-importing items via the seed endpoint, unique fields are used to skip 
 3. Make changes to fields, groups or settings (validation and display hints are API-only, see Step 4 above)
 4. Click **"Save fields"** (Fields tab) or **"Save Settings"** (Settings tab)
 
-**Important:** Editing a schema creates a new version automatically. The creation version is stored on items for reference, but items are always validated against the latest active schema.
+**Important:** Editing a schema's fields or texts creates a new version automatically ([which edits](#how-versions-work)). The creation version is stored on items for reference, but items are always validated against the latest active schema.
 
 ### What Can Be Changed
 
@@ -336,7 +336,7 @@ Version history is shown in the schema editor's history tab (`/schemas/:type`) a
 ### How Versions Work
 
 1. When you create a schema, it gets version 1
-2. Only edits that change fields create a new version (metadata-only edits like display name or icon skip versioning)
+2. Edits that change the fields (removing all of them included), the groups or the display or plural name create a new version; icon, colour, active state and unique fields do not
 3. Old versions are preserved immutable
 4. **Items are always validated against the latest active schema** — not their creation version. The creation version is stored on items for reference but never consulted at validation time.
 

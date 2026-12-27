@@ -513,12 +513,12 @@ pub async fn update(
     let sent = body.fields.as_deref();
     // The kept fields, checked against the groups the schema has after this update.
     let normalized = match sent {
-        Some(sent) if !sent.is_empty() => {
+        Some(sent) => {
             let raw_groups = body.groups.as_deref().unwrap_or_default();
             let sent = rules::use_group_keys(sent, raw_groups, &groups);
             Some(rules::normalize_fields(&sent, &groups).map_err(bad)?)
         }
-        _ => None,
+        None => None,
     };
     if sent.is_none() && texts.groups.is_some() {
         let keys: Vec<_> = groups.iter().filter_map(|g| g["key"].as_str()).collect();
@@ -536,13 +536,10 @@ pub async fn update(
     }
     let versions = db::versions(&mut *tx, id).await.map_err(load())?;
     let active = active_version(&versions);
-    // Same fields as the active version: nothing to write. Empty list: drop every field, no
-    // new version of its own.
-    let fields_changed = match (sent, &normalized) {
-        (None, _) => false,
-        (Some(_), None) => true,
-        (Some(_), Some(n)) => !active.is_some_and(|v| rules::same_fields(n, &v.fields)),
-    };
+    // Same fields as the active version: nothing to write. An empty list drops every field.
+    let fields_changed = normalized
+        .as_ref()
+        .is_some_and(|n| !active.is_some_and(|v| rules::same_fields(n, &v.fields)));
     let new_fields = normalized
         .as_deref()
         .map(rules::new_fields)
@@ -555,7 +552,7 @@ pub async fn update(
                 "Failed to update schema",
             ))?;
     }
-    if changes.snapshot() || (fields_changed && normalized.is_some()) {
+    if changes.snapshot() || fields_changed {
         let version = db::next_version(&mut tx, id)
             .await
             .map_err(fail(BAD_REQUEST, "Failed to create schema version"))?;
@@ -577,33 +574,27 @@ pub async fn update(
             .map_err(fail(BAD_REQUEST, "Failed to create schema version"))?;
     }
     if fields_changed {
-        if normalized.is_none() {
-            db::retire_fields_except(&mut tx, id, &[])
-                .await
-                .map_err(fail(BAD_REQUEST, "Failed to delete existing fields"))?;
-        } else {
-            for field in &new_fields {
-                db::upsert_field(&mut tx, id, field).await.map_err(fail(
-                    BAD_REQUEST,
-                    format!("Failed to create field: {}", field.key),
-                ))?;
-                let retyped = current
-                    .fields
-                    .iter()
-                    .any(|f| f.key == field.key && f.field_type != field.field_type);
-                if retyped {
-                    db::retype_values(&mut tx, id, &field.key, &field.field_type)
-                        .await
-                        .map_err(ApiError::internal("Failed to retype item values"))?;
-                }
+        for field in &new_fields {
+            db::upsert_field(&mut tx, id, field).await.map_err(fail(
+                BAD_REQUEST,
+                format!("Failed to create field: {}", field.key),
+            ))?;
+            let retyped = current
+                .fields
+                .iter()
+                .any(|f| f.key == field.key && f.field_type != field.field_type);
+            if retyped {
+                db::retype_values(&mut tx, id, &field.key, &field.field_type)
+                    .await
+                    .map_err(ApiError::internal("Failed to retype item values"))?;
             }
-            let keep: Vec<String> = new_fields.iter().map(|f| f.key.clone()).collect();
-            db::retire_fields_except(&mut tx, id, &keep)
-                .await
-                .map_err(fail(BAD_REQUEST, "Failed to delete orphaned fields"))?;
-            replace_removed_options(&mut tx, &current, &new_fields, &body).await?;
-            fill_defaults(&mut tx, &name, &current, &new_fields, &body).await?;
         }
+        let keep: Vec<String> = new_fields.iter().map(|f| f.key.clone()).collect();
+        db::retire_fields_except(&mut tx, id, &keep)
+            .await
+            .map_err(fail(BAD_REQUEST, "Failed to delete orphaned fields"))?;
+        replace_removed_options(&mut tx, &current, &new_fields, &body).await?;
+        fill_defaults(&mut tx, &name, &current, &new_fields, &body).await?;
     }
     tx.commit()
         .await
