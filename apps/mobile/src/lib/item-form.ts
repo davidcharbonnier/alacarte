@@ -45,7 +45,10 @@ export function errorMessage(e: ValidationError, t: TFunction, fields: FormField
     case 'pattern':
       return t('validationPattern');
     case 'type_mismatch':
-      return d.expected === 'number' ? t('validationNumber') : e.message;
+      if (d.expected === 'number') return t('validationNumber');
+      return d.expected === 'boolean' ? t('validationBoolean') : e.message;
+    case 'unknown_field':
+      return t('validationUnknownField', { field: e.field });
     case 'invalid_option':
       return t('validationOptions', { options: field?.options.map((o) => o.label).join(', ') });
     default:
