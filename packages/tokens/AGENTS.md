@@ -22,7 +22,7 @@
 ## Work Guidance
 
 - Edit values in `theme.css` only; then run the test. Add the new pair to `contrast.test.mjs` if a new foreground/background combination appears
-- Adding an icon: use the lucide name, the test fails on an unknown one; the API picks it up on its next build (`cargo test -p api`: names must stay unique kebab-case, colour names at most 7 characters for the `varchar(7)` column). Same for a colour name
+- Adding an icon: use the lucide name, the test fails on an unknown one; the API picks it up on its next build (`cargo test -p api`: names must stay unique kebab-case, colour names at most 7 characters for the `varchar(7)` column). Same for a colour name. A new icon also needs `admin.icon.<name>` in both catalogs of `packages/i18n` (its test fails without it)
 
 ## Verification
 
