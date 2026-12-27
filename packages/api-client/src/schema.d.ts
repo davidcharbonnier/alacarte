@@ -248,6 +248,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The items the caller rated, whatever their type, the most recently changed rating first. */
+        get: operations["my_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rating/author/{id}": {
         parameters: {
             query?: never;
@@ -620,6 +637,11 @@ export interface components {
             plural_name: components["schemas"]["LocalizedText"];
             unique_fields: string;
         };
+        /** @description An item of any type: its type and the item as `GET /api/items/:type` returns it. */
+        CrossTypeItem: {
+            item: components["schemas"]["ItemOut"];
+            type: components["schemas"]["TypeInfo"];
+        };
         DeleteImpact: {
             can_delete: boolean;
             impact: components["schemas"]["Impact"];
@@ -765,6 +787,17 @@ export interface components {
         Message: {
             message: string;
         };
+        MyRating: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: float */
+            grade: number;
+            /** Format: int64 */
+            id: number;
+            note: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         /**
          * @description An option of a create or update body. Without `value` the API derives the slug from the
          *     English label; items store the slug.
@@ -777,10 +810,29 @@ export interface components {
             label: components["schemas"]["LocalizedText"];
             value: string;
         };
+        /** @description A page of a cross-type list. */
+        Page_RatedItem: {
+            items: (components["schemas"]["CrossTypeItem"] & {
+                /** @description The caller's own rating of the item. */
+                rating: components["schemas"]["MyRating"];
+            })[];
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            per_page: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            total_pages: number;
+        };
         /** @description Allowed fields of `PATCH /api/user/me`; anything else in the body is ignored. */
         Patch: {
             discoverable?: boolean;
             display_name?: string;
+        };
+        RatedItem: components["schemas"]["CrossTypeItem"] & {
+            /** @description The caller's own rating of the item. */
+            rating: components["schemas"]["MyRating"];
         };
         /**
          * @description A rating as the Go API serializes a GORM `Rating`. `user` and `viewers` carry only the
@@ -883,6 +935,19 @@ export interface components {
         Shareable: {
             discoverable: components["schemas"]["User"][];
             previous_connections: components["schemas"]["User"][];
+        };
+        /**
+         * @description What a card needs to show which type an item is of. Field definitions (labels, options,
+         *     display hints) stay in `GET /api/schemas`.
+         */
+        TypeInfo: {
+            /** @description Design-system colour name. */
+            color: string;
+            display_name: components["schemas"]["LocalizedText"];
+            /** @description Design-system icon name. */
+            icon: string;
+            name: string;
+            plural_name: components["schemas"]["LocalizedText"];
         };
         TypeStats: {
             /** Format: int64 */
@@ -2224,6 +2289,54 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    my_items: {
+        parameters: {
+            query?: {
+                /** @description From 1; invalid or lower values mean 1 */
+                page?: number;
+                /** @description Default 20, at most 100; invalid or lower values mean 20 */
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RatedItem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

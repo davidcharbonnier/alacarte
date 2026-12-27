@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod config;
 pub mod cors;
+pub mod cross_type;
 pub mod error;
 pub mod images;
 pub mod items;
@@ -97,6 +98,7 @@ impl AppState {
         ratings::bulk_private,
         ratings::bulk_unshare,
         ratings::community_stats,
+        cross_type::my_items,
     ),
     modifiers(&BearerAuth)
 )]
@@ -134,6 +136,7 @@ pub fn router(state: AppState) -> Router {
                 .delete(users::delete_me),
         )
         .route("/api/users/shareable", get(users::shareable))
+        .route("/api/me/items", get(cross_type::my_items))
         .route(
             "/api/items/{type}",
             get(items::list_items).post(items::create_item),

@@ -144,6 +144,14 @@ Differences from Go (privacy and safety, not reproduced on purpose):
 - `GET /api/rating/0` is `[]`; Go drops the zero item id from its filter and returns every rating shared with the caller
 - The list order is by id (Go has no `ORDER BY`)
 
+## Cross-type lists
+
+`apps/api/src/cross_type/` serves the lists that span item types; the response shape is in [endpoints.md](/docs/api/endpoints.md#️-cross-type-endpoints). They have no Go counterpart. The visible types (live and active) are loaded first and the queries are restricted to their ids, so an entry is something `GET /api/items/:type/:id` would also show the caller.
+
+| Route | Who |
+|---|---|
+| `GET /api/me/items` | completed profile; the items behind the caller's own live ratings, latest rating change first |
+
 ## Images
 
 `POST /api/items/:type/:id/image` (multipart field `image`) and `DELETE /api/items/:type/:id/image`, completed profile required, item owner only (admins get no bypass). Same behaviour as the Go API:
