@@ -320,6 +320,62 @@ describe('item list', () => {
   });
 });
 
+describe('item list after an option rename (#313)', () => {
+  const cheese = (...values: string[]) =>
+    schema('cheese', {
+      fields: [
+        {
+          key: 'type',
+          label: { fr: 'Type', en: 'Type' },
+          field_type: 'select',
+          order: 1,
+          options: values.map((value) => ({ value, label: { fr: value, en: value } })),
+          display: {},
+        },
+      ],
+    });
+  const serve = (...values: string[]) =>
+    mockSchemas.mockReturnValue({ data: { schemas: [cheese(...values)] }, refetch: jest.fn() });
+  const requested = () => mockItems.mock.calls.map(([init]) => init.params.query['filter[type]']);
+  const choose = (value: string) =>
+    rememberFilters('cheese', { ...NO_FILTERS, categories: { type: value } });
+
+  it('never requests a remembered slug the schema no longer offers', async () => {
+    serve('soft_cheese');
+    choose('Soft');
+    await mount();
+    expect(requested()).not.toContain('Soft');
+  });
+
+  it('refetches the schema on an empty category result, then drops the stale slug', async () => {
+    serve('Soft');
+    choose('Soft');
+    withItems([page([])]);
+    const view = await mount();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['get', '/api/schemas'] });
+
+    serve('soft_cheese');
+    mockItems.mockClear();
+    await view.rerender(
+      <QueryClientProvider client={queryClient}>
+        <I18nextProvider i18n={i18n}>
+          <ItemList />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    );
+    expect(requested().at(-1)).toBeUndefined();
+    expect(mockItems).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not refetch the schema for an empty list without a category filter', async () => {
+    withItems([page([])]);
+    await mount();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
 const rating = (item_id: number, user_id: number, grade: number, viewers: object[] = []) => ({
   item_id,
   user_id,

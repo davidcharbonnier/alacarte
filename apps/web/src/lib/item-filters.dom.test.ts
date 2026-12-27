@@ -2,6 +2,7 @@
 import '../test/dom';
 import type { SchemaField } from '@alacarte/domain';
 import { act, renderHook } from '@testing-library/react';
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_FILTERS, SEARCH_DEBOUNCE, useItemFilters } from './item-filters';
 
@@ -155,13 +156,14 @@ describe('useItemFilters after an option rename (#313)', () => {
     a.rerender(renamed);
     expect(a.result.current.filters.categories).toEqual({ origin: 'France' });
   });
-  it('drops a remembered stale slug before the first render returns it', () => {
+  it('never commits a remembered stale slug, so it is never requested', () => {
     choose().unmount();
     const seen: Record<string, string>[] = [];
+    // Effects see committed renders only: pruning in an effect would commit the stale slug first.
     renderHook(() => {
-      const f = useItemFilters(type, renamed);
-      seen.push(f.filters.categories);
+      const { filters } = useItemFilters(type, renamed);
+      useEffect(() => void seen.push(filters.categories));
     });
-    expect(seen.at(-1)).toEqual({ origin: 'France' });
+    expect(seen).toEqual([{ origin: 'France' }]);
   });
 });

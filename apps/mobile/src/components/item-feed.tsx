@@ -7,7 +7,7 @@ import type { InfiniteData } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import Plus from 'lucide-react-native/icons/plus';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { $api } from '../lib/api';
@@ -67,6 +67,16 @@ export function ItemFeed({
     getNextPageParam: nextPage,
     staleTime: STALE_TIME,
   });
+  // #313: nothing refetches the schema while the list stays open, and an empty category result may
+  // mean a slug was renamed since: refetch it, so `useItemFilters` drops what it no longer offers.
+  // Keyed on the chosen categories, so a list that really is empty asks once.
+  const emptyFor =
+    query.data?.pages.at(-1)?.total === 0 && Object.keys(filters.categories).length > 0
+      ? JSON.stringify(filters.categories)
+      : '';
+  useEffect(() => {
+    if (emptyFor) queryClient.invalidateQueries({ queryKey: SCHEMAS_KEY });
+  }, [emptyFor, queryClient]);
   // LIST-14: reading the viewer ratings here warms their cache on open (and badges My list).
   const {
     ratings,
