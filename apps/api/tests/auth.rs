@@ -105,6 +105,7 @@ async fn item_image_and_rating_routes_need_a_bearer_token() {
         ("DELETE", "/api/items/cheese/1/image"),
         ("GET", "/api/stats/type/cheese"),
         ("GET", "/api/stats/community/1"),
+        ("GET", "/api/me/items"),
         ("POST", "/api/rating/new"),
         ("GET", "/api/rating/author/1"),
         ("GET", "/api/rating/viewer/1"),

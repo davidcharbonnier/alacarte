@@ -1692,6 +1692,80 @@
         ]
       }
     },
+    "/api/me/items": {
+      "get": {
+        "tags": [
+          "cross_type"
+        ],
+        "summary": "The items the caller rated, whatever their type, the most recently changed rating first.",
+        "operationId": "my_items",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1; invalid or lower values mean 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Default 20, at most 100; invalid or lower values mean 20",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RatedItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/rating/author/{id}": {
       "get": {
         "tags": [
@@ -3189,6 +3263,22 @@
           }
         }
       },
+      "CrossTypeItem": {
+        "type": "object",
+        "description": "An item of any type: its type and the item as `GET /api/items/:type` returns it.",
+        "required": [
+          "type",
+          "item"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemOut"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TypeInfo"
+          }
+        }
+      },
       "DeleteImpact": {
         "type": "object",
         "required": [
@@ -3604,6 +3694,37 @@
           }
         }
       },
+      "MyRating": {
+        "type": "object",
+        "required": [
+          "id",
+          "grade",
+          "note",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grade": {
+            "type": "number",
+            "format": "float"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "OptionIn": {
         "type": "object",
         "description": "An option of a create or update body. Without `value` the API derives the slug from the\nEnglish label; items store the slug.",
@@ -3637,6 +3758,57 @@
           }
         }
       },
+      "Page_RatedItem": {
+        "type": "object",
+        "description": "A page of a cross-type list.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "per_page",
+          "total_pages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/CrossTypeItem"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "rating"
+                  ],
+                  "properties": {
+                    "rating": {
+                      "$ref": "#/components/schemas/MyRating",
+                      "description": "The caller's own rating of the item."
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "per_page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_pages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Patch": {
         "type": "object",
         "description": "Allowed fields of `PATCH /api/user/me`; anything else in the body is ignored.",
@@ -3650,6 +3822,25 @@
             "minLength": 2
           }
         }
+      },
+      "RatedItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CrossTypeItem"
+          },
+          {
+            "type": "object",
+            "required": [
+              "rating"
+            ],
+            "properties": {
+              "rating": {
+                "$ref": "#/components/schemas/MyRating",
+                "description": "The caller's own rating of the item."
+              }
+            }
+          }
+        ]
       },
       "Rating": {
         "type": "object",
@@ -3974,6 +4165,36 @@
             "items": {
               "$ref": "#/components/schemas/User"
             }
+          }
+        }
+      },
+      "TypeInfo": {
+        "type": "object",
+        "description": "What a card needs to show which type an item is of. Field definitions (labels, options,\ndisplay hints) stay in `GET /api/schemas`.",
+        "required": [
+          "name",
+          "display_name",
+          "plural_name",
+          "icon",
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "type": "string",
+            "description": "Design-system colour name."
+          },
+          "display_name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Design-system icon name."
+          },
+          "name": {
+            "type": "string"
+          },
+          "plural_name": {
+            "$ref": "#/components/schemas/LocalizedText"
           }
         }
       },

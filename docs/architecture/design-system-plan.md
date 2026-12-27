@@ -103,7 +103,7 @@ Same information architecture on web and mobile:
 
 - Profile is the one account screen on both apps (sidebar footer or bottom tab): identity and display-name edit, Privacy, theme and language, About, Sign out, Delete account. No avatar menu and no separate settings screen.
 - A type page keeps its two tabs: **All** and **My list** (`GET /api/items/{type}?rated=true`: items the user rated or received a shared rating for).
-- Rating is an action on an item, never a tab. A cross-type "My list" tab can come later with a new endpoint.
+- Rating is an action on an item, never a tab. A cross-type "My list" tab can come later on `GET /api/me/items`.
 - Top bar search (desktop) searches the current type (the API searches one type); on Home it asks for a type first. Cross-type search is a later API issue.
 - Catalog: grid of photo cards on desktop (photo first, type icon and colour as fallback), list on phones, no toggle.
 
@@ -199,7 +199,7 @@ Issues found, for ds.8 and ds.9:
 - **Screens**: Home (greeting, type tiles with `n rated of m` and a progress bar, recent activity of ten ratings, right rail), Browse (`/browse`, new), type pages, item detail (photo left, details right from 1024 px), item and rating forms, settings, privacy, setup and sign-in are on the shell and the shared components; Fraunces headings and token cards throughout.
 - **Home right column**: privacy summary and *Rate something new* (to Browse); `HomeRail` is the shell `aside` from 1280 px and stacks under the main column below.
 - **Type page**: tabs are named **All** and **My list**; from 768 px the tabs, the filter toggle and the refresh button share one row (`FilterBar` `leading` / `trailing` slots; native has the same slots since ds.10 but no screen uses them).
-- **Not built**: the "see all" link of recent activity (needs the cross-type My list, #288). Visual check against a mock API at 390, 1000 and 1280 px in both themes; no real-device or Google sign-in run.
+- **Not built**: the "see all" link of recent activity (the cross-type My list endpoint, `GET /api/me/items`, exists; the screens do not use it yet). Visual check against a mock API at 390, 1000 and 1280 px in both themes; no real-device or Google sign-in run.
 
 #### Web components (ds.4): shell and item components
 
@@ -268,4 +268,4 @@ One epic, `Epic: UI/UX overhaul and design system` (#259), ten sub-issues, all s
 | 9 | Mobile: rebuild screens and bottom tabs | 2, 8 |
 | 10 | Illustrations + design-system reference docs | 1 |
 
-Later, outside the epic: cross-type search endpoint, cross-type My list endpoint, logo design.
+Later, outside the epic: cross-type search endpoint, web and mobile adoption of the cross-type My list (`GET /api/me/items`), logo design.

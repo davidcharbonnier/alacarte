@@ -176,15 +176,21 @@ fn parse_filters(params: &[(String, String)], schema: &Schema) -> Vec<Cond> {
     filters
 }
 
-/// The list query of `GET /api/items/:type`: page and size clamped like Go (page at least 1,
-/// size 20 when unset or invalid, at most 100).
-pub fn list_params(params: &[(String, String)], schema: &Schema, user_id: i64) -> List {
+/// `(page, per_page)` of a paginated list, clamped like Go: page at least 1, size 20 when unset
+/// or invalid, at most 100.
+pub fn page_params(params: &[(String, String)]) -> (i64, i64) {
     let per_page = match atoi(first(params, "per_page")) {
         n if n < 1 => DEFAULT_PER_PAGE,
         n => n.min(MAX_PER_PAGE),
     };
+    (atoi(first(params, "page")).max(1), per_page)
+}
+
+/// The list query of `GET /api/items/:type`.
+pub fn list_params(params: &[(String, String)], schema: &Schema, user_id: i64) -> List {
+    let (page, per_page) = page_params(params);
     List {
-        page: atoi(first(params, "page")).max(1),
+        page,
         per_page,
         sort: parse_sort(first(params, "sort"), schema),
         search: first(params, "search")

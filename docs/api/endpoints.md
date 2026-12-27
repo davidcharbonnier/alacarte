@@ -556,6 +556,64 @@ Authorization: Bearer JWT_TOKEN
 
 ---
 
+## 🗂️ Cross-Type Endpoints
+
+Lists that span every item type. Both kinds of entry have the same shape and the same page envelope:
+
+- `type`: `name`, `display_name` and `plural_name` (`{fr, en}` maps), `icon` and `color` (design-system names). Field labels and display hints come from `GET /api/schemas`
+- `item`: the item exactly as `GET /api/items/:type` returns it
+- Only live items of live, active types are listed
+- `page` (from 1) and `per_page` (default 20, at most 100); invalid or lower values fall back, like the per-type list
+
+### My List
+
+```http
+GET /api/me/items?page=1&per_page=20
+Authorization: Bearer JWT_TOKEN
+```
+
+The items the caller rated, the most recently changed rating first (`rating.updated_at`, which an edit or a share moves). Each entry adds `rating`, the caller's own. Ratings other users shared with the caller are not listed, unlike `?rated=true` on a type's item list, which also keeps items shared with them.
+
+```json
+{
+  "items": [
+    {
+      "type": {
+        "name": "cheese",
+        "display_name": { "fr": "Fromage", "en": "Cheese" },
+        "plural_name": { "fr": "Fromages", "en": "Cheeses" },
+        "icon": "pizza",
+        "color": "butter"
+      },
+      "item": {
+        "id": 1,
+        "name": "Cheddar",
+        "schema_type": "cheese",
+        "image_url": null,
+        "user_id": 2,
+        "created_at": "2025-01-15T10:00:00Z",
+        "updated_at": "2025-01-15T10:00:00Z",
+        "field_values": { "origin": "Quebec" },
+        "origin": "Quebec"
+      },
+      "rating": {
+        "id": 7,
+        "grade": 4.5,
+        "note": "Sharp",
+        "created_at": "2025-02-01T18:00:00Z",
+        "updated_at": "2025-02-01T18:00:00Z"
+      }
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "per_page": 20,
+  "total_pages": 1
+}
+```
+
+---
+
 ## 🔧 Admin Schema Endpoints
 
 All admin endpoints require admin status per `IsUserAdmin`: the `is_admin` flag **or** an email matching `INITIAL_ADMIN_EMAIL`.
