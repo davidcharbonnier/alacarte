@@ -23,7 +23,7 @@ This will start:
 - **MinIO**: http://localhost:9000 (API), http://localhost:9001 (Console)
 - **Admin Panel**: http://localhost:3000
 
-Then run the API on http://localhost:8080 (see [API Only](#api-only)).
+Then run the API on http://localhost:8080 (see [API Only](#api-only)). A new database is empty: see [Database Seeding](#database-seeding).
 
 ### 2. Run the Clients
 
@@ -137,7 +137,22 @@ docker-compose exec postgres psql -U rest_api -d rest_api
 
 ## Database Seeding
 
-The API does not seed schemas at startup: create them in the admin SPA. Item data can be bulk-imported via the admin endpoint `POST /admin/items/:type/seed` (JSON URL payload — see [API endpoints](../api/endpoints.md)).
+A fresh database has no item types, and the API does not seed any at startup. To add the five default ones (cheese, gin, wine, coffee, chili sauce), start the API once so it creates the tables, then run from the repo root:
+
+```bash
+docker-compose exec -T postgres psql -v ON_ERROR_STOP=1 -U rest_api -d rest_api \
+  < apps/api/seeds/default_schemas.sql
+curl http://localhost:8080/api/schemas
+```
+
+Running it again changes nothing: a type whose name already exists, edited or deleted, is left as it is. It is for local databases only; never run it against `staging` or `prod`.
+
+The definitions come from the Go API's seeder (tag `api-v3.0.0`), converted to today's schema model like production's data was:
+
+- Cheese, gin and chili sauce use the `utensils` icon (the allowlist has no matching one); the hex colours are the nearest colour tokens.
+- French texts exist only for the type names and the wine colour, processing method and roast level labels. Other labels are English, and option labels are the Go ones (French or English), in both locales. Fix them in the admin SPA if needed.
+
+Item data can be bulk-imported via the admin endpoint `POST /admin/items/:type/seed` (JSON URL payload — see [API endpoints](../api/endpoints.md)).
 
 ## Logs
 
