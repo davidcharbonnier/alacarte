@@ -43,12 +43,12 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 **Trigger:** Pull requests to `master` (`pr-title.yml` also on title edits)
 
 **Jobs (`ci.yml`):**
-- `js`: `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm turbo run lint typecheck test build --affected --filter='!@alacarte/api'`. Turbo diffs against `origin/<base branch>` (`TURBO_SCM_BASE`), so only affected workspace packages run; changes to `biome.json`, `.node-version` or any turbo task config affect all (`globalDependencies` in `turbo.json`). A fixture change in `apps/api/tests/fixtures/validation.json` is not seen by `--affected` (the file belongs to `@alacarte/api`), so a later step runs `turbo run test --filter=@alacarte/domain` when it changed. `.turbo/cache` is cached with `actions/cache` (reruns of the same PR only, since `ci.yml` does not run on `master`). `VITE_*` are unset, which is fine for a build check.
+- `js`: `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm turbo run lint typecheck test build --affected --filter='!@alacarte/api'`. Turbo diffs against `origin/<base branch>` (`TURBO_SCM_BASE`), so only affected workspace packages run; changes to `biome.json`, `.node-version` or any turbo task config affect all (`globalDependencies` in `turbo.json`). A fixture change in `apps/api/tests/fixtures/validation.json` is not seen by `--affected` (the file belongs to `@alacarte/api`), so a later step runs `turbo run test --filter=@alacarte/domain` when it changed. The last step checks `apps/api/tokens.lock` (see [Release](#2-release-releaseyml)). `.turbo/cache` is cached with `actions/cache` (reruns of the same PR only, since `ci.yml` does not run on `master`). `VITE_*` are unset, which is fine for a build check.
 - `api`: Rust API (`apps/api`). Runs only if `apps/api/**`, `packages/api-client/**`, `packages/tokens/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changed. `cargo fmt --check`, `pnpm turbo run lint test --filter=@alacarte/api` (clippy, tests), regenerates the OpenAPI spec and TS types (`pnpm turbo run generate --filter=@alacarte/api-client`) and fails if `packages/api-client` differs from the commit, applies the migrations to a Postgres service, `cargo sqlx prepare --workspace --check`. `actions-rust-lang/setup-rust-toolchain` reads `rust-toolchain.toml` and caches cargo (rust-cache). The `js` job excludes this package (`--filter='!@alacarte/api'`).
 - `contract`: runs only if `apps/api/**`, `packages/api-client/**`, `packages/contract-tests/**`, `packages/tokens/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `ci.yml` changed. Builds the Rust API image (the only required Docker build check: its paths include the `api` ones), starts `packages/contract-tests/compose.yaml` (Postgres, RustFS, the image), runs `pnpm --filter @alacarte/contract-tests contract`, dumps the compose logs on failure and tears the stack down. Every test must pass (see [its AGENTS.md](/packages/contract-tests/AGENTS.md)). The Go target and its gap list were removed in plan PR 4.2.
 - `changes`: computes the `api` and `contract` flags from `git diff`. (`api` needs its own toolchain job: turbo does not run it.)
 
-**`pr-title.yml`:** runs commitlint (`commitlint.config.js`) on the PR title. Squash merge makes the title the commit on `master`.
+**`pr-title.yml`:** runs commitlint (`commitlint.config.js`) on the PR title. PRs are rebase merged, so the commits, not the title, land on `master`.
 
 **Required checks on `master`** (Settings → Rules → Rulesets → `master`): `js`, `pr-title`, `changes`, `api`, `contract`. `changes` must be required too: if it fails, the `api` and `contract` jobs are skipped and would otherwise pass. Jobs skipped by a job-level `if` report as skipped and satisfy a required check, so a PR touching only one app is never blocked by the others. Do not add workflow-level `paths:` filters: filtered workflows never report and leave required checks pending.
 
@@ -83,7 +83,7 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 
 **Trigger:** Push to `master`, or `workflow_dispatch` with a `tag` input (rebuild).
 
-**Versioning:** [release-please](https://github.com/googleapis/release-please) in manifest mode (`release-please-config.json`, `.release-please-manifest.json`). Versions come from squash-merge commits (the PR title) touching each app's directory — the scope does not matter, the files do:
+**Versioning:** [release-please](https://github.com/googleapis/release-please) in manifest mode (`release-please-config.json`, `.release-please-manifest.json`). Versions come from the commits on `master` (PRs are rebase merged) touching each app's directory — the scope does not matter, the files do:
 
 | Path | Tag | Release type |
 |---|---|---|
@@ -93,6 +93,8 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 | `apps/mobile` | `mobile-v*` | `node` (`CHANGELOG.md`, `package.json`); first release `3.0.0` (`initial-version`, manifest `0.0.0`), see [docs/mobile](/docs/mobile/README.md#first-release) |
 
 `feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` footer or `!` → major. Other types (`docs`, `chore`, `ci`, ...) do not release. Add a path to the config and manifest when a new app is added, with its job in `release.yml`.
+
+**API and design tokens:** the API embeds `packages/tokens/icons.json` and `type-colors.json`, but release-please only counts files under `apps/api` (manifest mode has `exclude-paths`, nothing to include an outside path, as of 17.13). `apps/api/tokens.lock` holds the git blob ids of both files, so a commit changing either also changes `apps/api/`: a `feat`/`fix` one opens the API release PR. The lefthook pre-commit hook writes it; the `js` job fails when it is stale or missing from a commit that changes the tokens. Without hooks (GitHub web editor, a bot), or to fix a failed check: `git add` the JSON, run `git rev-parse :packages/tokens/icons.json :packages/tokens/type-colors.json > apps/api/tokens.lock`, and put the file in the commit that changes the tokens. After `git commit <path>` (not `git add` + `git commit`) the old pin stays staged: run `git add apps/api/tokens.lock`. Other files in `packages/tokens` are not in the API and do not release it.
 
 **Flow:**
 1. A merge to `master` makes release-please open or update one release PR per app with releasable commits (`chore(release): release api 3.0.1`: bumps the version and changelog).
@@ -108,7 +110,7 @@ Same `GCP_*` and `CLOUD_RUN_SERVICE` variables as `staging` (prod values: [deplo
 
 **Rebuild:** run `release.yml` manually with a `tag` (e.g. `api-v3.0.1`): the matching job rebuilds that tag, re-pushes assets (`--clobber`) and does not create a Release (it must already exist). Rebuilding an API tag also re-points `:latest` to it. Only tags created after the monorepo move build (never `api-v3.0.0` and older: Go layout; redeploy that image with `Deploy API`, see [api-rollback.md](api-rollback.md)).
 
-**Release PR notes:** squash-merge with the release PR's own title. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `admin` 3.0.0, `web` 1.0.0, `mobile` 3.0.0). The Flutter client (`client-v*`, last release `client-v2.2.1`) is gone from the config; its GitHub Release and APK stay because `build-mobile` verifies the signing certificate against them. Mobile first-release notes: [docs/mobile](/docs/mobile/README.md#first-release).
+**Release PR notes:** rebase merge, keeping the commit message release-please wrote. First run: check that each release PR lists only commits since the last tag (the manifest holds the current versions: `api` 3.0.0, `admin` 3.0.0, `web` 1.0.0, `mobile` 3.0.0). The Flutter client (`client-v*`, last release `client-v2.2.1`) is gone from the config; its GitHub Release and APK stay because `build-mobile` verifies the signing certificate against them. Mobile first-release notes: [docs/mobile](/docs/mobile/README.md#first-release).
 
 #### Release GitHub App
 
@@ -169,10 +171,10 @@ git commit -m "docs(docs): update wine documentation"
 ### Release Process
 
 ```bash
-# 1. Merge feature PRs to master (squash, PR title = conventional commit)
+# 1. Rebase merge feature PRs to master (every commit is a conventional commit)
 # → release.yml runs release-please: opens/updates one release PR per app with releasable commits
 
-# 2. Review the release PR (version, CHANGELOG.md), wait for checks, squash-merge it
+# 2. Review the release PR (version, CHANGELOG.md), wait for checks, rebase merge it
 # → release.yml tags, creates the GitHub Release, then builds that app in the same run
 
 # 3. Monitor release completion
