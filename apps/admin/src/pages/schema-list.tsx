@@ -33,6 +33,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blankText, LocalizedInput } from '../components/shared/localized-input';
 import { $api, errorMessage } from '../lib/api/client';
+import { useIconPickerLabels } from '../lib/icon-picker-labels';
 
 export function SchemaListPage() {
   const { t, i18n } = useTranslation();
@@ -371,6 +372,7 @@ function CreateSchemaForm({
   isLoading: boolean;
 }) {
   const { t } = useTranslation();
+  const iconLabels = useIconPickerLabels();
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState(blankText);
   const [pluralName, setPluralName] = useState(blankText);
@@ -399,7 +401,13 @@ function CreateSchemaForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="schema-icon">{t('admin.icon')}</Label>
-          <IconPicker id="schema-icon" value={icon} onValueChange={setIcon} color={color} />
+          <IconPicker
+            id="schema-icon"
+            value={icon}
+            onValueChange={setIcon}
+            color={color}
+            labels={iconLabels}
+          />
         </div>
       </div>
       <LocalizedInput

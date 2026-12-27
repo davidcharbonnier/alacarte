@@ -75,7 +75,7 @@ Item types are **config-driven at runtime**: the backend schema registry supplie
 
 ### Pickers (schema editor and create dialog)
 
-- `IconPicker`: a button showing the chosen icon opens a popover with a search box and the 30 allowed icons. Type to filter (`wine`, `chef`); ArrowDown goes into the grid, arrows move and select, Enter or Escape closes.
+- `IconPicker`: a button showing the chosen icon opens a popover with a search box and the 30 allowed icons. Type to filter (`wine`, `chef`); ArrowDown goes into the grid, arrows move and select, Enter or Escape closes. Its texts and icon names are translated (`admin.iconPicker.*`, `admin.icon.<name>`); the search matches the translated name, ignoring accents, or the lucide name.
 - `ColorPicker`: ten swatches (arrows move and select) and, under them, the chosen icon and colour name on a light surface and on a dark surface, whatever the current theme.
 
 ### Dark mode

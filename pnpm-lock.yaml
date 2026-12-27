@@ -608,6 +608,9 @@ importers:
         specifier: ^27.2.10
         version: 27.2.10(typescript@5.9.3)
     devDependencies:
+      '@alacarte/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@alacarte/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig

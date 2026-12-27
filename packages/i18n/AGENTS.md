@@ -21,6 +21,7 @@
 - Messages with a decimal (`averageRating`, `originalRating`) take a pre-formatted `{{rating}}` string; the locale-aware format (`4,5` in French, I18N-09) belongs to the caller, not the catalog. `averageRating` keeps its fixed `/ 5.0` suffix (inherited from the ARB)
 - Admin copy is `admin.*` (dotted, like `landing.*`: `keySeparator` is off); a word the other apps already have (`back`, `cancel`, `delete`, `yes`, `no`, `signOut`, `displayLanguage`) reuses that key. `count` is only passed to keys with `_one` / `_other` forms
 - Landing copy (ds.6) is `landing.*` (dotted like `admin.*`: `keySeparator` is off, so the dot is part of the name); the pre-render of `apps/web` uses `landing.metaTitle` and `landing.metaDescription` for the title and Open Graph tags
+- `admin.icon.<name>` is built at run time (one per name of `packages/tokens/icons.json`, enforced by `src/index.test.ts`): a new icon needs both messages
 - Theme labels: `theme`, `themeSystem`, `themeLight`, `themeDark` (SET-02)
 - Dynamic form and `ValidationRule` messages are `validation*` keys (`validationMinLength` / `validationMaxLength` are plurals taking `count`)
 - API: `createI18n(lng)` (sync-initialised i18next instance), `languages`, `Language`, `resources`

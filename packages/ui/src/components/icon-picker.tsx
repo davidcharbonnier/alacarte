@@ -6,9 +6,32 @@ import { cn } from '../lib/utils';
 import { Button } from './button';
 import { Input } from './input';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
-import { iconLabel, TYPE_ICONS, TypeIcon } from './type-icon';
+import { TYPE_ICONS, TypeIcon } from './type-icon';
 
 const COLUMNS = 6;
+
+/** Every string of the picker: it is presentational, so the app translates them. */
+type IconPickerLabels = {
+  /** trigger text while no icon is chosen */
+  placeholder: string;
+  /** name of the popover */
+  title: string;
+  /** name and placeholder of the search box */
+  search: string;
+  /** name of the icon grid */
+  grid: string;
+  /** shown when the search finds nothing */
+  empty: (query: string) => string;
+  /** name of one icon of the allowlist */
+  icon: (name: string) => string;
+};
+
+// "Bière" is found by "biere".
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 
 /**
  * Picks one name of the icon allowlist. Arrow keys move through the grid and select (radio group;
@@ -21,6 +44,7 @@ function IconPicker({
   id,
   color,
   className,
+  labels,
 }: {
   value?: string | null;
   onValueChange: (name: string) => void;
@@ -28,13 +52,14 @@ function IconPicker({
   /** colour token name used to draw the icons */
   color?: string | null;
   className?: string;
+  labels: IconPickerLabels;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const grid = useRef<HTMLDivElement>(null);
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   const names = Object.keys(TYPE_ICONS).filter(
-    (n) => !q || n.includes(q) || iconLabel(n).toLowerCase().includes(q),
+    (n) => !q || n.includes(q) || fold(labels.icon(n)).includes(q),
   );
 
   return (
@@ -54,12 +79,12 @@ function IconPicker({
         >
           <span className="flex items-center gap-2">
             <TypeIcon icon={value} color={color} size={18} />
-            {value && TYPE_ICONS[value] ? iconLabel(value) : 'Choose an icon'}
+            {value && TYPE_ICONS[value] ? labels.icon(value) : labels.placeholder}
           </span>
           <ChevronsUpDown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80" aria-label="Choose icon">
+      <PopoverContent align="start" className="w-80" aria-label={labels.title}>
         <div className="relative mb-3">
           <Search
             aria-hidden="true"
@@ -67,8 +92,8 @@ function IconPicker({
           />
           <Input
             type="search"
-            aria-label="Search icons"
-            placeholder="Search icons"
+            aria-label={labels.search}
+            placeholder={labels.search}
             className="pl-9"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -87,7 +112,7 @@ function IconPicker({
         {names.length ? (
           <RadioGroupPrimitive.Root
             ref={grid}
-            aria-label="Icons"
+            aria-label={labels.grid}
             value={value ?? ''}
             onValueChange={onValueChange}
             onKeyDown={(e) => e.key === 'Enter' && setOpen(false)}
@@ -109,8 +134,8 @@ function IconPicker({
               <RadioGroupPrimitive.Item
                 key={name}
                 value={name}
-                aria-label={iconLabel(name)}
-                title={iconLabel(name)}
+                aria-label={labels.icon(name)}
+                title={labels.icon(name)}
                 // detail > 0 is a real click; arrow keys also click, and must not close the list
                 onClick={(e) => e.detail > 0 && setOpen(false)}
                 className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
@@ -121,7 +146,7 @@ function IconPicker({
           </RadioGroupPrimitive.Root>
         ) : (
           <p role="status" className="py-6 text-center text-sm text-muted-foreground">
-            No icon matches “{query}”.
+            {labels.empty(query)}
           </p>
         )}
       </PopoverContent>
@@ -129,4 +154,4 @@ function IconPicker({
   );
 }
 
-export { IconPicker };
+export { IconPicker, type IconPickerLabels };
