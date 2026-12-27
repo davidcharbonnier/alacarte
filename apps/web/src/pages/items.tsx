@@ -134,7 +134,7 @@ function ItemFeed({
   const qc = useQueryClient();
   // #313: nothing refetches the schema while the list stays open, and an empty category result may
   // mean a slug was renamed since: refetch it, so `useItemFilters` drops what it no longer offers.
-  // Keyed on the chosen categories, so a list that really is empty asks once.
+  // Runs once per empty result, so a list that really is empty does not loop.
   const emptyFor =
     q.data?.pages.at(-1)?.total === 0 &&
     !q.isPlaceholderData &&
