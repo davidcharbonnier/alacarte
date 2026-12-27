@@ -248,7 +248,7 @@ function ListTabs({ schema }: { schema: Schema }) {
   const ratings = useViewerRatings();
   const [tab, setTab] = useState(rememberedTab(schema.name));
   const [refreshing, setRefreshing] = useState(false);
-  const f = useItemFilters(schema.name);
+  const f = useItemFilters(schema.name, schema.fields);
   const searchLabel = t('searchItemsByName', {
     itemType: localized(schema.display_name, i18n.language).toLowerCase(),
   });

@@ -7,7 +7,7 @@
 
 Schema-driven filters and full-text search run **server-side** against the `items.field_values` JSON. The clients (`apps/mobile`, `apps/web`) build their filter UI from the item type's dynamic schema, never from hardcoded options: a `select`/`enum` field with a non-empty `options` list becomes a filter chip, so adding one in the admin needs no client release.
 
-Clients send only parameters the Rust API declares: `search`, `rated=true` (My list tab), `filter[<field key>]` and `filter[has_image]=true`. The rating-context chips (my ratings, recommendations, rated/unrated) are left out until the API has a parameter for them (D-17). Search text and filters are kept per item type for the session. Client details: [mobile](/docs/mobile/README.md#item-list), [web](/docs/web/README.md).
+Clients send only parameters the Rust API declares: `search`, `rated=true` (My list tab), `filter[<field key>]` and `filter[has_image]=true`. The rating-context chips (my ratings, recommendations, rated/unrated) are left out until the API has a parameter for them (D-17). Search text and filters are kept per item type for the session. When a refetched schema no longer offers a chosen option (renamed or removed option, field or choice type), both clients drop that filter (`pruneCategories` of `@alacarte/domain`): the API matches the slug exactly, so a stale one would hide every item. Until the schema is refetched (5-minute cache, or the list refresh) the old slug can still be sent. Client details: [mobile](/docs/mobile/README.md#item-list), [web](/docs/web/README.md).
 
 ---
 

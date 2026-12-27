@@ -1,3 +1,4 @@
+import { pruneCategories, type SchemaField } from '@alacarte/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 /** FIL-01: delay between the last keystroke and the server search. */
@@ -60,9 +61,13 @@ const remembered = new Map<string, ItemFilters>();
  * `filters.search` catches up after `SEARCH_DEBOUNCE` ms, and a clear applies at once. Leaving the
  * type remembers the typed text even if the debounce has not fired.
  */
-export function useItemFilters(type: string) {
+export function useItemFilters(type: string, fields: SchemaField[]) {
   const [filters, setFilters] = useState(() => remembered.get(type) ?? NO_FILTERS);
   const [text, setText] = useState(filters.search);
+  // A refetched schema may no longer offer a chosen option (#313). Set during render, so the stale
+  // slug is never requested.
+  const categories = pruneCategories(filters.categories, fields);
+  if (categories !== filters.categories) setFilters({ ...filters, categories });
   const latest = useRef({ filters, text });
   latest.current = { filters, text };
   const applySearch = useMemo(

@@ -1,3 +1,4 @@
+import type { SchemaField } from '@alacarte/domain';
 import { act, renderHook } from '@testing-library/react-native';
 import {
   filterCount,
@@ -7,6 +8,16 @@ import {
   SEARCH_DEBOUNCE,
   useItemFilters,
 } from './item-filters';
+
+const choice = (key: string, ...values: string[]) =>
+  ({
+    key,
+    label: { en: key, fr: key },
+    field_type: 'select',
+    order: 0,
+    options: values.map((value) => ({ value, label: { en: value, fr: value } })),
+  }) as SchemaField;
+const fields = [choice('type', 'Soft'), choice('origin', 'France')];
 
 describe('itemsQuery', () => {
   it('sends only the page size without filters', () => {
@@ -44,7 +55,7 @@ describe('useItemFilters', () => {
   afterEach(() => jest.useRealTimers());
 
   it('applies the search 300 ms after the last keystroke, trimmed (FIL-01)', async () => {
-    const { result } = await renderHook(() => useItemFilters('debounce'));
+    const { result } = await renderHook(() => useItemFilters('debounce', fields));
     await act(() => result.current.setText('br'));
     await act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE - 1));
     await act(() => result.current.setText(' brie '));
@@ -56,7 +67,7 @@ describe('useItemFilters', () => {
   });
 
   it('sets and clears a category, toggles the picture filter (FIL-05/07)', async () => {
-    const { result } = await renderHook(() => useItemFilters('cats'));
+    const { result } = await renderHook(() => useItemFilters('cats', fields));
     await act(() => result.current.setCategory('type', 'Soft'));
     await act(() => result.current.setCategory('origin', 'France'));
     await act(() => result.current.togglePicture());
@@ -75,7 +86,7 @@ describe('useItemFilters', () => {
   });
 
   it('clear all resets text and every filter at once, with no pending search (FIL-03)', async () => {
-    const { result } = await renderHook(() => useItemFilters('clear'));
+    const { result } = await renderHook(() => useItemFilters('clear', fields));
     await act(() => result.current.setCategory('type', 'Soft'));
     await act(() => result.current.setText('brie'));
     await act(() => result.current.clear());
@@ -85,29 +96,43 @@ describe('useItemFilters', () => {
   });
 
   it('keeps the filters per type until the app restarts (FIL-13)', async () => {
-    const first = await renderHook(() => useItemFilters('wine'));
+    const first = await renderHook(() => useItemFilters('wine', fields));
     await act(() => first.result.current.setText('red'));
     await act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE));
     await act(() => first.result.current.togglePicture());
     await first.unmount();
-    const again = await renderHook(() => useItemFilters('wine'));
+    const again = await renderHook(() => useItemFilters('wine', fields));
     expect(again.result.current.filters).toEqual({
       search: 'red',
       categories: {},
       hasPicture: true,
     });
     expect(again.result.current.text).toBe('red');
-    const gin = await renderHook(() => useItemFilters('gin'));
+    const gin = await renderHook(() => useItemFilters('gin', fields));
     expect(gin.result.current.filters).toEqual(NO_FILTERS);
   });
 
   it('keeps the typed text when leaving inside the debounce (FIL-13)', async () => {
-    const first = await renderHook(() => useItemFilters('beer'));
+    const first = await renderHook(() => useItemFilters('beer', fields));
     await act(() => first.result.current.setText('ipa'));
     await first.unmount();
     await act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE * 2));
-    const again = await renderHook(() => useItemFilters('beer'));
+    const again = await renderHook(() => useItemFilters('beer', fields));
     expect(again.result.current.filters.search).toBe('ipa');
     expect(again.result.current.text).toBe('ipa');
+  });
+
+  it('drops a renamed option when the schema is refetched, and forgets it (#313)', async () => {
+    const renamed = [choice('type', 'soft_cheese'), choice('origin', 'France')];
+    const first = await renderHook((f: SchemaField[]) => useItemFilters('rename', f), {
+      initialProps: fields,
+    });
+    await act(() => first.result.current.setCategory('type', 'Soft'));
+    await act(() => first.result.current.setCategory('origin', 'France'));
+    await first.rerender(renamed);
+    expect(first.result.current.filters.categories).toEqual({ origin: 'France' });
+    await first.unmount();
+    const again = await renderHook(() => useItemFilters('rename', fields));
+    expect(again.result.current.filters.categories).toEqual({ origin: 'France' });
   });
 });
