@@ -26,7 +26,7 @@
 - Dynamic form and `ValidationRule` messages are `validation*` keys (`validationMinLength` / `validationMaxLength` are plurals taking `count`)
 - API: `createI18n(lng)` (sync-initialised i18next instance), `languages`, `Language`, `resources`, and the language preference (`LanguagePreference` `auto|en|fr`, `parseLanguage`, `resolveLanguage`: saved choice, else a supported device language, else `en`)
 - `@alacarte/i18n/browser` (web and admin only: DOM): `readLanguage` / `saveLanguage` (`localStorage` `language`, safe when storage is blocked) and `browserResolved(pref)`. Mobile keeps its MMKV storage and calls `parseLanguage` / `resolveLanguage`
-- Copy is sentence case (`Sign out`, `Display name`)
+- New or changed copy is sentence case (`Sign out`, `Display name`); older Title Case values remain
 - `react-i18next`, `<html lang>`, device detection on mobile and applying a choice belong to the consumer apps, not this package
 - `escapeValue` is off: React and React Native escape output
 

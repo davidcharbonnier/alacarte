@@ -95,12 +95,11 @@ All sharing strings are localized in `packages/i18n` (`en.json`, `fr.json`).
 | Key | EN | FR |
 |---|---|---|
 | `shareRating` | Share Rating | Partager l'Évaluation |
-| `shareWith` | Share with... | Partager avec... |
 | `shareRatingWith` | Share Rating With | Partager l'Évaluation Avec |
 | `selectUsersToShare` | Select users to share this rating with | Sélectionnez les utilisateurs avec qui partager cette évaluation |
 | `shareRatingSuccess` | Rating shared successfully! | Évaluation partagée avec succès ! |
 | `shareRatingError` | Could not share rating. Please try again. | (FR equivalent) |
-| `sharedWith` / `sharedWithCount` | Shared with {count} person(s) | Partagé avec {count} personne(s) |
+| `sharedWithCount_one` / `_other` | Shared with {count} person(s) | Partagé avec {count} personne(s) |
 | `sharedRatings` | Shared Ratings | Évaluations Partagées |
 | `sharedRatingsCount` | {count} shared rating(s) | {count} évaluation(s) partagée(s) |
 | `noSharedRatings` | No Recommendations | Aucune Recommandation |
