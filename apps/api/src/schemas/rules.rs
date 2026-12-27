@@ -387,8 +387,9 @@ pub fn version_fields(raw: Option<&[RawField]>) -> String {
     serde_json::to_string(&raw).expect("JSON values always serialize")
 }
 
-/// Whether the client's fields equal a stored version's. Numbers compare as `float64`, like
-/// Go's `reflect.DeepEqual` on decoded JSON. Unreadable stored text is never equal.
+/// Whether the client's fields equal a stored version's (`null` is no fields). Numbers compare
+/// as `float64`, like Go's `reflect.DeepEqual` on decoded JSON. Unreadable stored text is never
+/// equal.
 pub fn same_fields(sent: &[RawField], stored: &str) -> bool {
     fn eq(a: &Value, b: &Value) -> bool {
         match (a, b) {
@@ -402,9 +403,10 @@ pub fn same_fields(sent: &[RawField], stored: &str) -> bool {
             _ => a == b,
         }
     }
-    let Ok(stored) = serde_json::from_str::<Vec<RawField>>(stored) else {
+    let Ok(stored) = serde_json::from_str::<Option<Vec<RawField>>>(stored) else {
         return false;
     };
+    let stored = stored.unwrap_or_default();
     let empty = Map::new();
     sent.len() == stored.len()
         && sent.iter().zip(&stored).all(|(a, b)| {
@@ -965,6 +967,9 @@ mod tests {
         ));
         assert!(!same_fields(&sent, "null"));
         assert!(!same_fields(&sent, "[]"));
+        assert!(same_fields(&[], "null"));
+        assert!(same_fields(&[], "[]"));
+        assert!(!same_fields(&[], r#"[{"key":"n"}]"#));
     }
 
     #[test]

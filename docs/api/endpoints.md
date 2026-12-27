@@ -662,7 +662,7 @@ Content-Type: application/json
 ```
 
 **Notes:**
-- Updates create a new schema version automatically; any change of `display_name`, `plural_name`, `groups`, the fields, `icon` or `color` counts, so a translation edit moves the `ETag`
+- A change of `display_name`, `plural_name`, `groups` or the fields (`fields: []` included) adds a schema version, so a translation edit moves the `ETag`; `icon` and `color` move the `ETag` without adding a version
 - `replacements: {fieldKey: {removedSlug: newSlug | null}}`: required when the update removes an option that items use. The new slug must be an option the field keeps; `null` clears the value and is refused when the field is required (400 `Option 'x' of field 'k' is used by items: send a replacement option[ or null]`). The affected items' `field_values` are rewritten in the same transaction
 - `renames: {fieldKey: {oldSlug: newSlug}}`: renames options in place. The sent `options` carry the option under `newSlug`; `oldSlug` must be a saved option of the field and absent from the sent options, `newSlug` must be new to the field, and no two renames may share a target (400 `Invalid rename 'a' to 'b' for field 'k'`). The items of the field are rewritten in the same transaction, before `replacements` apply. Renames only apply together with `fields` (without a field change they are ignored)
 - `defaults: {fieldKey: value}`: required when a field becomes required (added as required or switched) and some items have no value (400 `Field 'k' becomes required: send a default value for the items without one`). The default must pass the field's own rules (400 `Invalid default for field 'k': ...`) and is written to those items in the same transaction
@@ -887,7 +887,7 @@ See [Privacy Model](/docs/features/privacy-model.md) for details.
 
 ### Schema Versioning
 
-Each schema update creates a new immutable version. Items store their creation `schema_version_id` for reference, but create and update validation always uses the latest active schema.
+Each update that changes the fields, groups, display name or plural name creates a new immutable version. Items store their creation `schema_version_id` for reference, but create and update validation always uses the latest active schema.
 
 ---
 

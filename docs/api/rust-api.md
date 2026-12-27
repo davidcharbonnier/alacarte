@@ -65,12 +65,12 @@ Go behaviours kept on purpose, because clients and tests see them:
 
 - `icon` and `color` are design-system token names, not free text (decision of the design-system plan, `docs/architecture/design-system-plan.md`): `icon` a lucide name from `packages/tokens/icons.json`, `color` a key of `packages/tokens/type-colors.json`. `POST` rejects anything else, an empty value included, with 400 `Invalid icon '<value>'` / `Invalid color '<value>'`; `PUT` rejects a non-empty value outside the lists the same way (an empty or absent one keeps the stored value). The API reads those two files at compile time (`include_str!` in `schemas/rules.rs`), so the JSON is the only list. Legacy Material names and hex colours are not accepted anywhere: migration `0004` rewrote the stored ones
 - Deleting a schema soft-deletes it, its fields and its versions. Its name stays taken: creating it again answers 409
-- `PUT` with a field list equal to the active version's changes nothing; with a different list it adds a version, rewrites the fields it already has by `key` (omitted columns become empty), adds new ones and soft-deletes the rest. `fields: []` soft-deletes every field and adds no version
+- `PUT` with a field list equal to the active version's changes nothing; with a different list it adds a version, rewrites the fields it already has by `key` (omitted columns become empty), adds new ones and soft-deletes the rest. `fields: []` is a list like any other: it soft-deletes every field and adds a version with `fields: []`, unless the active version has no fields already
 - `validation` is `[]` and `display` is `{}` in responses when a field has none; `unique_fields` is `null` in the detail of a schema whose column is empty; `GET /api/schemas` answers `{"schemas": null}` when nothing is listed
 - `POST` answers with the GORM row (`ID` is always `0`, `unique_fields` is JSON text). `PUT` reports `Settings updated` for a `unique_fields` list of two or more even when equal (it compares compact JSON text with the column's jsonb text)
 - Values too long for a column surface as database errors: 400 `Failed to create schema` on create, 500 `Failed to update schema` on update
 
-Differences from Go: no in-process schema cache (each request reads Postgres), so the API can run several instances where Go needs `max-instances: 1`; a non-JSON `Content-Type` is ignored (the body is parsed as JSON, like the auth routes).
+Differences from Go: no in-process schema cache (each request reads Postgres), so the API can run several instances where Go needs `max-instances: 1`; a non-JSON `Content-Type` is ignored (the body is parsed as JSON, like the auth routes); `PUT` with `fields: []` adds a version (Go drops the fields without one).
 
 ### Validation engine
 
