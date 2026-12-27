@@ -76,6 +76,9 @@ jobs:
         git rev-parse $(printf 'HEAD:%s ' $tokens) | diff apps/api/tokens.lock - || fail 'apps/api/tokens.lock is stale'
         for commit in $(git rev-list --no-merges "$TURBO_SCM_BASE..HEAD" -- $tokens); do
           git diff-tree --no-commit-id --name-only -r "$commit" | grep -qx apps/api/tokens.lock || fail "commit $commit changes the tokens without apps/api/tokens.lock"
+          git log -1 --format=%s "$commit" | grep -qE '^((feat|fix|perf|revert)(\([^)]*\))?!?|[a-z]+(\([^)]*\))?!): ' ||
+            git log -1 --format=%b "$commit" | grep -qE '^BREAKING[ -]CHANGE: ' ||
+            { echo "::error::commit $commit changes the tokens but releases nothing: reword it as feat, fix, perf or revert (a revert is 'revert(scope): subject')"; exit 1; }
         done
 
   api:
