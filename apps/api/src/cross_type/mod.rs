@@ -1,7 +1,8 @@
 //! Lists that span item types: the caller's rated items (`/api/me/items`) and search
-//! (`/api/search`). Every entry is a `CrossTypeItem` and every page a `Page`. Only live items of live, active types are listed, the
-//! ones the per-type item routes show; ratings in an entry are the caller's own. Pure rules live
-//! in `rules.rs`, the SQL in `db.rs`; handlers only glue them to HTTP.
+//! (`/api/search`). Every entry is a `CrossTypeItem` and every page a `Page`. Only live items of
+//! live, active types are listed, the ones the per-type item routes show; ratings in an entry are
+//! the caller's own. Pure rules live in `rules.rs`, the SQL in `db.rs`; handlers only glue them
+//! to HTTP.
 
 pub mod db;
 pub mod rules;

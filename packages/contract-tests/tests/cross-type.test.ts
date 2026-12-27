@@ -191,10 +191,16 @@ describe('cross-type', () => {
     expect(await search(admin, term)).toMatchObject({ items: [], total: 0 });
 
     const number = await createSchema(admin);
-    await createItem(admin, number, { name: `n${uid()}`, score: 7.125, organic: true });
-    for (const q of ['7.125', 'true']) {
-      const hit = await search(admin, q, '&per_page=100');
+    // unique per run, so no other item can match it
+    const score = 1 + Math.floor(Math.random() * 1e9) / 1e9;
+    await createItem(admin, number, { name: `n${uid()}`, score, organic: true });
+    expect(await search(admin, String(score))).toMatchObject({ items: [], total: 0 });
+
+    // other items may hold "true" as text, so read every page
+    for (let n = 1, pages = 1; n <= pages; n++) {
+      const hit = await search(admin, 'true', `&per_page=100&page=${n}`);
       expect(hit.items.filter((e) => e.type.name === number)).toEqual([]);
+      pages = hit.total_pages;
     }
   });
 
