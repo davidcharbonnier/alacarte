@@ -1,5 +1,5 @@
-//! Lists that span item types: the caller's rated items (`/api/me/items`). Every entry is a
-//! `CrossTypeItem` and every page a `Page`. Only live items of live, active types are listed, the
+//! Lists that span item types: the caller's rated items (`/api/me/items`) and search
+//! (`/api/search`). Every entry is a `CrossTypeItem` and every page a `Page`. Only live items of live, active types are listed, the
 //! ones the per-type item routes show; ratings in an entry are the caller's own. Pure rules live
 //! in `rules.rs`, the SQL in `db.rs`; handlers only glue them to HTTP.
 
@@ -9,6 +9,7 @@ pub mod rules;
 use axum::{
     Extension, Json,
     extract::{Query, State},
+    http::StatusCode,
 };
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -101,6 +102,39 @@ pub async fn my_items(
         .map_err(ApiError::internal("Failed to query items"))?;
     Ok(Json(rules::page(
         rules::rated_items(rows, &types),
+        total,
+        page,
+        per_page,
+    )))
+}
+
+/// Case-insensitive search of every type at once: item names and the values of `text` and
+/// `textarea` fields, ordered by item name.
+#[utoipa::path(get, path = "/api/search", security(("bearer" = [])),
+    params(
+        ("q" = String, Query, description = "Text to find, taken literally; surrounding blanks are ignored"),
+        ("page" = Option<i64>, Query, description = "From 1; invalid or lower values mean 1"),
+        ("per_page" = Option<i64>, Query, description = "Default 20, at most 100; invalid or lower values mean 20"),
+    ),
+    responses((status = 200, body = Page<CrossTypeItem>),
+              (status = 400, description = "Missing or blank `q`", body = ErrorBody),
+              (status = 401, body = ErrorBody), (status = 403, body = ErrorBody),
+              (status = 500, body = ErrorBody)))]
+pub async fn search(
+    State(s): State<AppState>,
+    Query(params): Query<Vec<(String, String)>>,
+) -> Result<Json<Page<CrossTypeItem>>, Failure> {
+    let term = rules::search_term(&params).ok_or(ApiError(
+        StatusCode::BAD_REQUEST,
+        "Query parameter q is required",
+    ))?;
+    let (page, per_page) = page_params(&params);
+    let types = visible_types(&s).await?;
+    let (rows, total) = db::search(&s.pool, &term, &rules::ids(&types), page, per_page)
+        .await
+        .map_err(ApiError::internal("Failed to query items"))?;
+    Ok(Json(rules::page(
+        rules::found_items(rows, &types),
         total,
         page,
         per_page,

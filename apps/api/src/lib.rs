@@ -99,6 +99,7 @@ impl AppState {
         ratings::bulk_unshare,
         ratings::community_stats,
         cross_type::my_items,
+        cross_type::search,
     ),
     modifiers(&BearerAuth)
 )]
@@ -137,6 +138,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/users/shareable", get(users::shareable))
         .route("/api/me/items", get(cross_type::my_items))
+        .route("/api/search", get(cross_type::search))
         .route(
             "/api/items/{type}",
             get(items::list_items).post(items::create_item),

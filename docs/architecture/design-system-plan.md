@@ -104,7 +104,7 @@ Same information architecture on web and mobile:
 - Profile is the one account screen on both apps (sidebar footer or bottom tab): identity and display-name edit, Privacy, theme and language, About, Sign out, Delete account. No avatar menu and no separate settings screen.
 - A type page keeps its two tabs: **All** and **My list** (`GET /api/items/{type}?rated=true`: items the user rated or received a shared rating for).
 - Rating is an action on an item, never a tab. A cross-type "My list" tab can come later on `GET /api/me/items`.
-- Top bar search (desktop) searches the current type (the API searches one type); on Home it asks for a type first. Cross-type search is a later API issue.
+- Top bar search (desktop) searches the current type (the API searches one type); on Home it asks for a type first. Cross-type search is `GET /api/search`; no screen uses it yet.
 - Catalog: grid of photo cards on desktop (photo first, type icon and colour as fallback), list on phones, no toggle.
 
 ### Home
@@ -205,7 +205,7 @@ Issues found, for ds.8 and ds.9:
 
 `packages/ui` gained the own components of the list below (`StarRating`, `StarInput`, `RatingBadge`, `TypeBadge`, `ItemThumb`, `ItemCard`, `FilterBar`, `FilterChip`, `StatePanel`, `ShareSheet`, `ImageLightbox`, `PageHeader`, `AppShell`) and `Sheet`, with stories checked with axe in both themes; `apps/web` keeps thin adapters for i18n and the router (`apps/web/AGENTS.md`). Results:
 
-- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. There is no user menu: Profile (sidebar footer, bottom tab) holds sign-out, so the avatar rules BAR-04/05 no longer apply on web. The top bar search is scoped to the current type (a type picker elsewhere); a cross-type search needs an API and stays later.
+- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. There is no user menu: Profile (sidebar footer, bottom tab) holds sign-out, so the avatar rules BAR-04/05 no longer apply on web. The top bar search is scoped to the current type (a type picker elsewhere); the cross-type search endpoint (`GET /api/search`) exists and the bar does not use it yet.
 - **Reduced motion**: one global rule in `packages/ui/src/styles.css`.
 - **Admin**: below 768 px the sidebar is a left `Sheet` drawer.
 - **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).
@@ -268,4 +268,4 @@ One epic, `Epic: UI/UX overhaul and design system` (#259), ten sub-issues, all s
 | 9 | Mobile: rebuild screens and bottom tabs | 2, 8 |
 | 10 | Illustrations + design-system reference docs | 1 |
 
-Later, outside the epic: cross-type search endpoint, web and mobile adoption of the cross-type My list (`GET /api/me/items`), logo design.
+Later, outside the epic: web and mobile adoption of the cross-type search (`GET /api/search`) and My list (`GET /api/me/items`), logo design.

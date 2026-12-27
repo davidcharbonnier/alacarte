@@ -558,7 +558,7 @@ Authorization: Bearer JWT_TOKEN
 
 ## 🗂️ Cross-Type Endpoints
 
-Lists that span every item type. Both kinds of entry have the same shape and the same page envelope:
+Lists that span every item type. Entries of both have the same shape and the same page envelope:
 
 - `type`: `name`, `display_name` and `plural_name` (`{fr, en}` maps), `icon` and `color` (design-system names). Field labels and display hints come from `GET /api/schemas`
 - `item`: the item exactly as `GET /api/items/:type` returns it
@@ -611,6 +611,21 @@ The items the caller rated, the most recently changed rating first (`rating.upda
   "total_pages": 1
 }
 ```
+
+### Search
+
+```http
+GET /api/search?q=cheddar&page=1&per_page=20
+Authorization: Bearer JWT_TOKEN
+```
+
+Searches every active type at once. Entries are `{ type, item }` (no `rating`; the envelope is the one above), ordered by item name.
+
+- `q` is required; surrounding blanks are ignored. A missing or blank `q` is a 400 `Query parameter q is required`
+- A match is a case-insensitive substring of the item name or of a `text` or `textarea` value, as for a type's `search` parameter. `%` and `_` are literal
+- Not matched: number, select, enum and checkbox values, field keys, and schema texts (type, field and option labels)
+
+**French and English.** There is no language parameter and `Accept-Language` is ignored: the same `q` finds the same items in both apps. Item names and text values are what users typed, in any language, and are matched as written. Matching ignores case (`é` finds `É`) but not accents (`creme` does not find `crème`). Schema texts in the response (`type.display_name`, `type.plural_name`) are `{fr, en}` maps the client picks from; since they are not searched, `q=cheese` does not list every cheese.
 
 ---
 

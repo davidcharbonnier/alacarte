@@ -18,6 +18,48 @@ pub struct RatedRow {
     pub rating_updated_at: DateTime<Utc>,
 }
 
+#[derive(FromRow)]
+pub struct FoundRow {
+    #[sqlx(flatten)]
+    pub item: ItemRow,
+    pub schema_id: i64,
+}
+
+/// The live items whose name, or a value of a `text` or `textarea` field of their type, holds
+/// `$2`. `strpos`, not `LIKE`: `%` and `_` stay literal; `lower` on both sides, so they fold
+/// alike.
+const FOUND: &str = "FROM items i WHERE i.schema_id = ANY($1) AND i.deleted_at IS NULL \
+    AND (strpos(lower(i.name), lower($2)) > 0 OR EXISTS (\
+    SELECT 1 FROM jsonb_each_text(i.field_values) e \
+    JOIN item_type_fields f ON f.schema_id = i.schema_id AND f.key = e.key \
+    AND f.deleted_at IS NULL AND f.field_type IN ('text', 'textarea') \
+    WHERE strpos(lower(e.value), lower($2)) > 0))";
+
+/// A page of the items matching `term`, by name, and how many match.
+pub async fn search(
+    pool: &PgPool,
+    term: &str,
+    schema_ids: &[i64],
+    page: i64,
+    per_page: i64,
+) -> sqlx::Result<(Vec<FoundRow>, i64)> {
+    let total = sqlx::query_scalar(AssertSqlSafe(format!("SELECT count(*) {FOUND}")))
+        .bind(schema_ids)
+        .bind(term)
+        .fetch_one(pool)
+        .await?;
+    let rows = sqlx::query_as(AssertSqlSafe(format!(
+        "SELECT {ITEM_COLS}, i.schema_id {FOUND} ORDER BY i.name, i.id LIMIT $3 OFFSET $4"
+    )))
+    .bind(schema_ids)
+    .bind(term)
+    .bind(per_page)
+    .bind((page - 1).saturating_mul(per_page))
+    .fetch_all(pool)
+    .await?;
+    Ok((rows, total))
+}
+
 /// The live items with a live rating by `user`.
 const RATED: &str = "FROM ratings r JOIN items i ON i.id = r.item_id \
     WHERE r.user_id = $1 AND r.deleted_at IS NULL \

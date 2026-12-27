@@ -151,6 +151,9 @@ Differences from Go (privacy and safety, not reproduced on purpose):
 | Route | Who |
 |---|---|
 | `GET /api/me/items` | completed profile; the items behind the caller's own live ratings, latest rating change first |
+| `GET /api/search?q=` | completed profile; items of every visible type by name and `text`/`textarea` values; no rating data |
+
+Search scans the live items (`strpos`, no text index).
 
 ## Images
 
