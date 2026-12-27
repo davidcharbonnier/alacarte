@@ -149,7 +149,7 @@ Running it again changes nothing: a type whose name already exists, edited or de
 
 The definitions come from the Go API's seeder (tag `api-v3.0.0`), converted to today's schema model like production's data was:
 
-- Cheese, gin and chili sauce use the `utensils` icon (the allowlist has no matching one); the hex colours are the nearest colour tokens.
+- The Go icon names `cheese`, `gin` and `chili-sauce` are not in the icon allowlist, so those types get `utensils` (pick another in the admin SPA if you like); the hex colours become the nearest colour tokens.
 - French texts exist only for the type names and the wine colour, processing method and roast level labels. Other labels are English, and option labels are the Go ones (French or English), in both locales. Fix them in the admin SPA if needed.
 
 Item data can be bulk-imported via the admin endpoint `POST /admin/items/:type/seed` (JSON URL payload — see [API endpoints](../api/endpoints.md)).
