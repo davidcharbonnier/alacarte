@@ -426,6 +426,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Case-insensitive search of every type at once: item names and the values of `text` and
+         *     `textarea` fields, ordered by item name.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/community/{id}": {
         parameters: {
             query?: never;
@@ -809,6 +829,21 @@ export interface components {
         OptionOut: {
             label: components["schemas"]["LocalizedText"];
             value: string;
+        };
+        /** @description A page of a cross-type list. */
+        Page_CrossTypeItem: {
+            items: {
+                item: components["schemas"]["ItemOut"];
+                type: components["schemas"]["TypeInfo"];
+            }[];
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            per_page: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            total_pages: number;
         };
         /** @description A page of a cross-type list. */
         Page_RatedItem: {
@@ -2877,6 +2912,65 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description Text to find, taken literally; surrounding blanks are ignored */
+                q: string;
+                /** @description From 1; invalid or lower values mean 1 */
+                page?: number;
+                /** @description Default 20, at most 100; invalid or lower values mean 20 */
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CrossTypeItem"];
+                };
+            };
+            /** @description Missing or blank `q` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

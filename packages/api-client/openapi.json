@@ -2484,6 +2484,99 @@
         }
       }
     },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "cross_type"
+        ],
+        "summary": "Case-insensitive search of every type at once: item names and the values of `text` and\n`textarea` fields, ordered by item name.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text to find, taken literally; surrounding blanks are ignored",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1; invalid or lower values mean 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Default 20, at most 100; invalid or lower values mean 20",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CrossTypeItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or blank `q`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/stats/community/{id}": {
       "get": {
         "tags": [
@@ -3755,6 +3848,54 @@
           },
           "value": {
             "type": "string"
+          }
+        }
+      },
+      "Page_CrossTypeItem": {
+        "type": "object",
+        "description": "A page of a cross-type list.",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "per_page",
+          "total_pages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "An item of any type: its type and the item as `GET /api/items/:type` returns it.",
+              "required": [
+                "type",
+                "item"
+              ],
+              "properties": {
+                "item": {
+                  "$ref": "#/components/schemas/ItemOut"
+                },
+                "type": {
+                  "$ref": "#/components/schemas/TypeInfo"
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "per_page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_pages": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

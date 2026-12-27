@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createAdmin, createUser, type TestUser } from '../src/auth';
+import { createAdmin, createUser, type TestUser, uid } from '../src/auth';
 import { db } from '../src/db';
 import {
   createItem,
@@ -33,6 +33,14 @@ type Page = {
 
 const myItems = async (user: TestUser, query = '') => {
   const res = await call<Page>('GET', `/api/me/items${query}`, { token: user.token });
+  expect(res.status).toBe(200);
+  return res.body;
+};
+
+const search = async (user: TestUser, q: string, query = '') => {
+  const res = await call<Page>('GET', `/api/search?q=${encodeURIComponent(q)}${query}`, {
+    token: user.token,
+  });
   expect(res.status).toBe(200);
   return res.body;
 };
@@ -138,6 +146,120 @@ describe('cross-type', () => {
     expectError(await call('GET', '/api/me/items'), 401, 'Authentication required');
     const partial = await createUser({ profileCompleted: false });
     const res = await call('GET', '/api/me/items', { token: partial.token });
+    expect(res.status).toBe(403);
+  });
+
+  test('GET /api/search matches names and text values of every type', async () => {
+    const { admin, wine, beer } = await twoTypes();
+    const user = await createUser();
+    // unique per run: the database is shared
+    const term = `zq${uid()}`;
+    const byName = await createItem(admin, wine, { name: `A ${term}` });
+    const byText = await createItem(admin, beer, { name: 'Bb', brand: `the ${term} house` });
+    const byTextarea = await createItem(admin, wine, { name: 'Cc', notes: `${term}!` });
+
+    const page = await search(user, term.toUpperCase());
+    expect(page).toMatchObject({ total: 3, page: 1, per_page: 20, total_pages: 1 });
+    // by item name
+    expect(ids(page)).toEqual([byName.id, byText.id, byTextarea.id]);
+    expect(page.items[1]).toEqual({
+      type: {
+        name: beer,
+        display_name: text('Beer'),
+        plural_name: text('Beers'),
+        icon: 'beer',
+        color: 'malt',
+      },
+      item: byText,
+    });
+  });
+
+  test('GET /api/search reads no key, number, option slug or type text', async () => {
+    const admin = await createAdmin();
+    const term = `zq${uid()}`;
+    const type = await createSchema(admin, { display_name: text(term) }, [
+      { key: 'name', label: text(term), field_type: 'text', required: true },
+      { key: `k_${term}`, label: text('Key'), field_type: 'number' },
+      {
+        key: 'kind',
+        label: text('Kind'),
+        field_type: 'select',
+        options: [{ value: term, label: text(term) }],
+      },
+    ]);
+    await createItem(admin, type, { name: 'Plain', [`k_${term}`]: 1, kind: term });
+    expect(await search(admin, term)).toMatchObject({ items: [], total: 0 });
+
+    const number = await createSchema(admin);
+    await createItem(admin, number, { name: `n${uid()}`, score: 7.125, organic: true });
+    for (const q of ['7.125', 'true']) {
+      const hit = await search(admin, q, '&per_page=100');
+      expect(hit.items.filter((e) => e.type.name === number)).toEqual([]);
+    }
+  });
+
+  test('GET /api/search takes %, _ and accents literally', async () => {
+    const { admin, wine } = await twoTypes();
+    const term = `zq${uid()}`;
+    const item = await createItem(admin, wine, { name: 'Éé', brand: `${term} 100% crème_x` });
+
+    expect(ids(await search(admin, `${term} 100%`))).toEqual([item.id]);
+    expect(ids(await search(admin, `${term} 100% CRÈME_`))).toEqual([item.id]);
+    expect((await search(admin, `${term} 1_0%`)).total).toBe(0);
+    expect((await search(admin, `${term}%crème`)).total).toBe(0);
+    expect((await search(admin, `${term} 100% creme`)).total).toBe(0);
+    // surrounding blanks are not part of the term
+    expect(ids(await search(admin, `  ${term} 100%  `))).toEqual([item.id]);
+  });
+
+  test('GET /api/search leaves out deleted items and inactive types', async () => {
+    const { admin, wine, beer } = await twoTypes();
+    const user = await createUser();
+    const term = `zq${uid()}`;
+    const kept = await createItem(admin, wine, { name: `${term} kept` });
+    const deleted = await createItem(admin, wine, { name: `${term} deleted` });
+    await createItem(admin, beer, { name: `${term} hidden` });
+
+    const res = await call('DELETE', `/api/items/${wine}/${deleted.id}`, { token: admin.token });
+    expect(res.status).toBe(200);
+    await deactivate(admin, beer);
+    const page = await search(user, term);
+    expect(ids(page)).toEqual([kept.id]);
+    expect(page.total).toBe(1);
+  });
+
+  test('GET /api/search paginates', async () => {
+    const { admin, wine, beer } = await twoTypes();
+    const term = `zq${uid()}`;
+    const first = await createItem(admin, beer, { name: `${term} 1` });
+    const second = await createItem(admin, wine, { name: `${term} 2` });
+
+    expect(ids(await search(admin, term, '&per_page=1'))).toEqual([first.id]);
+    const page = await search(admin, term, '&per_page=1&page=2');
+    expect(page).toMatchObject({ total: 2, page: 2, per_page: 1, total_pages: 2 });
+    expect(ids(page)).toEqual([second.id]);
+  });
+
+  test('GET /api/search needs a term', async () => {
+    const user = await createUser();
+    for (const path of [
+      '/api/search',
+      '/api/search?q=',
+      '/api/search?q=%20%20',
+      '/api/search?q=%00',
+    ]) {
+      expectError(
+        await call('GET', path, { token: user.token }),
+        400,
+        'Query parameter q is required',
+      );
+    }
+  });
+
+  test('GET /api/search needs a signed-in user with a completed profile', async () => {
+    expectError(await call('GET', '/api/search?q=a'), 401, 'Authentication required');
+    const partial = await createUser({ profileCompleted: false });
+    const res = await call('GET', '/api/search?q=a', { token: partial.token });
     expect(res.status).toBe(403);
   });
 });

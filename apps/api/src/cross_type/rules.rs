@@ -1,10 +1,23 @@
-//! Pure rules of the cross-type lists: the shape of an entry and of a page. No I/O.
+//! Pure rules of the cross-type lists: the search term, the shape of an entry and of a page. No
+//! I/O.
 
-use super::{CrossTypeItem, MyRating, Page, RatedItem, TypeInfo, db::RatedRow};
+use super::{
+    CrossTypeItem, MyRating, Page, RatedItem, TypeInfo,
+    db::{FoundRow, RatedRow},
+};
 use crate::{
     items::rules::{ItemRow, item_out, total_pages},
     schemas::{registry::Schema, rules::text_out},
 };
+
+/// The first `q` of the query without surrounding blanks; `None` when nothing is left. NUL is
+/// dropped: Postgres text cannot hold it.
+pub fn search_term(params: &[(String, String)]) -> Option<String> {
+    let (_, q) = params.iter().find(|(k, _)| k == "q")?;
+    let q = q.replace('\0', "");
+    let q = q.trim();
+    (!q.is_empty()).then(|| q.to_string())
+}
 
 pub fn ids(types: &[Schema]) -> Vec<i64> {
     types.iter().map(|t| t.id).collect()
@@ -41,6 +54,13 @@ pub fn rated_items(rows: Vec<RatedRow>, types: &[Schema]) -> Vec<RatedItem> {
                 },
             })
         })
+        .collect()
+}
+
+/// In row order.
+pub fn found_items(rows: Vec<FoundRow>, types: &[Schema]) -> Vec<CrossTypeItem> {
+    rows.into_iter()
+        .filter_map(|r| entry(r.item, r.schema_id, types))
         .collect()
 }
 
@@ -109,5 +129,16 @@ mod tests {
         assert_eq!(v["items"][0]["rating"]["id"], json!(17));
         assert_eq!(v["items"][1]["type"]["name"], json!("wine"));
         assert_eq!(v["total_pages"], json!(2));
+    }
+
+    #[test]
+    fn the_search_term_is_trimmed_and_must_not_be_blank() {
+        let term = |q: &str| search_term(&[("q".into(), q.into())]);
+        assert_eq!(term("  Brie de  Meaux "), Some("Brie de  Meaux".into()));
+        assert_eq!(term("a\0b"), Some("ab".into()));
+        for blank in ["", "   ", "\0", " \0 "] {
+            assert_eq!(term(blank), None, "{blank:?}");
+        }
+        assert_eq!(search_term(&[("page".into(), "1".into())]), None);
     }
 }
