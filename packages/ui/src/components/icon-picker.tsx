@@ -26,12 +26,19 @@ type IconPickerLabels = {
   icon: (name: string) => string;
 };
 
-// "Bière" is found by "biere".
+// "Bière" is found by "biere", "Œuf" by "oeuf" (NFD does not split the ligature).
 const fold = (s: string) =>
   s
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/œ/g, 'oe');
+
+/** Allowlist names whose translated or lucide name contains the query. */
+function filterIcons(query: string, label: (name: string) => string) {
+  const q = fold(query.trim());
+  return Object.keys(TYPE_ICONS).filter((n) => !q || n.includes(q) || fold(label(n)).includes(q));
+}
 
 /**
  * Picks one name of the icon allowlist. Arrow keys move through the grid and select (radio group;
@@ -57,10 +64,7 @@ function IconPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const grid = useRef<HTMLDivElement>(null);
-  const q = fold(query.trim());
-  const names = Object.keys(TYPE_ICONS).filter(
-    (n) => !q || n.includes(q) || fold(labels.icon(n)).includes(q),
-  );
+  const names = filterIcons(query, labels.icon);
 
   return (
     <Popover
@@ -154,4 +158,4 @@ function IconPicker({
   );
 }
 
-export { IconPicker, type IconPickerLabels };
+export { filterIcons, IconPicker, type IconPickerLabels };

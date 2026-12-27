@@ -37,7 +37,7 @@
 
 ## Verification
 
-- `pnpm turbo typecheck lint test --filter=@alacarte/ui` from the repo root (`vitest`: registry against `icons.json`, preview surfaces against `theme.css`, unknown-icon fallback, `AppShell` landmarks and skip link, `ItemCard` link)
+- `pnpm turbo typecheck lint test --filter=@alacarte/ui` from the repo root (`vitest`: registry against `icons.json`, preview surfaces against `theme.css`, unknown-icon fallback, `IconPicker` search and translated labels, `AppShell` landmarks and skip link, `ItemCard` link)
 - Stories of new or changed components go in `packages/storybook` (see its AGENTS.md)
 - Consumption check: a workspace Vite app with `@tailwindcss/vite` importing `styles.css` and a component builds, and its CSS has the component's utilities and the `.dark` tokens
 
