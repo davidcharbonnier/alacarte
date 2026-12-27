@@ -1,5 +1,6 @@
 import type { components } from '@alacarte/api-client';
 import { confirmsDeletion, initials } from '@alacarte/domain';
+import type { LanguagePreference } from '@alacarte/i18n';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { Text } from '@alacarte/ui-native/components/text';
@@ -29,12 +30,7 @@ import { $api, client } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { chars, MAX_LENGTH, MIN_LENGTH, useAvailability } from '../../lib/availability';
 import { deviceLanguage, setLanguage } from '../../lib/i18n';
-import {
-  type LanguagePreference,
-  readLanguage,
-  saveTheme,
-  type ThemePreference,
-} from '../../lib/preferences';
+import { readLanguage, saveTheme, type ThemePreference } from '../../lib/preferences';
 import { failureMessage } from '../../lib/request-error';
 import { useThemePreference } from '../../lib/theme';
 

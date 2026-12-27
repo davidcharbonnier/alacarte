@@ -276,12 +276,12 @@ describe('ItemDetailPage states (DET-01, DET-11)', () => {
   });
   it('shows not found for a 404 or an inactive type, never a spinner', async () => {
     const missing = await load({ item: { ...ok, data: undefined, error: { status: 404 } } });
-    expect(missing).toContain('Item Not Found');
+    expect(missing).toContain('Item not found');
     expect(missing).not.toContain('role="status"');
     const inactive = await load({
       schemas: { ...ok, data: { schemas: [{ ...schema, is_active: false }] } },
     });
-    expect(inactive).toContain('Item Not Found');
+    expect(inactive).toContain('Item not found');
   });
   it('shows the retry panel for a failure with no data, and keeps the page when data exists', async () => {
     const failed = await load({

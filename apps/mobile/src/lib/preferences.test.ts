@@ -1,4 +1,4 @@
-import { readLanguage, readTheme, resolveLanguage, saveLanguage, saveTheme } from './preferences';
+import { readLanguage, readTheme, saveLanguage, saveTheme } from './preferences';
 import { prefs } from './storage';
 
 describe('theme preference (SET-02)', () => {
@@ -26,14 +26,5 @@ describe('language preference (I18N-03)', () => {
   it('ignores a corrupt value', () => {
     prefs.set('language', 'de');
     expect(readLanguage()).toBe('auto');
-  });
-  it('saved choice wins over the device', () => {
-    expect(resolveLanguage('fr', 'en')).toBe('fr');
-    expect(resolveLanguage('en', 'fr')).toBe('en');
-  });
-  it('auto follows a supported device language, else English', () => {
-    expect(resolveLanguage('auto', 'fr')).toBe('fr');
-    expect(resolveLanguage('auto', 'de')).toBe('en');
-    expect(resolveLanguage('auto', undefined)).toBe('en');
   });
 });

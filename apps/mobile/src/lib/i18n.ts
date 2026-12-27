@@ -1,11 +1,6 @@
-import { createI18n } from '@alacarte/i18n';
+import { createI18n, type LanguagePreference, resolveLanguage } from '@alacarte/i18n';
 import { getLocales } from 'expo-localization';
-import {
-  type LanguagePreference,
-  readLanguage,
-  resolveLanguage,
-  saveLanguage,
-} from './preferences';
+import { readLanguage, saveLanguage } from './preferences';
 
 const device = getLocales()[0]?.languageCode;
 /** What `auto` resolves to (SET-03 label). */
