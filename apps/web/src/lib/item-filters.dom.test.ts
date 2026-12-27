@@ -1,8 +1,19 @@
 // @vitest-environment jsdom
 import '../test/dom';
+import type { SchemaField } from '@alacarte/domain';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_FILTERS, SEARCH_DEBOUNCE, useItemFilters } from './item-filters';
+
+const choice = (key: string, ...values: string[]) =>
+  ({
+    key,
+    label: { en: key, fr: key },
+    field_type: 'select',
+    order: 0,
+    options: values.map((value) => ({ value, label: { en: value, fr: value } })),
+  }) as SchemaField;
+const fields = [choice('type', 'Soft'), choice('origin', 'France')];
 
 // The remembered filters are module memory: every test uses its own type name.
 let n = 0;
@@ -17,12 +28,12 @@ const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
 describe('useItemFilters search (FIL-01)', () => {
   it('starts empty', () => {
-    const { result } = renderHook(() => useItemFilters(type));
+    const { result } = renderHook(() => useItemFilters(type, fields));
     expect(result.current.filters).toEqual(NO_FILTERS);
     expect(result.current.text).toBe('');
   });
   it('text follows the input at once, filters.search waits for the debounce and is trimmed', () => {
-    const { result } = renderHook(() => useItemFilters(type));
+    const { result } = renderHook(() => useItemFilters(type, fields));
     act(() => result.current.setText(' bri'));
     act(() => result.current.setText(' brie '));
     expect(result.current.text).toBe(' brie ');
@@ -33,7 +44,7 @@ describe('useItemFilters search (FIL-01)', () => {
     expect(result.current.text).toBe(' brie ');
   });
   it('each keystroke restarts the delay: one search for the last text', () => {
-    const { result } = renderHook(() => useItemFilters(type));
+    const { result } = renderHook(() => useItemFilters(type, fields));
     act(() => result.current.setText('b'));
     wait(SEARCH_DEBOUNCE - 50);
     act(() => result.current.setText('br'));
@@ -43,7 +54,7 @@ describe('useItemFilters search (FIL-01)', () => {
     expect(result.current.filters.search).toBe('br');
   });
   it('an emptied box applies at once and cancels the pending search', () => {
-    const { result } = renderHook(() => useItemFilters(type));
+    const { result } = renderHook(() => useItemFilters(type, fields));
     act(() => result.current.setText('brie'));
     wait(SEARCH_DEBOUNCE);
     act(() => result.current.setText('brie2'));
@@ -56,7 +67,7 @@ describe('useItemFilters search (FIL-01)', () => {
 
 describe('useItemFilters categories and picture (FIL-05/07)', () => {
   it('sets and clears one category, toggles the picture flag', () => {
-    const { result } = renderHook(() => useItemFilters(type));
+    const { result } = renderHook(() => useItemFilters(type, fields));
     act(() => result.current.setCategory('type', 'Soft'));
     act(() => result.current.setCategory('origin', 'France'));
     act(() => result.current.togglePicture());
@@ -77,7 +88,7 @@ describe('useItemFilters categories and picture (FIL-05/07)', () => {
 
 describe('useItemFilters clear all (FIL-03)', () => {
   it('resets text, search, categories and picture at once, and drops a pending search', () => {
-    const { result } = renderHook(() => useItemFilters(type));
+    const { result } = renderHook(() => useItemFilters(type, fields));
     act(() => result.current.setText('brie'));
     wait(SEARCH_DEBOUNCE);
     act(() => result.current.setCategory('type', 'Soft'));
@@ -93,38 +104,64 @@ describe('useItemFilters clear all (FIL-03)', () => {
 
 describe('useItemFilters per type (FIL-10/13)', () => {
   it('a type keeps its filters when left and reopened; another type starts clean', () => {
-    const a = renderHook(() => useItemFilters(type));
+    const a = renderHook(() => useItemFilters(type, fields));
     act(() => a.result.current.setText('brie'));
     wait(SEARCH_DEBOUNCE);
     act(() => a.result.current.setCategory('type', 'Soft'));
     a.unmount();
 
-    const again = renderHook(() => useItemFilters(type));
+    const again = renderHook(() => useItemFilters(type, fields));
     expect(again.result.current.filters).toEqual({
       search: 'brie',
       categories: { type: 'Soft' },
       hasPicture: false,
     });
     expect(again.result.current.text).toBe('brie');
-    expect(renderHook(() => useItemFilters(`${type}-other`)).result.current.filters).toEqual(
-      NO_FILTERS,
-    );
+    expect(
+      renderHook(() => useItemFilters(`${type}-other`, fields)).result.current.filters,
+    ).toEqual(NO_FILTERS);
   });
   it('clear all is remembered too', () => {
-    const a = renderHook(() => useItemFilters(type));
+    const a = renderHook(() => useItemFilters(type, fields));
     act(() => a.result.current.togglePicture());
     act(() => a.result.current.clear());
     a.unmount();
-    expect(renderHook(() => useItemFilters(type)).result.current.filters).toEqual(NO_FILTERS);
+    expect(renderHook(() => useItemFilters(type, fields)).result.current.filters).toEqual(
+      NO_FILTERS,
+    );
   });
   it('text typed inside the debounce survives leaving, and no late search fires', () => {
-    const a = renderHook(() => useItemFilters(type));
+    const a = renderHook(() => useItemFilters(type, fields));
     act(() => a.result.current.setText(' bri'));
     wait(SEARCH_DEBOUNCE - 100);
     a.unmount();
     wait(SEARCH_DEBOUNCE);
-    const again = renderHook(() => useItemFilters(type));
+    const again = renderHook(() => useItemFilters(type, fields));
     expect(again.result.current.text).toBe('bri');
     expect(again.result.current.filters.search).toBe('bri');
+  });
+});
+
+describe('useItemFilters after an option rename (#313)', () => {
+  const renamed = [choice('type', 'soft_cheese'), choice('origin', 'France')];
+  const choose = () => {
+    const a = renderHook((f: SchemaField[]) => useItemFilters(type, f), { initialProps: fields });
+    act(() => a.result.current.setCategory('type', 'Soft'));
+    act(() => a.result.current.setCategory('origin', 'France'));
+    return a;
+  };
+  it('drops the stale slug when the schema is refetched', () => {
+    const a = choose();
+    a.rerender(renamed);
+    expect(a.result.current.filters.categories).toEqual({ origin: 'France' });
+  });
+  it('drops a remembered stale slug before the first render returns it', () => {
+    choose().unmount();
+    const seen: Record<string, string>[] = [];
+    renderHook(() => {
+      const f = useItemFilters(type, renamed);
+      seen.push(f.filters.categories);
+    });
+    expect(seen.at(-1)).toEqual({ origin: 'France' });
   });
 });

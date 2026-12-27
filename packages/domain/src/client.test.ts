@@ -11,6 +11,7 @@ import {
   mergeShareableUsers,
   otherViewerCount,
   privacySummary,
+  pruneCategories,
   ratingBadges,
   shareDiff,
   sharedRatings,
@@ -100,6 +101,20 @@ describe('FIL-04 filter options and chips', () => {
     expect(filterChips(fields, 'fr')[1].label).toBe('Région');
     expect(filterChips(fields, 'en')[1].options.map((o) => o.label)).toEqual(['A', 'b']);
     expect(filterChips(fields, 'fr')[1].options.map((o) => o.label)).toEqual(['A-fr', 'b-fr']);
+  });
+});
+
+describe('pruneCategories (#313)', () => {
+  const fields = [
+    field({ key: 'type', field_type: 'select', options: [opt('soft'), opt('hard')] }),
+    field({ key: 'name', field_type: 'text' }),
+  ];
+  it('returns the same object when every chosen option still exists', () => {
+    const categories = { type: 'soft' };
+    expect(pruneCategories(categories, fields)).toBe(categories);
+  });
+  it('drops a renamed option, a removed field and a field that is no longer a choice', () => {
+    expect(pruneCategories({ type: 'Soft', origin: 'fr', name: 'x' }, fields)).toEqual({});
   });
 });
 

@@ -6,6 +6,7 @@ export {
   mergeShareableUsers,
   otherViewerCount,
   privacySummary,
+  pruneCategories,
   type RatingBadges,
   ratingBadges,
   type ShareDiff,

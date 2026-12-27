@@ -26,7 +26,7 @@ const TABS: { key: ItemTab; label: string; icon: LucideIcon }[] = [
 export function ItemTabs({ schema }: { schema: SchemaSummary }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState(() => rememberedTab(schema.name));
-  const f = useItemFilters(schema.name);
+  const f = useItemFilters(schema.name, schema.fields);
   const select = (next: ItemTab) => {
     rememberTab(schema.name, next);
     setTab(next);

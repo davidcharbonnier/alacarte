@@ -60,6 +60,19 @@ export function filterChips(fields: SchemaField[], lng: string) {
     }));
 }
 
+/**
+ * Drops the chosen categories the schema no longer offers (a renamed or removed option or field), as
+ * the API would match nothing on a stale slug. Returns `categories` itself when all are current.
+ */
+export function pruneCategories(categories: Record<string, string>, fields: SchemaField[]) {
+  const chips = filterChips(fields, 'en');
+  const all = Object.entries(categories);
+  const kept = all.filter(([key, value]) =>
+    chips.some((c) => c.key === key && c.options.some((o) => o.value === value)),
+  );
+  return kept.length === all.length ? categories : Object.fromEntries(kept);
+}
+
 export type RatingBadges = {
   /** LIST-10: the user's own grade (apps format it with `formatGrade`). */
   personal?: { grade: number };
