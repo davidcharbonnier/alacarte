@@ -911,6 +911,10 @@ Validation failures return `error: "validation_failed"` with a structured `error
 | `filter[has_image]` | boolean | `true` | Filter items with images only |
 | `rated` | boolean | `true` | "My List" — only items the current user has rated. The user is always derived from the JWT token; a client-provided user ID is never trusted |
 
+### Cross-Type List Parameters
+
+`GET /api/me/items` takes `page` and `per_page`; `GET /api/search` takes those and a required `q`. See [Cross-Type Endpoints](#️-cross-type-endpoints).
+
 ### Schema List Parameters
 
 | Parameter | Type | Example | Description |
