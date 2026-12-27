@@ -17,6 +17,7 @@
     "i18next": "^27.2.10"
   },
   "devDependencies": {
+    "@alacarte/tokens": "workspace:*",
     "@alacarte/tsconfig": "workspace:*",
     "typescript": "^5",
     "vitest": "^5.1.2"

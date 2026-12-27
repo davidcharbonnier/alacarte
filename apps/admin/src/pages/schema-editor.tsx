@@ -46,6 +46,7 @@ import {
 } from '../components/shared/schema-changes-dialog';
 import { $api, errorMessage } from '../lib/api/client';
 import { i18n } from '../lib/i18n';
+import { useIconPickerLabels } from '../lib/icon-picker-labels';
 
 type SchemaDetail = components['schemas']['SchemaDetail'];
 type UpdateBody = components['schemas']['UpdateBody'];
@@ -600,6 +601,7 @@ function SchemaSettings({
   isSaving: boolean;
 }) {
   const { t, i18n: lang } = useTranslation();
+  const iconLabels = useIconPickerLabels();
   const [displayName, setDisplayName] = useState<LocalizedText>(schema.display_name);
   const [pluralName, setPluralName] = useState<LocalizedText>(schema.plural_name);
   const [icon, setIcon] = useState(schema.icon);
@@ -650,7 +652,7 @@ function SchemaSettings({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label={t('admin.icon')}>
-              <IconPicker value={icon} onValueChange={setIcon} color={color} />
+              <IconPicker value={icon} onValueChange={setIcon} color={color} labels={iconLabels} />
             </Field>
             <div className="flex flex-col gap-2">
               <Label id="schema-color">{t('admin.colour')}</Label>

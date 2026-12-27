@@ -2,7 +2,7 @@ import { Chip } from '@alacarte/ui/components/chip';
 import { ColorPicker } from '@alacarte/ui/components/color-picker';
 import { IconPicker } from '@alacarte/ui/components/icon-picker';
 import { Label } from '@alacarte/ui/components/label';
-import { TYPE_COLORS, TYPE_ICONS, TypeIcon } from '@alacarte/ui/components/type-icon';
+import { iconLabel, TYPE_COLORS, TYPE_ICONS, TypeIcon } from '@alacarte/ui/components/type-icon';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
@@ -36,7 +36,20 @@ export const Pickers: Story = {
       <div className="flex max-w-sm flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="story-icon">Icon</Label>
-          <IconPicker id="story-icon" value={icon} onValueChange={setIcon} color={color} />
+          <IconPicker
+            id="story-icon"
+            value={icon}
+            onValueChange={setIcon}
+            color={color}
+            labels={{
+              placeholder: 'Choose an icon',
+              title: 'Choose icon',
+              search: 'Search icons',
+              grid: 'Icons',
+              empty: (query) => `No icon matches “${query}”.`,
+              icon: iconLabel,
+            }}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label id="story-color">Colour</Label>

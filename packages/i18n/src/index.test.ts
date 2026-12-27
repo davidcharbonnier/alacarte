@@ -1,3 +1,4 @@
+import icons from '@alacarte/tokens/icons.json';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from './index';
 import en from './locales/en.json';
@@ -14,6 +15,11 @@ describe('locales', () => {
     for (const [key, msg] of Object.entries(en)) {
       expect(placeholders(fr[key as keyof typeof fr]), key).toEqual(placeholders(msg));
     }
+  });
+
+  // admin builds `admin.icon.<name>` at run time
+  it('names every icon of the allowlist', () => {
+    expect(icons.filter((name) => !(`admin.icon.${name}` in en))).toEqual([]);
   });
 });
 
