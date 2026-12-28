@@ -13,7 +13,7 @@ describe('StarInput (RATE-02)', () => {
     const out = render(<StarInput value={4.5} onChange={() => {}} />);
     expect(out).toContain('role="slider"');
     expect(out).toContain('tabindex="0"');
-    expect(out).toContain('aria-label="Your Rating"');
+    expect(out).toContain('aria-label="Your rating"');
     expect(out).toContain('aria-valuemin="0"');
     expect(out).toContain('aria-valuemax="5"');
     expect(out).toContain('aria-valuenow="4.5"');
@@ -33,7 +33,7 @@ describe('RatingForm (RATE-03/04/08)', () => {
     render(
       <RatingForm
         initial={{ grade: 0, note: '' }}
-        saveLabel="Save Rating"
+        saveLabel="Save rating"
         onSave={() => {}}
         onCancel={() => {}}
         {...props}
@@ -52,7 +52,7 @@ describe('RatingForm (RATE-03/04/08)', () => {
     const out = form({
       initial: { grade: 3.5, note: 'ok' },
       edit: true,
-      saveLabel: 'Save Changes',
+      saveLabel: 'Save changes',
     });
     expect(out).toContain('3.5/5');
     expect(out).toContain('>ok</textarea>');

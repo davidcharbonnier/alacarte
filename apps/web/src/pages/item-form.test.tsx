@@ -76,6 +76,6 @@ describe('ItemForm', () => {
     expect(html).toContain('aria-checked="true"');
     expect(html).toContain('Edit Wine');
     expect(html).toContain('Update the information below');
-    expect(html).toContain('Save Changes');
+    expect(html).toContain('Save changes');
   });
 });

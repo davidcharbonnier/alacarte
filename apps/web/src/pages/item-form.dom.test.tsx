@@ -70,7 +70,7 @@ const setup = (item?: components['schemas']['ItemOut'], shown: Schema = schema) 
     name: screen.getByLabelText(/^NAME/),
     age: screen.getByLabelText('AGE'),
     kind: screen.getByRole('combobox'),
-    save: screen.getByRole('button', { name: item ? 'Save Changes' : 'Create' }),
+    save: screen.getByRole('button', { name: item ? 'Save changes' : 'Create' }),
   };
 };
 const reply = (status: number, body: unknown) =>

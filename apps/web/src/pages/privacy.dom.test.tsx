@@ -108,7 +108,7 @@ async function mount() {
   );
   return { u: userEvent.setup(), queryClient };
 }
-const ready = () => screen.findByText('Privacy Overview');
+const ready = () => screen.findByText('Privacy overview');
 const manage = (name: string) =>
   screen.getByRole('button', { name: `Manage sharing for this rating: ${name}` });
 const bulk = (name: RegExp) => screen.getByRole('button', { name });
@@ -137,10 +137,10 @@ describe('privacy page (PRIV-01..10)', () => {
     const { u } = await mount();
     await ready();
     viewerRatings = 'error';
-    await u.click(bulk(/Make All Ratings Private/));
+    await u.click(bulk(/Make all ratings private/));
     await u.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Make All Ratings Private',
+        name: 'Make all ratings private',
       }),
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -148,13 +148,13 @@ describe('privacy page (PRIV-01..10)', () => {
       expect(calls.filter((c) => c === 'GET /api/rating/viewer/1').length).toBeGreaterThan(1),
     );
     expect(screen.queryByText('Failed to load your ratings')).not.toBeInTheDocument();
-    expect(screen.getByText('Privacy Overview')).toBeInTheDocument();
+    expect(screen.getByText('Privacy overview')).toBeInTheDocument();
   });
 
   it('moves the switch only after the PATCH succeeds, with a toast (PRIV-03)', async () => {
     const { u } = await mount();
     await ready();
-    const sw = screen.getByRole('switch', { name: 'Discoverable for Sharing' });
+    const sw = screen.getByRole('switch', { name: 'Discoverable for sharing' });
     expect(sw).not.toBeChecked();
     await u.click(sw);
     await waitFor(() => expect(sw).toBeChecked());
@@ -166,7 +166,7 @@ describe('privacy page (PRIV-01..10)', () => {
     patch = json({ error: 'pq: boom' }, 500);
     const { u } = await mount();
     await ready();
-    const sw = screen.getByRole('switch', { name: 'Discoverable for Sharing' });
+    const sw = screen.getByRole('switch', { name: 'Discoverable for sharing' });
     await u.click(sw);
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Server error occurred. Please try again later.'),
@@ -179,11 +179,11 @@ describe('privacy page (PRIV-01..10)', () => {
     const { u, queryClient } = await mount();
     await ready();
     const spy = vi.spyOn(queryClient, 'invalidateQueries');
-    await u.click(bulk(/Make All Ratings Private/));
+    await u.click(bulk(/Make all ratings private/));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/all 3 of your shared ratings/)).toBeInTheDocument();
     expect(writes()).toEqual([]);
-    await u.click(within(dialog).getByRole('button', { name: 'Make All Ratings Private' }));
+    await u.click(within(dialog).getByRole('button', { name: 'Make all ratings private' }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('All ratings are now private', 'toast-1'),
     );
@@ -198,15 +198,15 @@ describe('privacy page (PRIV-01..10)', () => {
     put = new Promise(() => {});
     const { u } = await mount();
     await ready();
-    await u.click(bulk(/Make All Ratings Private/));
+    await u.click(bulk(/Make all ratings private/));
     await u.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Make All Ratings Private',
+        name: 'Make all ratings private',
       }),
     );
-    await waitFor(() => expect(bulk(/Make All Ratings Private/)).toBeDisabled());
-    expect(bulk(/Make All Ratings Private/)).toHaveAttribute('aria-busy', 'true');
-    expect(bulk(/Remove Person from All Shares/)).toBeDisabled();
+    await waitFor(() => expect(bulk(/Make all ratings private/)).toBeDisabled());
+    expect(bulk(/Make all ratings private/)).toHaveAttribute('aria-busy', 'true');
+    expect(bulk(/Remove person from all shares/)).toBeDisabled();
     expect(manage('Comté')).toBeDisabled();
   });
 
@@ -214,10 +214,10 @@ describe('privacy page (PRIV-01..10)', () => {
     put = json({ error: 'pq: boom' }, 500);
     const { u } = await mount();
     await ready();
-    await u.click(bulk(/Make All Ratings Private/));
+    await u.click(bulk(/Make all ratings private/));
     await u.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Make All Ratings Private',
+        name: 'Make all ratings private',
       }),
     );
     await waitFor(() =>
@@ -232,7 +232,7 @@ describe('privacy page (PRIV-01..10)', () => {
   it('removes a recipient from every share, listed from the ratings (PRIV-06)', async () => {
     const { u } = await mount();
     await ready();
-    await u.click(bulk(/Remove Person from All Shares/));
+    await u.click(bulk(/Remove person from all shares/));
     const list = await screen.findByRole('dialog');
     expect(
       within(list)
@@ -244,7 +244,7 @@ describe('privacy page (PRIV-01..10)', () => {
     const confirm = await screen.findByRole('alertdialog');
     expect(within(confirm).getByText(/Bob/)).toBeInTheDocument();
     expect(writes()).toEqual([]);
-    await u.click(within(confirm).getByRole('button', { name: 'Remove User' }));
+    await u.click(within(confirm).getByRole('button', { name: 'Remove user' }));
     await waitFor(() => expect(writes()).toEqual(['PUT /api/rating/bulk/unshare/2']));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(toast.loading).toHaveBeenCalled();
@@ -254,10 +254,10 @@ describe('privacy page (PRIV-01..10)', () => {
     put = json({ error: 'pq: boom' }, 500);
     const { u } = await mount();
     await ready();
-    await u.click(bulk(/Remove Person from All Shares/));
+    await u.click(bulk(/Remove person from all shares/));
     await u.click(await screen.findByRole('button', { name: 'Bob' }));
     await u.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove User' }),
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove user' }),
     );
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -299,16 +299,16 @@ describe('privacy page (PRIV-01..10)', () => {
     const { u } = await mount();
     await ready();
     await u.click(manage('Comté'));
-    expect(await screen.findByRole('dialog', { name: 'Share Rating With' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Share rating with' })).toBeInTheDocument();
     expect(await screen.findByRole('checkbox', { name: 'Bob' })).toBeChecked();
   });
 
   it('shows the empty state and no bulk or per-rating section without shares (PRIV-04/09)', async () => {
     viewerRatings = [rating(4, 'Private', 10, [user(1, 'Me')])];
     await mount();
-    expect(await screen.findByText('No Shared Ratings Yet')).toBeInTheDocument();
+    expect(await screen.findByText('No shared ratings yet')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Make All Ratings Private/ }),
+      screen.queryByRole('button', { name: /Make all ratings private/ }),
     ).not.toBeInTheDocument();
   });
 });

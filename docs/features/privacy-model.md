@@ -39,7 +39,7 @@ Every rating exists in exactly one tier:
 
 | Tier | Who sees it | Where it appears |
 |---|---|---|
-| **Personal** | Author only (default for new ratings) | "My Rating" section in item details |
+| **Personal** | Author only (default for new ratings) | "My rating" section in item details |
 | **Shared** | Author + explicitly shared users | "Recommendations" section for recipients |
 | **Community** | Everyone, anonymous aggregates only | "Community" stats (averages, counts) |
 
@@ -104,12 +104,12 @@ The detailed backend privacy implementation—including rating visibility logic,
 - Lists all shared ratings with item information, loading missing item data progressively.
 - Filters by item type.
 - Per-rating sharing management: see who has access, quick unshare.
-- Bulk actions with confirmation and impact preview: "Make All Ratings Private", "Remove Person from All Shares".
+- Bulk actions with confirmation and impact preview: "Make all ratings private", "Remove person from all shares".
 - The only statistics are two client-side counts: shared ratings and unique recipients.
 
 ### Sharing Dialog
 
-Pre-checked boxes show the current sharing state, only users with completed profiles are listed (previous connections first, then discoverable users), change detection enables the button only on change, **Make Private** unshares everyone, and changes are sent as one batch call per action type. Details: [Sharing System](/docs/features/sharing-system.md).
+Pre-checked boxes show the current sharing state, only users with completed profiles are listed (previous connections first, then discoverable users), change detection enables the button only on change, **Make private** unshares everyone, and changes are sent as one batch call per action type. Details: [Sharing System](/docs/features/sharing-system.md).
 
 ---
 
@@ -150,7 +150,7 @@ Admins have additional access for platform management:
 1. User shares rating with User B → B can now see it ✅
 2. User C (not shared with) → Cannot see the rating ✅
 3. Author unshares from User B → B can no longer see it ✅
-4. Author clicks "Make Private" → All viewers removed at once ✅
+4. Author clicks "Make private" → All viewers removed at once ✅
 5. Bulk unshare User B from all ratings → B loses access to all ✅
 
 ### Scenario 3: User Discovery

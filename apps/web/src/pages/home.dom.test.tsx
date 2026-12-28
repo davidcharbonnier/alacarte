@@ -133,7 +133,7 @@ describe('recent activity', () => {
     await renderHome();
     expect(await screen.findByText('Comté')).toBeTruthy();
     expect(screen.getAllByText('Shared by Ana')).toHaveLength(1);
-    expect(screen.getAllByText(/Your Rating/)).toHaveLength(1);
+    expect(screen.getAllByText(/Your rating/)).toHaveLength(1);
     expect(screen.getByText('Brie')).toBeTruthy();
   });
 });

@@ -59,12 +59,12 @@ const open = async (viewers: object[] = [{ ID: 10 }, { ID: me }]) => {
       </QueryClientProvider>
     </I18nextProvider>,
   );
-  const trigger = screen.getByRole('button', { name: 'Share Rating' });
+  const trigger = screen.getByRole('button', { name: 'Share rating' });
   await u.click(trigger);
   return { u, trigger };
 };
 const box = (name: string) => screen.findByRole('checkbox', { name });
-const save = (name: 'Save Changes' | 'No Changes') => screen.getByRole('button', { name });
+const save = (name: 'Save changes' | 'No changes') => screen.getByRole('button', { name });
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -78,46 +78,46 @@ beforeEach(() => {
 describe('ShareRating list (SHARE-02..06)', () => {
   it('lists the merged users sorted, skips one without an id, pre-selects the viewers but not the author', async () => {
     await open();
-    expect(screen.getByRole('dialog', { name: 'Share Rating With' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Share rating with' })).toBeInTheDocument();
     const ids = (await screen.findAllByRole('checkbox')).map((c) => c.id);
     expect(ids).toEqual(['share-10', 'share-3', 'share-2']); // Ana, bob, zed
     expect(await box('Ana')).toBeChecked();
     expect(await box('bob')).not.toBeChecked();
-    expect(save('No Changes')).toBeDisabled();
+    expect(save('No changes')).toBeDisabled();
   });
   it('shows a loading state while the users load', async () => {
     fetchMock.mockImplementation(() => new Promise(() => {}));
     await open();
     expect(screen.getByText('Loading users...')).toBeInTheDocument();
-    expect(save('No Changes')).toBeDisabled();
+    expect(save('No changes')).toBeDisabled();
   });
-  it('enables Save Changes only once the selection differs', async () => {
+  it('enables Save changes only once the selection differs', async () => {
     const { u } = await open();
     await u.click(await box('bob'));
-    expect(save('Save Changes')).toBeEnabled();
+    expect(save('Save changes')).toBeEnabled();
     await u.click(await box('bob'));
-    expect(save('No Changes')).toBeDisabled();
+    expect(save('No changes')).toBeDisabled();
   });
-  it('Make Private deselects everyone and is disabled once nobody is selected', async () => {
+  it('Make private deselects everyone and is disabled once nobody is selected', async () => {
     const { u } = await open();
     await box('Ana');
-    await u.click(screen.getByRole('button', { name: 'Make Private' }));
+    await u.click(screen.getByRole('button', { name: 'Make private' }));
     expect(await box('Ana')).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Make Private' })).toBeDisabled();
-    expect(save('Save Changes')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Make private' })).toBeDisabled();
+    expect(save('Save changes')).toBeEnabled();
   });
   it('lists a current viewer absent from the shareable users, checked and removable (#148)', async () => {
     const { u } = await open([{ ID: me }, user(77, 'Hidden')]);
     expect(await box('Hidden')).toBeChecked();
     await u.click(await box('Hidden'));
-    await u.click(save('Save Changes'));
+    await u.click(save('Save changes'));
     await waitFor(() => expect(bodies).toEqual([{ user_ids: [77] }]));
     expect(calls.filter((c) => c.startsWith('PUT'))).toEqual(['PUT /api/rating/9/hide']);
   });
-  it('has no Make Private for a private rating', async () => {
+  it('has no Make private for a private rating', async () => {
     await open([]);
     await box('Ana');
-    expect(screen.queryByRole('button', { name: 'Make Private' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make private' })).not.toBeInTheDocument();
   });
 });
 
@@ -126,7 +126,7 @@ describe('ShareRating states (SHARE-07)', () => {
     serve({ shareable: () => Response.json({ previous_connections: [], discoverable: [] }) });
     await open([]);
     expect(await screen.findByText('No users available to share with')).toBeInTheDocument();
-    expect(save('No Changes')).toBeDisabled();
+    expect(save('No changes')).toBeDisabled();
   });
   it('shows a load error with a retry that reloads', async () => {
     serve({ shareable: () => Response.json({ error: 'boom' }, { status: 500 }) });
@@ -134,7 +134,7 @@ describe('ShareRating states (SHARE-07)', () => {
     expect(await screen.findByText('Failed to load users')).toBeInTheDocument();
     expect(screen.queryByText('boom')).not.toBeInTheDocument();
     serve();
-    await u.click(screen.getByRole('button', { name: 'Try Again' }));
+    await u.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await box('Ana')).toBeInTheDocument();
   });
 });
@@ -144,7 +144,7 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     const { u, trigger } = await open();
     await u.click(await box('bob'));
     await u.click(await box('Ana'));
-    await u.click(save('Save Changes'));
+    await u.click(save('Save changes'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const writes = calls.filter((c) => c.startsWith('PUT'));
     expect(writes).toEqual(['PUT /api/rating/9/share', 'PUT /api/rating/9/hide']);
@@ -155,7 +155,7 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
   it('toasts the count when only unsharing', async () => {
     const { u } = await open();
     await u.click(await box('Ana'));
-    await u.click(save('Save Changes'));
+    await u.click(save('Save changes'));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Rating unshared from 1 user'));
   });
   it('aborts on a failed share: no hide, the server-error toast, the dialog stays with its selection', async () => {
@@ -163,7 +163,7 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     const { u } = await open();
     await u.click(await box('bob'));
     await u.click(await box('Ana'));
-    await u.click(save('Save Changes'));
+    await u.click(save('Save changes'));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Server error occurred. Please try again later.'),
     );
@@ -173,7 +173,7 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('checkbox', { name: 'bob' })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: 'Ana' })).not.toBeChecked();
-    expect(save('Save Changes')).toBeEnabled();
+    expect(save('Save changes')).toBeEnabled();
   });
   it('locks the dialog while the save runs', async () => {
     let release = () => {};
@@ -186,9 +186,9 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     });
     const { u } = await open();
     await u.click(await box('bob'));
-    await u.click(save('Save Changes'));
+    await u.click(save('Save changes'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled());
-    expect(save('Save Changes')).toBeDisabled();
+    expect(save('Save changes')).toBeDisabled();
     await u.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     release();
@@ -207,6 +207,6 @@ describe('ShareRating save (SHARE-08/09, D-23, D-28)', () => {
     await u.click(screen.getByRole('button', { name: 'Cancel' }));
     await u.click(trigger);
     expect(await box('bob')).not.toBeChecked();
-    expect(save('No Changes')).toBeDisabled();
+    expect(save('No changes')).toBeDisabled();
   });
 });
