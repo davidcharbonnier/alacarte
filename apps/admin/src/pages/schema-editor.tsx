@@ -45,6 +45,7 @@ import {
   SchemaChangesDialog,
 } from '../components/shared/schema-changes-dialog';
 import { $api, errorMessage } from '../lib/api/client';
+import { useColorPickerLabels } from '../lib/color-picker-labels';
 import { i18n } from '../lib/i18n';
 import { useIconPickerLabels } from '../lib/icon-picker-labels';
 
@@ -602,6 +603,7 @@ function SchemaSettings({
 }) {
   const { t, i18n: lang } = useTranslation();
   const iconLabels = useIconPickerLabels();
+  const colorPickerLabels = useColorPickerLabels();
   const [displayName, setDisplayName] = useState<LocalizedText>(schema.display_name);
   const [pluralName, setPluralName] = useState<LocalizedText>(schema.plural_name);
   const [icon, setIcon] = useState(schema.icon);
@@ -661,6 +663,7 @@ function SchemaSettings({
                 value={color}
                 onValueChange={setColor}
                 icon={icon}
+                labels={colorPickerLabels}
               />
             </div>
           </div>
