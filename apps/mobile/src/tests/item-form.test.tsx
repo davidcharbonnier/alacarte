@@ -76,12 +76,12 @@ const schema = (extra: object = {}) => ({
 });
 
 let client: QueryClient;
-const renderScreen = (ui: React.ReactElement) =>
-  render(
-    <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}>{ui}</I18nextProvider>
-    </QueryClientProvider>,
-  );
+const wrap = (ui: React.ReactElement) => (
+  <QueryClientProvider client={client}>
+    <I18nextProvider i18n={i18n}>{ui}</I18nextProvider>
+  </QueryClientProvider>
+);
+const renderScreen = (ui: React.ReactElement) => render(wrap(ui));
 
 beforeEach(() => {
   mockCanGoBack = true;
@@ -241,10 +241,65 @@ describe('edit', () => {
       '/api/items/{type}/{id}',
       expect.objectContaining({
         params: { path: { type: 'cheese', id: 7 } },
-        body: { name: 'Comté 24', age: 12, type: null, raw: false },
+        body: { name: 'Comté 24', age: 12, raw: false },
       }),
     );
     expect(mockSuccess).toHaveBeenCalledWith(t('itemUpdated', { itemType: 'Cheese' }));
+  });
+
+  // #317: the cached item and schema can disagree on a renamed option slug.
+  it.each([false, true])(
+    'an unrelated edit leaves a select value the schema does not offer (required: %s)',
+    async (required) => {
+      const shown = schema();
+      shown.fields[2] = { ...shown.fields[2], required };
+      mockQuery.mockImplementation((path: string) =>
+        path === '/api/schemas' ? { data: { schemas: [shown] } } : { data: { ID: 1 } },
+      );
+      mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: 'pressed' } });
+      mockPut.mockResolvedValue({ data: { id: 7 }, response: { status: 200 } });
+      await renderScreen(<EditItem />);
+      await fireEvent.changeText(screen.getByLabelText('NAME'), 'Comté 24');
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(mockPut.mock.calls[0][1].body).toEqual({ name: 'Comté 24', age: null, raw: false });
+      for (const queryKey of [
+        ['get', '/api/schemas'],
+        ['get', '/api/items/{type}/{id}'],
+      ])
+        expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey });
+    },
+  );
+
+  it.each([
+    ['sends an untouched value the schema offers', 'hard', false, 'hard'],
+    ['sends what the user chooses over a value the schema does not offer', 'pressed', true, 'hard'],
+  ])('%s', async (_, stored, choose, sent) => {
+    mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: stored } });
+    mockPut.mockResolvedValue({ data: { id: 7 }, response: { status: 200 } });
+    await renderScreen(<EditItem />);
+    if (choose) {
+      await fireEvent.press(screen.getByLabelText('TYPE'));
+      await fireEvent.press(screen.getByLabelText('Hard'));
+    }
+    await fireEvent.press(screen.getByText(t('saveChanges')));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockPut.mock.calls[0][1].body).toMatchObject({ type: sent });
+  });
+
+  it('shows the value once the item and the schema agree', async () => {
+    mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: 'pressed' } });
+    const view = await renderScreen(<EditItem />);
+    expect(screen.queryByText('Pressed')).toBeNull();
+    const options = [{ value: 'pressed', label: { fr: 'Pressed', en: 'Pressed' } }];
+    const renamed = schema({
+      fields: [field('name', 1, 'text'), field('type', 3, 'select', { options })],
+    });
+    mockQuery.mockImplementation((path: string) =>
+      path === '/api/schemas' ? { data: { schemas: [renamed] } } : { data: { ID: 1 } },
+    );
+    await view.rerender(wrap(<EditItem />));
+    expect(screen.getByText('Pressed')).toBeTruthy();
   });
 
   it('is not found for a non-owner (D-09)', async () => {

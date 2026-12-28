@@ -70,6 +70,7 @@ export function fieldErrors(
   const payload = toPayload(fields, values);
   const errors: Record<string, string> = {};
   for (const f of schema.fields) {
+    if (!Object.hasOwn(payload, f.key)) continue; // not sent, so the stored value stays
     const [e] = validateField(f, payload[f.key], mode);
     if (e) errors[f.key] = errorMessage(e, t, fields);
   }

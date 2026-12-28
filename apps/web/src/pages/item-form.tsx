@@ -1,5 +1,12 @@
 import type { components } from '@alacarte/api-client';
-import { type FormField, failureKey, formFields, localized } from '@alacarte/domain';
+import {
+  type FormField,
+  failureKey,
+  formFields,
+  hasStaleSelect,
+  localized,
+  sentValues,
+} from '@alacarte/domain';
 import { Button } from '@alacarte/ui/components/button';
 import { Checkbox } from '@alacarte/ui/components/checkbox';
 import { Input } from '@alacarte/ui/components/input';
@@ -15,7 +22,7 @@ import { Textarea } from '@alacarte/ui/components/textarea';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemImageField } from '../components/item-image-field';
 import { Screen } from '../components/screen';
@@ -30,7 +37,7 @@ import {
   startValues,
 } from '../lib/item-form';
 import type { ImageChange } from '../lib/item-image';
-import { type ItemError, useItem } from '../lib/items';
+import { ITEM_KEY, type ItemError, useItem } from '../lib/items';
 import { useBack } from '../lib/navigation';
 import { useSchemas } from '../lib/schemas';
 import { notify } from '../lib/toast';
@@ -157,8 +164,17 @@ export function ItemForm({
   const mode = item ? 'update' : 'create';
   const fields = formFields(schema, i18n.language);
   const label = localized(schema.display_name, i18n.language);
-  const [values, setValues] = useState(() => startValues(schema, item));
-  const [touched, setTouched] = useState<Set<string>>(new Set());
+  // Only what the user changed is state: the rest follows the latest item and schema.
+  const [edits, setEdits] = useState<Record<string, unknown>>({});
+  const values: Record<string, unknown> = { ...startValues(schema, item), ...edits };
+  const sent = sentValues(fields, values, item, edits);
+  // Refetch both when the item and the schema disagree on an option slug.
+  const stale = hasStaleSelect(fields, item);
+  useEffect(() => {
+    if (!stale) return;
+    queryClient.invalidateQueries({ queryKey: ['get', '/api/schemas'] });
+    queryClient.invalidateQueries({ queryKey: ITEM_KEY });
+  }, [stale, queryClient]);
   const [submitted, setSubmitted] = useState(false);
   // API errors by field, dropped when the field is edited; `banner` is one without a field.
   const [apiErrors, setApiErrors] = useState<Record<string, string>>({});
@@ -169,7 +185,7 @@ export function ItemForm({
   const [imageBusy, setImageBusy] = useState(false); // a file still being prepared would be lost on save
 
   const save = useMutation({
-    mutationFn: () => saveItemWithImage(schema, values, item?.id, image),
+    mutationFn: () => saveItemWithImage(schema, sent, item?.id, image),
     onSuccess: async ({ imageFailed }) => {
       // IMG-07: after the upload or removal, so the refetched item carries the new image URL.
       await invalidateItems(queryClient);
@@ -189,14 +205,13 @@ export function ItemForm({
     },
   });
 
-  const invalid = fieldErrors(schema, mode, values, t, i18n.language);
+  const invalid = fieldErrors(schema, mode, sent, t, i18n.language);
   const shown = (key: string) =>
-    apiErrors[key] ?? (submitted || touched.has(key) ? invalid[key] : undefined);
+    apiErrors[key] ?? (submitted || Object.hasOwn(edits, key) ? invalid[key] : undefined);
   const blocked = fields.some((f) => shown(f.key));
 
   const change = (key: string, value: unknown) => {
-    setValues((v) => ({ ...v, [key]: value }));
-    setTouched((s) => new Set(s).add(key));
+    setEdits((v) => ({ ...v, [key]: value }));
     setApiErrors(({ [key]: _, ...rest }) => rest);
     setBanner(null);
   };

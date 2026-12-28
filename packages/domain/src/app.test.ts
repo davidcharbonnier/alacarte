@@ -3,10 +3,12 @@ import type { ItemSchema, SchemaField } from './index';
 import {
   fieldSchema,
   formFields,
+  hasStaleSelect,
   initialValues,
   issueParams,
   itemDisplay,
   itemSchema,
+  sentValues,
   toPayload,
 } from './index';
 
@@ -129,5 +131,53 @@ describe('edge cases', () => {
     expect(toPayload(n, { n: 'inf' })).toEqual({ n: 'inf' });
     const c = formFields({ fields: [field({ key: 'c', field_type: 'checkbox' })] }, 'en');
     expect(toPayload(c, { c: '1' })).toEqual({ c: true });
+  });
+});
+
+describe('selects on edit (#317)', () => {
+  const fields = formFields(
+    {
+      fields: [
+        {
+          key: 'kind',
+          label: { en: 'Kind', fr: 'Type' },
+          field_type: 'select',
+          required: true,
+          order: 1,
+          options: [{ value: 'red', label: { en: 'Red', fr: 'Rouge' } }],
+          validation: [],
+          display: {},
+        },
+      ],
+    },
+    'en',
+  );
+  const item = { kind: 'old' };
+  const optional = fields.map((f) => ({ ...f, required: false }));
+
+  it('leaves out an untouched stored value the schema does not offer', () => {
+    for (const shown of [fields, optional]) {
+      expect(sentValues(shown, { kind: '' }, item, {})).toEqual({});
+    }
+    expect(toPayload(fields, {})).toEqual({});
+  });
+  it('sends an untouched offered value, so the duplicate check gets every unique field', () => {
+    expect(sentValues(fields, { kind: 'red' }, { kind: 'red' }, {})).toEqual({ kind: 'red' });
+  });
+  it('without a stored value, leaves out an optional select and sends a required one', () => {
+    for (const stored of [{}, { kind: null }, { kind: '' }]) {
+      expect(sentValues(optional, { kind: '' }, stored, {})).toEqual({});
+      expect(sentValues(fields, { kind: '' }, stored, {})).toEqual({ kind: '' });
+    }
+  });
+  it('sends a changed or cleared value, and everything on create', () => {
+    for (const kind of ['red', ''])
+      expect(sentValues(optional, { kind }, item, { kind })).toEqual({ kind });
+    expect(sentValues(optional, { kind: '' }, undefined, {})).toEqual({ kind: '' });
+  });
+  it('tells when a stored value is not an option', () => {
+    expect(hasStaleSelect(fields, item)).toBe(true);
+    for (const stored of [undefined, {}, { kind: 'red' }])
+      expect(hasStaleSelect(fields, stored)).toBe(false);
   });
 });

@@ -35,7 +35,15 @@ export {
   validateField,
   validateUpdate,
 } from './engine';
-export { type FormField, formFields, type InputType, initialValues, toPayload } from './form';
+export {
+  type FormField,
+  formFields,
+  hasStaleSelect,
+  type InputType,
+  initialValues,
+  sentValues,
+  toPayload,
+} from './form';
 export {
   type Availability,
   confirmsDeletion,

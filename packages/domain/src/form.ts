@@ -68,21 +68,62 @@ export function initialValues(
   );
 }
 
+/** The item's value of a select (`''` when it has none), and whether the schema offers it. */
+function storedOption(f: FormField, item: Record<string, unknown>) {
+  const value = own(item, f.key) ?? '';
+  return { value, offered: f.options.some((o) => o.value === value) };
+}
+
+/**
+ * The form values a save sends. On edit, a select the user did not change (no key in `edits`) is left
+ * out, and the API keeps it, when the schema does not offer its stored value (the cached item and
+ * schema can disagree on a renamed option slug) or when it is optional with no stored value (the
+ * server may have one by now). An offered value is sent: the API checks duplicates only when the body
+ * has every unique field.
+ */
+export function sentValues(
+  fields: FormField[],
+  values: Record<string, unknown>,
+  item: Record<string, unknown> | undefined,
+  edits: Record<string, unknown>,
+): Record<string, unknown> {
+  const kept = fields.filter((f) => {
+    if (!item || f.input !== 'select' || own(edits, f.key) !== undefined) return false;
+    const { value, offered } = storedOption(f, item);
+    return !offered && (value !== '' || !f.required);
+  });
+  return Object.fromEntries(
+    Object.entries(values).filter(([key]) => !kept.some((f) => f.key === key)),
+  );
+}
+
+/** A select of the item has a value the schema does not offer: one of the two cached copies is old. */
+export function hasStaleSelect(fields: FormField[], item: Record<string, unknown> | undefined) {
+  return fields.some((f) => {
+    if (!item || f.input !== 'select') return false;
+    const { value, offered } = storedOption(f, item);
+    return value !== '' && !offered;
+  });
+}
+
 /**
  * Form state to the `fields` payload: a blank input is `null` (what the engine reads as absent), a
- * number input is a number when it parses (else the raw text, so the engine reports it).
+ * number input is a number when it parses (else the raw text, so the engine reports it). A field
+ * without a value is left out.
  */
 export function toPayload(
   fields: FormField[],
   values: Record<string, unknown>,
 ): Record<string, unknown> {
   return Object.fromEntries(
-    fields.map((f) => {
-      const v = own(values, f.key);
-      if (f.input === 'checkbox') return [f.key, v === true || v === 'true' || v === '1'];
-      if (v == null || (typeof v === 'string' && v.trim() === '')) return [f.key, null];
-      return [f.key, f.input === 'number' && typeof v === 'string' ? toNumber(v) : v];
-    }),
+    fields
+      .filter((f) => own(values, f.key) !== undefined)
+      .map((f) => {
+        const v = own(values, f.key);
+        if (f.input === 'checkbox') return [f.key, v === true || v === 'true' || v === '1'];
+        if (v == null || (typeof v === 'string' && v.trim() === '')) return [f.key, null];
+        return [f.key, f.input === 'number' && typeof v === 'string' ? toNumber(v) : v];
+      }),
   );
 }
 
