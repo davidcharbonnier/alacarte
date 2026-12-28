@@ -57,8 +57,15 @@ export function Toast({
         )}
       >
         {kind === 'loading' ? (
-          // Decorative: the message says what is loading.
-          <ActivityIndicator aria-hidden colorClassName="accent-info-foreground" />
+          // Decorative: the message says what is loading. Hidden through a wrapper, as
+          // `ActivityIndicator` does not translate `aria-hidden` for the native spinner.
+          <View
+            aria-hidden
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <ActivityIndicator colorClassName="accent-info-foreground" />
+          </View>
         ) : (
           <Icon
             as={{ success: CircleCheck, error: TriangleAlert, info: Info }[kind]}

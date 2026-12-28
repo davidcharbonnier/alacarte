@@ -32,6 +32,7 @@
 ## Verification
 
 - `pnpm turbo lint typecheck test --filter=@alacarte/ui-native` (Jest + jest-expo: class contracts of `Button`, the `TypeIcon` registry). Jest needs the `uniwind` transform and a mapper from `lucide-react-native/icons/*` to its CommonJS build (`jest.config.js`)
+- Accessibility, as CI runs it (axe on every story, light and dark): `pnpm turbo test --filter=@alacarte/storybook-native` (Chromium install: `packages/storybook/AGENTS.md`)
 - Visual: `pnpm --filter @alacarte/storybook-native dev`, each story in light and dark with the a11y panel. Not covered by Storybook (web rendering): native shadows, ripple, gestures, Reanimated on the native driver, font rendering. Check these on a device (`apps/mobile`, release APK)
 
 ## Child DOX Index
