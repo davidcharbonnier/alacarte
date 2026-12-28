@@ -16,8 +16,9 @@ jest.mock('expo-router', () => ({
 
 const mockSuccess = jest.fn();
 const mockError = jest.fn();
+const mockWarning = jest.fn();
 jest.mock('../components/toast', () => ({
-  useToast: () => ({ success: mockSuccess, error: mockError }),
+  useToast: () => ({ success: mockSuccess, error: mockError, warning: mockWarning }),
 }));
 
 const mockQuery = jest.fn();
@@ -387,7 +388,7 @@ describe('image section (FORM-08, D-22)', () => {
     await pick('camera');
     await fireEvent.press(screen.getByText(t('create')));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(mockError).toHaveBeenCalledWith(t('imageUploadFailed'));
+    expect(mockWarning).toHaveBeenCalledWith(t('imageUploadFailed'));
     expect(mockSuccess).not.toHaveBeenCalled();
     expect(client.invalidateQueries).toHaveBeenCalledTimes(3);
   });
@@ -417,7 +418,7 @@ describe('image section (FORM-08, D-22)', () => {
     await fireEvent.press(screen.getByText(t('remove')));
     await fireEvent.press(screen.getByText(t('saveChanges')));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(mockError).toHaveBeenCalledWith(`${t('imageRemoveFailed')}. ${t('serverError')}`); // CACHE-06: the item is saved (D-22), the 5xx says why
+    expect(mockWarning).toHaveBeenCalledWith(`${t('imageRemoveFailed')}. ${t('serverError')}`); // CACHE-06: the item is saved (D-22), the 5xx says why
   });
 
   it('adds the timeout to the saved-item warning when the upload does not answer', async () => {
@@ -429,7 +430,7 @@ describe('image section (FORM-08, D-22)', () => {
     await pick('camera');
     await fireEvent.press(screen.getByText(t('create')));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(mockError).toHaveBeenCalledWith(`${t('imageUploadFailed')}. ${t('requestTimeout')}`);
+    expect(mockWarning).toHaveBeenCalledWith(`${t('imageUploadFailed')}. ${t('requestTimeout')}`);
   });
 
   it('drops a picked image of a new item without calling the API', async () => {

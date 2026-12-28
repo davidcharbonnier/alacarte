@@ -46,7 +46,7 @@ export function StarRating({
       accessibilityLabel={label ?? `${grade.toFixed(1)}/${MAX_GRADE}`}
     >
       {Array.from({ length: MAX_GRADE }, (_, i) => {
-        const fill = Math.max(0, Math.min(1, Math.round((grade - i) * 2) / 2));
+        const fill = Math.max(0, Math.min(1, Math.floor((grade - i) * 2) / 2));
         return (
           <View key={i} style={{ width: size, height: size }}>
             <StarGlyph size={size} filled={false} className="text-input" />

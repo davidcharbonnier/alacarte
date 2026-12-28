@@ -13,14 +13,20 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type Kind = 'success' | 'error' | 'loading';
+type Kind = 'success' | 'error' | 'warning' | 'loading';
 
-// FEED-01..03: success 2 s, error 3 s, loading stays until replaced or cleared (30 s cap).
-export const TOAST_MS: Record<Kind, number> = { success: 2000, error: 3000, loading: 30000 };
+// FEED-01..03: success 2 s, error and warning 3 s with Dismiss, loading stays until replaced or cleared (30 s cap).
+export const TOAST_MS: Record<Kind, number> = {
+  success: 2000,
+  error: 3000,
+  warning: 3000,
+  loading: 30000,
+};
 
 type Toasts = {
   success: (message: string) => void;
   error: (message: string) => void;
+  warning: (message: string) => void;
   loading: (message: string) => void;
   clear: () => void;
 };
@@ -47,7 +53,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const api = useMemo(
-    () => ({ success: show('success'), error: show('error'), loading: show('loading'), clear }),
+    () => ({
+      success: show('success'),
+      error: show('error'),
+      warning: show('warning'),
+      loading: show('loading'),
+      clear,
+    }),
     [show, clear],
   );
   return (
@@ -85,7 +97,7 @@ function ToastHost({
         kind={kind}
         message={message}
         className="w-full max-w-[600px]"
-        dismissLabel={kind === 'error' ? t('dismiss') : undefined}
+        dismissLabel={kind === 'error' || kind === 'warning' ? t('dismiss') : undefined}
         onDismiss={onDismiss}
       />
     </View>
