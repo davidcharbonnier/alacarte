@@ -88,7 +88,7 @@ function StarInput({
       )}
     >
       <span aria-hidden className="inline-flex">
-        <StarRating grade={value} size={size} tone="personal" label="" />
+        <StarRating grade={value} size={size} variant="personal" label="" />
       </span>
     </div>
   );

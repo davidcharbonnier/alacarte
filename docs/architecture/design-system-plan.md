@@ -189,7 +189,7 @@ Issues found, for ds.8 and ds.9:
 
 - **Screens**: every screen of `apps/mobile` is on `packages/ui-native` and token classes; `src/theme.ts`, `@expo/vector-icons`, the Material icon map and `schemaColor` are deleted. `ThemeProvider` calls `Uniwind.setTheme`. `metro.config.js` also emits `@variant light` so Uniwind finds every variable in both themes.
 - **Navigation**: three bottom tabs (Home, Browse, Profile) through Expo Router `Tabs` and `BottomTabBar`; item, rating and privacy screens stay root Stack screens (the bar hides there); each screen draws a `PageHeader`. Browse is a type chooser (tiles open the list on All); Profile is the one account screen (identity, Privacy, preferences, About, Sign out, Delete account); the avatar menu and the settings screen are gone. Home: greeting, a primary button to Browse, type tiles with rated/total and a progress bar (open My list), ten latest ratings (own and shared), privacy summary last.
-- **New ui-native components**: `Sheet`, `Toast`, `TypeIcon`, `TypeBadge`, `StarRating`, `RatingBadge`, `ItemThumb`, `ItemCard`, `Chip` (web's name for what this plan calls `FilterChip`), `FilterBar`, `StatePanel`, `PageHeader`, `BottomTabBar`, `LogoMark`. Each has a story in `packages/storybook-native`. `StarInput`, the share dialog and the image viewer stay in the app (gesture and dialog logic); `Illustration` and `LogoMark` shipped with ds.10 (see [Illustrations](#illustrations)); the ds.4 web shell mirrors the names and props.
+- **New ui-native components**: `Sheet`, `Toast`, `TypeIcon`, `TypeBadge`, `StarRating`, `RatingBadge`, `ItemThumb`, `ItemCard`, `Chip` (web's name for what this plan calls `FilterChip`), `FilterBar`, `StatePanel`, `PageHeader`, `BottomTabBar`, `LogoMark`. Each has a story in `packages/storybook-native`. `StarInput` and the share dialog stayed in the app until #293, the image viewer still does; `Illustration` and `LogoMark` shipped with ds.10 (see [Illustrations](#illustrations)); the ds.4 web shell mirrors the names and props.
 - **Schemas**: an unknown icon name (an old Material name from a stale cache) falls back to a help icon on a muted tile, an unknown colour to the muted colour.
 - **Placeholder icon**: lowercase "à" in Fraunces on the sage tile (`apps/mobile/assets`), until a logo exists.
 - **Not done / not verifiable here**: no Android emulator or device run (see the PR); iOS fonts are embedded but the theme's family aliases do not match the file names, so iOS uses the system font until mapped; release APK in both themes with reduce-motion and the real-device checks are manual.
@@ -221,30 +221,31 @@ From shadcn (web) and Reusables (mobile), same names: Button, Input, Textarea, S
 
 Own components, written once per platform: `StarRating`, `StarInput`, `RatingBadge` (variants `personal`, `recommendation`, `community`), `TypeIcon`, `TypeBadge` (icon and colour names), `ItemThumb` (photo or type fallback), `ItemCard` (list and grid), `FilterBar`, `FilterChip`, `StatePanel`, `Illustration`, `LogoMark`, `ShareSheet`, `ImageLightbox`, `AppShell` (sidebar, rail, bottom tabs), `PageHeader`. Admin only: `IconPicker`, `ColorPicker`.
 
-#### Web and native parity (checked against the code at ds.10)
+#### Web and native parity (checked against the code, #293)
 
-Same name and same props unless a row says otherwise. Web = `packages/ui`, native = `packages/ui-native`; `className`, `style` and the element's own props are left out.
+Same name and same props unless a row says otherwise. Web = `packages/ui`, native = `packages/ui-native`; `className`, `style` and the element's own props (`onClick` on web, `onPress` and `accessibilityLabel` on native) are left out. Every remaining difference is intended and comes from the platform.
 
-| Component | Web props | Native props | Status |
-|---|---|---|---|
-| `StatePanel` | `illustration`, `typeIcon`, `typeColor`, `icon`, `title`, `body`, `action`, `error` | same | Equal (ds.10 renamed web `message` to `body`) |
-| `Illustration` | `name`, `icon`, `color`, `size` | same | Equal; the same JSON drawings |
-| `LogoMark` | `size` | `size` | Equal |
-| `PageHeader` | `title`, `onBack`, `backLabel`, `actions` | same | Equal |
-| `TypeIcon` | `icon`, `color`, `size`, `tile`, `theme` | `icon`, `color`, `size`, `tile` | Equal; `theme` (force one theme in previews) is web only |
-| `FilterBar` | `search`, `onSearchChange`, `searchLabel`, `clearSearchLabel`, `toggleLabel`, `count?`, `expanded`, `onExpandedChange`, `clearAllLabel`, `onClearAll`, `searchClassName`, `leading`, `trailing`, `children` | `value`, `onChangeText`, `placeholder`, `clearSearchLabel`, `toggleLabel`, `count`, `expanded`, `onToggle`, `clearLabel`, `onClear`, `leading`, `trailing`, `children` | `leading` (above the controls) and `trailing` (after the toggle) added to native in ds.10; the other prop names differ (search/value, onExpandedChange/onToggle, clearAllLabel/clearLabel, onClearAll/onClear) |
-| `RatingBadge` | `variant`, `value`, `label`, `empty` | `variant`, `value`, `label?` | Differs: native has no `empty` (greyed-out badge) and `label` is optional |
-| `StarRating` | `grade`, `tone` (`primary`, `personal`, `recommendation`, `community`), `size`, `label` | `grade`, `variant` (`personal`, `recommendation`, `community`), `size` | Differs: `tone` / `variant`, no `primary` tone and no `label` (stars are hidden from screen readers, the grade sits next to them) on native |
-| `TypeBadge` | `icon`, `color`, `children` | `icon`, `color`, `label` | Differs: the text is `children` on web, `label` on native |
-| `ItemThumb` | `src`, `icon`, `color`, `size` | `uri`, `icon`, `color`, `size` | Differs: `src` / `uri` (platform naming) |
-| `ItemCard` | `variant` (`list`, `grid`), `name`, `badge`, `subtitle`, `image`, `icon`, `color`, `aside`, `href`, `linkComponent` | `thumb` (a node), `title`, `badge`, `subtitle`, `aside`, `onPress`, `accessibilityLabel` | Differs: native is list only and takes a built `thumb` |
-| `FilterChip` / `Chip` | `FilterChip`: `label`, `value`, `pressed`; `Chip`: button props and `pressed` | `Chip`: `label`, `pressed`, `onPress` | Differs: native `Chip` is both (web's generic `Chip` and `FilterChip`) |
-| `Toast` | `sonner` `toast()` and `Toaster` | `Toast`: `kind`, `message`, `dismissLabel`, `onDismiss` | Differs: different mechanism, same four kinds (success, error, info, loading) |
-| `Sheet` | `side` (`left`, `right`, `bottom`, `responsive`) | bottom sheet only | Differs: no `side` on native |
-| `StarInput`, `ShareSheet`, `ImageLightbox` | web components | none | Native keeps them in `apps/mobile` (gesture and dialog logic) |
-| `AppShell` / `BottomTabBar` | `AppShell` (sidebar, rail, tabs) | `BottomTabBar` (`tabs`, `bottomInset`) | Native has tabs only; no sidebar or rail |
-
-Deferred (not trivial: each touches many call sites on one platform): align the `FilterBar`, `RatingBadge`, `StarRating`, `TypeBadge`, `ItemThumb` and `ItemCard` names above (a rename on one side, plus a grid `ItemCard` on native); add `StarInput`, `ShareSheet` and `ImageLightbox` to `ui-native`.
+| Component | Props on both | Status |
+|---|---|---|
+| `StatePanel` | `illustration`, `typeIcon`, `typeColor`, `icon`, `title`, `body`, `action`, `error` | Equal |
+| `Illustration` | `name`, `icon`, `color`, `size` | Equal; the same JSON drawings |
+| `LogoMark` | `size` | Equal |
+| `PageHeader` | `title`, `onBack`, `backLabel`, `actions` | Equal |
+| `TypeIcon` | `icon`, `color`, `size`, `tile` | Web only: `theme` (forces one theme in previews; native follows Uniwind's) |
+| `TypeBadge` | `icon`, `color`, `label` | Equal |
+| `ItemThumb` | `src`, `icon`, `color`, `size` (omit to fill the parent) | Equal |
+| `StarRating` | `grade`, `variant` (`primary` default, `personal`, `recommendation`, `community`), `size`, `label` (default `4.5/5`) | Equal |
+| `StarInput` | `value`, `onChange`, `label`, `valueText`, `disabled`, `size` | Equal; web takes a pointer and keys (default 40 px), native a gesture and screen-reader actions (default 44 dp, the touch target) |
+| `RatingBadge` | `variant`, `value`, `label`, `empty` | Equal; `label` is also a tooltip on web (no hover on a phone) |
+| `FilterBar` | `search`, `onSearchChange`, `searchLabel`, `clearSearchLabel`, `toggleLabel`, `count`, `expanded`, `onExpandedChange`, `clearAllLabel`, `onClearAll`, `leading`, `trailing`, `children` | Web only: `searchClassName` (hides the box where the desktop top bar has the search) |
+| `Chip` | `pressed`, `children` | Equal; web also takes nodes as `children`, native text only |
+| `FilterChip` | `label`, `value`, `pressed` | Equal |
+| `ItemCard` | `name`, `badge`, `subtitle`, `image`, `icon`, `color`, `aside` | Web only: `variant` (`grid` is the desktop catalogue; phones show the list, with no toggle) and `href` / `linkComponent` (native navigates through `onPress`) |
+| `ShareSheet` | `open`, `onOpenChange`, `trigger`, `title`, `description`, `closeLabel`, `users`, `error`, `onRetry`, `selected`, `onToggle`, `pending`, `changed`, `onSave`, `onCancel`, `saveLabel`, `cancelLabel`, `makePrivate` (`label`, `onSelect`, `disabled`), `labels` | Equal |
+| `Sheet` | `closeLabel` | Web only: `side`. The app is phone only, so the native sheet is always the bottom one (web's `responsive` on phones) |
+| `ImageLightbox` | none | Web only. The app's viewer (`apps/mobile/src/components/image-viewer.tsx`) is a full-screen Android `Modal` with pinch-zoom and pan over the app's disk-cached image, not the zoom buttons of a pointer screen |
+| `Toast` | success, error, info and loading kinds | Different mechanism: web calls `sonner`'s `toast()` with one `Toaster`; React Native has no `sonner`, so native has a presentational `Toast` (`kind`, `message`, `dismissLabel`, `onDismiss`) and the app owns the queue and timing |
+| `AppShell` / `BottomTabBar` | none | Web: sidebar, rail and tabs by width. Native is the phone layout only: `BottomTabBar` (`tabs`, `bottomInset`), with Expo Router owning the screens |
 
 ### Catalogue and design source
 

@@ -106,7 +106,7 @@ function CommunityCard({
             <RatingStars
               grade={Math.round(stats.average_rating * 2) / 2}
               size={24}
-              tone="community"
+              variant="community"
             />
             <span className="font-semibold">
               {formatGrade(i18n.language, stats.average_rating)}
@@ -208,7 +208,7 @@ function MyRatingCard({
       {rating ? (
         <>
           <div className="flex items-center gap-2">
-            <RatingStars grade={rating.grade} tone="personal" />
+            <RatingStars grade={rating.grade} variant="personal" />
             <Badge variant="outline" className="border-personal text-personal">
               {formatGrade(i18n.language, rating.grade)}
             </Badge>
@@ -270,7 +270,7 @@ function Recommendations({ name, ratings }: { name: string; ratings: Rating[] })
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{author}</p>
                 <div className="flex items-center gap-2">
-                  <RatingStars grade={r.grade} size={16} tone="recommendation" />
+                  <RatingStars grade={r.grade} size={16} variant="recommendation" />
                   <Badge variant="outline" className="border-recommendation text-recommendation">
                     {formatGrade(i18n.language, r.grade)}
                   </Badge>

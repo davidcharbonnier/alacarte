@@ -22,9 +22,9 @@ export const Stars: Story = {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <StarRating grade={4.5} label="4.5/5" />
-          <StarRating grade={3} tone="personal" label="3.0/5" />
-          <StarRating grade={2.5} tone="recommendation" size={16} label="2.5/5" />
-          <StarRating grade={4} tone="community" size={24} label="4.0/5" />
+          <StarRating grade={3} variant="personal" label="3.0/5" />
+          <StarRating grade={2.5} variant="recommendation" size={16} label="2.5/5" />
+          <StarRating grade={4} variant="community" size={24} label="4.0/5" />
         </div>
         <StarInput value={grade} onChange={setGrade} label="Your rating" />
         <p className="text-sm text-muted-foreground">Press or drag, or use the arrow keys.</p>
@@ -40,15 +40,9 @@ export const Badges: Story = {
       <RatingBadge variant="recommendation" value="2" label="Recommended by 2 friends" />
       <RatingBadge variant="community" value="4.2 (18)" label="Community rating" />
       <RatingBadge variant="community" value="0" label="Community rating" empty />
-      <TypeBadge icon="wine" color="claret">
-        Wine
-      </TypeBadge>
-      <TypeBadge icon="martini" color="juniper">
-        Gin
-      </TypeBadge>
-      <TypeBadge icon="coffee" color="roast">
-        Coffee
-      </TypeBadge>
+      <TypeBadge icon="wine" color="claret" label="Wine" />
+      <TypeBadge icon="martini" color="juniper" label="Gin" />
+      <TypeBadge icon="coffee" color="roast" label="Coffee" />
     </div>
   ),
 };

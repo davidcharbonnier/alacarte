@@ -1,6 +1,5 @@
 import { itemDisplay, ratingBadges } from '@alacarte/domain';
 import { ItemCard as ItemRow } from '@alacarte/ui-native/components/item-card';
-import { ItemThumb } from '@alacarte/ui-native/components/item-thumb';
 import { RatingBadge } from '@alacarte/ui-native/components/rating-badge';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +24,7 @@ export function CommunityBadge({ itemId }: { itemId: number }) {
     <RatingBadge
       variant="community"
       label={t('communityRatings')}
+      empty={community.count === 0}
       value={
         community.count > 0
           ? `${formatGrade(community.average, i18n.language)} (${community.count})`
@@ -83,8 +83,10 @@ export function ItemCard({
   const text = (v: string | boolean) => (typeof v === 'boolean' ? t(v ? 'yes' : 'no') : v);
   return (
     <ItemRow
-      thumb={<ItemThumb uri={item.image_url} icon={schema.icon} color={schema.color} />}
-      title={item.name}
+      name={item.name}
+      image={item.image_url}
+      icon={schema.icon}
+      color={schema.color}
       badge={badge !== undefined ? text(badge) : undefined}
       subtitle={subtitle !== '' ? text(subtitle) : undefined}
       aside={aside}

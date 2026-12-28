@@ -3,34 +3,39 @@ import { Image, View } from 'react-native';
 import { cn } from '../lib/utils';
 import { TypeIcon } from './type-icon';
 
-/** Item photo, with the type icon on its colour as the fallback while it loads and when it fails or is missing. */
+/** Item photo, with the type icon on its colour as the fallback while it loads and when it fails or is missing. Square `size` dp, or fills its parent without `size`. */
 export function ItemThumb({
-  uri,
+  src,
   icon,
   color,
-  size = 60,
+  size,
   className,
 }: {
-  uri?: string | null;
+  src?: string | null;
   icon?: string | null;
   color?: string | null;
+  /** side in dp; omit to fill the parent */
   size?: number;
   className?: string;
 }) {
-  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <View
-      className={cn('bg-muted items-center justify-center overflow-hidden rounded-lg', className)}
-      style={{ width: size, height: size }}
+      className={cn(
+        'bg-muted items-center justify-center overflow-hidden rounded-lg',
+        !size && 'size-full',
+        className,
+      )}
+      style={size ? { width: size, height: size } : undefined}
     >
-      <TypeIcon icon={icon} color={color} size={Math.round(size / 2)} />
-      {!!uri && uri !== failedUri && (
+      <TypeIcon icon={icon} color={color} size={size ? Math.round(size / 2) : 40} />
+      {!!src && src !== failed && (
         <Image
           accessibilityIgnoresInvertColors
-          source={{ uri }}
+          source={{ uri: src }}
           resizeMode="cover"
-          style={{ position: 'absolute', width: size, height: size }}
-          onError={() => setFailedUri(uri)}
+          style={{ position: 'absolute', width: '100%', height: '100%' }}
+          onError={() => setFailed(src)}
         />
       )}
     </View>

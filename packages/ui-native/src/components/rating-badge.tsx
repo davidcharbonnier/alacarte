@@ -18,30 +18,31 @@ const ICON: Record<Variant, LucideIcon> = {
 
 /**
  * A grade or a count with its meaning in colour and icon: `personal` (my rating), `recommendation`
- * (ratings shared with me), `community` (everyone's average). Pass the formatted `value`, and
- * `label` when the screen reader needs more than the number.
+ * (ratings shared with me), `community` (everyone's average). Pass the formatted `value`; `label`
+ * says what the figure means to screen readers. `empty` greys it out.
  */
 export function RatingBadge({
   variant,
   value,
   label,
+  empty,
   className,
 }: {
   variant: Variant;
   value: string;
-  label?: string;
+  label: string;
+  empty?: boolean;
   className?: string;
 }) {
+  const tone = empty ? 'text-muted-foreground' : VARIANT_TEXT[variant];
   return (
     <View
       accessible
-      accessibilityLabel={label ? `${label} ${value}` : value}
+      accessibilityLabel={`${label}: ${value}`}
       className={cn('flex-row items-center gap-1', className)}
     >
-      <Icon as={ICON[variant]} className={cn('size-4', VARIANT_TEXT[variant])} />
-      <Text className={cn('text-sm font-semibold tabular-nums', VARIANT_TEXT[variant])}>
-        {value}
-      </Text>
+      <Icon as={ICON[variant]} className={cn('size-4', tone)} />
+      <Text className={cn('text-sm font-semibold tabular-nums', tone)}>{value}</Text>
     </View>
   );
 }

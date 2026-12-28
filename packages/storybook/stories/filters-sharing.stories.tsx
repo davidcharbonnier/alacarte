@@ -132,7 +132,7 @@ function Sheet({ state }: { state: 'ready' | 'loading' | 'error' | 'empty' }) {
       onCancel={() => setOpen(false)}
       saveLabel={selected.length !== 1 ? 'Save changes' : 'No changes'}
       cancelLabel="Cancel"
-      makePrivate={{ label: 'Make private', onClick: () => setSelected([]) }}
+      makePrivate={{ label: 'Make private', onSelect: () => setSelected([]) }}
       labels={{
         loading: 'Loading people…',
         loadError: 'Could not load people',

@@ -1,26 +1,16 @@
 import type { components } from '@alacarte/api-client';
-import { shareDiff, shareToast, withViewers } from '@alacarte/domain';
-import { Button } from '@alacarte/ui-native/components/button';
-import { Icon } from '@alacarte/ui-native/components/icon';
-import { StatePanel } from '@alacarte/ui-native/components/state-panel';
-import { Text } from '@alacarte/ui-native/components/text';
-import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import Square from 'lucide-react-native/icons/square';
-import SquareCheck from 'lucide-react-native/icons/square-check';
-import Users from 'lucide-react-native/icons/users';
+import { initials, shareDiff, shareToast, withViewers } from '@alacarte/domain';
+import { ShareSheet } from '@alacarte/ui-native/components/share-sheet';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import { cause, failureMessage } from '../lib/request-error';
+import { failureMessage } from '../lib/request-error';
 import { useShareableUsers, useShareRating } from '../lib/share';
-import { Avatar } from './avatar';
-import { ConfirmDialog } from './confirm-dialog';
 import { useToast } from './toast';
 
 type Rating = components['schemas']['Rating'];
 
 /**
- * Share dialog for the viewer's own rating (SHARE-02..09): pre-selects the current viewers, saves
+ * Share sheet for the viewer's own rating (SHARE-02..09): pre-selects the current viewers, saves
  * the share/hide diff (share first, abort on the first failure, D-23). Mount it when opened: the
  * selection starts from the rating's viewers at that moment.
  */
@@ -62,74 +52,44 @@ export function ShareDialog({
   const list =
     users.data && withViewers(users.data, rating.viewers ?? [], myId).filter((u) => u.ID);
   return (
-    <ConfirmDialog
-      visible
+    <ShareSheet
+      open
+      // The sheet stays while a save runs.
+      onOpenChange={(open) => !open && !isPending && onClose()}
       title={t('shareRatingWith')}
-      message={t('selectUsersToShare')}
-      confirmLabel={t(changed ? 'saveChanges' : 'noChanges')}
-      confirmDisabled={!changed || isPending}
-      hideCancel={isPending}
-      onConfirm={save}
+      description={t('selectUsersToShare')}
+      closeLabel={t('close')}
+      users={list?.map((u) => ({
+        id: u.ID,
+        name: u.display_name || u.full_name || t('anonymousUser'),
+        avatar: u.avatar,
+        initials: initials(u),
+      }))}
+      error={users.isError}
+      onRetry={() => users.refetch()}
+      selected={selected}
+      onToggle={toggle}
+      pending={isPending}
+      changed={changed}
+      onSave={save}
       onCancel={onClose}
-    >
-      {users.isError ? (
-        <StatePanel
-          error
-          icon={CircleAlert}
-          title={t('failedToLoadUsers')}
-          body={cause(t, users.error)}
-          action={
-            <Button onPress={() => users.refetch()}>
-              <Text>{t('tryAgain')}</Text>
-            </Button>
-          }
-        />
-      ) : !list ? (
-        <View className="items-center gap-2 p-3">
-          <ActivityIndicator colorClassName="accent-primary" />
-          <Text className="text-muted-foreground">{t('loadingUsers')}</Text>
-        </View>
-      ) : list.length === 0 ? (
-        <StatePanel icon={Users} title={t('noUsersAvailable')} />
-      ) : (
-        <>
-          {original.length > 0 && (
-            <View className="items-start">
-              <Button
-                variant="outline"
-                disabled={isPending || selected.length === 0}
-                onPress={() => setSelected([])}
-              >
-                <Text>{t('makePrivate')}</Text>
-              </Button>
-            </View>
-          )}
-          <ScrollView showsVerticalScrollIndicator={false} className="max-h-80">
-            {list.map((u) => {
-              const name = u.display_name || u.full_name || t('anonymousUser');
-              const checked = selected.includes(u.ID);
-              return (
-                <Pressable
-                  key={u.ID}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={name}
-                  accessibilityState={{ checked, disabled: isPending }}
-                  disabled={isPending}
-                  onPress={() => toggle(u.ID)}
-                  className="min-h-11 flex-row items-center gap-4 py-2"
-                >
-                  <Icon
-                    as={checked ? SquareCheck : Square}
-                    className={checked ? 'text-primary' : 'text-muted-foreground'}
-                  />
-                  <Avatar name={name} uri={u.avatar} size={36} />
-                  <Text className="flex-1">{name}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </>
-      )}
-    </ConfirmDialog>
+      saveLabel={t(changed ? 'saveChanges' : 'noChanges')}
+      cancelLabel={t('cancel')}
+      makePrivate={
+        original.length > 0
+          ? {
+              label: t('makePrivate'),
+              onSelect: () => setSelected([]),
+              disabled: isPending || selected.length === 0,
+            }
+          : undefined
+      }
+      labels={{
+        loading: t('loadingUsers'),
+        loadError: t('failedToLoadUsers'),
+        retry: t('tryAgain'),
+        empty: t('noUsersAvailable'),
+      }}
+    />
   );
 }

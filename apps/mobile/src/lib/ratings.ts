@@ -54,12 +54,6 @@ export const MAX_NOTE = 1000;
 export const formatGrade = (grade: number, language: string) =>
   grade.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** RATE-02: a position `x` inside a star row `width` wide to the grade (0.5 steps, clamped to 0-5). */
-export function gradeAt(x: number, width: number): number {
-  if (!(width > 0)) return 0;
-  return Math.min(MAX_GRADE, Math.max(0, Math.ceil((x / width) * MAX_GRADE * 2) / 2));
-}
-
 /** RATE-04: i18n keys of what blocks saving. */
 export function ratingErrors(grade: number, note: string): string[] {
   const errors: string[] = [];

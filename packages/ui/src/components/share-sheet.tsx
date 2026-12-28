@@ -64,7 +64,7 @@ function ShareSheet({
   saveLabel: string;
   cancelLabel: string;
   /** clears the selection, shown when it is set */
-  makePrivate?: { label: string; onClick: () => void; disabled?: boolean };
+  makePrivate?: { label: string; onSelect: () => void; disabled?: boolean };
   labels: { loading: string; loadError: string; retry: string; empty: string };
 }) {
   return (
@@ -97,7 +97,7 @@ function ShareSheet({
                 variant="outline"
                 className="self-start"
                 disabled={makePrivate.disabled}
-                onClick={makePrivate.onClick}
+                onClick={makePrivate.onSelect}
               >
                 {makePrivate.label}
               </Button>

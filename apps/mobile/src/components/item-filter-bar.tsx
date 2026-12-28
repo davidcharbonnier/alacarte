@@ -1,6 +1,6 @@
 import { filterChips, localized } from '@alacarte/domain';
-import { Chip } from '@alacarte/ui-native/components/chip';
 import { FilterBar } from '@alacarte/ui-native/components/filter-bar';
+import { FilterChip } from '@alacarte/ui-native/components/filter-chip';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@alacarte/ui-native/components/sheet';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,30 +47,30 @@ export function ItemFilterBar({
   return (
     <FilterBar
       className="p-4 pb-0"
-      value={text}
-      onChangeText={onText}
-      placeholder={hint}
+      search={text}
+      onSearchChange={onText}
+      searchLabel={hint}
       clearSearchLabel={t('clearSearch')}
       toggleLabel={`${expanded ? t('hideFilters') : t('showFilters')}${count ? ` (${count})` : ''}`}
       count={count}
       expanded={expanded}
-      onToggle={() => setExpanded((e) => !e)}
-      clearLabel={t('clearAllFilters')}
-      onClear={text !== '' || filtersActive(filters) ? onClear : undefined}
+      onExpandedChange={setExpanded}
+      clearAllLabel={t('clearAllFilters')}
+      onClearAll={text !== '' || filtersActive(filters) ? onClear : undefined}
     >
       {chips.map((c) => {
         const value = filters.categories[c.key];
-        const chosen = c.options.find((o) => o.value === value);
         return (
-          <Chip
+          <FilterChip
             key={c.key}
-            label={chosen ? `${c.label}: ${chosen.label}` : c.label}
+            label={c.label}
+            value={c.options.find((o) => o.value === value)?.label}
             pressed={value !== undefined}
             onPress={() => setOpen(c.key)}
           />
         );
       })}
-      <Chip label={t('withPictureFilter')} pressed={filters.hasPicture} onPress={onPicture} />
+      <FilterChip label={t('withPictureFilter')} pressed={filters.hasPicture} onPress={onPicture} />
       {/* FIL-05: choosing a row applies it and closes; "All" clears the category. */}
       <Sheet open={!!dialog} onOpenChange={(o) => !o && setOpen(undefined)}>
         <SheetContent closeLabel={t('close')}>

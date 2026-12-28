@@ -1,13 +1,14 @@
 import { BottomTabBar } from '@alacarte/ui-native/components/bottom-tab-bar';
 import { Button } from '@alacarte/ui-native/components/button';
-import { Chip } from '@alacarte/ui-native/components/chip';
 import { FilterBar } from '@alacarte/ui-native/components/filter-bar';
+import { FilterChip } from '@alacarte/ui-native/components/filter-chip';
 import { ILLUSTRATIONS, Illustration } from '@alacarte/ui-native/components/illustration';
 import { ItemCard } from '@alacarte/ui-native/components/item-card';
 import { ItemThumb } from '@alacarte/ui-native/components/item-thumb';
 import { LogoMark } from '@alacarte/ui-native/components/logo-mark';
 import { PageHeader } from '@alacarte/ui-native/components/page-header';
 import { RatingBadge } from '@alacarte/ui-native/components/rating-badge';
+import { ShareSheet } from '@alacarte/ui-native/components/share-sheet';
 import {
   Sheet,
   SheetContent,
@@ -16,6 +17,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@alacarte/ui-native/components/sheet';
+import { StarInput } from '@alacarte/ui-native/components/star-input';
 import { StarRating } from '@alacarte/ui-native/components/star-rating';
 import { StatePanel } from '@alacarte/ui-native/components/state-panel';
 import { Text } from '@alacarte/ui-native/components/text';
@@ -69,6 +71,7 @@ export const Ratings: StoryObj = {
         <RatingBadge variant="personal" value="4.5" label="My rating" />
         <RatingBadge variant="recommendation" value="3.5" label="Shared with me" />
         <RatingBadge variant="community" value="4.1" label="Community average" />
+        <RatingBadge variant="community" value="0" label="Community average" empty />
       </View>
     </View>
   ),
@@ -78,19 +81,27 @@ export const ItemCards: StoryObj = {
   render: () => (
     <View className="max-w-md gap-3">
       <ItemCard
-        thumb={<ItemThumb icon="wine" color="type-1" />}
-        title="Domaine des Tourelles, Syrah 2019"
+        icon="wine"
+        color="type-1"
+        name="Domaine des Tourelles, Syrah 2019"
         badge="Red, 13.5%"
         subtitle="Added by Camille"
         aside={<RatingBadge variant="personal" value="4.5" label="My rating" />}
         onPress={() => {}}
       />
       <ItemCard
-        thumb={<ItemThumb icon="cheese" color="type-3" />}
-        title="Comté 24 months"
+        icon="cheese"
+        color="type-3"
+        name="Comté 24 months"
         aside={<RatingBadge variant="community" value="4.1" label="Community average" />}
         onPress={() => {}}
       />
+      <View className="flex-row gap-3">
+        <ItemThumb size={60} icon="coffee" color="roast" />
+        <View className="size-24">
+          <ItemThumb icon="wine" color="claret" />
+        </View>
+      </View>
     </View>
   ),
 };
@@ -103,19 +114,19 @@ export const Filters: StoryObj = {
     return (
       <View className="max-w-md">
         <FilterBar
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search by name"
+          search={q}
+          onSearchChange={setQ}
+          searchLabel="Search by name"
           clearSearchLabel="Clear search"
           toggleLabel="Filters"
           count={picked ? 1 : 0}
           expanded={open}
-          onToggle={() => setOpen(!open)}
-          clearLabel="Clear all"
-          onClear={picked ? () => setPicked(null) : undefined}
+          onExpandedChange={setOpen}
+          clearAllLabel="Clear all"
+          onClearAll={picked ? () => setPicked(null) : undefined}
         >
           {['Red', 'White', 'Rosé'].map((c) => (
-            <Chip key={c} label={c} pressed={picked === c} onPress={() => setPicked(c)} />
+            <FilterChip key={c} label={c} pressed={picked === c} onPress={() => setPicked(c)} />
           ))}
         </FilterBar>
       </View>
@@ -210,4 +221,58 @@ export const SheetStory: StoryObj = {
       </SheetContent>
     </Sheet>
   ),
+};
+
+export const StarInputStory: StoryObj = {
+  name: 'StarInput',
+  render: function Render() {
+    const [grade, setGrade] = useState(3.5);
+    return (
+      <View className="gap-4">
+        <StarInput value={grade} onChange={setGrade} label="Your rating" />
+        <StarInput value={2} onChange={() => {}} label="Locked rating" disabled />
+      </View>
+    );
+  },
+};
+
+export const ShareSheetStory: StoryObj = {
+  name: 'ShareSheet',
+  render: function Render() {
+    const [open, setOpen] = useState(true);
+    const [selected, setSelected] = useState([1]);
+    return (
+      <ShareSheet
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button variant="outline">
+            <Text>Share rating</Text>
+          </Button>
+        }
+        title="Share with"
+        description="Choose who can see this rating."
+        users={[
+          { id: 1, name: 'Camille Martin', initials: 'CM' },
+          { id: 2, name: 'Sam Roy', initials: 'SR' },
+        ]}
+        selected={selected}
+        onToggle={(id) =>
+          setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+        }
+        changed
+        onSave={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        saveLabel="Save changes"
+        cancelLabel="Cancel"
+        makePrivate={{ label: 'Make private', onSelect: () => setSelected([]) }}
+        labels={{
+          loading: 'Loading people…',
+          loadError: 'Could not load people',
+          retry: 'Try again',
+          empty: 'Nobody to share with yet',
+        }}
+      />
+    );
+  },
 };
