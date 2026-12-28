@@ -20,7 +20,8 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { theme: 'light' },
+  // `vitest.config.ts` runs every story once per theme.
+  initialGlobals: { theme: import.meta.env.STORYBOOK_THEME ?? 'light' },
   decorators: [
     (Story, { globals }) => {
       Uniwind.setTheme(globals.theme === 'dark' ? 'dark' : 'light');
@@ -32,7 +33,7 @@ const preview: Preview = {
       );
     },
   ],
-  // Every story runs axe and violations show in the a11y panel; no story test runner yet, so CI does not fail on them.
+  // Every story runs axe: violations show in the a11y panel, and `error` fails the story tests (`vitest.config.ts`).
   parameters: { a11y: { test: 'error' }, layout: 'fullscreen' },
 };
 

@@ -11,6 +11,14 @@
     "lint": {},
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": {},
+    "@alacarte/storybook#test": {
+      "dependsOn": ["^typecheck"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "@alacarte/storybook-native#test": {
+      "dependsOn": ["^typecheck"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
     "dev": { "cache": false, "persistent": true }
   }
 }

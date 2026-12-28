@@ -12,7 +12,7 @@
 ## Local Contracts
 
 - `.storybook/global.css` is the Uniwind CSS entry: `tailwindcss`, `uniwind`, then `@alacarte/tokens/theme.css` as is (on the web the `.dark` block works; the Metro-only rewrite of `apps/mobile` is not needed and would lose to the unlayered `:root`), `@source` for `ui-native` and the stories. `main.ts` writes `ui-native/src/uniwind-types.d.ts` through the plugin's `dtsFile`
-- `.storybook/preview.tsx` imports `@alacarte/tokens/fonts.css` (the web copy of the fonts; mobile bundles TTFs with `expo-font`), toggles Uniwind's theme from the toolbar (`Uniwind.setTheme`) and mounts a `PortalHost` for dialogs and menus; axe runs on every story (violations show in the a11y panel; no story test runner yet, so CI does not fail on them)
+- `.storybook/preview.tsx` imports `@alacarte/tokens/fonts.css` (the web copy of the fonts; mobile bundles TTFs with `expo-font`), toggles Uniwind's theme from the toolbar (`Uniwind.setTheme`) and mounts a `PortalHost` for dialogs and menus; axe runs on every story; `test` fails on a violation in light or dark (same setup as `packages/storybook/AGENTS.md`). It checks the `react-native-web` rendering, not the Android one
 - `stories/*.stories.tsx`: Button, Forms, Display, Overlays, App (the own components: type icons, ratings, item cards, filters, states and toasts, `Illustrations` (the six drawings with and without a type icon and colour), navigation, sheet), real plain copy
 - Output `dist/` (turbo `build` output); telemetry is off; dev port 6007
 
@@ -24,7 +24,8 @@
 
 ## Verification
 
-- `pnpm turbo lint typecheck build --filter=@alacarte/storybook-native`; `pnpm --filter @alacarte/storybook-native dev` and each story with the a11y panel in light and dark
+- `pnpm turbo lint typecheck test build --filter=@alacarte/storybook-native` (Chromium install: see `packages/storybook/AGENTS.md`)
+- `pnpm --filter @alacarte/storybook-native dev` and each story with the a11y panel in light and dark
 - The composed site: `pnpm turbo build --filter=@alacarte/storybook`, serve `packages/storybook/dist` and open `Native` in the sidebar
 
 ## Child DOX Index

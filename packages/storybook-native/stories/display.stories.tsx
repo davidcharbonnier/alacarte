@@ -28,7 +28,8 @@ export const Typography: StoryObj = {
   render: () => (
     <View className="gap-2">
       <Text variant="h1">A tasting notebook</Text>
-      <Text variant="h3">Recently rated</Text>
+      <Text variant="h2">Recently rated</Text>
+      <Text variant="h3">Wines</Text>
       <Text>Body text in Figtree, with tabular figures for grades: 4.5 / 5.</Text>
       <Text variant="muted">Secondary text</Text>
     </View>

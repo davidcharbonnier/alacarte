@@ -126,7 +126,7 @@ Same information architecture on web and mobile:
 
 ### Accessibility
 
-WCAG 2.2 AA in both themes, checked in three places: the token pairs (`pnpm --filter @alacarte/tokens test`: text 4.5:1, control outline and focus ring 3:1, type colours 4.5:1), the axe add-on on every Storybook story (web and native), and by hand on the apps.
+WCAG 2.2 AA in both themes, checked in three places: the token pairs (`pnpm --filter @alacarte/tokens test`: text 4.5:1, control outline and focus ring 3:1, type colours 4.5:1), axe on every Storybook story (web and native; CI fails on a violation), and by hand on the apps.
 
 - **Contrast**: text and icons through the token pairs only; no hex or palette class in components. Decorative drawings carry no information, so they have no contrast requirement; the empty star outline is `text-input` (3:1).
 - **Decorative vs informative**: an illustration, the `LogoMark`, a `TypeIcon` and the icon beside a label are decorative (`aria-hidden`, or hidden from the native accessibility tree); the text beside them says the same thing. An icon that is the only content of a control gets an accessible name on the control (`aria-label`, `accessibilityLabel`).

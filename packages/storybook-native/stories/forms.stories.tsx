@@ -74,7 +74,7 @@ export const SelectField: StoryObj = {
   render: () => (
     <View className="max-w-sm">
       <Select>
-        <SelectTrigger aria-label="Country">
+        <SelectTrigger aria-label="Pick a country">
           <SelectValue placeholder="Pick a country" />
         </SelectTrigger>
         <SelectContent>

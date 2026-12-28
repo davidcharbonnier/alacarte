@@ -52,6 +52,9 @@ jobs:
         cache: pnpm
     - name: Install dependencies
       run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Browser for the story tests
+      # the Storybook packages' `test` runs every story in headless Chromium (axe, light and dark)
+      run: pnpm --filter @alacarte/storybook exec playwright install --with-deps --only-shell chromium
     - name: Restore turbo cache
       uses: actions/cache@v4
       with:

@@ -17,6 +17,8 @@ function Textarea({
         props.editable === false && 'opacity-50',
         className,
       )}
+      // A dimmed field is a disabled one, for screen readers too.
+      aria-disabled={props.editable === false || undefined}
       placeholderTextColorClassName="accent-muted-foreground"
       multiline={multiline}
       numberOfLines={numberOfLines}

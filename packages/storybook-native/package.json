@@ -8,7 +8,7 @@
     "build": "storybook build -o dist",
     "typecheck": "tsc",
     "lint": "biome check .",
-    "test": "echo 'No tests defined'"
+    "test": "vitest run"
   },
   "dependencies": {
     "@alacarte/tokens": "workspace:*",
@@ -28,12 +28,16 @@
   "devDependencies": {
     "@alacarte/tsconfig": "workspace:*",
     "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/addon-vitest": "^11.0.3",
     "@storybook/react-native-web-vite": "^11.0.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "19.3.0",
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.66.1",
     "storybook": "^11.0.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
   }
 }
