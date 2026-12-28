@@ -192,11 +192,11 @@ describe('ItemDetail cards (DET-07..09)', () => {
   it('shows a spinner instead of the empty message while the stats load', async () => {
     const out = await view({ stats: undefined, statsLoading: true });
     expect(out).toContain('role="status"');
-    expect(out).not.toContain('No Ratings Yet');
+    expect(out).not.toContain('No ratings yet');
   });
   it('invites the first rating when nobody rated or the stats failed', async () => {
     const out = await view({ stats: undefined });
-    expect(out).toContain('No Ratings Yet');
+    expect(out).toContain('No ratings yet');
     expect(out).toContain('Be the first to rate Chianti');
   });
   it('shows my rating with note and the edit link', async () => {
@@ -214,18 +214,18 @@ describe('ItemDetail cards (DET-07..09)', () => {
   });
   it('offers edit, share and delete on my rating', async () => {
     const out = await view({ ratings: { mine: rating(9, 1, 'Me', 'x'), others: [] } });
-    expect(out).toContain('aria-label="Edit Rating"');
+    expect(out).toContain('aria-label="Edit rating"');
     const button = (label: string) =>
       out.match(new RegExp(`<button[^>]*aria-label="${label}"`))?.[0];
-    expect(button('Share Rating')).toBeDefined();
-    expect(button('Share Rating')).not.toContain('disabled=""');
-    expect(button('Delete Rating')).toBeDefined();
-    expect(button('Delete Rating')).not.toContain('disabled=""');
+    expect(button('Share rating')).toBeDefined();
+    expect(button('Share rating')).not.toContain('disabled=""');
+    expect(button('Delete rating')).toBeDefined();
+    expect(button('Delete rating')).not.toContain('disabled=""');
   });
   it('has no rating actions beyond the create button when not rated', async () => {
     const out = await view();
-    expect(out).not.toContain('Delete Rating');
-    expect(out).not.toContain('Share Rating');
+    expect(out).not.toContain('Delete rating');
+    expect(out).not.toContain('Share rating');
   });
   it('links to the rating create route when not rated', async () => {
     const out = await view();
@@ -240,11 +240,11 @@ describe('ItemDetail cards (DET-07..09)', () => {
     expect(out).toContain('Ana Lopez');
     expect(out).toContain('>AL<');
     expect(out).toContain('Great');
-    expect(out).toContain('Anonymous User');
+    expect(out).toContain('Anonymous user');
   });
   it('shows the empty recommendations message', async () => {
     const out = await view();
-    expect(out).toContain('No Recommendations');
+    expect(out).toContain('No recommendations');
     expect(out).toContain('with you yet');
   });
 });
@@ -296,6 +296,6 @@ describe('ItemDetailPage states (DET-01, DET-11)', () => {
   it('shows the content once everything is loaded', async () => {
     const out = await load();
     expect(out).toContain('Chianti');
-    expect(out).toContain('My Rating');
+    expect(out).toContain('My rating');
   });
 });

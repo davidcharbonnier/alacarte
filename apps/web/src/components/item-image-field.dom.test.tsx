@@ -63,7 +63,7 @@ const setup = (item?: Partial<Item>) => {
   return {
     user,
     input: screen.getByTestId('image-input') as HTMLInputElement,
-    save: screen.getByRole('button', { name: item ? 'Save Changes' : 'Create' }),
+    save: screen.getByRole('button', { name: item ? 'Save changes' : 'Create' }),
   };
 };
 const calls = () =>
@@ -85,8 +85,8 @@ describe('ItemImageField (FORM-08, IMG-01/02/04)', () => {
     expect(input).toHaveAttribute('accept', 'image/*');
     expect(input).not.toHaveAttribute('capture');
     expect(screen.queryByRole('img', { name: 'Image' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add Image' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Remove Image' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add image' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Remove image' })).toBeNull();
   });
   it('shows the prepared file as the preview and offers change and remove', async () => {
     const { user, input } = setup();
@@ -95,8 +95,8 @@ describe('ItemImageField (FORM-08, IMG-01/02/04)', () => {
       'src',
       'blob:preview',
     );
-    expect(screen.getByRole('button', { name: 'Change Image' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Remove Image' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Change image' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Remove image' })).toBeEnabled();
   });
   it('says so when the file cannot be used and keeps the form usable', async () => {
     prepare.mockRejectedValue(new Error('not an image'));
@@ -121,17 +121,17 @@ describe('ItemImageField (FORM-08, IMG-01/02/04)', () => {
       'src',
       'https://img/old.jpg',
     );
-    await user.click(screen.getByRole('button', { name: 'Remove Image' }));
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Are you sure you want to remove this image?');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('img', { name: 'Image' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Remove Image' }));
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
     );
     expect(screen.queryByRole('img', { name: 'Image' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add Image' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add image' })).toBeEnabled();
     expect(fetchMock).not.toHaveBeenCalled(); // applied on save, not at once
   });
 });
@@ -167,7 +167,7 @@ describe('ItemForm image on save (IMG-05/06/07, D-22)', () => {
       .mockResolvedValueOnce(Response.json({ id: 4 }))
       .mockResolvedValueOnce(Response.json({ message: 'ok' }));
     const { user, save } = setup({ id: 4, name: 'Chianti', image_url: 'https://img/old.jpg' });
-    await user.click(screen.getByRole('button', { name: 'Remove Image' }));
+    await user.click(screen.getByRole('button', { name: 'Remove image' }));
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
     );

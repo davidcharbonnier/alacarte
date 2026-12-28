@@ -85,7 +85,7 @@ it('drops a filter on an option renamed while the list was open (#313)', async (
   await screen.findByText('Brie');
 
   slug = 'soft_cheese';
-  await u.click(screen.getByRole('button', { name: /Show Filters/i }));
+  await u.click(screen.getByRole('button', { name: /Show filters/i }));
   await u.click(screen.getByRole('button', { name: 'Type' }));
   await u.click(await screen.findByRole('button', { name: 'Soft cheese' }));
 

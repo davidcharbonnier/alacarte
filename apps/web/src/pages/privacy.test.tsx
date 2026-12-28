@@ -67,11 +67,11 @@ describe('PrivacyPage render (PRIV-01)', () => {
 
   it('renders the summary, the checked switch, bulk actions and the rating cards', async () => {
     const out = await html([rating(1, 'Comté', 10, [user(1, 'Me'), user(2, 'Bob')])]);
-    expect(out).toContain('Privacy Overview');
+    expect(out).toContain('Privacy overview');
     expect(out).toContain('1 shared rating');
     expect(out).toContain('1 recipient');
     expect(out).toContain('aria-checked="true"');
-    expect(out).toContain('Make All Ratings Private');
+    expect(out).toContain('Make all ratings private');
     expect(out).toContain('Comté');
     expect(out).toContain('Cheese');
     expect(out).toContain('4.5');
@@ -81,7 +81,7 @@ describe('PrivacyPage render (PRIV-01)', () => {
 
   it('renders the empty state without bulk actions when nothing is shared', async () => {
     const out = await html([rating(1, 'Private', 10, [user(1, 'Me')])]);
-    expect(out).toContain('No Shared Ratings Yet');
-    expect(out).not.toContain('Make All Ratings Private');
+    expect(out).toContain('No shared ratings yet');
+    expect(out).not.toContain('Make all ratings private');
   });
 });

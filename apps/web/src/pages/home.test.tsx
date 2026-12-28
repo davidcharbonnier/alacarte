@@ -57,7 +57,7 @@ describe('home hub cards', () => {
 
   it('renders the disabled coming-soon card', async () => {
     const out = await html(<ComingSoonCard />);
-    expect(out).toContain('More Categories');
+    expect(out).toContain('More categories');
     expect(out).toContain('aria-disabled');
   });
 });

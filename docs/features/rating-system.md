@@ -13,7 +13,7 @@ Users create, edit, share and delete ratings for items of any type. The result i
 - **Edit:** the form is pre-filled; submit is enabled only when a value changed. Only the author can edit.
 - **Share / unshare:** a dialog lists shareable users (`GET /api/users/shareable`) with the current viewers pre-selected; saving sends one batch call per action type. *Make private* clears all viewers. Details: [Sharing System](/docs/features/sharing-system.md).
 - **Delete:** confirmation warns about the sharing impact. Deletion is a soft delete on the backend: the viewer rows stay but the rating is no longer returned.
-- **Display:** the item detail shows the user's own rating (stars, notes, edit/share/delete actions), the community statistics (anonymous average and count) and the recommendations (ratings shared with the user, author display name from `rating.authorName`, localized "Anonymous User" fallback).
+- **Display:** the item detail shows the user's own rating (stars, notes, edit/share/delete actions), the community statistics (anonymous average and count) and the recommendations (ratings shared with the user, author display name from `rating.authorName`, localized "Anonymous user" fallback).
 - **List badges:** personal (sage), recommendations (terracotta), community (ochre) keep one colour identity across list, detail and actions.
 - **Home metrics:** count unique rated items, not ratings.
 

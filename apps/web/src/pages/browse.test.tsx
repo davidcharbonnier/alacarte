@@ -51,5 +51,5 @@ it('Browse lists the active types as links to their list', async () => {
 
 it('Browse says more types are coming when none is active', async () => {
   schemas.data = { data: { schemas: [schema('beer', false)] } };
-  expect(await html()).toContain('More Categories');
+  expect(await html()).toContain('More categories');
 });

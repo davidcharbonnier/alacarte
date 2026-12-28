@@ -62,7 +62,7 @@ The À la carte sharing system lets users share their ratings with specific othe
 The share dialog (mobile and web) opens pre-checked with the rating's current viewers and loads `GET /api/users/shareable` (previous connections and discoverable users, sorted alphabetically by display name; each with checkbox, display name, avatar or initials).
 
 - Confirm is disabled until the selection differs from the initial one.
-- **Make Private** (shown only when the rating is shared) clears the selection so one save unshares from everyone.
+- **Make private** (shown only when the rating is shared) clears the selection so one save unshares from everyone.
 - Saving computes two diffs and issues **one API call per action type**: newly selected users → `PUT /api/rating/:id/share`; deselected users → `PUT /api/rating/:id/hide` with `user_ids`.
 - Feedback depends on the action: unshare only → `ratingUnsharedFromUsers(count)`, share only → `shareRatingSuccess`, both → `sharingPreferencesUpdated`.
 - States: loading (`loadingUsers`), load error with retry (`tryAgain`), no users (`noUsersAvailable`).
@@ -83,8 +83,8 @@ Deleting a shared rating warns about the impact first:
 
 On the privacy settings screen:
 
-- **Make All Ratings Private** (`makeAllRatingsPrivate` / `makeAllRatingsPrivateDescription`) — confirmation with impact preview, then `PUT /api/rating/bulk/private`.
-- **Remove User from Shares** (`removeUserFromShares` with `removeUserWarning`) — `PUT /api/rating/bulk/unshare/:userId`; that user no longer sees any of the user's recommendations.
+- **Make all ratings private** (`makeAllRatingsPrivate` / `makeAllRatingsPrivateDescription`) — confirmation with impact preview, then `PUT /api/rating/bulk/private`.
+- **Remove user from shares** (`removeUserFromShares` with `removeUserWarning`) — `PUT /api/rating/bulk/unshare/:userId`; that user no longer sees any of the user's recommendations.
 
 ---
 
@@ -94,28 +94,28 @@ All sharing strings are localized in `packages/i18n` (`en.json`, `fr.json`).
 
 | Key | EN | FR |
 |---|---|---|
-| `shareRating` | Share Rating | Partager l'Évaluation |
-| `shareRatingWith` | Share Rating With | Partager l'Évaluation Avec |
+| `shareRating` | Share rating | Partager l'évaluation |
+| `shareRatingWith` | Share rating with | Partager l'évaluation avec |
 | `selectUsersToShare` | Select users to share this rating with | Sélectionnez les utilisateurs avec qui partager cette évaluation |
 | `shareRatingSuccess` | Rating shared successfully! | Évaluation partagée avec succès ! |
 | `shareRatingError` | Could not share rating. Please try again. | (FR equivalent) |
 | `sharedWithCount_one` / `_other` | Shared with {count} person(s) | Partagé avec {count} personne(s) |
-| `sharedRatings` | Shared Ratings | Évaluations Partagées |
+| `sharedRatings` | Shared ratings | Évaluations partagées |
 | `sharedRatingsCount` | {count} shared rating(s) | {count} évaluation(s) partagée(s) |
-| `noSharedRatings` | No Recommendations | Aucune Recommandation |
+| `noSharedRatings` | No recommendations | Aucune recommandation |
 | `noSharedRatingsMessage` | No one has shared their recommendations for {itemName} with you yet | (FR equivalent) |
 | `recommendations` | Recommendations | Recommandations |
 | `recommendationsFromFriends_one` / `_other` | {count} recommendation(s) from friends | {count} recommandation(s) d'ami(s) |
-| `makePrivate` | Make Private | Rendre Privé |
-| `saveChanges` / `noChanges` | Save Changes / No Changes | Enregistrer les Modifications / Aucun Changement |
+| `makePrivate` | Make private | Rendre privé |
+| `saveChanges` / `noChanges` | Save changes / No changes | Enregistrer les modifications / Aucun changement |
 | `loadingUsers` | Loading users... | Chargement des utilisateurs... |
 | `noUsersAvailable` | No users available to share with | Aucun utilisateur disponible pour le partage |
-| `tryAgain` | Try Again | Réessayer |
+| `tryAgain` | Try again | Réessayer |
 | `ratingUnsharedFromUsers` | Rating unshared from {count} user(s) | Évaluation non partagée avec {count} personne(s) |
 | `sharingPreferencesUpdated` | Sharing preferences updated successfully | Préférences de partage mises à jour avec succès |
-| `bulkPrivacyActions` | Bulk Privacy Actions | Actions de Confidentialité en Lot |
-| `makeAllRatingsPrivate` | Make All Ratings Private | Rendre Toutes les Évaluations Privées |
-| `removeUserFromShares` | Remove User from Shares | Retirer l'Utilisateur des Partages |
+| `bulkPrivacyActions` | Bulk privacy actions | Actions de confidentialité en lot |
+| `makeAllRatingsPrivate` | Make all ratings private | Rendre toutes les évaluations privées |
+| `removeUserFromShares` | Remove user from shares | Retirer l'utilisateur des partages |
 | `removeUserWarning` | This will remove {userName} from all your shared ratings... | (FR equivalent) |
 | `deleteRatingWithSharing` | This will also remove it from {count} people... | Cela la supprimera également de {count} personne(s)... |
 | `deleteRatingGenericSharing` | If this rating has been shared, it will also be removed... | Si cette évaluation a été partagée... |
@@ -127,8 +127,8 @@ All sharing strings are localized in `packages/i18n` (`en.json`, `fr.json`).
 
 1. **Share**: User A shares a rating with User B → B sees it in "Recommendations"; User C does not.
 2. **Unshare**: A hides the rating from B (batch `user_ids`) → B immediately loses access.
-3. **Make Private**: A clicks "Make Private" in the dialog → all viewers removed in one save.
-4. **Bulk private**: A uses "Make All Ratings Private" in privacy settings → every rating's viewer list is cleared.
+3. **Make private**: A clicks "Make private" in the dialog → all viewers removed in one save.
+4. **Bulk private**: A uses "Make all ratings private" in privacy settings → every rating's viewer list is cleared.
 5. **Bulk unshare user**: A removes User B from all shares → B loses access to all of A's shared ratings at once.
 6. **Discoverability off**: User B sets discoverable = false → B disappears from new sharing dialogs; existing shares keep working.
 7. **Delete rating**: A deletes a shared rating → it is soft-deleted, so recipients no longer receive it (viewer rows are not physically removed).

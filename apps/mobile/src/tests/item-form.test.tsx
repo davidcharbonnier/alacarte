@@ -316,7 +316,7 @@ describe('edit', () => {
     expect(screen.getByText(t('itemNotFound'))).toBeTruthy();
   });
 
-  it('shows an error with Retry and Go Back when the item fails to load (FORM-02)', async () => {
+  it('shows an error with Retry and Go back when the item fails to load (FORM-02)', async () => {
     mockItem.mockReturnValue({ isError: true, data: undefined, refetch: jest.fn() });
     await renderScreen(<EditItem />);
     expect(screen.getByText(t('failedToLoadItem'))).toBeTruthy();

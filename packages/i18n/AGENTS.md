@@ -26,7 +26,7 @@
 - Dynamic form and `ValidationRule` messages are `validation*` keys (`validationMinLength` / `validationMaxLength` are plurals taking `count`)
 - API: `createI18n(lng)` (sync-initialised i18next instance), `languages`, `Language`, `resources`, and the language preference (`LanguagePreference` `auto|en|fr`, `parseLanguage`, `resolveLanguage`: saved choice, else a supported device language, else `en`)
 - `@alacarte/i18n/browser` (web and admin only: DOM): `readLanguage` / `saveLanguage` (`localStorage` `language`, safe when storage is blocked) and `browserResolved(pref)`. Mobile keeps its MMKV storage and calls `parseLanguage` / `resolveLanguage`
-- New or changed copy is sentence case (`Sign out`, `Display name`); older Title Case values remain
+- EN and FR copy is sentence case (`Sign out`, `Display name`); only proper nouns, product names (`À la carte Admin`, the Google Cloud Console labels in `admin.oauthSteps`) and acronyms (`JSON`, `URL`, `ID`) keep capitals. `Internet` is capitalised in French only
 - `react-i18next`, `<html lang>`, device detection on mobile and applying a choice belong to the consumer apps, not this package
 - `escapeValue` is off: React and React Native escape output
 

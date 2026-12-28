@@ -56,18 +56,18 @@ describe('ItemFilterBar (LIST-04, section 9)', () => {
   it('shows the search box with a localized hint and nothing else when idle (FIL-01/02)', () => {
     const out = html(NO_FILTERS);
     expect(out).toContain('Search cheeses by name...');
-    expect(out).toContain('Show Filters');
-    expect(out).not.toContain('With Picture');
-    expect(out).not.toContain('Clear All Filters');
+    expect(out).toContain('Show filters');
+    expect(out).not.toContain('With picture');
+    expect(out).not.toContain('Clear all filters');
     expect(out).not.toContain('Clear search');
   });
   it('starts expanded with one chip per select/enum field that has options (FIL-02/04)', () => {
     const out = html({ ...NO_FILTERS, hasPicture: true });
-    expect(out).toContain('Hide Filters (1)');
+    expect(out).toContain('Hide filters (1)');
     expect(out).toContain('>Origin<');
     expect(out).toContain('>Type<');
     expect(out).not.toContain('Notes');
-    expect(out).toContain('With Picture');
+    expect(out).toContain('With picture');
   });
   it('shows the schema texts in the active language', () => {
     const out = html({ ...NO_FILTERS, categories: { origin: 'Brie' } }, '', 'fr');
@@ -77,12 +77,12 @@ describe('ItemFilterBar (LIST-04, section 9)', () => {
   it('labels a chosen category with its option and marks it selected (FIL-05)', () => {
     const out = html({ ...NO_FILTERS, categories: { origin: 'Brie' } });
     expect(out).toContain('Origin: Brie');
-    expect(out).toContain('Hide Filters (1)');
+    expect(out).toContain('Hide filters (1)');
   });
   it('offers clear search and clear all while the text or a filter is on (FIL-03)', () => {
     const out = html(NO_FILTERS, 'bri');
     expect(out).toContain('Clear search');
-    expect(out).toContain('Clear All Filters');
-    expect(html({ ...NO_FILTERS, search: 'bri' })).toContain('Clear All Filters');
+    expect(out).toContain('Clear all filters');
+    expect(html({ ...NO_FILTERS, search: 'bri' })).toContain('Clear all filters');
   });
 });

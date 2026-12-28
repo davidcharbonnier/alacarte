@@ -93,7 +93,7 @@ describe('settings failures (CACHE-06)', () => {
   it.each(failures)('display name: %s shows its message', async (_n, fail, key) => {
     write = fail;
     const u = await mount();
-    await u.click(await screen.findByRole('button', { name: 'Edit Display Name' }));
+    await u.click(await screen.findByRole('button', { name: 'Edit display name' }));
     const input = screen.getByLabelText('Display name');
     await u.clear(input);
     await u.type(input, 'Anna');
@@ -110,7 +110,7 @@ describe('settings failures (CACHE-06)', () => {
   it('display name: a 400 keeps its own message', async () => {
     write = () => json({ error: 'bad' }, 400);
     const u = await mount();
-    await u.click(await screen.findByRole('button', { name: 'Edit Display Name' }));
+    await u.click(await screen.findByRole('button', { name: 'Edit display name' }));
     const input = screen.getByLabelText('Display name');
     await u.clear(input);
     await u.type(input, 'Anna');
@@ -124,10 +124,10 @@ describe('settings failures (CACHE-06)', () => {
     async (_n, fail, key) => {
       write = fail;
       const u = await mount();
-      await u.click(await screen.findByRole('button', { name: /Delete Account/ }));
+      await u.click(await screen.findByRole('button', { name: /Delete account/ }));
       const dialog = await screen.findByRole('alertdialog');
       await u.type(within(dialog).getByRole('textbox'), 'Ann');
-      await u.click(within(dialog).getByRole('button', { name: 'Delete Account' }));
+      await u.click(within(dialog).getByRole('button', { name: 'Delete account' }));
       await waitFor(() =>
         expect(notify.error).toHaveBeenCalledWith(t(key === 'own' ? 'errorDeletingAccount' : key)),
       );

@@ -102,7 +102,7 @@ describe('rating save errors (CACHE-06)', () => {
     const u = await mount(create());
     (await screen.findByRole('slider')).focus();
     await u.keyboard('{ArrowRight}');
-    await u.click(screen.getByRole('button', { name: 'Save Rating' }));
+    await u.click(screen.getByRole('button', { name: 'Save rating' }));
   }
 
   it.each(failures)('create maps %s to its message, never server text', async (_n, fail, key) => {
@@ -125,7 +125,7 @@ describe('rating save errors (CACHE-06)', () => {
     save = fail;
     const u = await mount(edit());
     await u.type(await screen.findByRole('textbox'), 'x');
-    await u.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await u.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith(t(key === 'own' ? 'couldNotUpdateRating' : key)),
     );
