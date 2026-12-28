@@ -3,7 +3,7 @@ import Square from 'lucide-react-native/icons/square';
 import SquareCheck from 'lucide-react-native/icons/square-check';
 import Users from 'lucide-react-native/icons/users';
 import { type ReactNode, useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { cn } from '../lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from './avatar';
 import { Button } from './button';
@@ -97,6 +97,8 @@ export function ShareSheet({
   /** native only: safe-area inset under the sheet */
   bottomInset?: number;
 }) {
+  // The sheet has no scroll of its own: the list gives way on a short screen.
+  const listHeight = Math.min(256, useWindowDimensions().height * 0.3);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
@@ -136,7 +138,7 @@ export function ShareSheet({
                 <Text>{makePrivate.label}</Text>
               </Button>
             ) : null}
-            <ScrollView showsVerticalScrollIndicator={false} className="max-h-64">
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: listHeight }}>
               {users.map((u) => {
                 const checked = selected.includes(u.id);
                 return (

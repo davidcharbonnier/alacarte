@@ -14,6 +14,9 @@ function Trigger() {
       <Pressable accessibilityRole="button" onPress={() => toast.error('failed')}>
         <Text>ko</Text>
       </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => toast.warning('partly')}>
+        <Text>warn</Text>
+      </Pressable>
     </>
   );
 }
@@ -38,6 +41,13 @@ describe('ToastProvider', () => {
 
     await act(() => jest.advanceTimersByTime(TOAST_MS.success));
     expect(screen.queryByText('saved')).toBeNull();
+  });
+
+  it('offers Dismiss on a warning', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('warn'));
+    await fireEvent.press(screen.getByText(i18n.t('dismiss')));
+    expect(screen.queryByText('partly')).toBeNull();
   });
 
   it('replaces the toast and dismisses an error from its action', async () => {

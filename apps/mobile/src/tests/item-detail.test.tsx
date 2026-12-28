@@ -5,6 +5,8 @@ import ItemDetailScreen from '../app/items/[itemType]/[itemId]';
 import { ToastProvider } from '../components/toast';
 import { i18n } from '../lib/i18n';
 
+import { starFills } from './star-fills';
+
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -160,6 +162,8 @@ describe('item detail', () => {
     await mount();
     expect(screen.getByText(t('ratingsCount', { count: 2 }))).toBeTruthy();
     expect(screen.getByText(t('averageRating', { rating: '4.3' }))).toBeTruthy();
+    // 4.25 rounds to the nearest half star before drawing, as web does.
+    expect(starFills(screen.getByLabelText('4.3/5'))).toEqual([20, 20, 20, 20, 10]);
   });
 
   it('shows the empty community message without ratings (DET-07)', async () => {
@@ -325,6 +329,12 @@ describe('item detail', () => {
         await open();
         await fireEvent.press(screen.getByText(t('tryAgain')));
         expect(refetch).toHaveBeenCalled();
+      });
+
+      it('says why the users failed to load', async () => {
+        data['/api/users/shareable'] = { isError: true, error: { status: 500 } };
+        await open();
+        expect(screen.getByText(t('serverError'))).toBeTruthy();
       });
 
       it('shows loading while the users load', async () => {
