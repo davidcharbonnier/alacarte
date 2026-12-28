@@ -193,18 +193,13 @@ export default function Privacy() {
               {types.length > 1 && (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View className="flex-row gap-2">
-                    <Chip
-                      label={`${t('allFilterOption')} (${shared.length})`}
-                      pressed={active === null}
-                      onPress={() => setType(null)}
-                    />
+                    <Chip pressed={active === null} onPress={() => setType(null)}>
+                      {`${t('allFilterOption')} (${shared.length})`}
+                    </Chip>
                     {types.map((id) => (
-                      <Chip
-                        key={id}
-                        label={`${nameOf(id)} (${shared.filter((r) => r.item.schema_id === id).length})`}
-                        pressed={active === id}
-                        onPress={() => setType(id)}
-                      />
+                      <Chip key={id} pressed={active === id} onPress={() => setType(id)}>
+                        {`${nameOf(id)} (${shared.filter((r) => r.item.schema_id === id).length})`}
+                      </Chip>
                     ))}
                   </View>
                 </ScrollView>

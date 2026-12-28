@@ -5,12 +5,12 @@ import { TYPE_COLOR_CLASS, TypeIcon, typeColorVars } from './type-icon';
 function TypeBadge({
   icon,
   color,
-  children,
+  label,
   className,
 }: {
   icon?: string | null;
   color?: string | null;
-  children: React.ReactNode;
+  label: string;
   className?: string;
 }) {
   const vars = typeColorVars(color);
@@ -24,7 +24,7 @@ function TypeBadge({
       )}
     >
       <TypeIcon icon={icon} color={color} size={14} />
-      {children}
+      {label}
     </span>
   );
 }

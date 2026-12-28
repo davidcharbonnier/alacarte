@@ -230,7 +230,11 @@ export function ItemDetail({
         ) : community.count > 0 ? (
           <>
             <View className="flex-row items-center gap-2">
-              <StarRating grade={community.average} variant="community" />
+              <StarRating
+                grade={community.average}
+                variant="community"
+                label={`${decimal(community.average)}/5`}
+              />
               <Text className="text-community font-semibold">{decimal(community.average)}</Text>
             </View>
             <Note text={t('ratingsCount', { count: community.count })} />
@@ -246,7 +250,11 @@ export function ItemDetail({
         {mine ? (
           <>
             <View className="flex-row items-center gap-2">
-              <StarRating grade={mine.grade} variant="personal" />
+              <StarRating
+                grade={mine.grade}
+                variant="personal"
+                label={`${decimal(mine.grade)}/5`}
+              />
               <Text className="text-personal font-semibold">{decimal(mine.grade)}</Text>
               <View className="flex-1" />
               <IconButton
@@ -333,7 +341,12 @@ export function ItemDetail({
                 <View className="flex-1 gap-1">
                   <Text className="font-semibold">{name}</Text>
                   <View className="flex-row items-center gap-2">
-                    <StarRating grade={r.grade} variant="recommendation" size={16} />
+                    <StarRating
+                      grade={r.grade}
+                      variant="recommendation"
+                      size={16}
+                      label={`${decimal(r.grade)}/5`}
+                    />
                     <Text className="text-recommendation font-semibold">{decimal(r.grade)}</Text>
                   </View>
                   {r.note.trim() !== '' && <Note text={r.note} />}

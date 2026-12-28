@@ -151,7 +151,7 @@ describe('item list', () => {
     }));
     await mount();
     expect(screen.getByText('4.3 (8)')).toBeTruthy();
-    expect(screen.getByLabelText(`${t('communityRatings')} 4.3 (8)`)).toBeTruthy();
+    expect(screen.getByLabelText(`${t('communityRatings')}: 4.3 (8)`)).toBeTruthy();
     expect(screen.getAllByText('0')).toHaveLength(1);
   });
 
@@ -419,7 +419,7 @@ describe('my list tab', () => {
     });
     await openMine();
     expect(screen.getByText('4.5')).toBeTruthy();
-    expect(screen.getByLabelText(`${t('myRating')} 4.5`)).toBeTruthy();
+    expect(screen.getByLabelText(`${t('myRating')}: 4.5`)).toBeTruthy();
     expect(screen.getAllByText('1')).toHaveLength(1);
     expect(screen.getAllByText('2')).toHaveLength(1);
     expect(screen.queryByText('0')).toBeNull();

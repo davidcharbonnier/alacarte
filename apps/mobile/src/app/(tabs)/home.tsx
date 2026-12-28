@@ -118,17 +118,15 @@ function RecentActivity({ schemas }: { schemas: SchemaSummary[] }) {
           return (
             <ItemCard
               key={r.ID}
-              title={r.item.name}
+              name={r.item.name}
               accessibilityLabel={`${r.item.name}, ${mine ? t('yourRating') : t('sharedByUser', { userName })}, ${formatGrade(r.grade, i18n.language)}`}
               subtitle={mine ? undefined : t('sharedByUser', { userName })}
-              thumb={
-                <View className="size-12 items-center justify-center">
-                  <TypeIcon icon={schema?.icon} color={schema?.color} size={24} tile />
-                </View>
-              }
+              icon={schema?.icon}
+              color={schema?.color}
               aside={
                 <RatingBadge
                   variant={mine ? 'personal' : 'recommendation'}
+                  label={mine ? t('yourRating') : t('sharedRatings')}
                   value={formatGrade(r.grade, i18n.language)}
                 />
               }

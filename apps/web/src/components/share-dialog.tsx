@@ -139,7 +139,7 @@ function ShareForm({
         original.length > 0
           ? {
               label: t('makePrivate'),
-              onClick: () => setSelected([]),
+              onSelect: () => setSelected([]),
               disabled: pending || selected.length === 0,
             }
           : undefined

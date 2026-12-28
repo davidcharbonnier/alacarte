@@ -4,23 +4,23 @@ import { cn } from '../lib/utils';
 
 export const MAX_GRADE = 5;
 
-const TONES = {
+const VARIANTS = {
   primary: 'text-primary',
   personal: 'text-personal',
   recommendation: 'text-recommendation',
   community: 'text-community',
 } as const;
 
-/** Five stars, full / half / empty for a 0-5 grade in 0.5 steps; the tone is the role token. */
+/** Five stars, full / half / empty for a 0-5 grade in 0.5 steps; `variant` is the role token. */
 function StarRating({
   grade,
-  tone = 'primary',
+  variant = 'primary',
   size = 20,
   label,
   className,
 }: {
   grade: number;
-  tone?: keyof typeof TONES;
+  variant?: keyof typeof VARIANTS;
   /** star size in px */
   size?: number;
   /** accessible name, e.g. the localized `4,5/5`; default `4.5/5` */
@@ -31,7 +31,7 @@ function StarRating({
     <span
       role="img"
       aria-label={label ?? `${grade.toFixed(1)}/${MAX_GRADE}`}
-      className={cn('inline-flex', TONES[tone], className)}
+      className={cn('inline-flex', VARIANTS[variant], className)}
     >
       {[0, 1, 2, 3, 4].map((i) => {
         const full = grade >= i + 1;

@@ -1,15 +1,20 @@
 import type * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { cn } from '../lib/utils';
+import { ItemThumb } from './item-thumb';
 import { Text } from './text';
 
 /**
- * Row of an item list: thumbnail, name, one highlighted line (`badge`), one muted line
- * (`subtitle`) and a right side (`aside`, e.g. rating badges). The whole row is the button; without `accessibilityLabel` the platform reads its text and the badges' labels.
+ * Row of an item list (the web twin's `list` variant): thumbnail (`image`, else the type `icon` in
+ * its `color`), `name`, one highlighted line (`badge`), one muted line (`subtitle`) and a right side
+ * (`aside`, e.g. rating badges). The whole row is the button; without `accessibilityLabel` the
+ * platform reads its text and the badges' labels.
  */
 export function ItemCard({
-  thumb,
-  title,
+  name,
+  image,
+  icon,
+  color,
   badge,
   subtitle,
   aside,
@@ -17,8 +22,10 @@ export function ItemCard({
   accessibilityLabel,
   className,
 }: {
-  thumb: React.ReactNode;
-  title: string;
+  name: string;
+  image?: string | null;
+  icon?: string | null;
+  color?: string | null;
   badge?: string;
   subtitle?: string;
   aside?: React.ReactNode;
@@ -36,10 +43,10 @@ export function ItemCard({
         className,
       )}
     >
-      {thumb}
+      <ItemThumb src={image} icon={icon} color={color} size={60} />
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={2} className="text-base font-bold">
-          {title}
+          {name}
         </Text>
         {badge ? (
           <Text numberOfLines={1} className="text-primary text-sm font-medium">
