@@ -11,7 +11,7 @@ import { ConnectivityGate } from '../components/connectivity-gate';
 import { ToastProvider } from '../components/toast';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { configureGoogle } from '../lib/google';
-import { i18n } from '../lib/i18n';
+import { i18n, useFollowDeviceLanguage } from '../lib/i18n';
 import { readTheme } from '../lib/preferences';
 import { persister } from '../lib/storage';
 import { ThemeProvider, useThemePreference } from '../lib/theme';
@@ -33,6 +33,7 @@ function Routes() {
   const { token, setupRequired } = useAuth();
   const { t } = useTranslation();
   const ready = !!token && !setupRequired;
+  useFollowDeviceLanguage();
   return (
     <Stack screenOptions={{ headerShown: false, title: t('appTitle') }}>
       <Stack.Screen name="initialization" />

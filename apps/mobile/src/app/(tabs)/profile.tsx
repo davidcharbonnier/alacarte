@@ -29,7 +29,7 @@ import { useToast } from '../../components/toast';
 import { $api, client } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { chars, MAX_LENGTH, MIN_LENGTH, useAvailability } from '../../lib/availability';
-import { deviceLanguage, setLanguage } from '../../lib/i18n';
+import { setLanguage, useDeviceLanguage } from '../../lib/i18n';
 import { readLanguage, saveTheme, type ThemePreference } from '../../lib/preferences';
 import { failureMessage } from '../../lib/request-error';
 import { useThemePreference } from '../../lib/theme';
@@ -166,6 +166,7 @@ export default function Profile() {
   const { preference, setPreference } = useThemePreference();
   const { data: user } = $api.useQuery('get', '/api/user/me');
   const [language, setLanguagePref] = useState(readLanguage);
+  const deviceLanguage = useDeviceLanguage();
   const [policy, setPolicy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
