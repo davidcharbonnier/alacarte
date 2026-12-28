@@ -1,7 +1,9 @@
 import { StarInput as UiStarInput } from '@alacarte/ui-native/components/star-input';
+import { StarRating } from '@alacarte/ui-native/components/star-rating';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { I18nextProvider } from 'react-i18next';
 import { i18n } from '../lib/i18n';
+import { starFills } from '../tests/star-fills';
 import { StarInput } from './star-input';
 
 jest.mock('../lib/api', () => ({ client: {}, $api: {} }));
@@ -47,5 +49,10 @@ describe('StarInput', () => {
     expect(el.props.accessibilityActions).toEqual([]);
     await fireEvent(el, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('draws StarRating rounded down to the half star, as web', async () => {
+    await render(<StarRating grade={4.3} />);
+    expect(starFills(screen.getByLabelText('4.3/5'))).toEqual([20, 20, 20, 20]);
   });
 });

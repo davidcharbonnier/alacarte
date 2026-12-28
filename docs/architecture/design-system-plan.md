@@ -247,9 +247,10 @@ Same name and same props unless a row says otherwise. Web = `packages/ui`, nativ
 | `Toast` | success, error, warning, info and loading kinds, same fills | Different mechanism: web calls `sonner`'s `toast()` with one `Toaster`; React Native has no `sonner`, so native has a presentational `Toast` (`kind`, `message`, `dismissLabel`, `onDismiss`) and the app owns the queue and timing |
 | `AppShell` / `BottomTabBar` | none | Web: sidebar, rail and tabs by width. Native is the phone layout only: `BottomTabBar` (`tabs`, `bottomInset`), with Expo Router owning the screens |
 | `Alert` | `variant` (`default`, `destructive`, `warning`) | Native takes `icon` as a prop (and `iconClassName`): React Native has no child selector to place and tint an `<svg>` child as web does |
-| `Select` | `value`, `onValueChange` | `value` is a string on Radix, a `{ value, label }` option on `@rn-primitives` |
-| `Avatar` | the image and fallback parts | `@rn-primitives` requires `alt` on the root and takes `source` on the image; Radix takes `src` and `alt` on the image |
-| `Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `Select` content | the parts and `closeLabel` | Native only: `portalHost`, as there is no DOM to portal into |
+| `Select`, `SelectItem` | `value`, `onValueChange`; `SelectItem` `value` | The root `value` is a string on Radix, a `{ value, label }` option on `@rn-primitives`; the item text is `children` on web and the `label` prop on native |
+| `DropdownMenu` parts | `Trigger`, `Content`, `Item`, `Label`, `Separator` | Native `Item` adds `variant` (`default`, `destructive`) and `inset`, and `Label` adds `inset`, as the Reusables registry ships them; the sub-menu, checkbox, radio and shortcut parts are native only and unused |
+| `Dialog` | `closeLabel` on `DialogContent` | Equal (`AlertDialog`, `Popover`, `DropdownMenu` and `Select` have no close button) |
+| `Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `Select` content | | Native only: `portalHost`, as there is no DOM to portal into |
 
 ### Catalogue and design source
 
