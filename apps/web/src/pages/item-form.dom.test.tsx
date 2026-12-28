@@ -51,21 +51,26 @@ const schema = {
 } as Schema;
 
 const onDone = vi.fn();
-const setup = () => {
+const setup = (item?: components['schemas']['ItemOut'], shown: Schema = schema) => {
   const user = userEvent.setup();
-  render(
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const form = (next: Schema) => (
     <I18nextProvider i18n={createI18n('en')}>
-      <QueryClientProvider client={new QueryClient()}>
-        <ItemForm schema={schema} onDone={onDone} />
+      <QueryClientProvider client={client}>
+        <ItemForm schema={next} item={item} onDone={onDone} />
       </QueryClientProvider>
-    </I18nextProvider>,
+    </I18nextProvider>
   );
+  const view = render(form(shown));
   return {
     user,
+    invalidate,
+    show: (next: Schema) => view.rerender(form(next)),
     name: screen.getByLabelText(/^NAME/),
     age: screen.getByLabelText('AGE'),
     kind: screen.getByRole('combobox'),
-    save: screen.getByRole('button', { name: 'Create' }),
+    save: screen.getByRole('button', { name: item ? 'Save Changes' : 'Create' }),
   };
 };
 const reply = (status: number, body: unknown) =>
@@ -215,6 +220,53 @@ describe('ItemForm failed save (D-21, FORM-05)', () => {
     await user.type(name, 'Chianti');
     await user.click(save);
     expect(await screen.findByRole('alert')).toHaveTextContent('Item already exists');
+  });
+});
+
+// #317: the cached item and schema can disagree on a renamed option slug.
+describe('ItemForm edit with a select value the schema does not offer', () => {
+  const item = { id: 7, name: 'Chianti', kind: 'rouge' } as never;
+  const sentBody = async () => {
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    const req = fetchMock.mock.calls.at(-1)?.[0] as Request;
+    return req.json();
+  };
+  it.each([false, true])('an unrelated edit leaves it alone (required: %s)', async (required) => {
+    reply(200, { id: 7 });
+    const fields = schema.fields.map((f) => (f.key === 'kind' ? { ...f, required } : f));
+    const { user, name, save } = setup(item, { ...schema, fields });
+    await user.type(name, ' Riserva');
+    await user.click(save);
+    expect(await sentBody()).toEqual({ name: 'Chianti Riserva', age: null });
+  });
+  it('refetches both and shows the value once they agree', () => {
+    const { invalidate, show, kind } = setup(item);
+    expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
+      ['get', '/api/schemas'],
+      ['get', '/api/items/{type}/{id}'],
+    ]);
+    const renamed = { value: 'rouge', label: { fr: 'Rouge', en: 'Rouge' } };
+    show({
+      ...schema,
+      fields: schema.fields.map((f) => (f.key === 'kind' ? { ...f, options: [renamed] } : f)),
+    });
+    expect(kind).toHaveTextContent('Rouge');
+  });
+  // The API checks duplicates only when the body has every unique field, and a select can be one.
+  it('an unrelated edit still sends a value the schema offers', async () => {
+    reply(200, { id: 7 });
+    const { user, name, save } = setup({ id: 7, name: 'Chianti', kind: 'red' } as never);
+    await user.type(name, ' Riserva');
+    await user.click(save);
+    expect(await sentBody()).toEqual({ name: 'Chianti Riserva', age: null, kind: 'red' });
+  });
+  it('sends what the user chooses instead', async () => {
+    reply(200, { id: 7 });
+    const { user, kind, save } = setup(item);
+    await user.click(kind);
+    await user.click(screen.getByRole('option', { name: 'White' }));
+    await user.click(save);
+    expect(await sentBody()).toMatchObject({ kind: 'white' });
   });
 });
 
