@@ -13,6 +13,7 @@
 
 - `.storybook/preview.tsx` imports `@alacarte/ui/styles.css` and toggles `.dark` on `<html>` from the toolbar; axe runs on every story (violations show in the a11y panel; the page-level rules `landmark-one-main`, `page-has-heading-one` and `region` are off, as a story is a fragment)
 - Story tests: `test` (`vitest.config.ts`, `@storybook/addon-vitest` in headless Chromium) runs every story once per theme (projects `light` and `dark`, through `import.meta.env.STORYBOOK_THEME`) and fails on any axe violation; CI runs it in the `js` job. A story must not pin the `theme` global. `packages/storybook-native` has the same setup. `turbo.json` makes both `test` tasks depend on the dependencies' `typecheck`, so a component change is not answered from the cache
+- A story is checked as it renders: an overlay that stays closed (some native Dialog, Popover, DropdownMenu and Select stories) has only its trigger checked
 - A violation is fixed in the component or the story; disabling a rule for one story needs a comment saying why
 - `stories/**/*.stories.tsx`, one file per component family; `Foundations/Tokens` shows the palette and type; `Components/App shell` has the three layouts at their own viewports (`sidebar`, `rail`, `phone` in the toolbar), `Components/Items` (item components, `States`, the six `Illustrations` with and without a type icon and colour, the `Logo`) and `Components/Filters and sharing` the other item components
 - Output `dist/` (turbo `build` output); telemetry is off
@@ -26,7 +27,7 @@
 ## Verification
 
 - `pnpm turbo lint typecheck test build --filter=@alacarte/storybook`
-- Story tests need Chromium once: `pnpm --filter @alacarte/storybook exec playwright install --with-deps --only-shell chromium`. Both catalogues: `pnpm turbo test --filter='@alacarte/storybook*'`. One story file or theme: `pnpm --filter @alacarte/storybook test --project dark button`
+- Story tests need Chromium once: `pnpm --filter @alacarte/storybook exec playwright install --with-deps --only-shell chromium`. Both catalogues: `pnpm turbo test --filter='@alacarte/storybook*'`. One story file or theme: `pnpm --filter @alacarte/storybook test --project dark components` (the filter matches story file names)
 - To inspect a failure, open the story in `pnpm --filter @alacarte/storybook dev` with the a11y panel, in the failing theme
 
 ## Child DOX Index

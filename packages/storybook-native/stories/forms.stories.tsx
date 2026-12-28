@@ -72,10 +72,12 @@ export const Choice: StoryObj = { render: () => <Choices /> };
 
 export const SelectField: StoryObj = {
   render: () => (
-    <View className="max-w-sm">
+    <View className="max-w-sm gap-2">
+      <Label nativeID="country">Country</Label>
       <Select>
-        <SelectTrigger aria-label="Pick a country">
-          <SelectValue placeholder="Pick a country" />
+        {/* The name is the field label plus the visible value. */}
+        <SelectTrigger aria-labelledby="country country-value">
+          <SelectValue id="country-value" placeholder="Pick one" />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
