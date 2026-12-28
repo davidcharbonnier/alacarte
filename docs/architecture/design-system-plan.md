@@ -248,12 +248,13 @@ Same name and same props unless a row says otherwise. Web = `packages/ui`, nativ
 | `AppShell` / `BottomTabBar` | none | Web: sidebar, rail and tabs by width. Native is the phone layout only: `BottomTabBar` (`tabs`, `bottomInset`), with Expo Router owning the screens |
 | `Alert` | `variant` (`default`, `destructive`, `warning`) | Native takes `icon` as a prop (and `iconClassName`): React Native has no child selector to place and tint an `<svg>` child as web does |
 | `Select`, `SelectItem` | `value`, `onValueChange`; `SelectItem` `value` | The root `value` is a string on Radix, a `{ value, label }` option on `@rn-primitives`; the item text is `children` on web and the `label` prop on native |
-| `DropdownMenu` parts | `Trigger`, `Content`, `Item`, `Label`, `Separator` | Native `Item` adds `variant` (`default`, `destructive`) and `inset`, and `Label` adds `inset`, as the Reusables registry ships them; the sub-menu, checkbox, radio and shortcut parts are native only and unused |
+| `DropdownMenu` parts | `Trigger`, `Content`, `Item`, `Label`, `Separator` | Native `Item` adds `variant` (`default`, `destructive`) and `inset`, and `Label` adds `inset`, as the Reusables registry ships them; the sub-menu, checkbox, radio, shortcut, group and portal parts are native only and unused |
 | `SelectValue` | `placeholder` | Required on `@rn-primitives`, optional on Radix |
 | `Avatar` | the image and fallback parts | `@rn-primitives` requires `alt` on the root and its image takes React Native's `source`; Radix's image takes `src` and `alt` |
 | `Button`, `Badge` | `variant`, `size` (`Button`) | `asChild` is on web `Button` (links) and on native `Badge`, as each registry ships it; native `Button` text is a `Text` child |
 | `RadioGroup`, `Tabs`, `Checkbox`, `Switch` | `value` / `checked` and its change handler | Controlled only on `@rn-primitives` (both required); Radix also takes `defaultValue` / `defaultChecked` |
 | `Popover`, `AlertDialog`, `Dialog`, `Select` parts | | Web only: `PopoverAnchor`. Native only: the `Overlay`, `Portal`, group, label, separator and scroll parts the Reusables files export |
+| `Popover`, `DropdownMenu`, `Select` | `onOpenChange` | Open state is internal on `@rn-primitives`; Radix also takes `open` / `defaultOpen` |
 | `Dialog` | `closeLabel` on `DialogContent` | Equal (`AlertDialog`, `Popover`, `DropdownMenu` and `Select` have no close button) |
 | `Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `Select` content | | Native only: `portalHost`, as there is no DOM to portal into |
 
