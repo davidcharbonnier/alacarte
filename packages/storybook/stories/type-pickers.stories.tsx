@@ -58,6 +58,7 @@ export const Pickers: Story = {
             value={color}
             onValueChange={setColor}
             icon={icon}
+            labels={{ color: iconLabel, light: 'Light theme', dark: 'Dark theme' }}
           />
         </div>
       </div>

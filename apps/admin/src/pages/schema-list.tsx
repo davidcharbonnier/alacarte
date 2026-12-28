@@ -33,6 +33,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blankText, LocalizedInput } from '../components/shared/localized-input';
 import { $api, errorMessage } from '../lib/api/client';
+import { useColorPickerLabels } from '../lib/color-picker-labels';
 import { useIconPickerLabels } from '../lib/icon-picker-labels';
 
 export function SchemaListPage() {
@@ -373,6 +374,7 @@ function CreateSchemaForm({
 }) {
   const { t } = useTranslation();
   const iconLabels = useIconPickerLabels();
+  const colorPickerLabels = useColorPickerLabels();
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState(blankText);
   const [pluralName, setPluralName] = useState(blankText);
@@ -429,6 +431,7 @@ function CreateSchemaForm({
           value={color}
           onValueChange={setColor}
           icon={icon}
+          labels={colorPickerLabels}
         />
       </div>
       <DialogFooter>
