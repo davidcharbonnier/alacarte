@@ -3,7 +3,7 @@ import { FilterBar } from '@alacarte/ui/components/filter-bar';
 import { FilterChip } from '@alacarte/ui/components/filter-chip';
 import { ImageLightbox } from '@alacarte/ui/components/image-lightbox';
 import { ShareSheet, type ShareUser } from '@alacarte/ui/components/share-sheet';
-import { Tabs, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@alacarte/ui/components/tabs';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RefreshCw, Share2 } from 'lucide-react';
 import { useState } from 'react';
@@ -90,6 +90,9 @@ export const FiltersWithTabs: Story = {
           >
             <FilterChip label="With picture" />
           </FilterBar>
+          {/* A tab points at its panel (`aria-controls`), so each one needs a panel. */}
+          <TabsContent value="all">All wines</TabsContent>
+          <TabsContent value="mine">Wines on my list</TabsContent>
         </Tabs>
       </div>
     );

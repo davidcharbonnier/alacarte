@@ -16,7 +16,8 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { theme: 'light' },
+  // `vitest.config.ts` runs every story once per theme.
+  initialGlobals: { theme: import.meta.env.STORYBOOK_THEME ?? 'light' },
   decorators: [
     (Story, { globals }) => {
       document.documentElement.classList.toggle('dark', globals.theme === 'dark');
@@ -27,7 +28,7 @@ const preview: Preview = {
       );
     },
   ],
-  // Every story runs axe and violations show in the a11y panel. `error` also fails a story once a story test runner exists (none yet).
+  // Every story runs axe: violations show in the a11y panel, and `error` fails the story tests (`vitest.config.ts`).
   // The three page-level rules are off: a story is one component, not a page (the shell stories do have `main` and `h1`).
   parameters: {
     a11y: {

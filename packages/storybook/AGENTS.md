@@ -11,7 +11,9 @@
 
 ## Local Contracts
 
-- `.storybook/preview.tsx` imports `@alacarte/ui/styles.css` and toggles `.dark` on `<html>` from the toolbar; axe runs on every story (violations show in the a11y panel; the page-level rules `landmark-one-main`, `page-has-heading-one` and `region` are off, as a story is a fragment); no story test runner yet, so CI does not fail on them
+- `.storybook/preview.tsx` imports `@alacarte/ui/styles.css` and toggles `.dark` on `<html>` from the toolbar; axe runs on every story (violations show in the a11y panel; the page-level rules `landmark-one-main`, `page-has-heading-one` and `region` are off, as a story is a fragment)
+- Story tests: `test` (`vitest.config.ts`, `@storybook/addon-vitest` in headless Chromium) runs every story once per theme (projects `light` and `dark`, through `import.meta.env.STORYBOOK_THEME`) and fails on any axe violation; CI runs it in the `js` job. A story must not pin the `theme` global. `packages/storybook-native` has the same setup. `turbo.json` makes both `test` tasks depend on the dependencies' `typecheck`, so a component change is not answered from the cache
+- A violation is fixed in the component or the story; disabling a rule for one story needs a comment saying why
 - `stories/**/*.stories.tsx`, one file per component family; `Foundations/Tokens` shows the palette and type; `Components/App shell` has the three layouts at their own viewports (`sidebar`, `rail`, `phone` in the toolbar), `Components/Items` (item components, `States`, the six `Illustrations` with and without a type icon and colour, the `Logo`) and `Components/Filters and sharing` the other item components
 - Output `dist/` (turbo `build` output); telemetry is off
 - The React Native Storybook (`packages/storybook-native`, a `devDependency`) is composed in: `build` copies its `dist` to `dist/native` and `main.ts` lists it under `refs` (`./native`, production builds only; `pnpm dev` shows the web catalogue alone, run `pnpm --filter @alacarte/storybook-native dev` for the native one). One static site, one Pages project
@@ -23,7 +25,9 @@
 
 ## Verification
 
-- `pnpm turbo lint typecheck build --filter=@alacarte/storybook`; open `pnpm --filter @alacarte/storybook dev` and check each story with the a11y panel in light and dark
+- `pnpm turbo lint typecheck test build --filter=@alacarte/storybook`
+- Story tests need Chromium once: `pnpm --filter @alacarte/storybook exec playwright install --with-deps --only-shell chromium`. Both catalogues: `pnpm turbo test --filter='@alacarte/storybook*'`. One story file or theme: `pnpm --filter @alacarte/storybook test --project dark button`
+- To inspect a failure, open the story in `pnpm --filter @alacarte/storybook dev` with the a11y panel, in the failing theme
 
 ## Child DOX Index
 

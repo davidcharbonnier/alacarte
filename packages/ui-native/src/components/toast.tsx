@@ -57,7 +57,8 @@ export function Toast({
         )}
       >
         {kind === 'loading' ? (
-          <ActivityIndicator colorClassName="accent-info-foreground" />
+          // Decorative: the message says what is loading.
+          <ActivityIndicator aria-hidden colorClassName="accent-info-foreground" />
         ) : (
           <Icon
             as={{ success: CircleCheck, error: TriangleAlert, info: Info }[kind]}
