@@ -30,12 +30,15 @@ function SheetContent({
   className,
   portalHost,
   closeLabel = 'Close',
+  bottomInset = 0,
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   portalHost?: string;
   /** Localized accessibility label of the close button. */
   closeLabel?: string;
+  /** Safe-area inset, added under the content (the app draws edge to edge). */
+  bottomInset?: number;
 }) {
   return (
     <DialogPortal hostName={portalHost}>
@@ -51,7 +54,8 @@ function SheetContent({
           <NativeOnlyAnimatedView
             entering={SlideInDown.duration(220).reduceMotion(ReduceMotion.System)}
             exiting={SlideOutDown.duration(180).reduceMotion(ReduceMotion.System)}
-            className="gap-4 px-6 pb-8 pt-3"
+            className="gap-4 px-6 pt-3"
+            style={{ paddingBottom: 32 + bottomInset }}
           >
             <View className="bg-border mb-1 h-1.5 w-10 self-center rounded-full" />
             {children}

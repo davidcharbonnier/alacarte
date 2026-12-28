@@ -1,3 +1,4 @@
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Info from 'lucide-react-native/icons/info';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
@@ -9,18 +10,20 @@ import { Icon } from './icon';
 import { NativeOnlyAnimatedView } from './native-only-animated-view';
 import { Text } from './text';
 
-type Kind = 'success' | 'error' | 'info' | 'loading';
+type Kind = 'success' | 'error' | 'warning' | 'info' | 'loading';
 
-// Literal classes. `error` is the amber `warning` pair: crimson is for destructive actions, not for a failed request.
+// Literal classes, the same fills as web's `Toaster`.
 const SURFACE: Record<Kind, string> = {
   success: 'bg-success',
-  error: 'bg-warning',
+  error: 'bg-destructive',
+  warning: 'bg-warning',
   info: 'bg-info',
   loading: 'bg-info',
 };
 const TEXT: Record<Kind, string> = {
   success: 'text-success-foreground',
-  error: 'text-warning-foreground',
+  error: 'text-destructive-foreground',
+  warning: 'text-warning-foreground',
   info: 'text-info-foreground',
   loading: 'text-info-foreground',
 };
@@ -68,7 +71,9 @@ export function Toast({
           </View>
         ) : (
           <Icon
-            as={{ success: CircleCheck, error: TriangleAlert, info: Info }[kind]}
+            as={
+              { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info }[kind]
+            }
             className={cn('size-5', TEXT[kind])}
           />
         )}

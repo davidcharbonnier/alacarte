@@ -260,6 +260,21 @@ describe('item detail', () => {
         expect(screen.queryByText(t('shareRatingWith'))).toBeNull();
       });
 
+      it('cannot be closed while a save runs', async () => {
+        let finish: (v: unknown) => void = () => {};
+        mockPut.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        await open();
+        await fireEvent.press(screen.getByRole('checkbox', { name: 'amy' }));
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await waitFor(() =>
+          expect(screen.getByRole('button', { name: t('cancel') })).toBeDisabled(),
+        );
+        await fireEvent.press(screen.getByLabelText(t('close')));
+        expect(screen.getByText(t('shareRatingWith'))).toBeTruthy();
+        finish({ response: { ok: true, status: 200 } });
+        await waitFor(() => expect(screen.queryByText(t('shareRatingWith'))).toBeNull());
+      });
+
       it('make private deselects everyone and hides them', async () => {
         await open();
         await fireEvent.press(screen.getByText(t('makePrivate')));

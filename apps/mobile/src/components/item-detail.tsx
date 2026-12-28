@@ -231,7 +231,8 @@ export function ItemDetail({
           <>
             <View className="flex-row items-center gap-2">
               <StarRating
-                grade={community.average}
+                // The nearest half star, as web.
+                grade={Math.round(community.average * 2) / 2}
                 variant="community"
                 label={`${decimal(community.average)}/5`}
               />

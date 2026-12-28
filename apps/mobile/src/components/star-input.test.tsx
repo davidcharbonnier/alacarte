@@ -1,3 +1,4 @@
+import { StarInput as UiStarInput } from '@alacarte/ui-native/components/star-input';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { I18nextProvider } from 'react-i18next';
 import { i18n } from '../lib/i18n';
@@ -37,5 +38,14 @@ describe('StarInput', () => {
       nativeEvent: { actionName: 'increment' },
     });
     expect(onChange).toHaveBeenLastCalledWith(5);
+  });
+
+  it('neither steps nor offers actions when disabled', async () => {
+    const onChange = jest.fn();
+    await render(<UiStarInput value={3} onChange={onChange} label="Grade" disabled />);
+    const el = screen.getByLabelText('Grade');
+    expect(el.props.accessibilityActions).toEqual([]);
+    await fireEvent(el, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

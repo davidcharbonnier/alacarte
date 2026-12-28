@@ -3,7 +3,8 @@ import { initials, shareDiff, shareToast, withViewers } from '@alacarte/domain';
 import { ShareSheet } from '@alacarte/ui-native/components/share-sheet';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { failureMessage } from '../lib/request-error';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { cause, failureMessage } from '../lib/request-error';
 import { useShareableUsers, useShareRating } from '../lib/share';
 import { useToast } from './toast';
 
@@ -26,6 +27,7 @@ export function ShareDialog({
   const { t } = useTranslation();
   const toast = useToast();
   const users = useShareableUsers();
+  const insets = useSafeAreaInsets();
   const { mutateAsync, isPending } = useShareRating();
   // Live, so a partial failure (invalidation) recomputes the diff from the server's state.
   const original = (rating.viewers ?? []).map((u) => u.ID).filter((id) => id !== myId);
@@ -66,12 +68,14 @@ export function ShareDialog({
         initials: initials(u),
       }))}
       error={users.isError}
+      errorBody={users.isError ? cause(t, users.error) : undefined}
+      bottomInset={insets.bottom}
       onRetry={() => users.refetch()}
       selected={selected}
       onToggle={toggle}
       pending={isPending}
       changed={changed}
-      onSave={save}
+      onSave={() => void save()}
       onCancel={onClose}
       saveLabel={t(changed ? 'saveChanges' : 'noChanges')}
       cancelLabel={t('cancel')}

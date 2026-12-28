@@ -223,7 +223,7 @@ Own components, written once per platform: `StarRating`, `StarInput`, `RatingBad
 
 #### Web and native parity (checked against the code, #293)
 
-Same name and same props unless a row says otherwise. Web = `packages/ui`, native = `packages/ui-native`; `className`, `style` and the element's own props (`onClick` on web, `onPress` and `accessibilityLabel` on native) are left out. Every remaining difference is intended and comes from the platform.
+Same name and same props unless a row says otherwise. Web = `packages/ui`, native = `packages/ui-native`; `className`, `style` and the element's own props (`onClick` on web, `onPress` and `accessibilityLabel` on native) are left out. Every remaining difference is intended and comes from the platform. The shadcn and Reusables primitives follow the API of their own library (Radix on web, `@rn-primitives` and React Native on mobile), as their registries ship them; the ones that change what a caller passes are at the end of the table.
 
 | Component | Props on both | Status |
 |---|---|---|
@@ -241,11 +241,15 @@ Same name and same props unless a row says otherwise. Web = `packages/ui`, nativ
 | `Chip` | `pressed`, `children` | Equal; web also takes nodes as `children`, native text only |
 | `FilterChip` | `label`, `value`, `pressed` | Equal |
 | `ItemCard` | `name`, `badge`, `subtitle`, `image`, `icon`, `color`, `aside` | Web only: `variant` (`grid` is the desktop catalogue; phones show the list, with no toggle) and `href` / `linkComponent` (native navigates through `onPress`) |
-| `ShareSheet` | `open`, `onOpenChange`, `trigger`, `title`, `description`, `closeLabel`, `users`, `error`, `onRetry`, `selected`, `onToggle`, `pending`, `changed`, `onSave`, `onCancel`, `saveLabel`, `cancelLabel`, `makePrivate` (`label`, `onSelect`, `disabled`), `labels` | Equal |
-| `Sheet` | `closeLabel` | Web only: `side`. The app is phone only, so the native sheet is always the bottom one (web's `responsive` on phones) |
+| `ShareSheet` | `open`, `onOpenChange`, `trigger`, `title`, `description`, `closeLabel`, `users`, `error`, `errorBody`, `onRetry`, `selected`, `onToggle`, `pending`, `changed`, `onSave`, `onCancel`, `saveLabel`, `cancelLabel`, `makePrivate` (`label`, `onSelect`, `disabled`), `labels` | Native only: `bottomInset` (safe-area inset under the sheet) |
+| `Sheet` | `closeLabel` | Web only: `side`. Native only: `bottomInset` (safe-area inset; a browser needs none) and `portalHost`. The app is phone only, so the native sheet is always the bottom one (web's `responsive` on phones) |
 | `ImageLightbox` | none | Web only. The app's viewer (`apps/mobile/src/components/image-viewer.tsx`) is a full-screen Android `Modal` with pinch-zoom and pan over the app's disk-cached image, not the zoom buttons of a pointer screen |
-| `Toast` | success, error, info and loading kinds | Different mechanism: web calls `sonner`'s `toast()` with one `Toaster`; React Native has no `sonner`, so native has a presentational `Toast` (`kind`, `message`, `dismissLabel`, `onDismiss`) and the app owns the queue and timing |
+| `Toast` | success, error, warning, info and loading kinds, same fills | Different mechanism: web calls `sonner`'s `toast()` with one `Toaster`; React Native has no `sonner`, so native has a presentational `Toast` (`kind`, `message`, `dismissLabel`, `onDismiss`) and the app owns the queue and timing |
 | `AppShell` / `BottomTabBar` | none | Web: sidebar, rail and tabs by width. Native is the phone layout only: `BottomTabBar` (`tabs`, `bottomInset`), with Expo Router owning the screens |
+| `Alert` | `variant` (`default`, `destructive`, `warning`) | Native takes `icon` as a prop (and `iconClassName`): React Native has no child selector to place and tint an `<svg>` child as web does |
+| `Select` | `value`, `onValueChange` | `value` is a string on Radix, a `{ value, label }` option on `@rn-primitives` |
+| `Avatar` | the image and fallback parts | `@rn-primitives` requires `alt` on the root and takes `source` on the image; Radix takes `src` and `alt` on the image |
+| `Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `Select` content | the parts and `closeLabel` | Native only: `portalHost`, as there is no DOM to portal into |
 
 ### Catalogue and design source
 

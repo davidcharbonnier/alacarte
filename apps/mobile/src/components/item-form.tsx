@@ -68,7 +68,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
         // The own key says the item is saved (D-22); a timeout, no network or a 5xx adds why.
         const own = imageFailed.step === 'upload' ? 'imageUploadFailed' : 'imageRemoveFailed';
         const key = failureKey(imageFailed.error, own);
-        toast.error(key === own ? t(own) : `${t(own)}. ${t(key)}`);
+        toast.warning(key === own ? t(own) : `${t(own)}. ${t(key)}`);
       } else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType }));
     },
     onError: (e) => {

@@ -31,6 +31,7 @@ function ShareSheet({
   closeLabel,
   users,
   error,
+  errorBody,
   onRetry,
   selected,
   onToggle,
@@ -52,6 +53,8 @@ function ShareSheet({
   closeLabel?: string;
   users?: ShareUser[];
   error?: boolean;
+  /** why the list failed to load */
+  errorBody?: string;
   onRetry?: () => void;
   selected: number[];
   onToggle: (id: number) => void;
@@ -80,6 +83,7 @@ function ShareSheet({
             error
             icon={CircleAlert}
             title={labels.loadError}
+            body={errorBody}
             className="py-6"
             action={<Button onClick={onRetry}>{labels.retry}</Button>}
           />

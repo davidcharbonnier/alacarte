@@ -156,6 +156,7 @@ export const States: StoryObj = {
         onDismiss={() => {}}
         dismissLabel="Dismiss"
       />
+      <Toast kind="warning" message="Item saved, but the photo upload failed" />
       <Toast kind="info" message="Link copied" />
       <Toast kind="loading" message="Making ratings private…" />
     </View>
