@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { i18n } from '../lib/i18n';
+import { prefs } from '../lib/storage';
 
 // A tiny external store, so a test can change the session under a mounted router.
 type MockAuth = { token: string | null | undefined; setupRequired: boolean };
@@ -20,6 +21,30 @@ jest.mock('../lib/auth', () => {
       ),
   };
 });
+// The device language, changeable under a mounted app (`setDeviceLanguage`).
+let mockLocale = 'en';
+const mockLocaleListeners = new Set<() => void>();
+jest.mock('expo-localization', () => {
+  const { useSyncExternalStore } = require('react');
+  const getLocales = () => [{ languageCode: mockLocale }];
+  return {
+    getLocales,
+    useLocales: () => {
+      useSyncExternalStore(
+        (l: () => void) => {
+          mockLocaleListeners.add(l);
+          return () => mockLocaleListeners.delete(l);
+        },
+        () => mockLocale,
+      );
+      return getLocales();
+    },
+  };
+});
+const setDeviceLanguage = (code: string) => {
+  mockLocale = code;
+  for (const l of mockLocaleListeners) l();
+};
 jest.mock('../lib/config', () => ({ config: { apiBaseUrl: 'http://x', googleWebClientId: 'x' } }));
 jest.mock('../lib/google', () => ({ configureGoogle: jest.fn() }));
 jest.mock('../lib/storage', () => ({
@@ -155,5 +180,34 @@ describe('connectivity gate (OFF-05, D-03)', () => {
     expect(screen.queryByText(t('checkingConnection'))).toBeNull();
     expect(screen.queryByText(t('noInternetConnectionTitle'))).toBeNull();
     expect(screen.queryByText(t('serverUnavailableTitle'))).toBeNull();
+  });
+});
+
+describe('device language change while the app runs (I18N-03)', () => {
+  const auto = (language: 'english' | 'french') =>
+    i18n.t('automaticLanguage', { detectedLanguage: i18n.t(language) });
+  afterEach(async () => {
+    (prefs.getString as jest.Mock).mockReset();
+    await act(async () => setDeviceLanguage('en'));
+  });
+
+  it('switches the texts and the Auto label when the language is on auto', async () => {
+    setAuth({ token: 't' });
+    await mount('/profile');
+    expect(await screen.findByRole('radio', { name: auto('english') })).toBeTruthy();
+    await act(async () => setDeviceLanguage('fr'));
+    expect(i18n.language).toBe('fr');
+    expect(await screen.findByText(t('appPreferences'))).toBeTruthy();
+    expect(screen.getByRole('radio', { name: auto('french') })).toBeTruthy();
+  });
+
+  it('keeps a saved language, and updates only what Auto would resolve to', async () => {
+    (prefs.getString as jest.Mock).mockImplementation((k) => (k === 'language' ? 'en' : undefined));
+    setAuth({ token: 't' });
+    await mount('/profile');
+    await screen.findByText(t('appPreferences'));
+    await act(async () => setDeviceLanguage('fr'));
+    expect(i18n.language).toBe('en');
+    expect(screen.getByRole('radio', { name: auto('french') })).toBeTruthy();
   });
 });
