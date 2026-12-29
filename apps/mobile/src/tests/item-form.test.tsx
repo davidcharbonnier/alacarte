@@ -56,7 +56,7 @@ const field = (key: string, order: number, field_type: string, extra: object = {
   field_type,
   order,
   required: false,
-  options: [],
+  options: [] as { value: string; label: { fr: string; en: string } }[],
   validation: [],
   display: {},
   ...extra,
@@ -287,6 +287,32 @@ describe('edit', () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(mockPut.mock.calls[0][1].body).toMatchObject({ type: sent });
   });
+
+  // #333: a rename that arrives while the form is open.
+  it.each([false, true])(
+    'a rename while the form is open sends nothing for an untouched select (required: %s)',
+    async (required) => {
+      const withSlug = (value: string) => {
+        const shown = schema();
+        const options = [{ value, label: { fr: value, en: value } }];
+        shown.fields[2] = { ...shown.fields[2], required, options };
+        mockQuery.mockImplementation((path: string) =>
+          path === '/api/schemas' ? { data: { schemas: [shown] } } : { data: { ID: 1 } },
+        );
+      };
+      withSlug('pressed');
+      mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: 'pressed' } });
+      mockPut.mockResolvedValue({ data: { id: 7 }, response: { status: 200 } });
+      const view = await renderScreen(<EditItem />);
+      expect(screen.getByText('pressed')).toBeTruthy();
+      withSlug('uncooked');
+      await view.rerender(wrap(<EditItem />));
+      await fireEvent.changeText(screen.getByLabelText('NAME'), 'Comté 24');
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(mockPut.mock.calls[0][1].body).toEqual({ name: 'Comté 24', age: null, raw: false });
+    },
+  );
 
   it('shows the value once the item and the schema agree', async () => {
     mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: 'pressed' } });

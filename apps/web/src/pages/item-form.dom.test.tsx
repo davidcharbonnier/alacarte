@@ -239,8 +239,8 @@ describe('ItemForm edit with a select value the schema does not offer', () => {
     await user.click(save);
     expect(await sentBody()).toEqual({ name: 'Chianti Riserva', age: null });
   });
-  it('refetches both and shows the value once they agree', () => {
-    const { invalidate, show, kind } = setup(item);
+  it('refetches both and shows the value once they agree', async () => {
+    const { user, invalidate, show, kind, save } = setup(item);
     expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
       ['get', '/api/schemas'],
       ['get', '/api/items/{type}/{id}'],
@@ -251,7 +251,31 @@ describe('ItemForm edit with a select value the schema does not offer', () => {
       fields: schema.fields.map((f) => (f.key === 'kind' ? { ...f, options: [renamed] } : f)),
     });
     expect(kind).toHaveTextContent('Rouge');
+    reply(200, { id: 7 });
+    await user.click(save);
+    expect(await sentBody()).toEqual({ name: 'Chianti', age: null, kind: 'rouge' });
   });
+  // #333: Radix mirrors the value into a native <select>; reporting '' back would count as an edit.
+  it.each([false, true])(
+    'a rename while the form is open sends nothing for an untouched select (required: %s)',
+    async (required) => {
+      reply(200, { id: 7 });
+      const withSlug = (value: string): Schema => ({
+        ...schema,
+        fields: schema.fields.map((f) =>
+          f.key === 'kind'
+            ? { ...f, required, options: [{ value, label: { fr: value, en: value } }] }
+            : f,
+        ),
+      });
+      const { user, show, name, kind, save } = setup(item, withSlug('rouge'));
+      expect(kind).toHaveTextContent('rouge');
+      show(withSlug('red'));
+      await user.type(name, ' Riserva');
+      await user.click(save);
+      expect(await sentBody()).toEqual({ name: 'Chianti Riserva', age: null });
+    },
+  );
   it('an unrelated edit still sends a value the schema offers', async () => {
     reply(200, { id: 7 });
     const { user, name, save } = setup({ id: 7, name: 'Chianti', kind: 'red' } as never);
