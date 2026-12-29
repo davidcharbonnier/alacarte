@@ -106,13 +106,43 @@ Differences from Go:
 - A filter reads its URL value as the field's type before matching: `filter[score]=4` and `4.0` both match a stored `4`, `filter[organic]=true` matches `true`, a number that does not parse matches only that text. Go compared the value text
 - `search` matches only the values of `text` and `textarea` fields (`name` included when it is one), case-insensitively, with `strpos`: `%` and `_` are literal, key names and the values of other field types never match. Go also matches every item that has a value in a field flagged `searchable` (its subquery does not compare the term) and treats `%`/`_` as wildcards
 - Seed duplicate check: a unique field that is not a schema field is ignored, and so is an empty-string unique value. Go's filter then matches every item (or any item with a row for the field), so it skips seed items it should create
-- A schema update never creates duplicates (issue #339; no unique index backs the check, and Go rewrote item values without it). An update that changes the fields or `unique_fields` compares, in its transaction and under the schema lock, which live items are duplicates (the duplicate check's own conditions) before and after. If items become duplicates that were not before (an option `replacements`, a `defaults` value, a `field_type` change that makes values equal, a shorter or new `unique_fields` list), it answers 400 `Nothing was saved: the update would create duplicate items (unique fields: name, color). Colliding items: #1 "X", #2 "X"` (groups separated by `; `; at most 10 groups and 10 items per group are named, the rest counted) and writes nothing. Duplicates that already existed, as the same set or part of it, do not block an update; an item joining them does. An item missing a unique value is never a duplicate, so removing a unique field that `unique_fields` still lists turns the check off instead. When an update rewrites a `name` value (default, replacement, type change), the `name` column takes the same text. A default for a newly required `name` goes only to items with neither a `name` value nor a `name` column: the others (the field was removed and added back, or an optional name was cleared) get their column back as the value. A rewritten name over 255 characters (the column's size) is a 400
+- A schema update never creates duplicates (issue #339; no unique index backs the check, and Go rewrote item values without it). An update that changes the fields or `unique_fields` compares, in its transaction and under the schema lock, which live items are duplicates (the duplicate check's own conditions) before and after. If items become duplicates that were not before (an option `replacements`, a `defaults` value, a `field_type` change that makes values equal, a shorter or new `unique_fields` list), it answers 400 `Nothing was saved: the update would create duplicate items (unique fields: name, color). Colliding items: #1 "X", #2 "X"` (groups separated by `; `; at most 10 groups and 10 items per group are named, the rest counted) and writes nothing. Duplicates that already existed, as the same set or part of it, do not block an update; an item joining them does. An item missing a unique value is never a duplicate. When an update rewrites a `name` value (default, replacement, type change), the `name` column takes the same text. A default for a newly required `name` goes only to items with neither a `name` value nor a `name` column: the others (the field was removed and added back, or an optional name was cleared) get their column back as the value. A rewritten name over 255 characters (the column's size) is a 400
+- A deleted field cannot turn the duplicate check off (issue #345). The unique fields in force are the stored `unique_fields` keys that are fields of the schema: item writes, seed, validate and the schema reads (`GET`) use and show only those. A schema update that changes the fields or sends `unique_fields` stores the list (the one sent, else the stored one) without the other keys, silently, before the duplicate comparison above, so deleting a unique field that makes items duplicates is refused like a shorter list. It is a 400 `Nothing was saved: no unique field would be left, ...` when a non-empty list (stored or sent) would end up empty; `unique_fields: []` asks for none. A schema left without any field (`fields: []`) keeps its list, and a `unique_fields: []` sent to it without `fields` is ignored: the schema shows `[]`, so clients send it back with other settings. `POST /admin/schemas` stores the list as sent. See [schemas that listed a deleted unique field](#schemas-that-listed-a-deleted-unique-field)
 - Rows written before issue #338 was fixed can still have a numeric name in `field_values` and an empty or older `name` column; nothing repairs them, and the duplicate check on `name` misses them until then. To list them: `SELECT id, schema_id, name, field_values->>'name' AS value FROM items WHERE deleted_at IS NULL AND name IS DISTINCT FROM field_values->>'name' AND field_values->>'name' ~ '^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$';`. Repair only after reviewing the list, by setting `name` to the value: an older schema update that filled or changed `name` values never wrote the column either, so there the column can be the right one (mismatches with a non-numeric value come from that, not from #338). The repair skips the duplicate check, so look first for another item with the same unique fields. A number an older write stored as `1.234567e+06` keeps that text
 - Database failures: the 400 texts are fixed (`failed to create item`, `failed to update item`, `failed to delete item`, seed's `Failed to check duplicates`); Go appends the database message. Only a value the database refuses (SQLSTATE class 22 or 23) is 400, any other failure is 500; Go answers 404 to a failed item read and ignores a failed ratings read in delete-impact (200)
 - Seed and validate `url` mode fetches only public `http(s)` hosts: no local paths, no loopback, private, link-local (cloud metadata) or other non-public addresses, no redirects, at most 5 MiB in 10 s. The address checked is the address connected to. Go reads any path and follows any URL. A seed item that fails validation is reported as `Validation failed: <messages>` (Go prints a Go struct dump)
 - Clearing a field removes its key from `field_values` (Go soft-deleted its value row, so the field could never be set again). Create stores the values typed by their field like an update does (`"4"` for a number field is stored as `4`, a `null` is dropped), so filters, sort and the duplicate check see one type
 - Item writes (create, update, seed), schema updates and schema deletes of one schema run one at a time (a transaction-scoped advisory lock). Item writes and schema updates read the schema under the lock, so an item write never lands a key an update just retired or a value in the type it just replaced, two requests cannot both pass the duplicate check (seed's included), and a delete counts the items under the lock, after any create that held it first (a second delete of the same schema answers 200 too, as the first); the list has an `id` tie-break so pages never overlap
 - The stats count of rated items ignores deleted items; delete-impact lists affected users by id (Go's order is random) and keeps the id of a deleted user (Go answers 0)
+
+### Schemas that listed a deleted unique field
+
+Before issue #345 was fixed, deleting a unique field left its key in `unique_fields` and no item of the type was checked. No data migration is needed to turn the check back on: the API ignores the key. Two things can be left to do by hand. The first query (read only) finds the affected schemas; run it before the next schema save, which drops the key. A schema whose only unique field was deleted needs a new choice in the admin **Settings** tab.
+
+```sql
+SELECT s.id, s.name, s.unique_fields
+FROM item_type_schemas s
+WHERE s.deleted_at IS NULL AND EXISTS (
+  SELECT 1
+  FROM jsonb_array_elements_text(
+    CASE WHEN jsonb_typeof(s.unique_fields) = 'array' THEN s.unique_fields ELSE '[]'::jsonb END
+  ) AS u(key)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM item_type_fields f
+    WHERE f.schema_id = s.id AND f.deleted_at IS NULL AND f.key = u.key
+  )
+);
+```
+
+Items added twice in the meantime stay, and do not block schema updates. To list them for one schema, group by the unique fields it still has (here `name` and `origin`), then delete or edit one of each pair:
+
+```sql
+SELECT name, field_values->'origin' AS origin, array_agg(id ORDER BY id) AS ids
+FROM items
+WHERE schema_id = 1 AND deleted_at IS NULL AND name <> '' AND field_values->'origin' IS NOT NULL
+GROUP BY 1, 2
+HAVING count(*) > 1;
+```
 
 ## Ratings, sharing and privacy
 

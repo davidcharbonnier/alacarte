@@ -302,7 +302,11 @@ When bulk-importing items via the seed endpoint, unique fields are used to skip 
 
 A save is refused when it would make items duplicates on the [unique fields](#unique-fields): replacing a removed option with one another item already has, giving several items the same default, changing a field type so two values become equal, or removing a unique field from the settings. Nothing is saved, and the message (it stays until you close it) names the colliding items by number and name. Delete one of each pair, ask its owner to change it (only the owner can edit an item), or choose another replacement or default, then save again. The number in the message is the item's ID, shown on its detail page and in its URL. Items that were already duplicates do not block other changes.
 
-Deleting a unique field itself (Fields tab) is not refused: it stays listed in the unique fields, and the duplicate check is then off for the whole type, because no item can have a value for it.
+### Deleting a Unique Field
+
+Deleting a unique field (Fields tab) also removes it from the unique fields, so the other ones keep preventing duplicates. The save is refused if items are duplicates on the fields that remain, or if no unique field would remain. In the last case, first save another choice in the **Settings** tab (or none, to turn the duplicate check off), then delete the field. Removing every field of a type keeps the choice until fields are added back, saving the settings meanwhile included; to choose another field then, first add the old one back.
+
+A type saved before this behaviour (issue #345) can still list a deleted field. The check ignores it, and it leaves the list on the next save of the fields or settings. If it was the only unique field, the check is off and saving the fields is refused until you save the **Settings** tab: choose another field there. Saving it with nothing selected (to change the icon, say) confirms that the type has no duplicate check. Items added twice while the check was off are still there: see [the API notes](/docs/api/rust-api.md#schemas-that-listed-a-deleted-unique-field).
 
 ### What Cannot Be Changed
 

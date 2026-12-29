@@ -1411,7 +1411,7 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaUpdated"];
                 };
             };
-            /** @description Invalid body, icon or colour outside the token lists, bad field type, a missing replacement or default, or an update that would make items duplicates (they are named, nothing is saved) */
+            /** @description Invalid body, icon or colour outside the token lists, bad field type, a missing replacement or default, an update that would leave no unique field without asking for none, or one that would make items duplicates (they are named, nothing is saved) */
             400: {
                 headers: {
                     [name: string]: unknown;
