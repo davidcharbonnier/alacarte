@@ -234,7 +234,13 @@ export function SchemaListPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+      <Dialog
+        open={isImportOpen}
+        onOpenChange={(open) => {
+          setIsImportOpen(open);
+          importMutation.reset();
+        }}
+      >
         <DialogContent closeLabel={t('close')}>
           <DialogHeader>
             <DialogTitle>{t('admin.importSchema')}</DialogTitle>
