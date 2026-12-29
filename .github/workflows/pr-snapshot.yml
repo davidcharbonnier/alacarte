@@ -2,7 +2,7 @@ name: PR Snapshot
 
 # Builds only the apps the PR affects and keeps one sticky comment with every artifact link.
 # Lint/typecheck/test live in ci.yml. Fork PRs get a read-only token and no variables: skipped. Release PRs (`release-please--*` branches) are skipped too: `release.yml` builds them at the tag.
-# The mobile APK is built here (expo prebuild + Gradle) and signed with the release keystore secrets (owner PRs only; others use the debug keystore).
+# The mobile APK is built here (expo prebuild + Gradle) and debug-signed: the `staging` environment provides no keystore (expected).
 # Admin, web and Storybook have no build here: their Pages previews come from admin-preview.yml, web-preview.yml and storybook-preview.yml (see docs/operations/ci-cd-setup.md).
 on:
   pull_request:
@@ -120,9 +120,9 @@ jobs:
     - uses: gradle/actions/setup-gradle@v4
       with:
         cache-read-only: ${{ github.event.pull_request.user.login != github.repository_owner }}
-    # Same keystore as the release builds, so the APK installs over the released app.
-    # Only the repository owner's PRs get it: the Gradle build runs node_modules code, and a bot
-    # (Renovate) PR must never see the signing key. Other PRs fall back to the debug keystore.
+    # Snapshots are debug-signed, as expected: `staging` provides no keystore secrets, so this step sets no path.
+    # Were they provided, only the repository owner's PRs would be release-signed: the Gradle build runs
+    # node_modules code, and a bot (Renovate) PR must never see the signing key.
     - name: Set up the release keystore
       id: keystore
       if: github.event.pull_request.user.login == github.repository_owner
