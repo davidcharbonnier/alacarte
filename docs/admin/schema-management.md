@@ -298,6 +298,12 @@ When bulk-importing items via the seed endpoint, unique fields are used to skip 
 - Activate/deactivate the schema
 - Change unique fields
 
+### Changes That Would Create Duplicates
+
+A save is refused when it would make items duplicates on the [unique fields](#unique-fields): replacing a removed option with one another item already has, giving several items the same default, changing a field type so two values become equal, or removing a unique field from the settings. Nothing is saved, and the message (it stays until you close it) names the colliding items by number and name. Delete one of each pair, ask its owner to change it (only the owner can edit an item), or choose another replacement or default, then save again. The number in the message is the item's ID, shown on its detail page and in its URL. Items that were already duplicates do not block other changes.
+
+Deleting a unique field itself (Fields tab) is not refused: it stays listed in the unique fields, and the duplicate check is then off for the whole type, because no item can have a value for it.
+
 ### What Cannot Be Changed
 
 - Schema `name` (kebab-case identifier) - this is permanent

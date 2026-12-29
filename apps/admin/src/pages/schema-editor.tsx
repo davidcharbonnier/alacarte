@@ -35,6 +35,7 @@ import {
   Plus,
   Save,
   Trash2,
+  X,
 } from 'lucide-react';
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,13 +72,14 @@ export function SchemaEditorPage({ type }: { type: string }) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('fields');
   const [saveCount, setSaveCount] = useState(0);
-  const [toast, setToast] = useState<{ open: boolean; message: string }>({
+  // An error stays until closed: it can name the items that would become duplicates.
+  const [toast, setToast] = useState<{ open: boolean; message: string; error?: boolean }>({
     open: false,
     message: '',
   });
 
   useEffect(() => {
-    if (!toast.open) return;
+    if (!toast.open || toast.error) return;
     const id = setTimeout(() => setToast((t) => ({ ...t, open: false })), 3000);
     return () => clearTimeout(id);
   }, [toast]);
@@ -98,10 +100,13 @@ export function SchemaEditorPage({ type }: { type: string }) {
         setSaveCount((c) => c + 1);
       }
     },
-    onError: (e) => setToast({ open: true, message: errorMessage(e) }),
+    onError: (e) => setToast({ open: true, message: errorMessage(e), error: true }),
   });
 
-  const save = (body: UpdateBody) => updateMutation.mutate({ ...path, body });
+  const save = (body: UpdateBody) => {
+    setToast((t) => ({ ...t, open: false }));
+    updateMutation.mutate({ ...path, body });
+  };
 
   if (isLoading) return <p className="text-muted-foreground">{t('admin.loadingSchema')}</p>;
   if (error || !schema)
@@ -175,10 +180,21 @@ export function SchemaEditorPage({ type }: { type: string }) {
 
       {toast.open && (
         <Alert
-          role="status"
-          className="fixed bottom-6 left-1/2 z-50 w-auto max-w-md -translate-x-1/2 shadow-lg"
+          role={toast.error ? 'alert' : 'status'}
+          className="fixed bottom-6 left-1/2 z-50 flex max-h-[50vh] w-max max-w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-2 overflow-y-auto shadow-lg"
         >
-          <AlertDescription>{toast.message}</AlertDescription>
+          <AlertDescription className="min-w-0 break-words">{toast.message}</AlertDescription>
+          {toast.error && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0"
+              onClick={() => setToast((t) => ({ ...t, open: false }))}
+              aria-label={t('close')}
+            >
+              <X />
+            </Button>
+          )}
         </Alert>
       )}
     </div>
