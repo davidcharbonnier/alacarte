@@ -166,7 +166,11 @@ export function Landing({
             <div className="flex shrink-0 flex-col items-start gap-2">
               <a
                 href={apk?.url ?? RELEASES_URL}
-                className={buttonVariants({ variant: 'outline', size: 'lg' })}
+                // wraps: the French label does not fit one line at 320 px
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'lg' }),
+                  'h-auto min-h-11 max-w-full whitespace-normal py-2 text-center',
+                )}
               >
                 <Download aria-hidden="true" />
                 {t('landing.appButton')}
