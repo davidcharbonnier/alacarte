@@ -122,6 +122,7 @@
   "updateInfoBelow": "Mettez à jour les informations ci-dessous",
   "fillDetailsToAdd": "Remplissez les détails pour ajouter à votre collection",
   "saving": "Sauvegarde...",
+  "optionsUpdatedSaveAgain": "Pas encore enregistré : les options ont été mises à jour. Enregistrez à nouveau.",
   "editItemType": "Modifier {{itemType}}",
   "optional": "Optionnel",
   "noResultsFound": "Aucun résultat trouvé",

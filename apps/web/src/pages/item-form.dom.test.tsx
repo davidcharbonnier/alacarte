@@ -18,6 +18,11 @@ const fetchMock = vi.hoisted(() => {
   return mock;
 });
 
+vi.mock('../lib/item-image', async (original) => ({
+  ...(await original<typeof import('../lib/item-image')>()),
+  prepareImage: async () => new File(['jpeg'], 'image.jpg', { type: 'image/jpeg' }),
+}));
+
 type Schema = components['schemas']['SchemaSummary'];
 const field = (key: string, order: number, field_type: string, extra: object = {}) => ({
   key,
@@ -368,6 +373,46 @@ describe('ItemForm edit after the API refuses a select option', () => {
     };
   };
 
+  const notSaved = 'Not saved yet: the options were updated. Save again.';
+
+  const change = async (edit: string, user: ReturnType<typeof userEvent.setup>) => {
+    if (edit === 'field') return user.type(screen.getByLabelText(/^NAME/), '!');
+    if (edit === 'refused field') {
+      await user.click(screen.getByRole('combobox'));
+      return user.click(screen.getByRole('option', { name: 'white' }));
+    }
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    const file = new File(['png'], 'a.png', { type: 'image/png' });
+    await user.upload(screen.getByTestId('image-input'), file);
+  };
+
+  it.each(['field', 'image', 'refused field'])(
+    'still says so after an earlier %s edit',
+    async (edit) => {
+      const api = server();
+      const { user, client, save } = await open();
+      api.rename('rouge', 'red');
+      api.fail();
+      await user.click(save);
+      await screen.findByRole('alert');
+      await change(edit, user);
+      api.recover();
+      await act(() => client.invalidateQueries());
+      expect(await screen.findByText(notSaved)).toBeInTheDocument();
+    },
+  );
+
+  it.each(['field', 'image'])('drops the message on the next %s edit', async (edit) => {
+    const api = server();
+    const { user, save } = await open();
+    api.rename('rouge', 'red');
+    await user.click(save);
+    expect(await screen.findByText(notSaved)).toBeInTheDocument();
+    await change(edit, user);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it.each([false, true])(
     'refetches, clears the error and saves without leaving the form (required: %s)',
     async (required) => {
@@ -378,7 +423,7 @@ describe('ItemForm edit after the API refuses a select option', () => {
       await user.click(save);
       await waitFor(() => expect(kind).toHaveTextContent('red'));
       await waitFor(() => expect(save).toBeEnabled());
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('alert')).toHaveTextContent(notSaved);
       expect(name).toHaveValue('Chianti Riserva');
       await user.click(save);
       await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
@@ -397,6 +442,7 @@ describe('ItemForm edit after the API refuses a select option', () => {
     api.rename('white', 'blanc');
     await user.click(save);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('rouge, blanc'));
+    expect(screen.queryByText(notSaved)).toBeNull();
     expect(save).toBeDisabled();
     await user.click(kind);
     await user.click(screen.getByRole('option', { name: 'blanc' }));
@@ -417,7 +463,7 @@ describe('ItemForm edit after the API refuses a select option', () => {
     await waitFor(() => expect(kind).toHaveTextContent('red'));
     release();
     await waitFor(() => expect(save).toBeEnabled());
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(notSaved);
   });
 
   it('keeps the error while the schema cannot be refetched, and saving again retries', async () => {
@@ -428,6 +474,7 @@ describe('ItemForm edit after the API refuses a select option', () => {
     await user.type(name, ' Riserva');
     await user.click(save);
     expect(await screen.findByRole('alert')).toHaveTextContent('rouge, white');
+    expect(screen.queryByText(notSaved)).toBeNull();
     await waitFor(() =>
       expect(client.getQueryState(['get', '/api/schemas', {}])?.status).toBe('error'),
     );
@@ -436,7 +483,7 @@ describe('ItemForm edit after the API refuses a select option', () => {
     api.recover();
     await user.click(save); // refused again, and this time the refetch answers
     await waitFor(() => expect(kind).toHaveTextContent('red'));
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(notSaved));
     await user.click(save);
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(api.puts.map((b) => b.kind)).toEqual(['rouge', 'rouge', 'red']);

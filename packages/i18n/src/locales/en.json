@@ -122,6 +122,7 @@
   "updateInfoBelow": "Update the information below",
   "fillDetailsToAdd": "Fill in the details to add to your collection",
   "saving": "Saving...",
+  "optionsUpdatedSaveAgain": "Not saved yet: the options were updated. Save again.",
   "editItemType": "Edit {{itemType}}",
   "optional": "Optional",
   "noResultsFound": "No results found",

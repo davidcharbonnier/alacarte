@@ -183,6 +183,8 @@ export function ItemForm({
   const [banner, setBanner] = useState<string | null>(null);
   // Selects the API refused as `invalid_option`, as that save knew them.
   const [refused, setRefused] = useState<FormField[]>([]);
+  // The last save was refused that way; an edit ends this only once the new options are in.
+  const [unsaved, setUnsaved] = useState(false);
 
   // Image picked or removed, applied after the item is saved (D-22).
   const [image, setImage] = useState<ImageChange>();
@@ -211,6 +213,7 @@ export function ItemForm({
       const errors = e instanceof SaveError ? e.errors : [];
       const invalidOptions = errors.filter((x) => x.code === 'invalid_option');
       setRefused(sentFields.filter((f) => invalidOptions.some((x) => x.field === f.key)));
+      setUnsaved(invalidOptions.length > 0);
       if (invalidOptions.length > 0) refetchSchemaAndItem(queryClient);
     },
   });
@@ -227,11 +230,15 @@ export function ItemForm({
   // A refused option's error still standing does not block: saving again is what retries the refetch.
   const retryable = (key: string) => !invalid[key] && refused.some((r) => r.key === key);
   const blocked = fields.some((f) => shown(f.key) && !retryable(f.key));
+  // Once the new options drop the error, nothing else would say the save failed.
+  const recovered = refused.some((r) => outdated(r.key));
+  const saveAgain = unsaved && recovered && !save.isPending && !fields.some((f) => shown(f.key));
 
   const change = (key: string, value: unknown) => {
     setEdits((v) => ({ ...v, [key]: value }));
     setApiErrors(({ [key]: _, ...rest }) => rest);
     setBanner(null);
+    if (recovered) setUnsaved(false);
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -271,12 +278,20 @@ export function ItemForm({
         current={item?.image_url}
         change={image}
         disabled={save.isPending}
-        onChange={setImage}
+        onChange={(next) => {
+          setImage(next);
+          if (recovered) setUnsaved(false);
+        }}
         onBusy={setImageBusy}
       />
       {banner && (
         <p role="alert" className="whitespace-pre-line text-sm text-destructive">
           {banner}
+        </p>
+      )}
+      {saveAgain && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('optionsUpdatedSaveAgain')}
         </p>
       )}
       <div className="flex justify-end gap-2">
