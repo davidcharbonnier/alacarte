@@ -476,6 +476,33 @@ pub fn changes(current: &Schema, body: &UpdateBody, texts: &Texts) -> Changes {
     }
 }
 
+/// The `unique_fields` a schema update leaves: the list sent, else the stored one, without the
+/// keys that are not among `fields`, the field keys after the update. The 400 message when
+/// that would leave nothing of a list that names something (turning the duplicate check off):
+/// asking for no unique field takes `[]`. A schema left without fields keeps its list: there is
+/// nothing to compare until fields return.
+pub fn kept_unique_fields(
+    current: &Schema,
+    sent: Option<&[String]>,
+    fields: &[&str],
+) -> Result<Vec<String>, String> {
+    let stored = current.stored_unique_fields().unwrap_or_default();
+    let mut kept = sent.map_or_else(|| stored.clone(), <[String]>::to_vec);
+    if fields.is_empty() {
+        return Ok(kept);
+    }
+    kept.retain(|key| fields.contains(&key.as_str()));
+    let wanted = sent.unwrap_or(&stored);
+    if kept.is_empty() && !wanted.is_empty() {
+        return Err(format!(
+            "Nothing was saved: no unique field would be left, which turns the duplicate check \
+             off (unique fields: {}). Keep or add back one of them, or change the unique fields first",
+            wanted.join(", ")
+        ));
+    }
+    Ok(kept)
+}
+
 fn is_choice(field_type: &str) -> bool {
     matches!(field_type, "select" | "enum")
 }
@@ -653,6 +680,30 @@ mod tests {
             unique_fields: r#"["name", "brand"]"#.into(),
             fields: vec![],
         }
+    }
+
+    #[test]
+    fn a_deleted_field_leaves_the_unique_fields() {
+        let s = schema(); // unique: name, brand; no field rows needed
+        let kept = |sent: Option<&[&str]>, fields: &[&str]| {
+            let sent: Option<Vec<String>> =
+                sent.map(|s| s.iter().map(ToString::to_string).collect());
+            kept_unique_fields(&s, sent.as_deref(), fields)
+        };
+        let ok = |keys: &[&str]| Ok(keys.iter().map(ToString::to_string).collect::<Vec<_>>());
+        assert_eq!(kept(None, &["name", "brand"]), ok(&["name", "brand"]));
+        assert_eq!(kept(None, &["name"]), ok(&["name"]));
+        // a stale client sends the deleted key back
+        assert_eq!(kept(Some(&["name", "brand"]), &["name"]), ok(&["name"]));
+        // emptying the list takes an explicit request
+        assert!(kept(None, &["score"]).is_err());
+        assert!(kept(Some(&["brand"]), &["score"]).is_err());
+        assert_eq!(kept(Some(&[]), &["score"]), ok(&[]));
+        assert_eq!(kept(Some(&["score"]), &["score"]), ok(&["score"]));
+        // a list of unknown keys is not a way to ask for none
+        assert!(kept(Some(&["nmae"]), &["name"]).is_err());
+        // no fields left: nothing to compare until they return
+        assert_eq!(kept(None, &[]), ok(&["name", "brand"]));
     }
 
     fn texts(en: &str) -> Value {

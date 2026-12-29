@@ -772,6 +772,22 @@ mod tests {
     }
 
     #[test]
+    fn a_retired_unique_field_does_not_turn_the_check_off() {
+        // issue #345: the column still lists a field the schema no longer has
+        let s = schema(r#"["name","maker"]"#);
+        assert_eq!(
+            unique_conds(&s, &map(json!({"name": "Brie"}))),
+            [Cond::Name("Brie".into())]
+        );
+        assert!(validate_items("cheese", &s, &[map(json!({"name": "Brie"}))]).valid);
+        let stored = map(json!({"name": "Comte"}));
+        assert_eq!(
+            update_conds(&s, "Comte", stored, &map(json!({"name": "Brie"}))),
+            [Cond::Name("Brie".into())]
+        );
+    }
+
+    #[test]
     fn a_partial_update_is_checked_with_the_stored_values() {
         let s = schema(r#"["name","brand"]"#);
         let check = |body| {

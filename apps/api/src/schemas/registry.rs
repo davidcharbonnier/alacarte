@@ -73,11 +73,20 @@ pub struct Schema {
 }
 
 impl Schema {
-    /// Go's `json.Unmarshal` into a nil `[]string`: `None` for empty, `null` or broken JSON.
-    pub fn unique_field_names(&self) -> Option<Vec<String>> {
+    /// The column as a list, like Go's `json.Unmarshal` into a nil `[]string`: `None` for
+    /// empty, `null` or broken JSON.
+    pub fn stored_unique_fields(&self) -> Option<Vec<String>> {
         serde_json::from_str::<Option<Vec<String>>>(&self.unique_fields)
             .ok()
             .flatten()
+    }
+
+    /// The unique fields in force: the stored keys that are fields of the schema. No item can
+    /// send another one, which would turn the duplicate check off (issue #345).
+    pub fn unique_field_names(&self) -> Option<Vec<String>> {
+        let mut keys = self.stored_unique_fields()?;
+        keys.retain(|key| self.fields.iter().any(|f| f.key == *key));
+        Some(keys)
     }
 }
 

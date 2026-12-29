@@ -1,4 +1,4 @@
-//! What a write leaves in the database (issues #338, #339), against a real Postgres (`DATABASE_URL`;
+//! What a write leaves in the database (issues #338, #339, #345), against a real Postgres (`DATABASE_URL`;
 //! `#[sqlx::test]` gives each test its own migrated database).
 
 mod common;
@@ -39,8 +39,8 @@ async fn a_numeric_name_is_written_to_the_column(pool: PgPool) {
     assert_eq!(names(&pool).await, ("1234567".into(), "1234567".into()));
 }
 
-/// Makes `name` + `brand` unique and saves two items of the same name.
-async fn two_items(pool: &PgPool, token: &str, brands: [Option<&str>; 2]) {
+/// Makes `name` + `brand` unique and saves one item named `X` per brand given.
+async fn two_items<const N: usize>(pool: &PgPool, token: &str, brands: [Option<&str>; N]) {
     sqlx::query("UPDATE item_type_schemas SET unique_fields = '[\"name\", \"brand\"]'")
         .execute(pool)
         .await
@@ -249,4 +249,139 @@ async fn a_refused_name_default_leaves_the_column(pool: PgPool) {
     fields[0]["required"] = true.into();
     let body = json!({"fields": fields, "defaults": {"name": "X"}});
     assert_refused(&pool, &token, body).await;
+}
+
+/// The stored `unique_fields` column.
+async fn unique_fields(pool: &PgPool) -> Value {
+    sqlx::query_scalar::<_, String>("SELECT unique_fields::text FROM item_type_schemas")
+        .fetch_one(pool)
+        .await
+        .map(|s| serde_json::from_str(&s).unwrap())
+        .unwrap()
+}
+
+/// The `fields` of a schema update that deletes `brand`.
+fn without_brand() -> Value {
+    let mut fields = fields("text", false);
+    fields.as_array_mut().unwrap().remove(1);
+    fields
+}
+
+async fn assert_duplicate(pool: &PgPool, token: &str, body: Value) {
+    let (status, out) = send(pool, token, "POST", "/api/items/s", body)
+        .await
+        .unwrap();
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{out}");
+    assert_eq!(out["error"], "duplicate item");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_deleted_unique_field_leaves_the_check_on(pool: PgPool) {
+    let (_, _, token) = seed(&pool).await;
+    two_items(&pool, &token, []).await;
+
+    // what the admin sends: the fields, then the settings with the list it last read
+    for body in [
+        json!({"fields": without_brand()}),
+        json!({"unique_fields": ["name", "brand"]}),
+    ] {
+        let (status, out) = send(&pool, &token, "PUT", "/admin/schemas/s", body)
+            .await
+            .unwrap();
+        assert!(status.is_success(), "{out}");
+        assert_eq!(out["schema"]["unique_fields"], json!(["name"]));
+        assert_eq!(unique_fields(&pool).await, json!(["name"]));
+    }
+    let (status, out) = send(&pool, &token, "POST", "/api/items/s", json!({"name": "X"}))
+        .await
+        .unwrap();
+    assert!(status.is_success(), "{out}");
+    assert_duplicate(&pool, &token, json!({"name": "X"})).await;
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_deletion_that_makes_items_equal_is_refused(pool: PgPool) {
+    let (_, _, token) = seed(&pool).await;
+    two_items(&pool, &token, [Some("a"), Some("b")]).await;
+
+    assert_refused(&pool, &token, json!({"fields": without_brand()})).await;
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn deleting_the_only_unique_field_is_refused(pool: PgPool) {
+    let (_, _, token) = seed(&pool).await;
+    sqlx::query("UPDATE item_type_schemas SET unique_fields = '[\"brand\"]'")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let before = snapshot(&pool).await;
+    let body = json!({"fields": without_brand()});
+    let (status, out) = send(&pool, &token, "PUT", "/admin/schemas/s", body)
+        .await
+        .unwrap();
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{out}");
+    let error = out["error"].as_str().unwrap();
+    assert!(error.contains("no unique field would be left"), "{error}");
+    assert_eq!(snapshot(&pool).await, before);
+
+    // turning the check off on purpose is allowed
+    let body = json!({"fields": without_brand(), "unique_fields": []});
+    let (status, out) = send(&pool, &token, "PUT", "/admin/schemas/s", body)
+        .await
+        .unwrap();
+    assert!(status.is_success(), "{out}");
+    assert_eq!(unique_fields(&pool).await, json!([]));
+}
+
+/// A schema saved before the fix: the check is back on, and what got in meanwhile does not
+/// block an update.
+#[sqlx::test(migrations = "./migrations")]
+async fn a_schema_already_listing_a_deleted_field_is_checked(pool: PgPool) {
+    let (_, _, token) = seed(&pool).await;
+    two_items(&pool, &token, [Some("a"), Some("b")]).await;
+    sqlx::query("UPDATE item_type_fields SET deleted_at = now() WHERE key = 'brand'")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    assert_duplicate(&pool, &token, json!({"name": "X"})).await;
+    let mut fields = without_brand();
+    fields[0]["label"]["en"] = "Title".into();
+    let (status, out) = send(
+        &pool,
+        &token,
+        "PUT",
+        "/admin/schemas/s",
+        json!({"fields": fields}),
+    )
+    .await
+    .unwrap();
+    assert!(status.is_success(), "{out}");
+    assert_eq!(unique_fields(&pool).await, json!(["name"]));
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_schema_emptied_of_its_fields_keeps_its_unique_fields(pool: PgPool) {
+    let (_, _, token) = seed(&pool).await;
+    two_items(&pool, &token, []).await;
+
+    // every field removed, then the settings saved with the empty list the schema shows
+    for body in [
+        json!({"fields": []}),
+        json!({"icon": "wine", "unique_fields": []}),
+        json!({"fields": fields("text", false)}),
+    ] {
+        let (status, out) = send(&pool, &token, "PUT", "/admin/schemas/s", body)
+            .await
+            .unwrap();
+        assert!(status.is_success(), "{out}");
+    }
+    assert_eq!(unique_fields(&pool).await, json!(["name", "brand"]));
+    let body = json!({"name": "X", "brand": "a"});
+    let (status, out) = send(&pool, &token, "POST", "/api/items/s", body.clone())
+        .await
+        .unwrap();
+    assert!(status.is_success(), "{out}");
+    assert_duplicate(&pool, &token, body).await;
 }

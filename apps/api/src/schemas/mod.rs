@@ -465,7 +465,7 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
 #[utoipa::path(put, path = "/admin/schemas/{type}", security(("bearer" = [])), request_body = UpdateBody,
     params(("type" = String, Path, description = "Schema name")),
     responses((status = 200, body = SchemaUpdated),
-              (status = 400, description = "Invalid body, icon or colour outside the token lists, bad field type, a missing replacement or default, or an update that would make items duplicates (they are named, nothing is saved)", body = ErrorBody),
+              (status = 400, description = "Invalid body, icon or colour outside the token lists, bad field type, a missing replacement or default, an update that would leave no unique field without asking for none, or one that would make items duplicates (they are named, nothing is saved)", body = ErrorBody),
               (status = 401, body = ErrorBody), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody)))]
 pub async fn update(
@@ -505,7 +505,7 @@ pub async fn update(
         .await
         .map_err(load())?
         .ok_or_else(not_found)?;
-    let changes = rules::changes(&current, &body, &texts);
+    let mut changes = rules::changes(&current, &body, &texts);
     let groups = texts
         .groups
         .clone()
@@ -544,6 +544,24 @@ pub async fn update(
         .as_deref()
         .map(rules::new_fields)
         .unwrap_or_default();
+    // A deleted field leaves the unique fields with it.
+    if fields_changed || body.unique_fields.is_some() {
+        // A schema without fields shows no unique field, so the `[]` a client sends back with
+        // its settings is not a choice.
+        let echoed = sent.is_none() && current.fields.is_empty();
+        let unique = body.unique_fields.as_deref();
+        let unique = unique.filter(|u| !(echoed && u.is_empty()));
+        let keys: Vec<&str> = if fields_changed {
+            new_fields.iter().map(|f| f.key.as_str()).collect()
+        } else {
+            current.fields.iter().map(|f| f.key.as_str()).collect()
+        };
+        let kept = rules::kept_unique_fields(&current, unique, &keys).map_err(bad)?;
+        let stored = current.stored_unique_fields().unwrap_or_default();
+        let asked = unique.is_some() && changes.unique_fields.is_some();
+        changes.unique_fields = (asked || kept != stored)
+            .then(|| serde_json::to_string(&kept).expect("strings always serialize"));
+    }
     // Only these rewrite item values or change what makes two of them duplicates.
     let checked = fields_changed || changes.unique_fields.is_some();
     let before = if checked {
