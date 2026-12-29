@@ -4,6 +4,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { FullWindowOverlay as RNFullWindowOverlay } from 'react-native-screens';
 import { cn } from '../lib/utils';
+import { withWebOverlayName } from '../lib/web-overlay-name';
 import { NativeOnlyAnimatedView } from './native-only-animated-view';
 import { TextClassContext } from './text';
 
@@ -49,7 +50,7 @@ function PopoverContent({
                   }),
                   className,
                 )}
-                {...props}
+                {...withWebOverlayName('dialog', props)}
               />
             </TextClassContext.Provider>
           </NativeOnlyAnimatedView>

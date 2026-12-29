@@ -17,6 +17,7 @@ import { Textarea } from '@alacarte/ui-native/components/textarea';
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 const meta = { title: 'Components/Forms' } satisfies Meta;
 export default meta;
@@ -71,6 +72,20 @@ function Choices() {
 export const Choice: StoryObj = { render: () => <Choices /> };
 
 export const SelectField: StoryObj = {
+  // Opened, so axe checks the list too.
+  play: async () => {
+    const trigger = screen.getByRole('button', { name: /Country/ });
+    const open = async () => {
+      await userEvent.click(trigger);
+      await expect(await screen.findByRole('option', { name: 'Italy' })).toBeVisible();
+    };
+    await open();
+    // Focus still returns to the trigger, which is out of the tab order only while open.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(trigger).toHaveAttribute('tabindex', '0');
+    await open();
+  },
   render: () => (
     <View className="max-w-sm gap-2">
       <Label nativeID="country">Country</Label>
@@ -79,7 +94,7 @@ export const SelectField: StoryObj = {
         <SelectTrigger aria-labelledby="country country-value">
           <SelectValue id="country-value" placeholder="Pick one" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent aria-labelledby="country">
           <SelectGroup>
             <SelectLabel>Country</SelectLabel>
             <SelectItem value="fr" label="France" />

@@ -7,6 +7,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { FullWindowOverlay as RNFullWindowOverlay } from 'react-native-screens';
 import { cn } from '../lib/utils';
+import { withWebOverlayName } from '../lib/web-overlay-name';
 import { Icon } from './icon';
 import { NativeOnlyAnimatedView } from './native-only-animated-view';
 import { TextClassContext } from './text';
@@ -46,6 +47,7 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   children?: React.ReactNode;
 }) {
+  const { open } = SelectPrimitive.useRootContext();
   return (
     <SelectPrimitive.Trigger
       ref={ref}
@@ -59,7 +61,10 @@ function SelectTrigger({
       )}
       // On web, @rn-primitives forces `role="button"` but leaves Radix's combobox attribute, which
       // a button does not allow.
-      {...Platform.select({ web: { 'aria-autocomplete': undefined } })}
+      // While open, Radix `aria-hidden`s the page behind the list: the trigger leaves the tab order.
+      {...Platform.select({
+        web: { 'aria-autocomplete': undefined, tabIndex: open ? (-1 as const) : undefined },
+      })}
       {...props}
     >
       {children}
@@ -80,6 +85,10 @@ function SelectContent({
   className?: string;
   portalHost?: string;
 }) {
+  const { children: content, ...contentProps } = withWebOverlayName('listbox', {
+    ...props,
+    children,
+  });
   return (
     <SelectPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
@@ -115,7 +124,7 @@ function SelectContent({
                   className,
                 )}
                 position={position}
-                {...props}
+                {...contentProps}
               >
                 <SelectScrollUpButton />
                 <SelectPrimitive.Viewport
@@ -130,7 +139,7 @@ function SelectContent({
                       ),
                   )}
                 >
-                  {children}
+                  {content}
                 </SelectPrimitive.Viewport>
                 <SelectScrollDownButton />
               </SelectPrimitive.Content>

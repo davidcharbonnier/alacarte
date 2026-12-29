@@ -14,7 +14,17 @@ import { TextClassContext } from './text';
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
-const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+// While open, Radix `aria-hidden`s the page behind the menu: on the web the trigger leaves the tab
+// order.
+function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const { open } = DropdownMenuPrimitive.useRootContext();
+  return (
+    <DropdownMenuPrimitive.Trigger
+      {...Platform.select({ web: { tabIndex: open ? (-1 as const) : undefined } })}
+      {...props}
+    />
+  );
+}
 
 const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 
@@ -65,8 +75,11 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent> & {
+  children?: React.ReactNode;
+}) {
   return (
     <NativeOnlyAnimatedView entering={FadeIn.reduceMotion(ReduceMotion.System)}>
       <DropdownMenuPrimitive.SubContent
@@ -77,8 +90,13 @@ function DropdownMenuSubContent({
           }),
           className,
         )}
+        // Same focusable `Pressable` as in `DropdownMenuContent` (web only).
         {...props}
-      />
+        // After the spread: `asChild={false}` would bring the `Pressable` back.
+        {...Platform.select({ web: { asChild: true } })}
+      >
+        {Platform.OS === 'web' && !props.asChild ? <View>{children}</View> : children}
+      </DropdownMenuPrimitive.SubContent>
     </NativeOnlyAnimatedView>
   );
 }
@@ -90,8 +108,10 @@ function DropdownMenuContent({
   overlayClassName,
   overlayStyle,
   portalHost,
+  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  children?: React.ReactNode;
   overlayStyle?: StyleProp<ViewStyle>;
   overlayClassName?: string;
   portalHost?: string;
@@ -129,8 +149,14 @@ function DropdownMenuContent({
                   }),
                   className,
                 )}
+                // On the web `@rn-primitives` puts a focusable `Pressable` inside `role="menu"`,
+                // which a menu does not allow: our own `View` takes its place.
                 {...props}
-              />
+                // After the spread: `asChild={false}` would bring the `Pressable` back.
+                {...Platform.select({ web: { asChild: true } })}
+              >
+                {Platform.OS === 'web' && !props.asChild ? <View>{children}</View> : children}
+              </DropdownMenuPrimitive.Content>
             </TextClassContext.Provider>
           </NativeOnlyAnimatedView>
         </DropdownMenuPrimitive.Overlay>
@@ -194,6 +220,8 @@ function DropdownMenuCheckboxItem({
           props.disabled && 'opacity-50',
           className,
         )}
+        // On the web `@rn-primitives` overrides Radix's role with `button`.
+        {...Platform.select({ web: { role: 'menuitemcheckbox' as 'menuitem' } })}
         {...props}
       >
         <View className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
