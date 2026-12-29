@@ -78,8 +78,7 @@ function storedOption(f: FormField, item: Record<string, unknown>) {
  * The form values a save sends. On edit, a select the user did not change (no key in `edits`) is left
  * out, and the API keeps it, when the schema does not offer its stored value (the cached item and
  * schema can disagree on a renamed option slug) or when it is optional with no stored value (the
- * server may have one by now). An offered value is sent: the API checks duplicates only when the body
- * has every unique field.
+ * server may have one by now). An offered value is sent.
  */
 export function sentValues(
   fields: FormField[],

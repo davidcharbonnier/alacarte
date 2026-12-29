@@ -525,6 +525,7 @@ Content-Type: application/json
 **Notes:**
 - Only the item owner can update (no admin override; admins have a separate delete bypass)
 - Partial updates supported (omitted fields keep existing values)
+- A change that duplicates another item on the unique fields is a 400 `duplicate item`, partial updates included ([Rust API](/docs/api/rust-api.md))
 
 ### Delete Item
 
