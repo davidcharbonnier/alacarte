@@ -8,8 +8,11 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type MobileRelease, RELEASES_URL } from './release';
 
-// Each language names itself, whatever the current one.
-const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
+// Each language names itself, whatever the current one, and has its own pre-rendered page.
+const LANGUAGE_PAGES: Record<Language, { name: string; href: string }> = {
+  en: { name: 'English', href: '/' },
+  fr: { name: 'Français', href: '/fr' },
+};
 
 /** The hero button without JavaScript: `/auth` holds the Google button. The page swaps in the real one once Google's script has loaded. */
 export function SignInLink({ className }: { className?: string }) {
@@ -75,7 +78,6 @@ export function Landing({
   signIn,
   apk,
   animate = true,
-  onLanguage,
 }: {
   /** The sign-in control: a plain link when pre-rendered, Google's button in the app. */
   signIn: ReactNode;
@@ -83,8 +85,6 @@ export function Landing({
   apk: MobileRelease | null;
   /** The one load animation (the stars); off when this copy replaces an already animated pre-render. */
   animate?: boolean;
-  /** Absent in the pre-render: the language buttons do nothing until the app takes over. */
-  onLanguage?: (language: Language) => void;
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -198,24 +198,25 @@ export function Landing({
               </p>
             </details>
           </div>
-          <fieldset className="flex gap-1">
-            <legend className="sr-only">{t('landing.language')}</legend>
+          {/* Full page loads; index.html's head script saves the clicked `data-language`. */}
+          <nav aria-label={t('landing.language')} className="flex gap-1">
             {languages.map((language) => (
-              <button
+              <a
                 key={language}
-                type="button"
+                href={LANGUAGE_PAGES[language].href}
                 lang={language}
-                aria-pressed={i18n.language === language}
-                onClick={() => onLanguage?.(language)}
+                hrefLang={language}
+                data-language={language}
+                aria-current={i18n.language === language ? 'page' : undefined}
                 className={buttonVariants({
                   variant: i18n.language === language ? 'secondary' : 'ghost',
                   size: 'lg',
                 })}
               >
-                {LANGUAGE_NAMES[language]}
-              </button>
+                {LANGUAGE_PAGES[language].name}
+              </a>
             ))}
-          </fieldset>
+          </nav>
         </div>
       </footer>
     </div>

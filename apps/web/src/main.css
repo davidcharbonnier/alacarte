@@ -6,7 +6,7 @@ body,
   height: 100%;
 }
 
-/* index.html pre-renders the landing into #prerender; the head script adds .spa when this visit is not the signed-out English `/`. */
+/* The build pre-renders the landing into #prerender; index.html's head script adds .spa when this visit is not the signed-out `/` or `/fr`. */
 .spa #prerender,
 #root:empty {
   display: none;
