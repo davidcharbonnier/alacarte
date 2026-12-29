@@ -51,7 +51,9 @@ jobs:
         node-version-file: .node-version
         cache: pnpm
     - name: Install dependencies
-      run: pnpm install --frozen-lockfile --ignore-scripts
+      # no --ignore-scripts, unlike elsewhere: it would hide a dependency build script missing from
+      # `allowBuilds` (pnpm-workspace.yaml), which fails a local install. Only allowed scripts run
+      run: pnpm install --frozen-lockfile
     - name: Browser for the story tests
       # the Storybook packages' `test` runs every story in headless Chromium (axe, light and dark)
       run: pnpm --filter @alacarte/storybook exec playwright install --with-deps --only-shell chromium
