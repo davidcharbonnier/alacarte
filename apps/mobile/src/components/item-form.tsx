@@ -65,6 +65,8 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   const [banner, setBanner] = useState<string | null>(null);
   // Selects the API refused as `invalid_option`, as that save knew them.
   const [refused, setRefused] = useState<FormField[]>([]);
+  // The last save was refused that way; an edit ends this only once the new options are in.
+  const [unsaved, setUnsaved] = useState(false);
   // Image picked or removed, applied after the item is saved (D-22).
   const [image, setImage] = useState<ImageChange>();
   const [imageBusy, setImageBusy] = useState(false); // a photo still being prepared would be lost on save
@@ -95,6 +97,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
       const errors = e instanceof SaveError ? e.errors : [];
       const invalidOptions = errors.filter((x) => x.code === 'invalid_option');
       setRefused(sentFields.filter((f) => invalidOptions.some((x) => x.field === f.key)));
+      setUnsaved(invalidOptions.length > 0);
       if (invalidOptions.length > 0) refetchSchemaAndItem(queryClient);
     },
   });
@@ -111,11 +114,15 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   // A refused option's error still standing does not block: saving again is what retries the refetch.
   const retryable = (key: string) => !invalid[key] && refused.some((r) => r.key === key);
   const blocked = fields.some((f) => shown(f.key) && !retryable(f.key));
+  // Once the new options drop the error, nothing else would say the save failed.
+  const recovered = refused.some((r) => outdated(r.key));
+  const saveAgain = unsaved && recovered && !save.isPending && !fields.some((f) => shown(f.key));
 
   const change = (key: string, value: unknown) => {
     setEdits((v) => ({ ...v, [key]: value }));
     setApiErrors(({ [key]: _, ...rest }) => rest);
     setBanner(null);
+    if (recovered) setUnsaved(false);
   };
   const submit = () => {
     setSubmitted(true);
@@ -201,10 +208,18 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
           disabled={save.isPending}
           onBusy={setImageBusy}
           // Removing a picked image of an item without one is no change (the API has nothing to delete).
-          onChange={(uri) => setImage(uri === null && !item?.image_url ? undefined : uri)}
+          onChange={(uri) => {
+            setImage(uri === null && !item?.image_url ? undefined : uri);
+            if (recovered) setUnsaved(false);
+          }}
         />
         {banner ? <Text className="text-destructive">{banner}</Text> : null}
       </ScrollView>
+      {saveAgain ? (
+        <Text role="alert" accessibilityLiveRegion="polite" className="pt-2 text-destructive">
+          {t('optionsUpdatedSaveAgain')}
+        </Text>
+      ) : null}
       <View className="flex-row justify-end gap-2 pt-2">
         <Button variant="outline" onPress={goBack} disabled={save.isPending}>
           <Text>{t('cancel')}</Text>
