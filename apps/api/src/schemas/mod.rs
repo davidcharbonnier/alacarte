@@ -355,7 +355,7 @@ pub async fn detail(
 
 #[utoipa::path(post, path = "/admin/schemas", security(("bearer" = [])), request_body = CreateBody,
     responses((status = 200, body = Created),
-              (status = 400, description = "Invalid body, missing names, duplicate name, icon or colour outside the token lists, or bad field type", body = ErrorBody),
+              (status = 400, description = "Invalid body, missing names, duplicate name, icon or colour outside the token lists, bad field type, or a unique field that is not one of the fields sent", body = ErrorBody),
               (status = 401, body = ErrorBody), (status = 403, body = ErrorBody),
               (status = 409, description = "The name is held by a deleted schema", body = ErrorBody)))]
 pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Created>, Fail> {
@@ -401,6 +401,9 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
     let sent = body.fields.as_deref().unwrap_or_default();
     let sent = rules::use_group_keys(sent, body.groups.as_deref().unwrap_or_default(), &groups);
     let normalized = rules::normalize_fields(&sent, &groups).map_err(bad)?;
+    let new_fields = rules::new_fields(&normalized);
+    let unique = body.unique_fields.as_deref().unwrap_or_default();
+    rules::check_unique_fields(unique, &new_fields).map_err(bad)?;
     let taken = db::name_taken(&s.pool, &new.name)
         .await
         .map_err(ApiError::internal("Failed to create schema"))?;
@@ -425,7 +428,7 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
         }
         fail(BAD_REQUEST, "Failed to create schema")(e)
     })?;
-    for field in rules::new_fields(&normalized) {
+    for field in new_fields {
         db::insert_field(&mut tx, id, &field).await.map_err(fail(
             BAD_REQUEST,
             format!("Failed to create field: {}", field.key),

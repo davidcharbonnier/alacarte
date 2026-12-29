@@ -74,6 +74,7 @@ pub struct CreateBody {
     pub icon: Option<String>,
     /// Colour token name from `packages/tokens/type-colors.json`; required.
     pub color: Option<String>,
+    /// With `fields`, each must be the key of one. Without, keys may name fields added later.
     pub unique_fields: Option<Vec<String>>,
     pub groups: Option<Vec<GroupIn>>,
     #[schema(value_type = Option<Vec<FieldIn>>)]
@@ -474,6 +475,23 @@ pub fn changes(current: &Schema, body: &UpdateBody, texts: &Texts) -> Changes {
             .map(|u| serde_json::to_string(u).expect("strings always serialize"))
             .filter(|u| *u != current.unique_fields),
     }
+}
+
+/// The 400 message of a create that names a unique field it does not send: the duplicate check
+/// would silently ignore it (issue #354). Without fields, keys may name ones added later.
+pub fn check_unique_fields(unique: &[String], fields: &[NewField]) -> Result<(), String> {
+    let unknown: Vec<&str> = unique
+        .iter()
+        .filter(|key| !fields.iter().any(|f| f.key == **key))
+        .map(String::as_str)
+        .collect();
+    if fields.is_empty() || unknown.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "Nothing was saved: unique_fields names keys that are not fields: {}",
+        unknown.join(", ")
+    ))
 }
 
 /// The `unique_fields` a schema update leaves: the list sent, else the stored one, without the

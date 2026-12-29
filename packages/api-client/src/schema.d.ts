@@ -630,6 +630,7 @@ export interface components {
             icon?: string | null;
             name?: string | null;
             plural_name?: components["schemas"]["LocalizedText"] | null;
+            /** @description With `fields`, each must be the key of one. Without, keys may name fields added later. */
             unique_fields?: string[] | null;
         };
         /**
@@ -1351,7 +1352,7 @@ export interface operations {
                     "application/json": components["schemas"]["Created"];
                 };
             };
-            /** @description Invalid body, missing names, duplicate name, icon or colour outside the token lists, or bad field type */
+            /** @description Invalid body, missing names, duplicate name, icon or colour outside the token lists, bad field type, or a unique field that is not one of the fields sent */
             400: {
                 headers: {
                     [name: string]: unknown;

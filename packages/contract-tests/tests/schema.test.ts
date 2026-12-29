@@ -90,6 +90,31 @@ describe('schema', () => {
     );
   });
 
+  test('POST /admin/schemas refuses a unique field that is not one of the fields sent', async () => {
+    const admin = await createAdmin();
+    const name = unknownSchema();
+    const post = (extra: object) =>
+      call('POST', '/admin/schemas', {
+        token: admin.token,
+        json: {
+          name,
+          display_name: text('X'),
+          plural_name: text('Xs'),
+          icon: 'wine',
+          color: 'slate',
+          unique_fields: ['nmae'],
+          ...extra,
+        },
+      });
+    expectError(
+      await post({ fields: [{ key: 'name', label: text('Name'), field_type: 'text' }] }),
+      400,
+      'Nothing was saved: unique_fields names keys that are not fields: nmae',
+    );
+    // nothing was saved, so the name is free; without fields the key may come later
+    expect((await post({ fields: [] })).status).toBe(200);
+  });
+
   test('POST and PUT /admin/schemas reject icon and colour names outside the token lists', async () => {
     const admin = await createAdmin();
     const name = await createSchema(admin);
@@ -785,7 +810,7 @@ describe('schema', () => {
       ],
     };
     const groups = [{ label: { fr: 'Détails', en: 'Détails!' } }, { label: text('Détails') }];
-    const name = await createSchema(admin, { groups }, [kind]);
+    const name = await createSchema(admin, { groups, unique_fields: [] }, [kind]);
     const { body } = await detail(name);
     expect(body.groups.map((g) => g.key)).toEqual(['details', 'details_2']);
     expect(body.fields[0].options.map((o) => o.value)).toEqual([
