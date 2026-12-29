@@ -161,7 +161,7 @@ describe('selects on edit (#317)', () => {
     }
     expect(toPayload(fields, {})).toEqual({});
   });
-  it('sends an untouched offered value, so the duplicate check gets every unique field', () => {
+  it('sends an untouched offered value', () => {
     expect(sentValues(fields, { kind: 'red' }, { kind: 'red' }, {})).toEqual({ kind: 'red' });
   });
   it('without a stored value, leaves out an optional select and sends a required one', () => {

@@ -252,7 +252,6 @@ describe('ItemForm edit with a select value the schema does not offer', () => {
     });
     expect(kind).toHaveTextContent('Rouge');
   });
-  // The API checks duplicates only when the body has every unique field, and a select can be one.
   it('an unrelated edit still sends a value the schema offers', async () => {
     reply(200, { id: 7 });
     const { user, name, save } = setup({ id: 7, name: 'Chianti', kind: 'red' } as never);
