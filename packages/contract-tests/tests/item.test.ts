@@ -536,6 +536,26 @@ describe('item', () => {
     );
   });
 
+  test('PUT /api/items/:type/:id checks a partial update with the stored unique fields', async () => {
+    const admin = await createAdmin();
+    const type = await createSchema(admin, { unique_fields: ['name', 'brand'] });
+    await createItem(admin, type, { name: 'Brie', brand: 'Bel' });
+    const item = await createItem(admin, type, { name: 'Comte', brand: 'Bel' });
+    const other = await createItem(admin, type, { name: 'Brie', brand: 'Jura' });
+    const put = (id: number, json: Record<string, unknown>) =>
+      call<Item>('PUT', `/api/items/${type}/${id}`, { token: admin.token, json });
+    expectError(await put(item.id, { name: 'Brie' }), 400, 'duplicate item');
+    expectError(await put(other.id, { brand: 'Bel' }), 400, 'duplicate item');
+    const read = await call<Item>('GET', `/api/items/${type}/${item.id}`, { token: admin.token });
+    expect(read.body).toMatchObject({ name: 'Comte', brand: 'Bel' });
+    // the item is not a duplicate of itself
+    expect((await put(item.id, { name: 'Comte' })).status).toBe(200);
+    expect((await put(item.id, { brand: 'Bel' })).status).toBe(200);
+    // without all the unique fields there is nothing to compare, as on create
+    expect((await put(item.id, { brand: null })).status).toBe(200);
+    expect((await put(item.id, { name: 'Brie' })).status).toBe(200);
+  });
+
   test('PUT /api/items/:type/:id is limited to the owner', async () => {
     const admin = await createAdmin();
     const other = await createUser();
