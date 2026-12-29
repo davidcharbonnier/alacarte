@@ -211,7 +211,7 @@ pub fn list_params(params: &[(String, String)], schema: &Schema, user_id: i64) -
 }
 
 /// The values of a create or update body: flat, or under `field_values`, with a top-level
-/// non-empty `name` always winning. `None` when the body is not a JSON object (`null` is an
+/// non-empty string or number `name` always winning. `None` when the body is not a JSON object (`null` is an
 /// empty one, like Go's nil map).
 pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
     let mut body = match body {
@@ -221,9 +221,8 @@ pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
     };
     let name = body
         .get("name")
-        .and_then(Value::as_str)
-        .filter(|n| !n.is_empty())
-        .map(String::from);
+        .filter(|n| n.is_number() || n.as_str().is_some_and(|s| !s.is_empty()))
+        .cloned();
     let mut fields = match body.remove("field_values") {
         Some(Value::Object(nested)) => nested,
         Some(other) => {
@@ -233,7 +232,7 @@ pub fn fields_from_body(body: Value) -> Option<Map<String, Value>> {
         None => body,
     };
     if let Some(name) = name {
-        fields.insert("name".into(), name.into());
+        fields.insert("name".into(), name);
     }
     Some(fields)
 }
@@ -243,9 +242,10 @@ pub fn stored_text(v: &Value) -> Option<String> {
     (!v.is_null()).then(|| value_text(v))
 }
 
-/// The `items.name` column: the `name` value when it is a string (Go reads nothing else).
-pub fn name_of(fields: &Map<String, Value>) -> Option<&str> {
-    fields.get("name").and_then(Value::as_str)
+/// The `items.name` column: the text of the `name` value, as `field_values` holds it (Go reads
+/// strings only, so a number left the column behind). Writes pass the typed values.
+pub fn name_of(fields: &Map<String, Value>) -> Option<String> {
+    fields.get("name").and_then(stored_text)
 }
 
 /// An update body as the two halves of the SQL merge: the values to set, typed by their field
@@ -287,7 +287,9 @@ pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
             return Vec::new();
         };
         if key == "name" {
-            conds.push(Cond::Name(go_value(value)));
+            let field = schema.fields.iter().find(|f| &f.key == key);
+            let stored = field.map_or_else(|| value.clone(), |f| typed_value(f, value));
+            conds.push(Cond::Name(value_text(&stored)));
         } else if let Some(f) = schema.fields.iter().find(|f| &f.key == key) {
             conds.push(Cond::Json(key.clone(), typed_value(f, value).to_string()));
         }
@@ -851,5 +853,20 @@ mod tests {
         ] {
             assert!(!public(private), "{private}");
         }
+    }
+
+    /// Issue #338: a numeric `name` passes validation, so the column must get the same text as
+    /// `field_values`, and the duplicate check must look for that text.
+    #[test]
+    fn a_numeric_name_reaches_the_column_and_the_duplicate_check() {
+        let s = schema(r#"["name"]"#);
+        for (sent, text) in [(json!(12345), "12345"), (json!(1234567), "1234567")] {
+            let fields = fields_from_body(json!({"name": sent})).unwrap();
+            assert_eq!(split_update(&s, &fields).0["name"], json!(text));
+            assert_eq!(name_of(&fields).as_deref(), Some(text));
+            assert_eq!(unique_conds(&s, &fields), [Cond::Name(text.into())]);
+        }
+        let nested = fields_from_body(json!({"name": 5, "field_values": {"brand": "b"}})).unwrap();
+        assert_eq!(name_of(&nested).as_deref(), Some("5"));
     }
 }

@@ -527,7 +527,7 @@ pub async fn seed_items(
     for item in items {
         // Each item is written under the schema lock, against the schema read under it, and the
         // duplicate check runs there too.
-        let name = rules::name_of(&item).unwrap_or("unknown");
+        let name = rules::name_of(&item).unwrap_or_else(|| "unknown".into());
         let (mut tx, schema) = match write_or_404(&s, &schema_type, Some(schema_id)).await {
             Ok(w) => w,
             Err(_) => {
