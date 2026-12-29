@@ -41,6 +41,7 @@ export {
   hasStaleSelect,
   type InputType,
   initialValues,
+  sameOptions,
   sentValues,
   toPayload,
 } from './form';

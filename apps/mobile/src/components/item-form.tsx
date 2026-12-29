@@ -1,5 +1,12 @@
 import type { FormField } from '@alacarte/domain';
-import { failureKey, formFields, hasStaleSelect, localized, sentValues } from '@alacarte/domain';
+import {
+  failureKey,
+  formFields,
+  hasStaleSelect,
+  localized,
+  sameOptions,
+  sentValues,
+} from '@alacarte/domain';
 import { Button } from '@alacarte/ui-native/components/button';
 import { Icon } from '@alacarte/ui-native/components/icon';
 import { Text } from '@alacarte/ui-native/components/text';
@@ -15,12 +22,14 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import {
   fieldErrors,
   invalidateItems,
+  refetchSchemaAndItem,
+  SaveError,
   saveFailure,
   saveItemWithImage,
   startValues,
 } from '../lib/item-form';
 import type { ImageChange } from '../lib/item-image';
-import { ITEM_KEY, type Item } from '../lib/items';
+import type { Item } from '../lib/items';
 import { failureMessage } from '../lib/request-error';
 import type { SchemaSummary } from '../lib/schemas';
 import { ItemImageField } from './item-image-field';
@@ -30,7 +39,8 @@ import { useToast } from './toast';
 
 /**
  * Create (no `item`) or edit form of an item, built from the schema (section 11). Input survives a
- * failed save (D-21) and submit is blocked while an error shows (D-26).
+ * failed save (D-21) and submit is blocked while an error shows (D-26),
+ * except one of a select the API refused (`invalid_option`).
  */
 export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item }) {
   const { t, i18n } = useTranslation();
@@ -47,20 +57,21 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   // Refetch both when the item and the schema disagree on an option slug.
   const stale = hasStaleSelect(fields, item);
   useEffect(() => {
-    if (!stale) return;
-    queryClient.invalidateQueries({ queryKey: ['get', '/api/schemas'] });
-    queryClient.invalidateQueries({ queryKey: ITEM_KEY });
+    if (stale) refetchSchemaAndItem(queryClient);
   }, [stale, queryClient]);
   const [submitted, setSubmitted] = useState(false);
   // API errors by field, dropped when the field is edited; `banner` is one without a field.
   const [apiErrors, setApiErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
+  // Selects the API refused as `invalid_option`, as that save knew them.
+  const [refused, setRefused] = useState<FormField[]>([]);
   // Image picked or removed, applied after the item is saved (D-22).
   const [image, setImage] = useState<ImageChange>();
   const [imageBusy, setImageBusy] = useState(false); // a photo still being prepared would be lost on save
 
   const save = useMutation({
-    mutationFn: () => saveItemWithImage(schema, sent, item?.id, image),
+    // The variable is the form as sent: a refetch can change `fields` before the answer.
+    mutationFn: (_sent: FormField[]) => saveItemWithImage(schema, sent, item?.id, image),
     onSuccess: async ({ imageFailed }) => {
       // IMG-07: after the upload or removal, so the refetched item carries the new image URL.
       await invalidateItems(queryClient);
@@ -71,7 +82,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
         toast.warning(key === own ? t(own) : `${t(own)}. ${t(key)}`);
       } else toast.success(t(item ? 'itemUpdated' : 'itemCreated', { itemType }));
     },
-    onError: (e) => {
+    onError: (e, sentFields) => {
       const failure = saveFailure(
         e,
         fields,
@@ -80,13 +91,26 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
       );
       setApiErrors(failure.fields);
       setBanner(failure.banner);
+      // Both cached copies can predate a slug rename, so nothing else would refetch them.
+      const errors = e instanceof SaveError ? e.errors : [];
+      const invalidOptions = errors.filter((x) => x.code === 'invalid_option');
+      setRefused(sentFields.filter((f) => invalidOptions.some((x) => x.field === f.key)));
+      if (invalidOptions.length > 0) refetchSchemaAndItem(queryClient);
     },
   });
 
   const invalid = fieldErrors(schema, mode, sent, t, i18n.language);
+  // A refused option's API error lists the old options: it ends once the schema has others.
+  const outdated = (key: string) => {
+    const current = fields.find((f) => f.key === key);
+    return refused.some((r) => r.key === key && !sameOptions(r, current));
+  };
   const shown = (key: string) =>
-    apiErrors[key] ?? (submitted || Object.hasOwn(edits, key) ? invalid[key] : undefined);
-  const blocked = fields.some((f) => shown(f.key));
+    (outdated(key) ? undefined : apiErrors[key]) ??
+    (submitted || Object.hasOwn(edits, key) ? invalid[key] : undefined);
+  // A refused option's error still standing does not block: saving again is what retries the refetch.
+  const retryable = (key: string) => !invalid[key] && refused.some((r) => r.key === key);
+  const blocked = fields.some((f) => shown(f.key) && !retryable(f.key));
 
   const change = (key: string, value: unknown) => {
     setEdits((v) => ({ ...v, [key]: value }));
@@ -95,7 +119,7 @@ export function ItemForm({ schema, item }: { schema: SchemaSummary; item?: Item 
   };
   const submit = () => {
     setSubmitted(true);
-    if (Object.keys(invalid).length === 0) save.mutate(undefined, { onSuccess: goBack }); // a save that ends after the user left must not navigate
+    if (Object.keys(invalid).length === 0) save.mutate(fields, { onSuccess: goBack }); // a save that ends after the user left must not navigate
   };
   const goBack = () =>
     router.canGoBack()

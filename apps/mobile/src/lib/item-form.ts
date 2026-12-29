@@ -12,7 +12,15 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { client } from './api';
 import { applyImage, type ImageChange } from './item-image';
-import { ITEM_KEY, ITEMS_KEY, type Item, MY_ITEMS_KEY, SEARCH_KEY, STATS_KEY } from './items';
+import {
+  ITEM_KEY,
+  ITEMS_KEY,
+  type Item,
+  MY_ITEMS_KEY,
+  SCHEMAS_KEY,
+  SEARCH_KEY,
+  STATS_KEY,
+} from './items';
 
 type Values = Record<string, unknown>;
 
@@ -139,6 +147,12 @@ export async function saveItemWithImage(
 ) {
   const item = await saveItem(schema, values, id);
   return { item, imageFailed: await applyImage(schema.name, item.id, image) };
+}
+
+/** For cached copies that may hold old option slugs: reloads the schemas and the item. */
+export function refetchSchemaAndItem(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: SCHEMAS_KEY });
+  queryClient.invalidateQueries({ queryKey: ITEM_KEY });
 }
 
 /** D-27: after a create or update the lists, the item detail and the hub counts reload. */

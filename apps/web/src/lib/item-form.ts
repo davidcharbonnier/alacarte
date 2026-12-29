@@ -142,6 +142,12 @@ export async function saveItemWithImage(
   return { item, imageFailed: await applyImage(schema.name, item.id, image) };
 }
 
+/** For cached copies that may hold old option slugs: reloads the schemas and the item. */
+export function refetchSchemaAndItem(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ['get', '/api/schemas'] });
+  queryClient.invalidateQueries({ queryKey: ITEM_KEY });
+}
+
 /** D-27: after a create or update the lists, the item detail and the hub counts reload. */
 export function invalidateItems(queryClient: QueryClient) {
   return Promise.all(

@@ -105,6 +105,13 @@ export function hasStaleSelect(fields: FormField[], item: Record<string, unknown
   });
 }
 
+/** Whether two copies of a select field offer the same option slugs, in the same order. */
+export function sameOptions(a: FormField, b: FormField | undefined) {
+  return (
+    JSON.stringify(a.options.map((o) => o.value)) === JSON.stringify(b?.options.map((o) => o.value))
+  );
+}
+
 /**
  * Form state to the `fields` payload: a blank input is `null` (what the engine reads as absent), a
  * number input is a number when it parses (else the raw text, so the engine reports it). A field

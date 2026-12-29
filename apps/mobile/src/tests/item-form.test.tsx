@@ -314,6 +314,107 @@ describe('edit', () => {
     },
   );
 
+  // #331: both cached copies predate a slug rename, so the old slug is sent and the API refuses it.
+  describe('after the API refuses a select option', () => {
+    const option = (value: string) => ({ value, label: { fr: value, en: value } });
+    const cached = (slugs: string[], kind: string, required = false) => {
+      const shown = schema();
+      shown.fields[2] = { ...shown.fields[2], required, options: slugs.map(option) };
+      mockQuery.mockImplementation((path: string) =>
+        path === '/api/schemas' ? { data: { schemas: [shown] } } : { data: { ID: 1 } },
+      );
+      mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: kind } });
+    };
+    const refusal = {
+      error: { error: 'x', errors: [{ field: 'type', code: 'invalid_option', message: 'm' }] },
+      response: { status: 400 },
+    };
+    const saveDisabled = () =>
+      screen.getByRole('button', { name: t('saveChanges') }).props.accessibilityState.disabled;
+
+    it.each([false, true])(
+      'refetches, clears the error and saves without leaving the form (required: %s)',
+      async (required) => {
+        cached(['pressed', 'soft'], 'pressed', required);
+        mockPut
+          .mockResolvedValueOnce(refusal)
+          .mockResolvedValue({ data: { id: 7 }, response: { status: 200 } });
+        const view = await renderScreen(<EditItem />);
+        await fireEvent.changeText(screen.getByLabelText('NAME'), 'Comté 24');
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await screen.findByText(t('validationOptions', { options: 'pressed, soft' }));
+        for (const queryKey of [
+          ['get', '/api/schemas'],
+          ['get', '/api/items/{type}/{id}'],
+        ])
+          expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey });
+        cached(['uncooked', 'soft'], 'uncooked', required); // what the refetch brings
+        await view.rerender(wrap(<EditItem />));
+        expect(screen.queryByText(/pressed/)).toBeNull();
+        expect(screen.getByText('uncooked')).toBeTruthy();
+        expect(saveDisabled()).toBe(false);
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await waitFor(() => expect(mockBack).toHaveBeenCalled());
+        expect(mockPut.mock.calls[1][1].body).toEqual({
+          name: 'Comté 24',
+          age: null,
+          type: 'uncooked',
+          raw: false,
+        });
+      },
+    );
+
+    it('keeps the error while nothing new arrives, and saving again retries', async () => {
+      cached(['pressed', 'soft'], 'pressed');
+      mockPut.mockResolvedValue(refusal);
+      await renderScreen(<EditItem />);
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await screen.findByText(t('validationOptions', { options: 'pressed, soft' }));
+      expect(saveDisabled()).toBe(false);
+      jest.mocked(client.invalidateQueries).mockClear();
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(client.invalidateQueries).toHaveBeenCalledTimes(2));
+      expect(screen.getByText(t('validationOptions', { options: 'pressed, soft' }))).toBeTruthy();
+    });
+
+    it('shows no old error when the schema changed while the save was on its way', async () => {
+      cached(['pressed', 'soft'], 'pressed');
+      let answer: (v: unknown) => void = () => {};
+      mockPut.mockReturnValue(new Promise((r) => (answer = r)));
+      const view = await renderScreen(<EditItem />);
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await waitFor(() => expect(mockPut).toHaveBeenCalled());
+      cached(['uncooked', 'soft'], 'uncooked');
+      await view.rerender(wrap(<EditItem />));
+      await act(async () => answer(refusal));
+      await waitFor(() => expect(client.invalidateQueries).toHaveBeenCalled());
+      expect(screen.queryByText(/must be one of/)).toBeNull();
+      expect(saveDisabled()).toBe(false);
+    });
+
+    it('lists the new options when the refused one is the user’s choice', async () => {
+      cached(['pressed', 'soft'], 'pressed');
+      mockPut
+        .mockResolvedValueOnce(refusal)
+        .mockResolvedValue({ data: { id: 7 }, response: { status: 200 } });
+      const view = await renderScreen(<EditItem />);
+      await fireEvent.press(screen.getByLabelText('TYPE'));
+      await fireEvent.press(screen.getByLabelText('soft'));
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await screen.findByText(t('validationOptions', { options: 'pressed, soft' }));
+      cached(['pressed', 'creamy'], 'pressed');
+      await view.rerender(wrap(<EditItem />));
+      expect(screen.getByText(t('validationOptions', { options: 'pressed, creamy' }))).toBeTruthy();
+      expect(saveDisabled()).toBe(true);
+      await fireEvent.press(screen.getByLabelText('TYPE'));
+      await fireEvent.press(screen.getByLabelText('creamy'));
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(mockPut.mock.calls[1][1].body).toMatchObject({ type: 'creamy' });
+    });
+  });
+
   it('shows the value once the item and the schema agree', async () => {
     mockItem.mockReturnValue({ data: { id: 7, user_id: 1, name: 'Comté', type: 'pressed' } });
     const view = await renderScreen(<EditItem />);
