@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use utoipa::{IntoParams, ToSchema};
 
-use crate::items::rules::typed;
+use crate::items::rules::{self as item_rules, typed};
 use crate::{
     AppState,
     error::{ApiError, ErrorBody, parse_json},
@@ -465,7 +465,7 @@ pub async fn create(State(s): State<AppState>, body: Bytes) -> Result<Json<Creat
 #[utoipa::path(put, path = "/admin/schemas/{type}", security(("bearer" = [])), request_body = UpdateBody,
     params(("type" = String, Path, description = "Schema name")),
     responses((status = 200, body = SchemaUpdated),
-              (status = 400, description = "Invalid body, icon or colour outside the token lists, or bad field type", body = ErrorBody),
+              (status = 400, description = "Invalid body, icon or colour outside the token lists, bad field type, a missing replacement or default, or an update that would make items duplicates (they are named, nothing is saved)", body = ErrorBody),
               (status = 401, body = ErrorBody), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody)))]
 pub async fn update(
@@ -544,6 +544,13 @@ pub async fn update(
         .as_deref()
         .map(rules::new_fields)
         .unwrap_or_default();
+    // Only these rewrite item values or change what makes two of them duplicates.
+    let checked = fields_changed || changes.unique_fields.is_some();
+    let before = if checked {
+        db::live_items(&mut tx, id).await.map_err(load())?
+    } else {
+        Vec::new()
+    };
     if changes.any() {
         db::update_metadata(&mut tx, id, &changes)
             .await
@@ -596,6 +603,10 @@ pub async fn update(
         replace_removed_options(&mut tx, &current, &new_fields, &body).await?;
         fill_defaults(&mut tx, &name, &current, &new_fields, &body).await?;
     }
+    if checked {
+        // An error drops the transaction: nothing above is kept.
+        refuse_new_duplicates(&mut tx, &name, &current, &before).await?;
+    }
     tx.commit()
         .await
         .map_err(fail(BAD_REQUEST, "Failed to commit transaction"))?;
@@ -613,6 +624,43 @@ pub async fn update(
         updated: fields_changed || changes.any(),
         schema: load_detail(&s, &updated_schema).await?,
     }))
+}
+
+/// Refuses the update written in `tx` so far when it leaves items duplicates of each other
+/// that were not before (no unique index backs the check). Also brings the `name` column up to
+/// the `name` values the update rewrote, which is what the check compares.
+async fn refuse_new_duplicates(
+    tx: &mut sqlx::PgConnection,
+    name: &str,
+    current: &Schema,
+    before: &[item_rules::Stored],
+) -> Result<(), Fail> {
+    let fail_db = || ApiError::internal("Failed to check duplicates");
+    let updated = db::find_on(tx, name)
+        .await
+        .map_err(fail_db())?
+        .ok_or_else(not_found)?;
+    let mut after = db::live_items(tx, current.id).await.map_err(fail_db())?;
+    for (item_id, new_name) in item_rules::rename_rewritten(before, &mut after) {
+        // `items.name` is `varchar(255)`; a field without `maxLength` lets a longer default by.
+        if new_name.chars().count() > 255 {
+            return Err(Fail::new(
+                BAD_REQUEST,
+                "Nothing was saved: an item name must be at most 255 characters",
+            ));
+        }
+        db::set_name(tx, item_id, &new_name)
+            .await
+            .map_err(fail_db())?;
+    }
+    let groups = item_rules::new_duplicates(current, before, &updated, &after);
+    if groups.is_empty() {
+        return Ok(());
+    }
+    Err(Fail::new(
+        BAD_REQUEST,
+        item_rules::duplicates_message(&updated, &groups),
+    ))
 }
 
 /// Rewrites the items of renamed options, then those that store an option the update removes:
@@ -697,6 +745,16 @@ async fn fill_defaults(
         ..schema.clone()
     };
     for key in required {
+        let field = schema
+            .fields
+            .iter()
+            .find(|f| f.key == key)
+            .expect("kept field");
+        if key == "name" {
+            db::restore_names(tx, schema.id, &field.field_type)
+                .await
+                .map_err(fail_db())?;
+        }
         if db::missing_count(tx, schema.id, &key)
             .await
             .map_err(fail_db())?
@@ -719,11 +777,6 @@ async fn fill_defaults(
                 format!("Invalid default for field '{key}': {}", e.message),
             ));
         }
-        let field = schema
-            .fields
-            .iter()
-            .find(|f| f.key == key)
-            .expect("kept field");
         let value = typed(&field.field_type, &engine::value_text(default));
         db::fill_default(tx, schema.id, &key, &value.to_string())
             .await

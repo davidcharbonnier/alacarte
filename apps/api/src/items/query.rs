@@ -19,7 +19,7 @@ pub struct Built {
 }
 
 /// One restriction on the items of a schema.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Cond {
     /// `items.name = value` (Go's unique check on `name`).
     Name(String),

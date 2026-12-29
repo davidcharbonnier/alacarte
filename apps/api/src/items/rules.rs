@@ -4,7 +4,7 @@
 //! `controllers/dynamicItemController.go`).
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
 };
 
@@ -322,6 +322,107 @@ pub fn update_conds(
         stored.insert("name".into(), name.into());
     }
     unique_conds(schema, &stored)
+}
+
+/// A live item as a schema update sees it.
+pub struct Stored {
+    pub id: i64,
+    /// The `name` column.
+    pub name: String,
+    pub values: Map<String, Value>,
+}
+
+/// What the duplicate check compares for an item: `unique_conds` over its stored values, with
+/// the `name` column as its name. Two items with the same, non-empty, key are duplicates.
+fn unique_key(schema: &Schema, item: &Stored) -> Vec<Cond> {
+    let mut values = item.values.clone();
+    if !item.name.is_empty() {
+        values.insert("name".into(), item.name.clone().into());
+    }
+    unique_conds(schema, &values)
+}
+
+/// The groups of items (each in the order given) that are duplicates of each other after a
+/// schema update and were not all duplicates of each other before it. Duplicates that already
+/// existed are no reason to refuse an update.
+pub fn new_duplicates<'a>(
+    current: &Schema,
+    before: &[Stored],
+    updated: &Schema,
+    after: &'a [Stored],
+) -> Vec<Vec<&'a Stored>> {
+    let before: HashMap<i64, Vec<Cond>> = before
+        .iter()
+        .map(|i| (i.id, unique_key(current, i)))
+        .collect();
+    let mut groups: Vec<Vec<&Stored>> = Vec::new();
+    let mut by_key = HashMap::new();
+    for item in after {
+        let key = unique_key(updated, item);
+        if key.is_empty() {
+            continue;
+        }
+        let group = *by_key.entry(key).or_insert_with(|| {
+            groups.push(Vec::new());
+            groups.len() - 1
+        });
+        groups[group].push(item);
+    }
+    groups.retain(|group| {
+        let old = |i: &Stored| before.get(&i.id).filter(|key| !key.is_empty());
+        group.len() > 1
+            && !group
+                .iter()
+                .all(|i| old(i).is_some() && old(i) == old(group[0]))
+    });
+    groups
+}
+
+/// The items whose `name` value a schema update rewrote (a default, a replacement, a type
+/// change): their column takes the new text, set here too.
+pub fn rename_rewritten(before: &[Stored], after: &mut [Stored]) -> Vec<(i64, String)> {
+    let before: HashMap<i64, Option<String>> =
+        before.iter().map(|i| (i.id, name_of(&i.values))).collect();
+    let mut renamed = Vec::new();
+    for item in after {
+        let Some(name) = name_of(&item.values) else {
+            continue;
+        };
+        if before
+            .get(&item.id)
+            .is_some_and(|old| old.as_ref() != Some(&name))
+        {
+            item.name.clone_from(&name);
+            renamed.push((item.id, name));
+        }
+    }
+    renamed
+}
+
+/// How many colliding groups, and items of a group, the refusal names.
+const NAMED: usize = 10;
+
+/// `first NAMED items, and N more`.
+fn listed(mut parts: Vec<String>, total: usize, separator: &str) -> String {
+    if total > NAMED {
+        parts.push(format!("and {} more", total - NAMED));
+    }
+    parts.join(separator)
+}
+
+/// The 400 text of a schema update that would create duplicates: which items collide.
+pub fn duplicates_message(schema: &Schema, groups: &[Vec<&Stored>]) -> String {
+    let named = groups.iter().take(NAMED).map(|group| {
+        let items = group.iter().take(NAMED);
+        let items = items.map(|i| format!("#{} \"{}\"", i.id, i.name)).collect();
+        listed(items, group.len(), ", ")
+    });
+    format!(
+        "Nothing was saved: the update would create duplicate items (unique fields: {}). \
+         Colliding items: {}",
+        schema.unique_field_names().unwrap_or_default().join(", "),
+        listed(named.collect(), groups.len(), "; ")
+    )
 }
 
 // --- Seed and validate ---
@@ -868,5 +969,118 @@ mod tests {
         }
         let nested = fields_from_body(json!({"name": 5, "field_values": {"brand": "b"}})).unwrap();
         assert_eq!(name_of(&nested).as_deref(), Some("5"));
+    }
+
+    fn stored(id: i64, values: Value) -> Stored {
+        Stored {
+            id,
+            name: values["name"].as_str().unwrap_or_default().into(),
+            values: map(values),
+        }
+    }
+
+    /// The ids of the groups an update is refused for.
+    fn collide(
+        current: &Schema,
+        before: &[Stored],
+        updated: &Schema,
+        after: &[Stored],
+    ) -> Vec<Vec<i64>> {
+        new_duplicates(current, before, updated, after)
+            .iter()
+            .map(|g| g.iter().map(|i| i.id).collect())
+            .collect()
+    }
+
+    /// Issue #339: what `replacements`, `defaults` and a type change do to unique values.
+    #[test]
+    fn a_rewrite_that_makes_unique_values_equal_is_a_new_duplicate() {
+        let s = schema(r#"["name", "brand"]"#);
+        let x = |id, brand: Value| stored(id, json!({"name": "X", "brand": brand}));
+
+        // An option replacement.
+        let before = [x(1, json!("red")), x(2, json!("rose"))];
+        let after = [x(1, json!("red")), x(2, json!("red"))];
+        assert_eq!(collide(&s, &before, &s, &after), [[1, 2]]);
+
+        // A default filled into a unique field.
+        let before = [
+            stored(1, json!({"name": "X"})),
+            stored(2, json!({"name": "X"})),
+        ];
+        let after = [x(1, json!("b")), x(2, json!("b"))];
+        assert_eq!(collide(&s, &before, &s, &after), [[1, 2]]);
+
+        // A type change: two texts that are one number.
+        let mut text = schema(r#"["name", "score"]"#);
+        text.fields[2].field_type = "text".into();
+        let number = schema(r#"["name", "score"]"#);
+        let y = |id, score: Value| stored(id, json!({"name": "X", "score": score}));
+        let before = [y(1, json!("4")), y(2, json!("4.0"))];
+        let after = [y(1, json!(4)), y(2, json!(4.0))];
+        assert_eq!(collide(&text, &before, &number, &after), [[1, 2]]);
+    }
+
+    #[test]
+    fn a_narrower_unique_fields_list_makes_new_duplicates() {
+        let items = || {
+            [
+                stored(1, json!({"name": "X", "brand": "a"})),
+                stored(2, json!({"name": "X", "brand": "b"})),
+            ]
+        };
+        let (wide, narrow) = (schema(r#"["name", "brand"]"#), schema(r#"["name"]"#));
+        assert_eq!(collide(&wide, &items(), &narrow, &items()), [[1, 2]]);
+        assert!(collide(&narrow, &items(), &wide, &items()).is_empty());
+    }
+
+    #[test]
+    fn duplicates_that_already_exist_do_not_block_an_update() {
+        let s = schema(r#"["name", "brand"]"#);
+        let x = |id, brand: &str| stored(id, json!({"name": "X", "brand": brand}));
+        let dup = [x(1, "a"), x(2, "a"), x(3, "b")];
+        assert!(collide(&s, &dup, &s, &dup).is_empty());
+        // Both rewritten alike: still the same two.
+        let moved = [x(1, "c"), x(2, "c"), x(3, "b")];
+        assert!(collide(&s, &dup, &s, &moved).is_empty());
+        // A third item joining them is new, and the message names all three.
+        let joined = [x(1, "a"), x(2, "a"), x(3, "a")];
+        assert_eq!(collide(&s, &dup, &s, &joined), [[1, 2, 3]]);
+    }
+
+    #[test]
+    fn a_rewritten_name_value_moves_to_the_column() {
+        let before = [
+            stored(1, json!({"name": "a"})),
+            stored(2, json!({})),
+            stored(3, json!({"name": "c"})),
+        ];
+        let mut after = [
+            stored(1, json!({"name": "a"})),
+            stored(2, json!({"name": "d"})),
+            stored(3, json!({})),
+        ];
+        after[1].name.clear();
+        assert_eq!(
+            rename_rewritten(&before, &mut after),
+            [(2, "d".to_string())]
+        );
+        assert_eq!(after[1].name, "d");
+    }
+
+    #[test]
+    fn the_refusal_names_the_colliding_items_and_counts_the_rest() {
+        let s = schema(r#"["name"]"#);
+        let items: Vec<_> = (1..=12)
+            .map(|id| stored(id, json!({"name": "X"})))
+            .collect();
+        let two = [vec![&items[0], &items[1]]];
+        assert_eq!(
+            duplicates_message(&s, &two),
+            "Nothing was saved: the update would create duplicate items (unique fields: name). \
+             Colliding items: #1 \"X\", #2 \"X\""
+        );
+        let all = [items.iter().collect()];
+        assert!(duplicates_message(&s, &all).ends_with("#10 \"X\", and 2 more"));
     }
 }

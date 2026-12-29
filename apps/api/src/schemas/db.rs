@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use sqlx::{AssertSqlSafe, FromRow, PgConnection, PgExecutor, PgPool};
 
-use crate::items::rules::{stored_text, typed};
+use crate::items::rules::{Stored, stored_text, typed};
 
 use super::{
     registry::{Field, Schema, Version},
@@ -388,6 +388,25 @@ pub async fn replace_option(
     Ok(())
 }
 
+/// Gives the `name` value back to items that lost it but still have a `name` column (the field
+/// was removed, or an optional name cleared), so a default never replaces a name in use.
+pub async fn restore_names(
+    conn: &mut PgConnection,
+    schema_id: i64,
+    field_type: &str,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE items SET field_values = jsonb_set(field_values, '{name}', to_jsonb(name::text)) \
+         WHERE schema_id = $1 AND btrim(name) <> '' \
+         AND (COALESCE(field_values->'name', 'null'::jsonb) = 'null'::jsonb \
+         OR (jsonb_typeof(field_values->'name') = 'string' AND btrim(field_values->>'name') = ''))",
+    )
+    .bind(schema_id)
+    .execute(&mut *conn)
+    .await?;
+    retype_values(conn, schema_id, "name", field_type).await
+}
+
 /// How many live items of the schema have no value for `key` (absent, null or a blank string).
 pub async fn missing_count(
     conn: &mut PgConnection,
@@ -422,6 +441,34 @@ pub async fn fill_default(
     .bind(value)
     .execute(conn)
     .await?;
+    Ok(())
+}
+
+/// Every live item of the schema, by id, for the duplicate check of an update.
+pub async fn live_items(conn: &mut PgConnection, schema_id: i64) -> sqlx::Result<Vec<Stored>> {
+    let rows: Vec<(i64, String, String)> = sqlx::query_as(
+        "SELECT id, COALESCE(name, ''), field_values::text FROM items \
+         WHERE schema_id = $1 AND deleted_at IS NULL ORDER BY id",
+    )
+    .bind(schema_id)
+    .fetch_all(conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, name, values)| Stored {
+            id,
+            name,
+            values: serde_json::from_str(&values).unwrap_or_default(),
+        })
+        .collect())
+}
+
+pub async fn set_name(conn: &mut PgConnection, item_id: i64, name: &str) -> sqlx::Result<()> {
+    sqlx::query("UPDATE items SET name = $2 WHERE id = $1")
+        .bind(item_id)
+        .bind(name)
+        .execute(conn)
+        .await?;
     Ok(())
 }
 
