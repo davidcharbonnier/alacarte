@@ -48,6 +48,7 @@ const rating = (extra: object = {}) => ({
 
 let data: Record<string, unknown>;
 let queryClient: QueryClient;
+afterEach(() => queryClient?.clear()); // else the gc timers keep Jest alive
 beforeEach(() => {
   jest.clearAllMocks();
   mockCanGoBack = true;

@@ -7,10 +7,10 @@ import { useItem } from './use-item';
 const mockGet = jest.fn();
 jest.mock('./api', () => ({ client: { GET: (...a: unknown[]) => mockGet(...a) } }));
 
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+afterEach(() => client.clear()); // empties the cache and its gc timers, which keep Jest alive
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    {children}
-  </QueryClientProvider>
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 
 describe('useItem', () => {

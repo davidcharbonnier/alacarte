@@ -84,6 +84,8 @@ const wrap = (ui: React.ReactElement) => (
 );
 const renderScreen = (ui: React.ReactElement) => render(wrap(ui));
 
+afterEach(() => client.clear()); // else the 5 min gc timers of mutations keep Jest alive
+
 beforeEach(() => {
   mockCanGoBack = true;
   jest.clearAllMocks();
