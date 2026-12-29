@@ -11,6 +11,10 @@ Clients send only parameters the Rust API declares: `search`, `rated=true` (My l
 
 ---
 
+## Cross-Type Search
+
+A type list's search box and filters cover that type only. Both clients also have a search screen over every active type (`GET /api/search`, no filters): the web top bar (or Browse on phones) and the app's Browse tab open it. It matches names and `text`/`textarea` values, ignoring case but not accents, and not type names or option labels: [endpoint](/docs/api/endpoints.md#search).
+
 ## Server-Side Filtering
 
 ### Endpoint

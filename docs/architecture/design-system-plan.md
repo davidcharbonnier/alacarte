@@ -103,13 +103,13 @@ Same information architecture on web and mobile:
 
 - Profile is the one account screen on both apps (sidebar footer or bottom tab): identity and display-name edit, Privacy, theme and language, About, Sign out, Delete account. No avatar menu and no separate settings screen.
 - A type page keeps its two tabs: **All** and **My list** (`GET /api/items/{type}?rated=true`: items the user rated or received a shared rating for).
-- Rating is an action on an item, never a tab. A cross-type "My list" tab can come later on `GET /api/me/items`.
-- Top bar search (desktop) searches the current type (the API searches one type); on Home it asks for a type first. Cross-type search is `GET /api/search`; no screen uses it yet.
+- Rating is an action on an item, never a tab. There is no cross-type "My list" tab: Home's "See all of my list" opens a cross-type **My list** screen (`GET /api/me/items`, own ratings only).
+- Search is cross-type (`GET /api/search`, its own screen): from the top bar on the web, from Browse on phones and in the app. A type page keeps its own search box and filters for that type.
 - Catalog: grid of photo cards on desktop (photo first, type icon and colour as fallback), list on phones, no toggle.
 
 ### Home
 
-- Main column: greeting; a primary "rate something new" button (to Browse); type tiles (icon, colour, "12 rated of 340" and a progress bar in the type colour, same on web and mobile, from `GET /api/stats/type/{type}`), each opening the type's My list (All while nothing is rated), while Browse tiles open All; recent activity: my latest ratings and ratings shared with me, newest first, about ten, from `GET /api/rating/viewer/{id}` (`CreatedAt`, `UpdatedAt`, `item`, `user`, `viewers`), "see all" to the type's My list.
+- Main column: greeting; a primary "rate something new" button (to Browse); type tiles (icon, colour, "12 rated of 340" and a progress bar in the type colour, same on web and mobile, from `GET /api/stats/type/{type}`), each opening the type's My list (All while nothing is rated), while Browse tiles open All; recent activity: my latest ratings and ratings shared with me, newest first, about ten, from `GET /api/rating/viewer/{id}` (`CreatedAt`, `UpdatedAt`, `item`, `user`, `viewers`), "see all" to the cross-type My list (shown once I have rated something).
 - Right rail (desktop): privacy summary (ratings shared, recipients). Reserved slot for a future feed.
 - Phones stack the same blocks (the privacy summary last).
 
@@ -199,13 +199,13 @@ Issues found, for ds.8 and ds.9:
 - **Screens**: Home (greeting, type tiles with `n rated of m` and a progress bar, recent activity of ten ratings, right rail), Browse (`/browse`, new), type pages, item detail (photo left, details right from 1024 px), item and rating forms, settings, privacy, setup and sign-in are on the shell and the shared components; Fraunces headings and token cards throughout.
 - **Home right column**: privacy summary and *Rate something new* (to Browse); `HomeRail` is the shell `aside` from 1280 px and stacks under the main column below.
 - **Type page**: tabs are named **All** and **My list**; from 768 px the tabs, the filter toggle and the refresh button share one row (`FilterBar` `leading` / `trailing` slots; native has the same slots since ds.10 but no screen uses them).
-- **Not built**: the "see all" link of recent activity (the cross-type My list endpoint, `GET /api/me/items`, exists; the screens do not use it yet). Visual check against a mock API at 390, 1000 and 1280 px in both themes; no real-device or Google sign-in run.
+- **See all of my list** (#329): the link of recent activity opens `/my-list` (`GET /api/me/items`). Visual check against a mock API at 390, 1000 and 1280 px in both themes; no real-device or Google sign-in run.
 
 #### Web components (ds.4): shell and item components
 
 `packages/ui` gained the own components of the list below (`StarRating`, `StarInput`, `RatingBadge`, `TypeBadge`, `ItemThumb`, `ItemCard`, `FilterBar`, `FilterChip`, `StatePanel`, `ShareSheet`, `ImageLightbox`, `PageHeader`, `AppShell`) and `Sheet`, with stories checked with axe in both themes; `apps/web` keeps thin adapters for i18n and the router (`apps/web/AGENTS.md`). Results:
 
-- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. There is no user menu: Profile (sidebar footer, bottom tab) holds sign-out, so the avatar rules BAR-04/05 no longer apply on web. The top bar search is scoped to the current type (a type picker elsewhere); the cross-type search endpoint (`GET /api/search`) exists and the bar does not use it yet.
+- **Shell**: `AppShell` is a labelled sidebar from 1280 px, an icon rail with tooltips from 768 px, three bottom tabs (Home, Browse, Profile) below. There is no user menu: Profile (sidebar footer, bottom tab) holds sign-out, so the avatar rules BAR-04/05 no longer apply on web. The top bar holds a link to the cross-type search (`/search`, #329); phones reach it from Browse.
 - **Reduced motion**: one global rule in `packages/ui/src/styles.css`.
 - **Admin**: below 768 px the sidebar is a left `Sheet` drawer.
 - **ds.3 leftovers done**: IconPicker up/down arrows, ColorPicker cleanups, `typeColorVars` computed once in `home.tsx`, unknown-icon test. **Left**: `PREVIEW_SURFACE` as a `.light` scope in `theme.css` (a `.light` block nested in `.dark` still matches the `dark:` variant, so the variant must change too, and the Uniwind side cannot be checked from web).
@@ -237,7 +237,7 @@ Same name and same props unless a row says otherwise. Web = `packages/ui`, nativ
 | `StarRating` | `grade`, `variant` (`primary` default, `personal`, `recommendation`, `community`), `size`, `label` (default `4.5/5`) | Equal |
 | `StarInput` | `value`, `onChange`, `label`, `valueText`, `disabled`, `size` | Equal; web takes a pointer and keys (default 40 px), native a gesture and screen-reader actions (default 44 dp, the touch target) |
 | `RatingBadge` | `variant`, `value`, `label`, `empty` | Equal; `label` is also a tooltip on web (no hover on a phone) |
-| `FilterBar` | `search`, `onSearchChange`, `searchLabel`, `clearSearchLabel`, `toggleLabel`, `count`, `expanded`, `onExpandedChange`, `clearAllLabel`, `onClearAll`, `leading`, `trailing`, `children` | Web only: `searchClassName` (hides the box where the desktop top bar has the search) |
+| `FilterBar` | `search`, `onSearchChange`, `searchLabel`, `clearSearchLabel`, `toggleLabel`, `count`, `expanded`, `onExpandedChange`, `clearAllLabel`, `onClearAll`, `leading`, `trailing`, `children` | |
 | `Chip` | `pressed`, `children` | Equal; web also takes nodes as `children`, native text only |
 | `FilterChip` | `label`, `value`, `pressed` | Equal |
 | `ItemCard` | `name`, `badge`, `subtitle`, `image`, `icon`, `color`, `aside` | Web only: `variant` (`grid` is the desktop catalogue; phones show the list, with no toggle) and `href` / `linkComponent` (native navigates through `onPress`) |
@@ -280,4 +280,4 @@ One epic, `Epic: UI/UX overhaul and design system` (#259), ten sub-issues, all s
 | 9 | Mobile: rebuild screens and bottom tabs | 2, 8 |
 | 10 | Illustrations + design-system reference docs | 1 |
 
-Later, outside the epic: web and mobile adoption of the cross-type search (`GET /api/search`) and My list (`GET /api/me/items`), logo design.
+Later, outside the epic: logo design.
