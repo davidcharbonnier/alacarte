@@ -18,7 +18,7 @@ Navigate to: `Settings` → `Secrets and variables` → `Actions` → `Secrets`
      base64 -i release-keystore.jks | tr -d '\n' > keystore.txt
      # Copy content of keystore.txt
      ```
-   - Used by: Production release builds of the Expo mobile app (`build-mobile`) and its PR snapshot builds (the other `CLIENT_KEY*` secrets too: same keystore as the last Flutter release, so the APK installs over the Flutter app). The mobile snapshot exposes them only to PRs opened by the repository owner
+   - Used by: release builds of the Expo mobile app (`build-mobile`), with the other `CLIENT_KEY*` secrets: same keystore as the last Flutter release, so the APK installs over the Flutter app. PR snapshots are debug-signed, as expected: the `staging` environment they run in does not provide these secrets
 
 2. **`CLIENT_KEYSTORE_PASSWORD`**
    - Password for the keystore file
