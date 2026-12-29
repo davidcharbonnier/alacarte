@@ -8,6 +8,7 @@ import {
   issueParams,
   itemDisplay,
   itemSchema,
+  sameOptions,
   sentValues,
   toPayload,
 } from './index';
@@ -179,5 +180,16 @@ describe('selects on edit (#317)', () => {
     expect(hasStaleSelect(fields, item)).toBe(true);
     for (const stored of [undefined, {}, { kind: 'red' }])
       expect(hasStaleSelect(fields, stored)).toBe(false);
+  });
+  it('compares the option slugs of two copies of a select', () => {
+    const [kind] = fields.filter((f) => f.input === 'select');
+    const [first, ...rest] = kind.options;
+    const relabeled = { ...kind, options: [{ ...first, label: 'x' }, ...rest] };
+    expect(sameOptions(kind, relabeled)).toBe(true);
+    expect(sameOptions(kind, { ...kind, options: [{ ...first, value: 'x' }, ...rest] })).toBe(
+      false,
+    );
+    expect(sameOptions(kind, { ...kind, options: rest })).toBe(false);
+    expect(sameOptions(kind, undefined)).toBe(false);
   });
 });

@@ -3,10 +3,12 @@ import '../test/dom';
 import type { components } from '@alacarte/api-client';
 import { createI18n } from '@alacarte/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useItem } from '../lib/items';
+import { useSchemas } from '../lib/schemas';
 import { ItemForm } from './item-form';
 
 // Same as lib/item-form.test.ts: openapi-fetch captures `fetch` when ./api loads, so the mock goes first.
@@ -290,6 +292,154 @@ describe('ItemForm edit with a select value the schema does not offer', () => {
     await user.click(screen.getByRole('option', { name: 'White' }));
     await user.click(save);
     expect(await sentBody()).toMatchObject({ kind: 'white' });
+  });
+});
+
+// #331: both cached copies predate a slug rename, so the old slug is sent and the API refuses it.
+describe('ItemForm edit after the API refuses a select option', () => {
+  const option = (value: string) => ({ value, label: { fr: value, en: value } });
+  // The API: its schema and item follow `rename`, and a PUT with a slug it does not offer is a 400.
+  const server = (required = false) => {
+    let slugs = ['rouge', 'white'];
+    let kind = 'rouge';
+    let down = false;
+    let held = Promise.resolve();
+    const puts: Record<string, unknown>[] = [];
+    fetchMock.mockImplementation(async (req: Request) => {
+      if (req.method === 'PUT') {
+        const body = await req.json();
+        puts.push(body);
+        await held;
+        if (body.kind === undefined || slugs.includes(body.kind)) return Response.json({ id: 7 });
+        const errors = [{ field: 'kind', code: 'invalid_option', message: 'x' }];
+        return Response.json({ error: 'validation_failed', errors }, { status: 400 });
+      }
+      if (down) return Response.json({}, { status: 500 });
+      if (new URL(req.url).pathname !== '/api/schemas')
+        return Response.json({ id: 7, user_id: 1, name: 'Chianti', kind });
+      const fields = schema.fields.map((f) =>
+        f.key === 'kind' ? { ...f, required, options: slugs.map(option) } : f,
+      );
+      return Response.json({ schemas: [{ ...schema, fields }] });
+    });
+    return {
+      puts,
+      rename: (from: string, to: string) => {
+        slugs = slugs.map((s) => (s === from ? to : s));
+        if (kind === from) kind = to;
+      },
+      fail: () => {
+        down = true;
+      },
+      recover: () => {
+        down = false;
+      },
+      /** The next answers to a PUT wait for the returned release. */
+      hold: () => {
+        let release = () => {};
+        held = new Promise((r) => {
+          release = r;
+        });
+        return release;
+      },
+    };
+  };
+  function Live() {
+    const schemas = useSchemas();
+    const item = useItem('wine', 7);
+    const live = schemas.data?.schemas?.[0];
+    return live && item.data ? <ItemForm schema={live} item={item.data} onDone={onDone} /> : null;
+  }
+  const open = async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <QueryClientProvider client={client}>
+          <Live />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    return {
+      user: userEvent.setup(),
+      client,
+      name: await screen.findByLabelText(/^NAME/),
+      kind: screen.getByRole('combobox'),
+      save: screen.getByRole('button', { name: 'Save changes' }),
+    };
+  };
+
+  it.each([false, true])(
+    'refetches, clears the error and saves without leaving the form (required: %s)',
+    async (required) => {
+      const api = server(required);
+      const { user, name, kind, save } = await open();
+      api.rename('rouge', 'red');
+      await user.type(name, ' Riserva');
+      await user.click(save);
+      await waitFor(() => expect(kind).toHaveTextContent('red'));
+      await waitFor(() => expect(save).toBeEnabled());
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(name).toHaveValue('Chianti Riserva');
+      await user.click(save);
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(api.puts).toEqual([
+        { name: 'Chianti Riserva', age: null, kind: 'rouge' },
+        { name: 'Chianti Riserva', age: null, kind: 'red' },
+      ]);
+    },
+  );
+
+  it('lists the new options when the refused one is the user’s choice', async () => {
+    const api = server();
+    const { user, kind, save } = await open();
+    await user.click(kind);
+    await user.click(screen.getByRole('option', { name: 'white' }));
+    api.rename('white', 'blanc');
+    await user.click(save);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('rouge, blanc'));
+    expect(save).toBeDisabled();
+    await user.click(kind);
+    await user.click(screen.getByRole('option', { name: 'blanc' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(api.puts.at(-1)).toMatchObject({ kind: 'blanc' });
+  });
+
+  it('shows no old error when the schema changed while the save was on its way', async () => {
+    const api = server();
+    const { user, client, name, kind, save } = await open();
+    api.rename('rouge', 'red');
+    const release = api.hold();
+    await user.type(name, ' Riserva');
+    await user.click(save);
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(kind).toHaveTextContent('red'));
+    release();
+    await waitFor(() => expect(save).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the error while the schema cannot be refetched, and saving again retries', async () => {
+    const api = server();
+    const { user, client, name, kind, save } = await open();
+    api.rename('rouge', 'red');
+    api.fail();
+    await user.type(name, ' Riserva');
+    await user.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent('rouge, white');
+    await waitFor(() =>
+      expect(client.getQueryState(['get', '/api/schemas', {}])?.status).toBe('error'),
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(save).toBeEnabled();
+    api.recover();
+    await user.click(save); // refused again, and this time the refetch answers
+    await waitFor(() => expect(kind).toHaveTextContent('red'));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await user.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(api.puts.map((b) => b.kind)).toEqual(['rouge', 'rouge', 'red']);
   });
 });
 
