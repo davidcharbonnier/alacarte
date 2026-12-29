@@ -33,10 +33,13 @@ describe('landing', () => {
     expect(view('fr', null)).toContain('Votre carnet de dégustation');
   });
 
-  it('pre-render returns the markup with an English title and description', () => {
-    const page = render(null);
+  it.each([
+    ['en', 'tasting notebook'],
+    ['fr', 'carnet de dégustation'],
+  ] as const)('pre-renders %s with its title and description', (language, words) => {
+    const page = render(null, language);
     expect(page.html).toContain('<h1');
-    expect(page.title).toContain('tasting notebook');
+    expect(page.title).toContain(words);
     expect(page.description.length).toBeGreaterThan(50);
     expect(page.description.length).toBeLessThan(165);
   });

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as FrRouteImport } from './routes/fr'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppBrowseRouteImport } from './routes/_app.browse'
 import { Route as AppHomeRouteImport } from './routes/_app.home'
@@ -44,6 +45,11 @@ const AppRoute = AppRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrRoute = FrRouteImport.update({
+  id: '/fr',
+  path: '/fr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/auth': typeof AuthRoute
+  '/fr': typeof FrRoute
   '/setup': typeof SetupRoute
   '/browse': typeof AppBrowseRoute
   '/home': typeof AppHomeRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/auth': typeof AuthRoute
+  '/fr': typeof FrRoute
   '/setup': typeof SetupRoute
   '/browse': typeof AppBrowseRoute
   '/home': typeof AppHomeRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/404': typeof R404Route
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
+  '/fr': typeof FrRoute
   '/setup': typeof SetupRoute
   '/_app/browse': typeof AppBrowseRoute
   '/_app/home': typeof AppHomeRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/auth'
+    | '/fr'
     | '/setup'
     | '/browse'
     | '/home'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/auth'
+    | '/fr'
     | '/setup'
     | '/browse'
     | '/home'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/_app'
     | '/auth'
+    | '/fr'
     | '/setup'
     | '/_app/browse'
     | '/_app/home'
@@ -233,6 +245,7 @@ export interface RootRouteChildren {
   R404Route: typeof R404Route
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
+  FrRoute: typeof FrRoute
   SetupRoute: typeof SetupRoute
 }
 
@@ -264,6 +277,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr': {
+      id: '/fr'
+      path: '/fr'
+      fullPath: '/fr'
+      preLoaderRoute: typeof FrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -397,6 +417,7 @@ const rootRouteChildren: RootRouteChildren = {
   R404Route: R404Route,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
+  FrRoute: FrRoute,
   SetupRoute: SetupRoute,
 }
 export const routeTree = rootRouteImport

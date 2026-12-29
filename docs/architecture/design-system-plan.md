@@ -213,7 +213,7 @@ Issues found, for ds.8 and ds.9:
 
 #### Landing result (ds.6)
 
-`apps/web` pre-renders `/` into `dist/index.html` at build time with a small Vite plugin (`apps/web/vite.landing.ts`: a throwaway SSR server renders the same component the app uses); the rest stays an SPA. The APK link comes from the GitHub releases API at build time and falls back to the mobile releases page. Details, the SPA hand-over and what is left out (`og:image`, `canonical`, French pre-render): [docs/web/README.md](/docs/web/README.md#landing-ds6). ds.10 replaced its inline drawing with the shared illustrations.
+`apps/web` pre-renders `/` into `dist/index.html` (and the French `/fr` into `dist/fr.html`) at build time with a small Vite plugin (`apps/web/vite.landing.ts`: a throwaway SSR server renders the same component the app uses); the rest stays an SPA. The APK link comes from the GitHub releases API, at build time and again in the browser, and falls back to the mobile releases page. Details, the SPA hand-over and what is left out (`og:image`, `canonical`, sitemap): [docs/web/README.md](/docs/web/README.md#landing-ds6). ds.10 replaced its inline drawing with the shared illustrations.
 
 ### Components
 

@@ -24,10 +24,11 @@ export function pickMobileRelease(releases: GithubRelease[]): MobileRelease | nu
   return null;
 }
 
-/** Build-time lookup. Never throws: offline, rate limited or malformed → null, and the page links to the releases page. */
-export async function fetchMobileRelease(
-  token = process.env.GITHUB_TOKEN,
-): Promise<MobileRelease | null> {
+/**
+ * Looked up at build time and again by the landing in the browser (no token there). Never throws:
+ * offline, rate limited or malformed → null.
+ */
+export async function fetchMobileRelease(token?: string): Promise<MobileRelease | null> {
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
       headers: {
@@ -39,7 +40,7 @@ export async function fetchMobileRelease(
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return pickMobileRelease((await res.json()) as GithubRelease[]);
   } catch (e) {
-    console.warn(`landing: latest mobile release not found (${e}); linking to the releases page`);
+    console.warn(`landing: latest mobile release not found (${e})`);
     return null;
   }
 }
