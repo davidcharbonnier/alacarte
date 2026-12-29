@@ -50,7 +50,7 @@ Once a schema is created, the API and client apps automatically support the new 
 
 ### Step 1: Create the Schema
 
-Click **"Create schema"** on the schema list page (or **"Import schema"** to paste or load a schema as JSON in the `POST /admin/schemas` shape: `{fr, en}` texts, option and group keys optional; success opens the new schema, a 400 shows the API message). A small dialog asks for the settings below; submitting it creates an **empty schema** (no fields) that is already active and visible in the API. Fields are added in the next steps.
+Click **"Create schema"** on the schema list page (or **"Import schema"** to paste or load a schema as JSON in the `POST /admin/schemas` shape: `{fr, en}` texts, option and group keys optional; success opens the new schema, a 400 shows the API message, e.g. for a `unique_fields` key that is not one of the imported fields). A small dialog asks for the settings below; submitting it creates an **empty schema** (no fields) that is already active and visible in the API. Fields are added in the next steps.
 
 ### Step 2: Schema Settings (in the create dialog)
 
@@ -306,7 +306,7 @@ A save is refused when it would make items duplicates on the [unique fields](#un
 
 Deleting a unique field (Fields tab) also removes it from the unique fields, so the other ones keep preventing duplicates. The save is refused if items are duplicates on the fields that remain, or if no unique field would remain. In the last case, first save another choice in the **Settings** tab (or none, to turn the duplicate check off), then delete the field. Removing every field of a type keeps the choice until fields are added back, saving the settings meanwhile included; to choose another field then, first add the old one back.
 
-A type saved before this behaviour (issue #345) can still list a deleted field. The check ignores it, and it leaves the list on the next save of the fields or settings. If it was the only unique field, the check is off and saving the fields is refused until you save the **Settings** tab: choose another field there. Saving it with nothing selected (to change the icon, say) confirms that the type has no duplicate check. Items added twice while the check was off are still there: see [the API notes](/docs/api/rust-api.md#schemas-that-listed-a-deleted-unique-field).
+A type saved before this behaviour (issue #345) can still list a deleted field. The check ignores it, and it leaves the list on the next save of the fields or settings. If it was the only unique field, the check is off and saving the fields is refused until you save the **Settings** tab: choose another field there. Saving it with nothing selected (to change the icon, say) confirms that the type has no duplicate check. Items added twice while the check was off are still there: see [the API notes](/docs/api/rust-api.md#schemas-that-listed-a-key-that-is-not-a-field).
 
 ### What Cannot Be Changed
 

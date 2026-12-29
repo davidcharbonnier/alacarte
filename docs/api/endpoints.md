@@ -717,6 +717,7 @@ Content-Type: application/json
 
 **Constraints:**
 - `name` must be unique; kebab-case is convention, not enforced (e.g., `chili-sauce`)
+- `unique_fields`: with `fields`, every key must be one of them, else 400 `Nothing was saved: unique_fields names keys that are not fields: nmae`. Without `fields`, keys may name fields added later (the update that adds them drops the ones still unknown)
 - Creates initial schema version automatically (version 1)
 
 ### Update Schema
