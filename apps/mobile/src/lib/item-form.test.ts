@@ -11,7 +11,7 @@ import {
   saveItem,
   startValues,
 } from './item-form';
-import { ITEM_KEY, ITEMS_KEY, STATS_KEY } from './items';
+import { ITEM_KEY, ITEMS_KEY, MY_ITEMS_KEY, SEARCH_KEY, STATS_KEY } from './items';
 
 const mockPost = jest.fn();
 const mockPut = jest.fn();
@@ -187,5 +187,7 @@ it('invalidateItems reloads lists, item and stats (D-27)', async () => {
     ITEMS_KEY,
     ITEM_KEY,
     STATS_KEY,
+    MY_ITEMS_KEY,
+    SEARCH_KEY,
   ]);
 });

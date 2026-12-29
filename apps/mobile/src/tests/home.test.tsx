@@ -114,6 +114,16 @@ describe('home hub', () => {
     expect(screen.getByRole('button', { name: `Item 1, ${t('yourRating')}, 3.0` })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('rateSomethingNew') }));
     expect(mockNavigate).toHaveBeenCalledWith('/browse');
+    await fireEvent.press(screen.getByRole('button', { name: t('seeAllMyList') }));
+    expect(mockPush).toHaveBeenCalledWith('/my-list');
+  });
+
+  it('has no See all without an own rating', async () => {
+    mockApi({ data: { schemas: [schema('cheese', { id: 1 })] } }, [
+      rating(2, 2, 4.5, '2026-02-01T10:00:00Z'),
+    ]);
+    await mount();
+    expect(screen.queryByText(t('seeAllMyList'))).toBeNull();
   });
 
   it('shows a retryable error instead of the empty invitation when the ratings fail', async () => {

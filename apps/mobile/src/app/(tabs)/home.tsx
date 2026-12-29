@@ -90,9 +90,17 @@ function RecentActivity({ schemas }: { schemas: SchemaSummary[] }) {
     .slice(0, RECENT);
   return (
     <View className="gap-3">
-      <Text variant="h4" role="heading" className="text-primary">
-        {t('recentActivity')}
-      </Text>
+      <View className="flex-row items-center justify-between gap-3">
+        <Text variant="h4" role="heading" className="text-primary flex-1">
+          {t('recentActivity')}
+        </Text>
+        {/* My list holds own ratings only, so there is nothing more to see without one. */}
+        {ratings.some((r) => r.user_id === userId) && (
+          <Button variant="ghost" onPress={() => router.push('/my-list')}>
+            <Text className="text-primary">{t('seeAllMyList')}</Text>
+          </Button>
+        )}
+      </View>
       {isError && recent.length === 0 ? (
         <StatePanel
           error

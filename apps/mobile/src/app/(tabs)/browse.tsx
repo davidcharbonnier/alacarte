@@ -6,6 +6,7 @@ import { Text } from '@alacarte/ui-native/components/text';
 import { TypeIcon } from '@alacarte/ui-native/components/type-icon';
 import { useRouter } from 'expo-router';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Search from 'lucide-react-native/icons/search';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Card } from '../../components/card';
@@ -33,6 +34,10 @@ export default function Browse() {
           {t('browse')}
         </Text>
         <Text className="text-muted-foreground">{t('browseHint')}</Text>
+        <Button variant="outline" onPress={() => router.push('/search')}>
+          <Icon as={Search} className="size-4" />
+          <Text>{t('searchAllTypes')}</Text>
+        </Button>
         {schemas?.map((s) => (
           <Card
             key={s.name}

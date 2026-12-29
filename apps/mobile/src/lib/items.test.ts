@@ -1,5 +1,6 @@
 import {
   type ItemPage,
+  mergeEntries,
   mergePages,
   nextPage,
   personalFirst,
@@ -16,6 +17,12 @@ const page = (n: number, ids: number[], totalPages = 3): ItemPage => ({
 });
 
 describe('item pages', () => {
+  it('merges cross-type pages and drops an item seen twice', () => {
+    const entries = (...ids: number[]) => ({ items: ids.map((id) => ({ item: { id } })) });
+    expect(mergeEntries([entries(1, 2), entries(2, 3)]).map((e) => e.item.id)).toEqual([1, 2, 3]);
+    expect(mergeEntries(undefined)).toEqual([]);
+  });
+
   it('asks for the next page until the last (LIST-06)', () => {
     expect(nextPage(page(1, []))).toBe(2);
     expect(nextPage(page(3, []))).toBeUndefined();
