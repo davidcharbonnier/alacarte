@@ -78,7 +78,7 @@ Notes:
 
 **Detail views** — display hints control placement: `badge: true` shows the value as a colored pill on item cards, `primary`/`secondary` control heading placement (see [docs/admin/schema-management.md](/docs/admin/schema-management.md)).
 
-**Filters** — every `select`/`enum` field with a non-empty options list automatically becomes a filter chip in the client list view (options come from the schema; filtering runs server-side against the EAV database). Adding the field to the schema adds the filter with no client release. See [docs/features/filtering-system.md](/docs/features/filtering-system.md).
+**Filters** — every `select`/`enum` field with a non-empty options list automatically becomes a filter chip in the client list view (options come from the schema; filtering runs server-side on `items.field_values`). Adding the field to the schema adds the filter with no client release. See [docs/features/filtering-system.md](/docs/features/filtering-system.md).
 
 ---
 
