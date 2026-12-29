@@ -92,17 +92,17 @@ pub async fn count_matching(
     scalar(db, &query::count_matching(schema_id, None, conds)).await
 }
 
+/// Whether another item matches all of `conds` (none: nothing to check).
 async fn is_duplicate(
     conn: &mut PgConnection,
     schema: &Schema,
     exclude: Option<i64>,
-    fields: &Map<String, Value>,
+    conds: &[query::Cond],
 ) -> sqlx::Result<bool> {
-    let conds = rules::unique_conds(schema, fields);
     if conds.is_empty() {
         return Ok(false);
     }
-    let check = query::count_matching(schema.id, exclude, &conds);
+    let check = query::count_matching(schema.id, exclude, conds);
     Ok(scalar(conn, &check).await? > 0)
 }
 
@@ -116,7 +116,7 @@ pub async fn create(
     user_id: i64,
     fields: &Map<String, Value>,
 ) -> Result<i64, Error> {
-    if is_duplicate(&mut tx, schema, None, fields).await? {
+    if is_duplicate(&mut tx, schema, None, &rules::unique_conds(schema, fields)).await? {
         return Err(Error::Duplicate);
     }
     let id: i64 = sqlx::query_scalar(
@@ -143,19 +143,23 @@ pub async fn update(
     user_id: i64,
     fields: &Map<String, Value>,
 ) -> Result<(), Error> {
-    let owner: Option<i64> = sqlx::query_scalar(
-        "SELECT user_id FROM items WHERE id = $1 AND schema_id = $2 AND deleted_at IS NULL",
+    let item: Option<(i64, String, String)> = sqlx::query_as(
+        "SELECT user_id, COALESCE(name, ''), field_values::text FROM items \
+         WHERE id = $1 AND schema_id = $2 AND deleted_at IS NULL",
     )
     .bind(id)
     .bind(schema.id)
     .fetch_optional(&mut *tx)
     .await?;
-    match owner {
-        None => return Err(Error::NotFound),
-        Some(owner) if owner != user_id => return Err(Error::Forbidden),
-        Some(_) => {}
+    let Some((owner, name, stored)) = item else {
+        return Err(Error::NotFound);
+    };
+    if owner != user_id {
+        return Err(Error::Forbidden);
     }
-    if is_duplicate(&mut tx, schema, Some(id), fields).await? {
+    let stored = serde_json::from_str(&stored).unwrap_or_default();
+    let conds = rules::update_conds(schema, &name, stored, fields);
+    if is_duplicate(&mut tx, schema, Some(id), &conds).await? {
         return Err(Error::Duplicate);
     }
     let (set, clear) = rules::split_update(schema, fields);

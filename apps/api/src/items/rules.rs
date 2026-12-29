@@ -295,6 +295,33 @@ pub fn unique_conds(schema: &Schema, fields: &Map<String, Value>) -> Vec<Cond> {
     conds
 }
 
+/// What makes an update a duplicate: the unique fields of the item as it will be, the stored
+/// values (and the `name` column) with the body on top. An update that sends no unique field
+/// cannot create a duplicate, so there is nothing to check.
+pub fn update_conds(
+    schema: &Schema,
+    name: &str,
+    mut stored: Map<String, Value>,
+    body: &Map<String, Value>,
+) -> Vec<Cond> {
+    let keys = schema.unique_field_names().unwrap_or_default();
+    if !keys.iter().any(|k| body.contains_key(k)) {
+        return Vec::new();
+    }
+    for (k, v) in body {
+        if v.is_null() {
+            stored.remove(k);
+        } else {
+            stored.insert(k.clone(), v.clone());
+        }
+    }
+    // Clearing `name` leaves the column, and a row may have no `name` value.
+    if !name.is_empty() && !stored.contains_key("name") {
+        stored.insert("name".into(), name.into());
+    }
+    unique_conds(schema, &stored)
+}
+
 // --- Seed and validate ---
 
 /// Where the items come from.
@@ -639,6 +666,42 @@ mod tests {
         assert!(unique_conds(&s, &map(json!({"name": "Brie"}))).is_empty());
         assert!(unique_conds(&s, &map(json!({"name": "Brie", "brand": null}))).is_empty());
         assert!(unique_conds(&schema(""), &map(json!({"name": "Brie"}))).is_empty());
+    }
+
+    #[test]
+    fn a_partial_update_is_checked_with_the_stored_values() {
+        let s = schema(r#"["name","brand"]"#);
+        let check = |body| {
+            let stored = map(json!({"name": "Comte", "brand": "Bel", "score": 4}));
+            update_conds(&s, "Comte", stored, &map(body))
+        };
+        let conds = |name: &str, brand: &str| {
+            [
+                Cond::Name(name.into()),
+                Cond::Json("brand".into(), format!("\"{brand}\"")),
+            ]
+        };
+        assert_eq!(check(json!({"name": "Brie"})), conds("Brie", "Bel"));
+        assert_eq!(check(json!({"brand": "Jura"})), conds("Comte", "Jura"));
+        // no unique field sent: the update cannot create a duplicate
+        assert!(check(json!({"score": 5})).is_empty());
+        // a cleared unique field: the item no longer has all of them, like a create without it
+        assert!(check(json!({"brand": null})).is_empty());
+        // clearing `name` leaves the column, so it still counts
+        assert_eq!(
+            check(json!({"name": null, "brand": "Jura"})),
+            conds("Comte", "Jura")
+        );
+        // a row whose values lack `name` is checked with its column
+        assert_eq!(
+            update_conds(
+                &s,
+                "Comte",
+                map(json!({"brand": "Bel"})),
+                &map(json!({"brand": "Jura"}))
+            ),
+            conds("Comte", "Jura")
+        );
     }
 
     fn row(field_values: &str) -> ItemRow {
