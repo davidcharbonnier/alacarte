@@ -214,7 +214,13 @@ export function SchemaListPage() {
         )}
       </Card>
 
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+      <Dialog
+        open={isCreateOpen}
+        onOpenChange={(open) => {
+          setIsCreateOpen(open);
+          createMutation.reset();
+        }}
+      >
         <DialogContent closeLabel={t('close')}>
           <DialogHeader>
             <DialogTitle>{t('admin.createSchema')}</DialogTitle>
@@ -223,6 +229,7 @@ export function SchemaListPage() {
           <CreateSchemaForm
             onSubmit={(data) => createMutation.mutate({ body: { ...data, fields: [] } })}
             isLoading={createMutation.isPending}
+            error={createMutation.error && errorMessage(createMutation.error)}
           />
         </DialogContent>
       </Dialog>
@@ -362,6 +369,7 @@ function ImportSchemaForm({
 function CreateSchemaForm({
   onSubmit,
   isLoading,
+  error,
 }: {
   onSubmit: (data: {
     name: string;
@@ -371,6 +379,7 @@ function CreateSchemaForm({
     color: string;
   }) => void;
   isLoading: boolean;
+  error?: string | null;
 }) {
   const { t } = useTranslation();
   const iconLabels = useIconPickerLabels();
@@ -434,6 +443,11 @@ function CreateSchemaForm({
           labels={colorPickerLabels}
         />
       </div>
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
       <DialogFooter>
         <Button type="submit" disabled={isLoading}>
           {t('create')}
