@@ -129,7 +129,7 @@ describe('create', () => {
       params: { path: { type: 'cheese' } },
       body: { name: 'Brie', age: 3, type: 'hard', raw: true },
     });
-    expect(client.invalidateQueries).toHaveBeenCalledTimes(3);
+    expect(client.invalidateQueries).toHaveBeenCalledTimes(5);
     expect(mockSuccess).toHaveBeenCalledWith(t('itemCreated', { itemType: 'Cheese' }));
   });
 
@@ -374,7 +374,7 @@ describe('image section (FORM-08, D-22)', () => {
     await fireEvent.press(screen.getByText(t('create')));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(order.slice(0, 2)).toEqual(['/api/items/{type}', '/api/items/{type}/{id}/image']);
-    expect(order.slice(2)).toEqual(['invalidate', 'invalidate', 'invalidate']);
+    expect(order.slice(2)).toEqual(Array(5).fill('invalidate'));
     expect(mockPost.mock.calls[1][1].params).toEqual({ path: { type: 'cheese', id: 9 } });
     expect(mockSuccess).toHaveBeenCalledWith(t('itemCreated', { itemType: 'Cheese' }));
   });
@@ -390,7 +390,7 @@ describe('image section (FORM-08, D-22)', () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(mockWarning).toHaveBeenCalledWith(t('imageUploadFailed'));
     expect(mockSuccess).not.toHaveBeenCalled();
-    expect(client.invalidateQueries).toHaveBeenCalledTimes(3);
+    expect(client.invalidateQueries).toHaveBeenCalledTimes(5);
   });
 
   it('removes the existing image after the update, once confirmed', async () => {

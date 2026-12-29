@@ -14,6 +14,7 @@ describe('invalidatePrivacy (PRIV-10, D-28)', () => {
       '/api/items/{type}',
       '/api/stats/type/{type}',
       '/api/users/shareable',
+      '/api/me/items',
     ]);
   });
 });

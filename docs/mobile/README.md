@@ -88,8 +88,10 @@ Routes follow the NAV-01 table of the inventory (`src/app/`):
 | `initialization.tsx` | `/initialization` | startup spinner (`restoringSession`), then routes by session |
 | `auth.tsx` | `/auth` | sign-in (`LogoMark`, title, tagline, Google button with the Google mark, privacy note, error banner) |
 | `setup.tsx` | `/setup` | display-name setup (7.2.3, #124): prefilled name, debounced availability check (`src/lib/availability.ts`), discoverable switch, privacy cards; no header |
-| `(tabs)/home.tsx` | `/home` | Home tab: greeting, active type tiles with rated/total counts, the ten latest ratings (own and shared), a primary "rate something new" button, type tiles with a progress bar that open My list (All when nothing is rated), privacy summary last, loading/error/empty states, pull-to-refresh |
-| `(tabs)/browse.tsx` | `/browse` | Browse tab: the active types; one opens its item list |
+| `(tabs)/home.tsx` | `/home` | Home tab: greeting, active type tiles with rated/total counts, the ten latest ratings (own and shared), a primary "rate something new" button, type tiles with a progress bar that open My list (All when nothing is rated), "See all of my list" to `/my-list`, privacy summary last, loading/error/empty states, pull-to-refresh |
+| `(tabs)/browse.tsx` | `/browse` | Browse tab: a search button (`/search`) and the active types; one opens its item list |
+| `my-list.tsx` | `/my-list` | the items I rated, all types (`GET /api/me/items`, latest rating change first), with type name and my grade; pull-to-refresh; opened by Home's "See all of my list" (shown once something is rated) |
+| `search.tsx` | `/search` | search of every type (`GET /api/search`, [what matches](/docs/api/endpoints.md#search)); nothing is sent while the box is blank. Both screens render `components/cross-type-feed.tsx` (the type list's cards, 20 per page) |
 | `(tabs)/profile.tsx` | `/profile` | Profile tab, the one account screen (section Profile below) |
 | `items/[itemType]/index.tsx` | `/items/:itemType` | item list, All and My list tabs (7.2.5 #126, 7.2.6 #127, section below); `PageHeader` with back arrow and type switcher |
 | `items/[itemType]/create.tsx`, `edit/[itemId].tsx`, `[itemId].tsx` | `/items/:itemType[/create \| /edit/:itemId \| /:itemId]` | create and edit are the schema-driven form (no header), detail has a `PageHeader`; a non-numeric id shows the not-found screen |

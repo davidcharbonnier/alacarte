@@ -48,6 +48,7 @@ describe('invalidateRatings (D-27, D-28)', () => {
       ['get', '/api/stats/community/{id}', { params: { path: { id: 7 } } }],
       ['get', '/api/items/{type}'],
       ['get', '/api/stats/type/{type}'],
+      ['get', '/api/me/items'],
     ]);
   });
 });

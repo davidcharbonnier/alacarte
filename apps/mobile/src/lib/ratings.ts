@@ -3,6 +3,7 @@ import { $api, client } from './api';
 import {
   COMMUNITY_KEY,
   ITEMS_KEY,
+  MY_ITEMS_KEY,
   type Rating,
   STALE_TIME,
   STATS_KEY,
@@ -44,6 +45,7 @@ export function invalidateRatings(queryClient: QueryClient, itemId: number) {
     }),
     queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
     queryClient.invalidateQueries({ queryKey: STATS_KEY }),
+    queryClient.invalidateQueries({ queryKey: MY_ITEMS_KEY }),
   ]);
 }
 

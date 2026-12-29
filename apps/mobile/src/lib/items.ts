@@ -19,9 +19,13 @@ export const VIEWER_RATINGS_KEY = ['get', '/api/rating/viewer/{id}'] as const;
 // Hub type counts (HOME-03).
 export const STATS_KEY = ['get', '/api/stats/type/{type}'] as const;
 export const SCHEMAS_KEY = ['get', '/api/schemas'] as const;
+/** The viewer's rated items across types; rating, item and privacy mutations invalidate it. */
+export const MY_ITEMS_KEY = ['get', '/api/me/items'] as const;
+/** Cross-type search results; item mutations invalidate it (they hold no rating data). */
+export const SEARCH_KEY = ['get', '/api/search'] as const;
 
 /** Next page number for `getNextPageParam`, `undefined` after the last page (LIST-06). */
-export function nextPage(last: ItemPage): number | undefined {
+export function nextPage(last: { page: number; total_pages: number }): number | undefined {
   return last.page < last.total_pages ? last.page + 1 : undefined;
 }
 
@@ -31,6 +35,16 @@ export function mergePages(pages: ItemPage[] | undefined): Item[] {
   return (pages ?? [])
     .flatMap((p) => p.items ?? [])
     .filter((i) => !seen.has(i.id) && seen.add(i.id));
+}
+
+/** `mergePages` for the cross-type lists, whose entries are `{ type, item }` (item ids are global). */
+export function mergeEntries<E extends { item: { id: number } }>(
+  pages: { items: E[] }[] | undefined,
+): E[] {
+  const seen = new Set<number>();
+  return (pages ?? [])
+    .flatMap((p) => p.items)
+    .filter((e) => !seen.has(e.item.id) && seen.add(e.item.id));
 }
 
 export type ItemTab = 'all' | 'mine';

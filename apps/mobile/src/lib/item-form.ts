@@ -12,7 +12,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { client } from './api';
 import { applyImage, type ImageChange } from './item-image';
-import { ITEM_KEY, ITEMS_KEY, type Item, STATS_KEY } from './items';
+import { ITEM_KEY, ITEMS_KEY, type Item, MY_ITEMS_KEY, SEARCH_KEY, STATS_KEY } from './items';
 
 type Values = Record<string, unknown>;
 
@@ -144,6 +144,8 @@ export async function saveItemWithImage(
 /** D-27: after a create or update the lists, the item detail and the hub counts reload. */
 export function invalidateItems(queryClient: QueryClient) {
   return Promise.all(
-    [ITEMS_KEY, ITEM_KEY, STATS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    [ITEMS_KEY, ITEM_KEY, STATS_KEY, MY_ITEMS_KEY, SEARCH_KEY].map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
   );
 }

@@ -5,8 +5,9 @@ import { i18n } from '../lib/i18n';
 import { rememberedTab, rememberTab } from '../lib/items';
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
 jest.mock('../lib/api', () => ({
   $api: {
@@ -46,5 +47,11 @@ describe('Browse tab', () => {
       params: { itemType: 'cheese' },
     });
     expect(rememberedTab('cheese')).toBe('all');
+  });
+
+  it('opens the cross-type search', async () => {
+    await mount(<Browse />);
+    await fireEvent.press(screen.getByRole('button', { name: i18n.t('searchAllTypes') }));
+    expect(mockPush).toHaveBeenCalledWith('/search');
   });
 });

@@ -72,9 +72,12 @@ export function ItemCard({
   schema,
   aside,
   onPress,
+  typeName,
 }: {
   item: Item;
   schema: SchemaSummary;
+  /** Cross-type lists: the type's name, before the subtitle. */
+  typeName?: string;
   aside: ReactNode;
   onPress: () => void;
 }) {
@@ -88,7 +91,9 @@ export function ItemCard({
       icon={schema.icon}
       color={schema.color}
       badge={badge !== undefined ? text(badge) : undefined}
-      subtitle={subtitle !== '' ? text(subtitle) : undefined}
+      subtitle={
+        [typeName, subtitle !== '' ? text(subtitle) : ''].filter(Boolean).join(' · ') || undefined
+      }
       aside={aside}
       onPress={onPress}
     />
