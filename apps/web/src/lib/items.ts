@@ -15,6 +15,11 @@ export const VIEWER_RATINGS_KEY = ['get', '/api/rating/viewer/{id}'] as const;
 /** Hub type counts (HOME-03). */
 export const STATS_KEY = ['get', '/api/stats/type/{type}'] as const;
 
+/** The viewer's rated items across types; rating, item and privacy mutations invalidate it. */
+export const MY_ITEMS_KEY = ['get', '/api/me/items'] as const;
+/** Cross-type search results; item mutations invalidate it (they hold no rating data). */
+export const SEARCH_KEY = ['get', '/api/search'] as const;
+
 /** CACHE-05: default page size. */
 export const PAGE_SIZE = 20;
 
@@ -24,6 +29,12 @@ export function mergePages(pages: ItemPage[]) {
   return pages.flatMap((p) => p.items).filter((i) => !seen.has(i.id) && seen.add(i.id));
 }
 
+/** `mergePages` for the cross-type lists, whose entries are `{ type, item }` (item ids are global). */
+export function mergeEntries<E extends { item: { id: number } }>(pages: { items: E[] }[]) {
+  const seen = new Set<number>();
+  return pages.flatMap((p) => p.items).filter((e) => !seen.has(e.item.id) && seen.add(e.item.id));
+}
+
 /** LIST-07: items the user rated first, then the shared-only ones, each group in server order. */
 // shortcut: reorders the loaded pages only, so a later page can move rows up; upgrade when the API sorts it.
 export function personalFirst<T extends { id: number }>(items: T[], ratedIds: Set<number>): T[] {
@@ -31,7 +42,7 @@ export function personalFirst<T extends { id: number }>(items: T[], ratedIds: Se
 }
 
 /** The page after `last`, if any. */
-export const nextPage = (last: ItemPage) =>
+export const nextPage = (last: { page: number; total_pages: number }) =>
   last.page < last.total_pages ? last.page + 1 : undefined;
 
 const listInit = (type: string, rated: boolean, filters: ItemFilters) => ({
@@ -57,6 +68,33 @@ export function useItems(type: string, rated = false, filters = NO_FILTERS) {
     pageParamName: 'page',
     getNextPageParam: nextPage,
   });
+}
+
+const paging = {
+  staleTime: STALE_TIME,
+  initialPageParam: 1,
+  pageParamName: 'page',
+  getNextPageParam: nextPage,
+} as const;
+
+/** `GET /api/me/items`: the items the viewer rated, all types, latest rating change first. */
+export function useMyItems() {
+  return $api.useInfiniteQuery(
+    'get',
+    '/api/me/items',
+    { params: { query: { per_page: PAGE_SIZE } } },
+    paging,
+  );
+}
+
+/** `GET /api/search?q=`: every type at once. A blank `q` is a 400, so it is never sent. */
+export function useSearch(q: string) {
+  return $api.useInfiniteQuery(
+    'get',
+    '/api/search',
+    { params: { query: { q, per_page: PAGE_SIZE } } },
+    { ...paging, enabled: q !== '' },
+  );
 }
 
 /**

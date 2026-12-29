@@ -30,6 +30,7 @@ describe('invalidateSharing (D-28, DET-10)', () => {
       ['get', '/api/stats/community/{id}', { params: { path: { id: 7 } } }],
       ['get', '/api/items/{type}'],
       ['get', '/api/stats/type/{type}'],
+      ['get', '/api/me/items'],
       ['get', '/api/rating/{id}', { params: { path: { id: 7 } } }],
       ['get', '/api/users/shareable'],
     ]);

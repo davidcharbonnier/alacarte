@@ -139,6 +139,7 @@ describe('rating mutations (RATE-05/09/10, D-27/D-28)', () => {
     ['get', '/api/stats/community/{id}', { params: { path: { id: 7 } } }],
     ['get', '/api/items/{type}'],
     ['get', '/api/stats/type/{type}'],
+    ['get', '/api/me/items'],
   ];
 
   it('invalidateRatings marks viewer ratings, the item community stats, lists and type stats', async () => {
@@ -152,7 +153,7 @@ describe('rating mutations (RATE-05/09/10, D-27/D-28)', () => {
     const spy = vi.spyOn(qc, 'invalidateQueries');
     await invalidateRatings(qc, 7);
     const types = spy.mock.calls.map(([f]) => (f as { refetchType?: string }).refetchType);
-    expect(types).toEqual(['all', 'all', undefined, undefined]);
+    expect(types).toEqual(['all', 'all', undefined, undefined, undefined]);
   });
   it.each([
     ['create', 'POST', '/api/rating/new'],

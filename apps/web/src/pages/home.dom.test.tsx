@@ -57,6 +57,7 @@ const renderHome = async () => {
   const router = createRouter({
     routeTree: root.addChildren([
       createRoute({ getParentRoute: () => root, path: '/items/$itemType' }),
+      createRoute({ getParentRoute: () => root, path: '/my-list' }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
@@ -135,5 +136,25 @@ describe('recent activity', () => {
     expect(screen.getAllByText('Shared by Ana')).toHaveLength(1);
     expect(screen.getAllByText(/Your rating/)).toHaveLength(1);
     expect(screen.getByText('Brie')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See all of my list' }).getAttribute('href')).toBe(
+      '/my-list',
+    );
+  });
+
+  it('has no See all without an own rating', async () => {
+    viewerRatings = [
+      {
+        ID: 2,
+        user_id: 2,
+        item_id: 2,
+        grade: 5,
+        UpdatedAt: '2026-01-02T10:00:00Z',
+        item: { name: 'Comté', schema_id: 10 },
+        user: { display_name: 'Ana', email: '' },
+      },
+    ];
+    await renderHome();
+    expect(await screen.findByText('Comté')).toBeTruthy();
+    expect(screen.queryByText('See all of my list')).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import {
   saveItem,
   startValues,
 } from './item-form';
-import { ITEM_KEY, ITEMS_KEY, STATS_KEY } from './items';
+import { ITEM_KEY, ITEMS_KEY, MY_ITEMS_KEY, SEARCH_KEY, STATS_KEY } from './items';
 
 // openapi-fetch captures `fetch` when the client is created: install the mock before ./api loads.
 const fetchMock = vi.hoisted(() => {
@@ -201,7 +201,13 @@ it('invalidateItems reloads lists, item and stats (D-27)', async () => {
   const queryClient = new QueryClient();
   const spy = vi.spyOn(queryClient, 'invalidateQueries');
   await invalidateItems(queryClient);
-  expect(spy.mock.calls.map(([o]) => o?.queryKey)).toEqual([ITEMS_KEY, ITEM_KEY, STATS_KEY]);
+  expect(spy.mock.calls.map(([o]) => o?.queryKey)).toEqual([
+    ITEMS_KEY,
+    ITEM_KEY,
+    STATS_KEY,
+    MY_ITEMS_KEY,
+    SEARCH_KEY,
+  ]);
 });
 
 describe('formState (D-05, D-09)', () => {

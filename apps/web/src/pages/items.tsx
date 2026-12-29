@@ -19,7 +19,6 @@ import { CommunityBadge, ItemCard, MyListBadges } from '../components/item-card'
 import { ItemFilterBar } from '../components/item-filter-bar';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
-import { TopBarSearch } from '../components/web-shell';
 import { $api } from '../lib/api';
 import { filtersActive, type ItemFilters, useItemFilters } from '../lib/item-filters';
 import {
@@ -255,16 +254,13 @@ function ItemFeed({
 
 /** LIST-01/13, NAV-08: All / My list tabs (the choice is remembered per type) and the refresh button. */
 function ListTabs({ schema }: { schema: Schema }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const schemas = useSchemas();
   const ratings = useViewerRatings();
   const [tab, setTab] = useState(rememberedTab(schema.name));
   const [refreshing, setRefreshing] = useState(false);
   const f = useItemFilters(schema.name, schema.fields);
-  const searchLabel = t('searchItemsByName', {
-    itemType: localized(schema.display_name, i18n.language).toLowerCase(),
-  });
   const choose = (value: string) => {
     const next = value === 'mine' ? 'mine' : 'all';
     rememberTab(schema.name, next);
@@ -289,7 +285,6 @@ function ListTabs({ schema }: { schema: Schema }) {
   };
   return (
     <Tabs value={tab} onValueChange={choose}>
-      <TopBarSearch value={f.text} onChange={f.setText} label={searchLabel} />
       <ItemFilterBar
         schema={schema}
         filters={f.filters}

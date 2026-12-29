@@ -1,13 +1,13 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client } from './api';
-import { COMMUNITY_KEY, ITEMS_KEY, STATS_KEY, VIEWER_RATINGS_KEY } from './items';
+import { COMMUNITY_KEY, ITEMS_KEY, MY_ITEMS_KEY, STATS_KEY, VIEWER_RATINGS_KEY } from './items';
 import { SHAREABLE_KEY, send } from './share';
 
 /** PRIV-10, D-28: a bulk change touches an unknown set of ratings, so every prefix goes stale. Copy of mobile's `invalidatePrivacy`: change both together. */
 export function invalidatePrivacy(queryClient: QueryClient) {
   return Promise.all(
-    [VIEWER_RATINGS_KEY, COMMUNITY_KEY, ITEMS_KEY, STATS_KEY, SHAREABLE_KEY].map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey }),
+    [VIEWER_RATINGS_KEY, COMMUNITY_KEY, ITEMS_KEY, STATS_KEY, SHAREABLE_KEY, MY_ITEMS_KEY].map(
+      (queryKey) => queryClient.invalidateQueries({ queryKey }),
     ),
   );
 }

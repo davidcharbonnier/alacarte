@@ -1,86 +1,27 @@
 import { localized } from '@alacarte/domain';
 import { AppShell, type ShellItem } from '@alacarte/ui/components/app-shell';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@alacarte/ui/components/dropdown-menu';
-import { Input } from '@alacarte/ui/components/input';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
-import { useNavigate, useParams, useRouterState } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { Compass, House, Search, User } from 'lucide-react';
-import { createContext, type ReactNode, useContext, useState } from 'react';
-import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchemas } from '../lib/schemas';
 import { HomeRail } from './home-rail';
 import { RouterLink } from './router-link';
 
-const SlotContext = createContext<HTMLElement | null>(null);
-
-/** The item list's search box, shown in the shell's top bar from md up (the page's own box covers phones). */
-export function TopBarSearch({
-  value,
-  onChange,
-  label,
-}: {
-  value: string;
-  onChange: (text: string) => void;
-  label: string;
-}) {
-  const slot = useContext(SlotContext);
-  return (
-    slot &&
-    createPortal(
-      <search className="relative block">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          aria-label={label}
-          placeholder={label}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          autoComplete="off"
-          className="px-9"
-        />
-      </search>,
-      slot,
-    )
-  );
-}
-
 const is = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
-/** Top bar search where the page has none (Home, a detail page): it asks for a type first. */
-function TypeSearch() {
-  const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const schemas = (useSchemas().data?.schemas ?? []).filter((s) => s.is_active);
+/** Top bar entry to the cross-type search page. */
+function SearchLink() {
+  const { t } = useTranslation();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={schemas.length === 0}
-        className="relative flex h-10 w-full items-center rounded-full border border-input bg-background pr-4 pl-9 text-left text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-      >
-        <Search aria-hidden className="absolute left-3 size-4" />
-        {t('searchInType')}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        {schemas.map((s) => (
-          <DropdownMenuItem
-            key={s.name}
-            onSelect={() => navigate({ to: '/items/$itemType', params: { itemType: s.name } })}
-          >
-            <TypeIcon icon={s.icon} color={s.color} />
-            {localized(s.display_name, i18n.language)}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Link
+      to="/search"
+      className="relative flex h-10 w-full items-center rounded-full border border-input bg-background pr-4 pl-9 text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Search aria-hidden className="absolute left-3 size-4" />
+      {t('searchAllTypes')}
+    </Link>
   );
 }
 
@@ -91,12 +32,7 @@ function TypeSearch() {
 export function WebShell({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const current = useParams({ strict: false }).itemType;
   const schemas = (useSchemas().data?.schemas ?? []).filter((s) => s.is_active);
-  const active = schemas.find((s) => s.name === current);
-  // The list page puts its own search box into the top bar (`TopBarSearch`).
-  const onList = !!active && pathname.replace(/\/$/, '') === `/items/${active.name}`;
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   const home: ShellItem = {
     id: 'home',
@@ -112,13 +48,13 @@ export function WebShell({ children }: { children: ReactNode }) {
     icon: <User className="size-5" />,
     active: is(pathname, '/settings') || is(pathname, '/privacy'),
   };
-  // Phones: the type chooser; a type page keeps the tab lit.
+  // Phones: the type chooser; a type page and the search keep the tab lit.
   const browse: ShellItem = {
     id: 'browse',
     label: t('browse'),
     href: '/browse',
     icon: <Compass className="size-5" />,
-    active: is(pathname, '/browse') || is(pathname, '/items'),
+    active: is(pathname, '/browse') || is(pathname, '/items') || is(pathname, '/search'),
   };
   const types = schemas.map<ShellItem>((s) => ({
     id: s.name,
@@ -129,27 +65,27 @@ export function WebShell({ children }: { children: ReactNode }) {
   }));
 
   return (
-    <SlotContext.Provider value={slot}>
-      <AppShell
-        brand={t('appTitle')}
-        items={[home]}
-        types={types}
-        typesLabel={t('itemTypes')}
-        footerItems={[profile]}
-        tabs={[home, browse, profile]}
-        navLabel={t('mainNavigation')}
-        tabsLabel={t('mainNavigation')}
-        skipLabel={t('skipToContent')}
-        linkComponent={RouterLink}
-        search={
-          <div ref={setSlot} className="max-w-md">
-            {!onList && <TypeSearch />}
+    <AppShell
+      brand={t('appTitle')}
+      items={[home]}
+      types={types}
+      typesLabel={t('itemTypes')}
+      footerItems={[profile]}
+      tabs={[home, browse, profile]}
+      navLabel={t('mainNavigation')}
+      tabsLabel={t('mainNavigation')}
+      skipLabel={t('skipToContent')}
+      linkComponent={RouterLink}
+      search={
+        is(pathname, '/search') ? undefined : (
+          <div className="max-w-md">
+            <SearchLink />
           </div>
-        }
-        aside={is(pathname, '/home') ? <HomeRail /> : undefined}
-      >
-        {children}
-      </AppShell>
-    </SlotContext.Provider>
+        )
+      }
+      aside={is(pathname, '/home') ? <HomeRail /> : undefined}
+    >
+      {children}
+    </AppShell>
   );
 }

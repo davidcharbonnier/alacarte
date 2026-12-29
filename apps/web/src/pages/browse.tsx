@@ -1,9 +1,10 @@
 import { localized } from '@alacarte/domain';
+import { Button } from '@alacarte/ui/components/button';
 import { Card } from '@alacarte/ui/components/card';
 import { StatePanel } from '@alacarte/ui/components/state-panel';
 import { TypeIcon } from '@alacarte/ui/components/type-icon';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../components/screen';
 import { LoadError, Spinner } from '../components/status';
@@ -18,6 +19,13 @@ export function BrowsePage() {
   return (
     <Screen title={t('browse')} wide>
       <p className="-mt-2 text-muted-foreground">{t('browseHint')}</p>
+      {/* Phones have no top bar search. */}
+      <Button asChild variant="outline" className="md:hidden">
+        <Link to="/search">
+          <Search aria-hidden />
+          {t('searchAllTypes')}
+        </Link>
+      </Button>
       {!schemas.data ? (
         schemas.isError ? (
           <LoadError message={t('failedToLoadItemTypes')} onRetry={() => schemas.refetch()} />

@@ -54,7 +54,7 @@ export const Filters: Story = {
   },
 };
 
-/** From `md` the search box moves to the top bar, so the tabs and the toggle share one row. */
+/** From `md` the tabs, the search box, the toggle and refresh share one row. */
 export const FiltersWithTabs: Story = {
   render: function Render() {
     const [search, setSearch] = useState('');
@@ -65,7 +65,6 @@ export const FiltersWithTabs: Story = {
           <FilterBar
             search={search}
             onSearchChange={setSearch}
-            searchClassName="md:hidden"
             searchLabel="Search wines by name"
             clearSearchLabel="Clear search"
             toggleLabel={expanded ? 'Hide filters' : 'Show filters'}

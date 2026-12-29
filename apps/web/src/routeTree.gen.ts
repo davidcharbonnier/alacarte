@@ -16,7 +16,9 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppBrowseRouteImport } from './routes/_app.browse'
 import { Route as AppHomeRouteImport } from './routes/_app.home'
+import { Route as AppMyListRouteImport } from './routes/_app.my-list'
 import { Route as AppPrivacyRouteImport } from './routes/_app.privacy'
+import { Route as AppSearchRouteImport } from './routes/_app.search'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AppItemsItemTypeIndexRouteImport } from './routes/_app.items.$itemType.index'
 import { Route as AppItemsItemTypeItemIdRouteImport } from './routes/_app.items.$itemType.$itemId'
@@ -59,9 +61,19 @@ const AppHomeRoute = AppHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMyListRoute = AppMyListRouteImport.update({
+  id: '/my-list',
+  path: '/my-list',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPrivacyRoute = AppPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -109,7 +121,9 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/browse': typeof AppBrowseRoute
   '/home': typeof AppHomeRoute
+  '/my-list': typeof AppMyListRoute
   '/privacy': typeof AppPrivacyRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/items/$itemType/$itemId': typeof AppItemsItemTypeItemIdRoute
   '/items/$itemType/create': typeof AppItemsItemTypeCreateRoute
@@ -125,7 +139,9 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/browse': typeof AppBrowseRoute
   '/home': typeof AppHomeRoute
+  '/my-list': typeof AppMyListRoute
   '/privacy': typeof AppPrivacyRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/items/$itemType/$itemId': typeof AppItemsItemTypeItemIdRoute
   '/items/$itemType/create': typeof AppItemsItemTypeCreateRoute
@@ -143,7 +159,9 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_app/browse': typeof AppBrowseRoute
   '/_app/home': typeof AppHomeRoute
+  '/_app/my-list': typeof AppMyListRoute
   '/_app/privacy': typeof AppPrivacyRoute
+  '/_app/search': typeof AppSearchRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/items/$itemType/$itemId': typeof AppItemsItemTypeItemIdRoute
   '/_app/items/$itemType/create': typeof AppItemsItemTypeCreateRoute
@@ -161,7 +179,9 @@ export interface FileRouteTypes {
     | '/setup'
     | '/browse'
     | '/home'
+    | '/my-list'
     | '/privacy'
+    | '/search'
     | '/settings'
     | '/items/$itemType/$itemId'
     | '/items/$itemType/create'
@@ -177,7 +197,9 @@ export interface FileRouteTypes {
     | '/setup'
     | '/browse'
     | '/home'
+    | '/my-list'
     | '/privacy'
+    | '/search'
     | '/settings'
     | '/items/$itemType/$itemId'
     | '/items/$itemType/create'
@@ -194,7 +216,9 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_app/browse'
     | '/_app/home'
+    | '/_app/my-list'
     | '/_app/privacy'
+    | '/_app/search'
     | '/_app/settings'
     | '/_app/items/$itemType/$itemId'
     | '/_app/items/$itemType/create'
@@ -263,11 +287,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHomeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/my-list': {
+      id: '/_app/my-list'
+      path: '/my-list'
+      fullPath: '/my-list'
+      preLoaderRoute: typeof AppMyListRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/privacy': {
       id: '/_app/privacy'
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof AppPrivacyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -325,7 +363,9 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppBrowseRoute: typeof AppBrowseRoute
   AppHomeRoute: typeof AppHomeRoute
+  AppMyListRoute: typeof AppMyListRoute
   AppPrivacyRoute: typeof AppPrivacyRoute
+  AppSearchRoute: typeof AppSearchRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppItemsItemTypeItemIdRoute: typeof AppItemsItemTypeItemIdRoute
   AppItemsItemTypeCreateRoute: typeof AppItemsItemTypeCreateRoute
@@ -338,7 +378,9 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppBrowseRoute: AppBrowseRoute,
   AppHomeRoute: AppHomeRoute,
+  AppMyListRoute: AppMyListRoute,
   AppPrivacyRoute: AppPrivacyRoute,
+  AppSearchRoute: AppSearchRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppItemsItemTypeItemIdRoute: AppItemsItemTypeItemIdRoute,
   AppItemsItemTypeCreateRoute: AppItemsItemTypeCreateRoute,

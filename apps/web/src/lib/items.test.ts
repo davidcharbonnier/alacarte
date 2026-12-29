@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   itemQuery,
   itemsKey,
+  mergeEntries,
   mergePages,
   nextPage,
   personalFirst,
@@ -26,6 +27,13 @@ const page = (p: number, ids: number[], total_pages = 3): ItemPage => ({
   per_page: 2,
   total: 6,
   total_pages,
+});
+
+describe('mergeEntries', () => {
+  const entries = (...ids: number[]) => ({ items: ids.map((id) => ({ item: { id } })) });
+  it('concatenates the pages of a cross-type list and shows a shifted item once', () => {
+    expect(mergeEntries([entries(1, 2), entries(2, 3)]).map((e) => e.item.id)).toEqual([1, 2, 3]);
+  });
 });
 
 describe('mergePages (LIST-06, LIST-15)', () => {
