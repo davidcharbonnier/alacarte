@@ -270,13 +270,18 @@ In the schema editor's **Settings** panel, select fields from the dropdown. You 
 | Wine | `name`, `producer`, `vintage` | Same wine from different years is allowed |
 | Beer | `name`, `brewery` | Same name from different breweries is allowed |
 
-### Special Case: Name Field
+### How the Check Works
 
-The `name` field is stored as a first-class database column and gets a fast-path uniqueness check. Other fields use EAV subqueries.
+An item is a duplicate when another item of the type, deleted ones excluded, has the same value in every unique field. Text must match exactly (case included); numbers match by value (`4` and `4.0` are equal). Values are read from `items.field_values` (`jsonb`), except `name` on create and update, which is compared on its own column.
+
+- Creating or editing an item is refused (`duplicate item`). An item without a value for one of the unique fields is not checked, and an edit that sends none of them is not checked either
+- Saving a schema is refused if it would turn items into duplicates
+
+Details: [Rust API](/docs/api/rust-api.md#items).
 
 ### Deduplication in Seeding
 
-When bulk-importing items via the seed endpoint, unique fields are used to skip existing items automatically.
+When bulk-importing items via the seed endpoint, existing items are skipped. The match uses the unique fields each seed item carries, even if only some of them.
 
 ---
 
