@@ -331,6 +331,7 @@ describe('edit', () => {
     };
     const saveDisabled = () =>
       screen.getByRole('button', { name: t('saveChanges') }).props.accessibilityState.disabled;
+    const notSaved = () => screen.queryByText(t('optionsUpdatedSaveAgain'));
 
     it.each([false, true])(
       'refetches, clears the error and saves without leaving the form (required: %s)',
@@ -351,6 +352,7 @@ describe('edit', () => {
         cached(['uncooked', 'soft'], 'uncooked', required); // what the refetch brings
         await view.rerender(wrap(<EditItem />));
         expect(screen.queryByText(/pressed/)).toBeNull();
+        expect(notSaved()).toBeTruthy();
         expect(screen.getByText('uncooked')).toBeTruthy();
         expect(saveDisabled()).toBe(false);
         await fireEvent.press(screen.getByText(t('saveChanges')));
@@ -376,6 +378,46 @@ describe('edit', () => {
       await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(2));
       await waitFor(() => expect(client.invalidateQueries).toHaveBeenCalledTimes(2));
       expect(screen.getByText(t('validationOptions', { options: 'pressed, soft' }))).toBeTruthy();
+      expect(notSaved()).toBeNull();
+    });
+
+    const change = async (edit: string) => {
+      if (edit === 'field') return fireEvent.changeText(screen.getByLabelText('NAME'), 'Comté 24');
+      if (edit === 'refused field') {
+        await fireEvent.press(screen.getByLabelText('TYPE'));
+        return fireEvent.press(screen.getByLabelText('soft'));
+      }
+      await fireEvent.press(screen.getByText(t('addImage')));
+      await fireEvent.press(screen.getByText(t('gallery')));
+      await screen.findByTestId('form-image');
+    };
+
+    it.each(['field', 'image', 'refused field'])(
+      'still says so after an earlier %s edit',
+      async (edit) => {
+        cached(['pressed', 'soft'], 'pressed');
+        mockPut.mockResolvedValue(refusal);
+        const view = await renderScreen(<EditItem />);
+        await fireEvent.press(screen.getByText(t('saveChanges')));
+        await screen.findByText(t('validationOptions', { options: 'pressed, soft' }));
+        await change(edit);
+        cached(['uncooked', 'soft'], 'uncooked');
+        await view.rerender(wrap(<EditItem />));
+        expect(notSaved()).toBeTruthy();
+      },
+    );
+
+    it.each(['field', 'image'])('drops the message on the next %s edit', async (edit) => {
+      cached(['pressed', 'soft'], 'pressed');
+      mockPut.mockResolvedValue(refusal);
+      const view = await renderScreen(<EditItem />);
+      await fireEvent.press(screen.getByText(t('saveChanges')));
+      await screen.findByText(t('validationOptions', { options: 'pressed, soft' }));
+      cached(['uncooked', 'soft'], 'uncooked');
+      await view.rerender(wrap(<EditItem />));
+      expect(notSaved()).toBeTruthy();
+      await change(edit);
+      expect(notSaved()).toBeNull();
     });
 
     it('shows no old error when the schema changed while the save was on its way', async () => {
@@ -390,6 +432,7 @@ describe('edit', () => {
       await act(async () => answer(refusal));
       await waitFor(() => expect(client.invalidateQueries).toHaveBeenCalled());
       expect(screen.queryByText(/must be one of/)).toBeNull();
+      expect(notSaved()).toBeTruthy();
       expect(saveDisabled()).toBe(false);
     });
 
@@ -406,6 +449,7 @@ describe('edit', () => {
       cached(['pressed', 'creamy'], 'pressed');
       await view.rerender(wrap(<EditItem />));
       expect(screen.getByText(t('validationOptions', { options: 'pressed, creamy' }))).toBeTruthy();
+      expect(notSaved()).toBeNull();
       expect(saveDisabled()).toBe(true);
       await fireEvent.press(screen.getByLabelText('TYPE'));
       await fireEvent.press(screen.getByLabelText('creamy'));
