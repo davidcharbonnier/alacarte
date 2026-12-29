@@ -117,7 +117,7 @@ Differences from Go:
 
 ### Schemas that listed a key that is not a field
 
-A schema can hold such a key from before issue #345 was fixed (deleting a unique field left it in `unique_fields`, and no item of the type was checked) or issue #354 (a create stored a misspelled key). No data migration is needed: the API ignores the key, so the other unique fields are checked. Two things can be left to do by hand. The first query (read only) finds the affected schemas, plus schemas without fields that name keys ahead of time (leave those). Run it before the next schema save, which drops the key. A schema with no other unique field has its duplicate check off and needs a new choice in the admin **Settings** tab.
+A schema can hold such a key from before issue #345 was fixed (deleting a unique field left it in `unique_fields`, and no item of the type was checked) or issue #354 (a create stored a misspelled key). No data migration is needed: the API ignores the key, so the other unique fields are checked. Two things can be left to do by hand. The first query (read only) finds the affected schemas, plus schemas without fields that name keys ahead of time (leave those). Run it before the next schema save, which drops the key. A schema with no other unique field has its duplicate check off and needs a new choice in the admin **Settings** tab. If the key is a misspelling, select the intended field there even when other unique fields remain: until then the check compares fewer fields than meant and refuses items that are not duplicates.
 
 ```sql
 SELECT s.id, s.name, s.unique_fields
