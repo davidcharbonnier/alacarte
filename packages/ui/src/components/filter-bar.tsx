@@ -1,15 +1,13 @@
 import { FunnelX, ListFilter, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { cn } from '../lib/utils';
 import { Button } from './button';
 import { Input } from './input';
 
 /**
  * Search box, a toggle (with the count of active filters) that reveals the `FilterChip`s given as
  * children, and a clear-all link. Stateless: the app owns the filters. `leading` (tabs) sits above
- * the controls on phones and left of them from `md`, so a hidden search box never leaves the toggle
- * alone on its row; `trailing` follows the toggle (a refresh button).
+ * the controls on phones and left of them from `md`; `trailing` follows the toggle (a refresh button).
  */
 function FilterBar({
   search,
@@ -22,7 +20,6 @@ function FilterBar({
   onExpandedChange,
   clearAllLabel,
   onClearAll,
-  searchClassName,
   leading,
   trailing,
   children,
@@ -41,7 +38,6 @@ function FilterBar({
   clearAllLabel: string;
   /** the clear-all link shows when this is set */
   onClearAll?: () => void;
-  searchClassName?: string;
   leading?: ReactNode;
   trailing?: ReactNode;
   children?: ReactNode;
@@ -51,7 +47,7 @@ function FilterBar({
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         {leading && <div className="min-w-0">{leading}</div>}
         <div className="flex items-center gap-2 md:flex-1">
-          <div className={cn('relative flex-1', searchClassName)}>
+          <div className="relative flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden

@@ -2,7 +2,7 @@ import type { components } from '@alacarte/api-client';
 import { MAX_GRADE } from '@alacarte/ui/components/star-rating';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { $api, client, STALE_TIME } from './api';
-import { COMMUNITY_KEY, ITEMS_KEY, STATS_KEY, VIEWER_RATINGS_KEY } from './items';
+import { COMMUNITY_KEY, ITEMS_KEY, MY_ITEMS_KEY, STATS_KEY, VIEWER_RATINGS_KEY } from './items';
 
 type Rating = components['schemas']['Rating'];
 
@@ -83,6 +83,7 @@ export function invalidateRatings(queryClient: QueryClient, itemId: number) {
     }),
     queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
     queryClient.invalidateQueries({ queryKey: STATS_KEY }),
+    queryClient.invalidateQueries({ queryKey: MY_ITEMS_KEY }),
   ]);
 }
 

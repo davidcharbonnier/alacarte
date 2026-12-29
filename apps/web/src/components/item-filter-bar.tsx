@@ -56,8 +56,6 @@ export function ItemFilterBar({
       <FilterBar
         search={text}
         onSearchChange={onText}
-        // The top bar has the search box from md up.
-        searchClassName="md:hidden"
         leading={leading}
         trailing={trailing}
         searchLabel={hint}

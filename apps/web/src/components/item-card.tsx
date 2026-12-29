@@ -74,9 +74,12 @@ export function ItemCard({
   schema,
   aside,
   variant,
+  typeName,
 }: {
   item: Item;
   schema: Schema;
+  /** Cross-type lists: the type's name, before the subtitle. */
+  typeName?: string;
   aside?: ReactNode;
   variant?: 'list' | 'grid';
 }) {
@@ -88,7 +91,10 @@ export function ItemCard({
       variant={variant}
       name={item.name}
       badge={badge === undefined ? undefined : String(show(badge))}
-      subtitle={subtitle === '' ? undefined : String(show(subtitle))}
+      subtitle={
+        [typeName, subtitle === '' ? '' : String(show(subtitle))].filter(Boolean).join(' · ') ||
+        undefined
+      }
       image={item.image_url}
       icon={schema.icon}
       color={schema.color}

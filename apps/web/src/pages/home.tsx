@@ -87,9 +87,17 @@ function RecentActivity({ schemas }: { schemas: Schema[] }) {
   const recent = recentRatings(viewer.data ?? [], schemas);
   return (
     <section aria-labelledby="recent" className="flex flex-col gap-3">
-      <h2 id="recent" className="text-xl font-semibold">
-        {t('recentActivity')}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="recent" className="text-xl font-semibold">
+          {t('recentActivity')}
+        </h2>
+        {/* My list holds own ratings only, so there is nothing more to see without one. */}
+        {viewer.data?.some((r) => r.user_id === user?.ID) && (
+          <Button asChild variant="link" className="px-0">
+            <Link to="/my-list">{t('seeAllMyList')}</Link>
+          </Button>
+        )}
+      </div>
       {viewer.isError && !viewer.data ? (
         <LoadError message={t('failedToLoadRatings')} onRetry={() => viewer.refetch()} />
       ) : recent.length === 0 ? (
