@@ -111,6 +111,7 @@ beforeEach(() => {
 });
 
 let queryClient: QueryClient;
+afterEach(() => queryClient?.clear()); // else the gc timers keep Jest alive
 const mount = () => {
   queryClient = new QueryClient();
   return render(

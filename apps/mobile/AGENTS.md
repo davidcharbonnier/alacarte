@@ -47,6 +47,7 @@ Expo (React Native, Android; iOS later) replacement for the deleted Flutter clie
 ## Work Guidance
 
 - Add a screen: file in `src/app/` (declared in the matching `Stack.Protected` group of `_layout.tsx`), wrapped in `Screen`, text via `useTranslation()`, Tailwind token classes (no hex), user feedback via `useToast()` and `ConfirmDialog`
+- A test that creates a `QueryClient` and leaves entries in it calls `client.clear()` in `afterEach`/`afterAll`: the 5 min gc timers otherwise keep a single-file Jest run from exiting
 - Add a message: both catalogs in `packages/i18n` (see its AGENTS.md)
 - Needs a new native module: add it as a dependency and, if it has one, its config plugin to `app.config.ts`; mock it in `jest.setup.js`
 - Dependency versions follow the Expo SDK: use `pnpm exec expo install <pkg>`; `react-native-reanimated` and `react-native-worklets` are direct dependencies only to pin the Expo-compatible versions (pnpm would auto-install the latest peers and the Gradle build fails on the version check)
