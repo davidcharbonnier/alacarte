@@ -119,13 +119,19 @@ pub async fn create(
     if is_duplicate(&mut tx, schema, None, &rules::unique_conds(schema, fields)).await? {
         return Err(Error::Duplicate);
     }
+    let (values, _) = rules::split_update(schema, fields);
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO items (created_at, updated_at, name, schema_id, field_values, user_id, \
          schema_version_id) VALUES (now(), now(), $1, $2, $3::jsonb, $4, $5) RETURNING id",
     )
-    .bind(rules::name_of(fields).unwrap_or_default())
+    .bind(
+        values
+            .as_object()
+            .and_then(rules::name_of)
+            .unwrap_or_default(),
+    )
     .bind(schema.id)
-    .bind(rules::split_update(schema, fields).0.to_string())
+    .bind(values.to_string())
     .bind(user_id)
     .bind(version_id)
     .fetch_one(&mut *tx)
@@ -169,7 +175,7 @@ pub async fn update(
          WHERE id = $1",
     )
     .bind(id)
-    .bind(rules::name_of(fields))
+    .bind(set.as_object().and_then(rules::name_of))
     .bind(set.to_string())
     .bind(clear)
     .execute(&mut *tx)
