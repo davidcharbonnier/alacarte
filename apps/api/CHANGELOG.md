@@ -1,5 +1,24 @@
 # Changelog
 
+## [8.1.0](https://github.com/davidcharbonnier/alacarte/compare/api-v8.0.0...api-v8.1.0) (2026-12-30)
+
+
+### Features
+
+* **api:** add the cross-type my list endpoint ([8f2560f](https://github.com/davidcharbonnier/alacarte/commit/8f2560f1c5cbe4e7bbb1a3efc2758f9bdcfa0453)), closes [#288](https://github.com/davidcharbonnier/alacarte/issues/288)
+* **api:** add the cross-type search endpoint ([17cea24](https://github.com/davidcharbonnier/alacarte/commit/17cea24a7b3f949f46bbb5e312c11fcdfa6a77d7)), closes [#287](https://github.com/davidcharbonnier/alacarte/issues/287)
+* **api:** seed default item-type schemas on a fresh local database ([e1951dd](https://github.com/davidcharbonnier/alacarte/commit/e1951ddc0a7d4f6a616d7623946505ed1ae721aa)), closes [#114](https://github.com/davidcharbonnier/alacarte/issues/114)
+
+
+### Bug Fixes
+
+* **api:** check a partial item update for duplicates ([5fdcdf3](https://github.com/davidcharbonnier/alacarte/commit/5fdcdf35755f8f10039c69c9775e05aa1c1b1fca)), closes [#332](https://github.com/davidcharbonnier/alacarte/issues/332)
+* **api:** keep the duplicate check on when a unique field is deleted ([1469264](https://github.com/davidcharbonnier/alacarte/commit/146926486cb2aa5f0d2ae4bbb10990b69e2f7369)), closes [#345](https://github.com/davidcharbonnier/alacarte/issues/345)
+* **api:** refuse a new schema whose unique fields are not among its fields ([f56e18f](https://github.com/davidcharbonnier/alacarte/commit/f56e18f739c2bd76b3e07b5ae726501ef664c5bf)), closes [#354](https://github.com/davidcharbonnier/alacarte/issues/354)
+* **api:** refuse a schema update that would create duplicates ([5163589](https://github.com/davidcharbonnier/alacarte/commit/51635890d353ac9a109486ca31114c13e006e7ac)), closes [#339](https://github.com/davidcharbonnier/alacarte/issues/339)
+* **api:** write a numeric item name to the name column ([0e005c4](https://github.com/davidcharbonnier/alacarte/commit/0e005c490f032e625629fa06e8003d152474f763)), closes [#338](https://github.com/davidcharbonnier/alacarte/issues/338)
+* **api:** write a schema version for an update with empty fields ([93ee540](https://github.com/davidcharbonnier/alacarte/commit/93ee540d1b58ba93fa384a9cef77a7ab7c3f9840)), closes [#309](https://github.com/davidcharbonnier/alacarte/issues/309)
+
 ## [8.0.0](https://github.com/davidcharbonnier/alacarte/compare/api-v7.0.0...api-v8.0.0) (2026-12-12)
 
 
