@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.1.0](https://github.com/davidcharbonnier/alacarte/compare/mobile-v4.0.0...mobile-v4.1.0) (2026-12-30)
+
+
+### Features
+
+* **mobile:** list and search items across types ([33ec3ee](https://github.com/davidcharbonnier/alacarte/commit/33ec3eed06f77a475d4eeb4a0f4268783c8e6cdf)), closes [#329](https://github.com/davidcharbonnier/alacarte/issues/329)
+* **mobile:** say to save again once renamed options are picked up ([4d264fc](https://github.com/davidcharbonnier/alacarte/commit/4d264fcb748b19f9eed1fed050367f4fe86542f7)), closes [#343](https://github.com/davidcharbonnier/alacarte/issues/343)
+
+
+### Bug Fixes
+
+* **domain:** an item edit no longer clears a renamed select value ([6f5c981](https://github.com/davidcharbonnier/alacarte/commit/6f5c9814dfa12fa8c5b0cec82f7f7e7ea675400d)), closes [#317](https://github.com/davidcharbonnier/alacarte/issues/317)
+* **domain:** an item edit recovers when a renamed option is refused ([79ff623](https://github.com/davidcharbonnier/alacarte/commit/79ff623e3d171cf4ad689ab3ffaa0d0a4a75c91a)), closes [#331](https://github.com/davidcharbonnier/alacarte/issues/331)
+* **domain:** drop filters on options the schema no longer offers ([5c5f2c7](https://github.com/davidcharbonnier/alacarte/commit/5c5f2c7faa4a1527066b0fc247e54fafbfc3140c)), closes [#313](https://github.com/davidcharbonnier/alacarte/issues/313)
+* **domain:** refetch the schema on an empty category result ([10701d1](https://github.com/davidcharbonnier/alacarte/commit/10701d1597fa8bd698ad98d4cb8036cf7ba25047))
+* **mobile:** follow a device language change on auto ([2edac52](https://github.com/davidcharbonnier/alacarte/commit/2edac52e2c084b0432bab4d8a1a077a770788041)), closes [#310](https://github.com/davidcharbonnier/alacarte/issues/310)
+* **mobile:** let single test files exit ([10992cf](https://github.com/davidcharbonnier/alacarte/commit/10992cf1b132d7c00aae392ed5c514d15641f41a)), closes [#350](https://github.com/davidcharbonnier/alacarte/issues/350)
+* **ui:** address the parity review findings ([d1067e2](https://github.com/davidcharbonnier/alacarte/commit/d1067e2212f1015e4d6ea90719d08b950ec80bf9))
+* **ui:** correct the parity table rows and checklist offline steps ([4726de9](https://github.com/davidcharbonnier/alacarte/commit/4726de9f7a604dd1ba20c5e60a2fb9e26b4b2397))
+
 ## [4.0.0](https://github.com/davidcharbonnier/alacarte/compare/mobile-v3.1.2...mobile-v4.0.0) (2026-12-12)
 
 
