@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.0](https://github.com/davidcharbonnier/alacarte/compare/web-v2.0.0...web-v2.1.0) (2026-12-30)
+
+
+### Features
+
+* **web:** french landing page, live apk link and security headers ([beb0ba0](https://github.com/davidcharbonnier/alacarte/commit/beb0ba0889514f0e5e57594f745751bccfe408f8)), closes [#291](https://github.com/davidcharbonnier/alacarte/issues/291)
+* **web:** list and search items across types ([4a3f0a0](https://github.com/davidcharbonnier/alacarte/commit/4a3f0a0816c4e485877a5d92e0c2c36335ea26d9)), closes [#329](https://github.com/davidcharbonnier/alacarte/issues/329)
+* **web:** say to save again once renamed options are picked up ([308c8d3](https://github.com/davidcharbonnier/alacarte/commit/308c8d37d1e179f7635a15023d870d2c7c43bc63)), closes [#343](https://github.com/davidcharbonnier/alacarte/issues/343)
+
+
+### Bug Fixes
+
+* **domain:** an item edit no longer clears a renamed select value ([6f5c981](https://github.com/davidcharbonnier/alacarte/commit/6f5c9814dfa12fa8c5b0cec82f7f7e7ea675400d)), closes [#317](https://github.com/davidcharbonnier/alacarte/issues/317)
+* **domain:** an item edit recovers when a renamed option is refused ([79ff623](https://github.com/davidcharbonnier/alacarte/commit/79ff623e3d171cf4ad689ab3ffaa0d0a4a75c91a)), closes [#331](https://github.com/davidcharbonnier/alacarte/issues/331)
+* **domain:** drop filters on options the schema no longer offers ([5c5f2c7](https://github.com/davidcharbonnier/alacarte/commit/5c5f2c7faa4a1527066b0fc247e54fafbfc3140c)), closes [#313](https://github.com/davidcharbonnier/alacarte/issues/313)
+* **domain:** refetch the schema on an empty category result ([10701d1](https://github.com/davidcharbonnier/alacarte/commit/10701d1597fa8bd698ad98d4cb8036cf7ba25047))
+* **web:** wrap the apk button so the french landing fits 320 px ([ee1428f](https://github.com/davidcharbonnier/alacarte/commit/ee1428f430bf42208bc2f8d9780a8daebd8ab101)), closes [#291](https://github.com/davidcharbonnier/alacarte/issues/291)
+
 ## [2.0.0](https://github.com/davidcharbonnier/alacarte/compare/web-v1.1.1...web-v2.0.0) (2026-12-12)
 
 
