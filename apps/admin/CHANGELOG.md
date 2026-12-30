@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.1](https://github.com/davidcharbonnier/alacarte/compare/admin-v4.0.0...admin-v4.0.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **admin:** clear the import error when the dialog is reopened ([acd9907](https://github.com/davidcharbonnier/alacarte/commit/acd99076d061eb50b7456a196b1708d017339638)), closes [#354](https://github.com/davidcharbonnier/alacarte/issues/354)
+* **admin:** show why creating a schema failed ([f54f37b](https://github.com/davidcharbonnier/alacarte/commit/f54f37b4ce286fe57186f679c0fcce18daef4fe2)), closes [#354](https://github.com/davidcharbonnier/alacarte/issues/354)
+* **api:** refuse a schema update that would create duplicates ([5163589](https://github.com/davidcharbonnier/alacarte/commit/51635890d353ac9a109486ca31114c13e006e7ac)), closes [#339](https://github.com/davidcharbonnier/alacarte/issues/339)
+* **ui:** localize color picker labels ([8e29f86](https://github.com/davidcharbonnier/alacarte/commit/8e29f8616e812374f2e0b4eaf5ce69281190abb3)), closes [#322](https://github.com/davidcharbonnier/alacarte/issues/322)
+* **ui:** localize icon picker labels ([bccfaf8](https://github.com/davidcharbonnier/alacarte/commit/bccfaf8b2c4611fec8f04cfbd41825022b783287)), closes [#301](https://github.com/davidcharbonnier/alacarte/issues/301)
+
 ## [4.0.0](https://github.com/davidcharbonnier/alacarte/compare/admin-v3.1.0...admin-v4.0.0) (2026-12-12)
 
 
